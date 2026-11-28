@@ -1,14 +1,15 @@
 extends StaticBody3D
 ## Coffre au trésor gardé par des squelettes. On l'ouvre avec E / X : butin aléatoire
-## (commun, rare, légendaire ; l'arme cryogénique est très rare : 4 %).
+## dépendant de la zone (zone 1 : commun 60 %, rare 25 %, très rare 10 %, légendaire 5 % avec le canon cryo).
 
 const Mats = preload("res://scripts/mats.gd")
 const MODEL := preload("res://assets/chests/chest.glb")
 const MODEL_GOLD := preload("res://assets/chests/chest_gold.glb")
-const RARITY_COLORS := {"COMMUN": Color(0.85, 0.85, 0.9), "RARE": Color(0.3, 0.6, 1.0), "LÉGENDAIRE": Color(1.0, 0.7, 0.15)}
+const RARITY_COLORS := {"COMMUN": Color(0.85, 0.85, 0.9), "RARE": Color(0.3, 0.6, 1.0), "TRÈS RARE": Color(0.7, 0.35, 1.0), "LÉGENDAIRE": Color(1.0, 0.7, 0.15)}
 
 var main
 var gold := false
+var zone := 1
 var opened := false
 var lid: Node3D
 var label: Label3D
@@ -49,9 +50,29 @@ func _ready() -> void:
 
 
 ## Tire le butin. Renvoie {rarity, wood, stone, coins, cryo}.
-static func roll_loot(already_has_cryo: bool) -> Dictionary:
+static func roll_loot(already_has_cryo: bool, zone := 1) -> Dictionary:
 	var loot := {"rarity": "COMMUN", "wood": 0, "stone": 0, "coins": 0, "cryo": false}
 	var r := randf()
+	if zone == 1:
+		# zone 1 : commun 60 %, rare 25 %, très rare 10 %, légendaire 5 % (canon cryo)
+		if r < 0.60:
+			loot["wood"] = randi_range(10, 100)
+		elif r < 0.85:
+			loot["rarity"] = "RARE"
+			if randf() < 0.5:
+				loot["wood"] = randi_range(100, 150)
+			else:
+				loot["stone"] = randi_range(20, 62)
+		elif r < 0.95:
+			loot["rarity"] = "TRÈS RARE"
+			loot["wood"] = randi_range(150, 200)
+			loot["stone"] = randi_range(50, 100)
+		else:
+			loot["rarity"] = "LÉGENDAIRE"
+			loot["cryo"] = not already_has_cryo
+			loot["wood"] = 200
+			loot["stone"] = 100
+		return loot
 	if r < 0.60:
 		loot["wood"] = randi_range(100, 300)
 	elif r < 0.90:
@@ -89,7 +110,7 @@ func open(p) -> void:
 		return
 	opened = true
 	label.visible = false
-	var loot := roll_loot(p.has_cryo)
+	var loot := roll_loot(p.has_cryo, zone)
 	var parts: Array[String] = []
 	if loot["wood"] > 0:
 		parts.append("+%d bois" % p.add_resource("wood", loot["wood"]))

@@ -53,7 +53,7 @@ const RELOAD_CUT := [0, 0, 5, 5, 10, 12, 15, 25, 50]
 ## niv. 3 : ×2 · niv. 4 : cibles +100 % (et, branche bois, débloque la pierre) · niv. 5, 6 : ×2
 ## niv. 7 : ×2 et cibles +200 %.
 const AXE_LEVELS := 7
-const AXE_COSTS := [150, 400, 1200, 2500, 5000, 8000, 20000]
+const AXE_COSTS := [120, 350, 1000, 3000, 5000, 12000, 20000]
 const AXE_MULT := [1, 2, 2, 4, 4, 8, 16, 32]
 const AXE_TARGET := [0.0, 0.0, 0.5, 0.5, 1.0, 1.0, 1.0, 2.0]
 ## Niveau de « récolte de bois » de la hache qui permet de récolter la pierre.

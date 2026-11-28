@@ -846,6 +846,7 @@ func _spawn_chest(center: Vector3, radius: float, gold: bool, z: int) -> void:
 	var ch := ChestScript.new()
 	ch.main = self
 	ch.gold = gold
+	ch.zone = z
 	ch.position = pos
 	ch.rotation.y = rng.randf() * TAU
 	add_child(ch)
@@ -1493,7 +1494,7 @@ func _complete_zone1() -> void:
 	Music.play_region("game", music_region())
 	Sfx.play("win")
 	for p in players:
-		p.wood = mini(p.wood + 100, p.WOOD_STONE_MAX)
+		p.wood = mini(p.wood + 500, p.WOOD_STONE_MAX)   # fin de la défense de la zone 1 : 500 bois
 		if not p.dead:
 			p.hp = p.max_hp()
 	hud.show_center("VICTOIRE !", "La 1re sphère est sauve... mais la forêt s'ouvre au nord !", 5.0)
