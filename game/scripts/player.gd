@@ -11,6 +11,8 @@ signal died
 enum W { PISTOL, RIFLE, AXE, BUILD, CRYO, SHOCK, SNIPER, ZEUS }
 const WEAPON_NAMES := ["PISTOLET", "FUSIL D'ASSAUT", "HACHE", "CONSTRUCTION", "CANON CRYOGÉNIQUE", "ONDE DE CHOC", "FUSIL DE PRÉCISION", "ÉCLAIR DE ZEUS"]
 const RES_MAX := 9999
+## Bois et pierre : on peut en porter beaucoup plus (améliorations de la hache très chères).
+const WOOD_STONE_MAX := 100000
 const PIECE_NAMES := ["MUR", "SOL", "RAMPE"]
 
 const WALK_SPEED := 6.5
@@ -1162,8 +1164,8 @@ func _process(delta: float) -> void:
 			m.set_shader_parameter("boost", zeus_ray_boost)
 	_update_skills(delta)
 	if test_mode:
-		wood = RES_MAX
-		stone = RES_MAX
+		wood = WOOD_STONE_MAX
+		stone = WOOD_STONE_MAX
 		coins = RES_MAX
 		magic_wood = MAGIC_MAX
 		magic_stone = MAGIC_MAX
@@ -1922,7 +1924,7 @@ func _axe_impact() -> void:
 		if c.magic and c.broken:
 			_gain_magic("magic_stone")
 		if got > 0:
-			stone = mini(stone + got, RES_MAX)
+			stone = mini(stone + got, WOOD_STONE_MAX)
 			if hud:
 				hud.stone_gain(got)
 				if c.last_target_hit:
@@ -1941,7 +1943,7 @@ func _axe_impact() -> void:
 		add_stat("harvested", gained)
 		if c.fallen and gained > 0:
 			add_stat("trees")
-		wood = mini(wood + gained, RES_MAX)
+		wood = mini(wood + gained, WOOD_STONE_MAX)
 		if c.magic and c.fallen and gained > 0:
 			_gain_magic("magic_wood")
 		if hud and gained > 0:
@@ -2164,7 +2166,7 @@ func _try_repair() -> void:
 func add_resource(kind: String, amount: int) -> int:
 	var prop: String = RES_PROPS[kind]
 	var have: int = get(prop)
-	var take := mini(amount, (MAGIC_MAX if kind.begins_with("magic") else RES_MAX) - have)
+	var take := mini(amount, (MAGIC_MAX if kind.begins_with("magic") else (WOOD_STONE_MAX if kind == "wood" or kind == "stone" else RES_MAX)) - have)
 	set(prop, have + take)
 	return take
 

@@ -18,6 +18,9 @@ const MAGIC_MULT := 5.0
 const MAGIC_REPAIR_FULL := 1000
 ## Améliorations : niveau 1 = PV ×3 (50), niveau 2 = ×2 de plus (150), niveau 3 = ×4 de plus (1000)
 const UPGRADE_MULTS := [1.0, 3.0, 6.0, 24.0]
+## Mur en pierre : 660 PV de base ; niveau 1 ×4 (puis mêmes paliers relatifs : ×2, ×4).
+const STONE_WALL_HP := 660.0
+const STONE_WALL_MULTS := [1.0, 4.0, 8.0, 32.0]
 const UPGRADE_COSTS := [50, 150, 1000]
 const MAX_LEVEL := 3
 const REPAIR_TIME := 5.0
@@ -230,7 +233,9 @@ func _ready() -> void:
 func _compute_max_hp() -> float:
 	var v: float = BASE_HP[piece]
 	if material_type == STONE or material_type == MAGIC_STONE:
-		v *= STONE_MULT
+		v = STONE_WALL_HP if piece == WALL else v * STONE_MULT
+		if piece == WALL and material_type == STONE:
+			return v * STONE_WALL_MULTS[level]
 	if material_type == CLOUD:
 		v *= STONE_MULT * CLOUD_MULT
 	if is_magic():

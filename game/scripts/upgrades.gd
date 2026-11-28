@@ -29,18 +29,18 @@ const CRYO_COSTS := [
 ]
 ## Pistolet et fusil d'assaut : un seul coût par niveau, le même pour toutes les branches.
 const PISTOL_COSTS := [
-	{"wood": 5}, {"wood": 20}, {"wood": 60}, {"wood": 150},
-	{"wood": 100, "stone": 10}, {"wood": 200, "stone": 50}, {"wood": 350, "stone": 150},
-	{"wood": 800, "stone": 300, "coins": 24},
+	{"wood": 20}, {"wood": 70}, {"wood": 150}, {"wood": 300},
+	{"wood": 500, "stone": 10}, {"wood": 800, "stone": 50}, {"wood": 1200, "stone": 300},
+	{"wood": 2500, "stone": 600, "coins": 10},
 ]
 const RIFLE_COSTS := [
-	{"wood": 150}, {"wood": 300}, {"stone": 100}, {"stone": 200},
-	{"wood": 500, "stone": 300}, {"wood": 700, "stone": 400, "coins": 15},
-	{"wood": 1000, "stone": 600, "coins": 20, "big_bone": 1},
-	{"wood": 1500, "stone": 800, "coins": 30, "big_bone": 1},
+	{"wood": 600}, {"wood": 1500}, {"wood": 1500, "stone": 100}, {"wood": 2000, "stone": 300},
+	{"wood": 2800, "stone": 600}, {"wood": 4500, "stone": 800, "coins": 10},
+	{"wood": 6000, "stone": 1000, "coins": 15, "big_bone": 1},
+	{"wood": 8000, "stone": 1200, "coins": 20, "big_bone": 1},
 ]
 ## Bonus (en %) atteints à chaque niveau : progression graduelle puis exponentielle.
-const RATE_BONUS := [0, 2, 5, 8, 12, 17, 23, 30, 40]
+const RATE_BONUS := [0, 3, 7, 12, 20, 30, 45, 65, 100]   # +100 % au maximum
 const DAMAGE_BONUS := [0, 3, 10, 20, 35, 55, 80, 120, 200]
 ## Chargeur et rechargement dans la même branche (valeurs du pistolet, base 12 balles ; le fusil
 ## suit les mêmes proportions) ; réduction du temps de rechargement en %.
@@ -53,7 +53,7 @@ const RELOAD_CUT := [0, 0, 5, 5, 10, 12, 15, 25, 50]
 ## niv. 3 : ×2 · niv. 4 : cibles +100 % (et, branche bois, débloque la pierre) · niv. 5, 6 : ×2
 ## niv. 7 : ×2 et cibles +200 %.
 const AXE_LEVELS := 7
-const AXE_COSTS := [60, 140, 350, 500, 1500, 4000, 8000]
+const AXE_COSTS := [150, 400, 1200, 2500, 5000, 8000, 20000]
 const AXE_MULT := [1, 2, 2, 4, 4, 8, 16, 32]
 const AXE_TARGET := [0.0, 0.0, 0.5, 0.5, 1.0, 1.0, 1.0, 2.0]
 ## Niveau de « récolte de bois » de la hache qui permet de récolter la pierre.

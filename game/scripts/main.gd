@@ -1477,7 +1477,7 @@ func _end_wave() -> void:
 	countdown = BREAK_TIME + carry_time
 	carry_time = 0.0
 	for p in players:
-		p.wood = mini(p.wood + 50, p.RES_MAX)
+		p.wood = mini(p.wood + 50, p.WOOD_STONE_MAX)
 		if not p.dead:
 			p.hp = p.max_hp()
 	orb.repair(150.0)
@@ -1493,7 +1493,7 @@ func _complete_zone1() -> void:
 	Music.play_region("game", music_region())
 	Sfx.play("win")
 	for p in players:
-		p.wood = mini(p.wood + 100, p.RES_MAX)
+		p.wood = mini(p.wood + 100, p.WOOD_STONE_MAX)
 		if not p.dead:
 			p.hp = p.max_hp()
 	hud.show_center("VICTOIRE !", "La 1re sphère est sauve... mais la forêt s'ouvre au nord !", 5.0)
@@ -1680,7 +1680,7 @@ func _complete_zone2() -> void:
 	Music.play_region("game", "volcano")   # en route vers le volcan
 	Sfx.play("win")
 	for p in players:
-		p.wood = mini(p.wood + 100, p.RES_MAX)
+		p.wood = mini(p.wood + 100, p.WOOD_STONE_MAX)
 		if not p.dead:
 			p.hp = p.max_hp()
 	hud.show_center("VICTOIRE !", "La 2e sphère est sauve... mais la terre gronde à l'ouest !", 5.0)
@@ -1969,8 +1969,8 @@ func _on_titan_defeated() -> void:
 		p.gain_tokens(3)
 	Music.play_region("game", music_region())
 	for p in players:
-		p.wood = mini(p.wood + 300, p.RES_MAX)
-		p.stone = mini(p.stone + 150, p.RES_MAX)
+		p.wood = mini(p.wood + 300, p.WOOD_STONE_MAX)
+		p.stone = mini(p.stone + 150, p.WOOD_STONE_MAX)
 		if not p.dead:
 			p.hp = p.max_hp()
 	get_tree().create_timer(4.5, false).timeout.connect(_start_sky_defense if sky_boss else _start_zone4)
@@ -2013,7 +2013,7 @@ func _complete_zone4() -> void:
 	Music.play_region("game", "sky")   # l'escalier de nuages apparaît
 	Sfx.play("win")
 	for p in players:
-		p.wood = mini(p.wood + 200, p.RES_MAX)
+		p.wood = mini(p.wood + 200, p.WOOD_STONE_MAX)
 		if not p.dead:
 			p.hp = p.max_hp()
 	hud.show_center("VICTOIRE !", "La 3e sphère est sauve... un escalier de nuages s'élève vers le ciel !", 5.0)
