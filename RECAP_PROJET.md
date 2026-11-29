@@ -28,7 +28,7 @@ The Pathless).
 - Menu : COMMENCER, JOUER À DEUX (écran scindé), MODE TEST (ressources infinies, toutes les armes,
   bouton ZONE SUIVANTE dans la pause),
   GRAPHISMES (qualité haute/basse), QUITTER.
-- Zone 1 : une sphère à défendre, 1 min 30 de préparation puis 10 vagues de squelettes
+- Zone 1 : une sphère à défendre, 2 min 30 de préparation puis 10 vagues de squelettes
   (pause de 60 s entre les vagues, lancer en avance reporte 50 % du temps restant).
 - Après la 10ᵉ vague : un couloir s'ouvre au nord vers la zone 2 (autre biome, 2ᵉ sphère,
   10 vagues plus dures, qui démarrent seules au bout de 2 min).
