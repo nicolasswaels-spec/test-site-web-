@@ -234,6 +234,7 @@ def shock_cost(b, l):
 
 
 # arme : base (dégâts, intervalle, chargeur, rechargement, cibles, munition, Dieu possible, fabrication)
+HEADSHOT = {"Pistolet": 2, "Fusil d'assaut": 2, "Canon cryo": 1, "Onde de choc": 1, "Fusil de précision": 3, "Éclair de Zeus": 1}
 WEAP = [
     ("Pistolet", 34, 0.2, 12, 1.2, 1, "illimitées", "Oui", {}),
     ("Fusil d'assaut", 21.6, 0.333, 27, 1.6, 1, "illimitées", "Oui", {}),
@@ -288,7 +289,7 @@ wd["A2"].alignment = Alignment(wrap_text=True)
 wd.merge_cells("A2:P2")
 wd.row_dimensions[2].height = 45
 bh = ["Arme", "Dégâts de base", "Intervalle de base (s)", "Chargeur de base (0 = aucun)", "Rechargement (s)", "Cibles par tir",
-      "Munition", "Variante de Dieu possible", "Nb de branches"] + [f"Fabrication : {r}" for r in RES_FR]
+      "Munition", "Variante de Dieu possible", "Nb de branches"] + [f"Fabrication : {r}" for r in RES_FR] + ["Multiplicateur tir à la tête"]
 header(wd, 4, bh)
 BT0, BT1 = 5, 5 + len(WEAP) - 1
 for i, (n, dmg, itv, mag, rel, tg, ammo, god, fab) in enumerate(WEAP):
@@ -304,6 +305,9 @@ for i, (n, dmg, itv, mag, rel, tg, ammo, god, fab) in enumerate(WEAP):
     put(wd, r, 9, len(BRANCHES[n]), BLACK)
     for j, k in enumerate(RES):
         put(wd, r, 10 + j, fab.get(k, 0), BLUE, "#,##0")
+    c = put(wd, r, 19, HEADSHOT[n], BLUE, '"×"0.0#')
+    if n == "Fusil de précision":
+        c.comment = Comment("Remplacé par la branche « Multiplicateur tir à la tête » selon son niveau.", "Claude")
 BASE_RNG = f"'Données armes'!$A${BT0}:$A${BT1}"
 
 
@@ -314,7 +318,7 @@ def base_col(col_idx, weapon_ref):
 
 LT = BT1 + 4
 lh = ["Clé", "Arme", "N° branche", "Branche", "Type", "Niveau", "Valeur 1", "Valeur 2"] + RES_FR + \
-     ["× dégâts", "× intervalle", "Chargeur", "× rechargement", "Défense", "Cibles", "Effet (texte)"]
+     ["× dégâts", "× intervalle", "Chargeur", "× rechargement", "Défense", "Cibles", "Effet (texte)", "× tête"]
 wd.cell(row=LT - 1, column=1, value="Effets et coûts par niveau (coût = prix pour passer à ce niveau)").font = BOLD
 header(wd, LT, lh)
 r = LT + 1
@@ -347,9 +351,10 @@ for n, *_ in WEAP:
                    f'IF(OR(E{r}="degats_x",E{r}="tete_x"),"×"&ROUND(G{r},2),'
                    f'IF(E{r}="cibles",G{r}&" cibles",IF(E{r}="portee_m",G{r}&" m",G{r})))))))')
             put(wd, r, 24, txt, BLACK)
+            put(wd, r, 25, f'=IF(E{r}="tete_x",G{r},0)', BLACK, "0.00")
             r += 1
 LT1 = r - 1
-widths(wd, [26, 18, 10, 30, 12, 8, 11, 10] + [9] * 9 + [10, 11, 10, 13, 9, 8, 34])
+widths(wd, [26, 18, 10, 30, 12, 8, 11, 10] + [9] * 9 + [10, 11, 10, 13, 9, 8, 34, 9])
 wd.column_dimensions["A"].hidden = False
 wd.freeze_panes = wd.cell(row=LT + 1, column=2)
 
@@ -386,6 +391,12 @@ for k, c in enumerate(COLS):
 r += 1
 label(r, "Variante de Dieu (×2 dégâts, cadence, chargeur, rechargement)")
 rows["god"] = r
+for c in COLS:
+    put(wa, r, c, "Non", BLUE, fill=YELLOW)
+    dv_god.add(wa.cell(row=r, column=c))
+r += 1
+label(r, "Tir à la tête (Oui) ou au corps (Non)")
+rows["head"] = r
 for c in COLS:
     put(wa, r, c, "Non", BLUE, fill=YELLOW)
     dv_god.add(wa.cell(row=r, column=c))
@@ -430,7 +441,8 @@ def look(col, k, data_col, default):
 
 out_rows = [
     ("god_k", "Facteur variante de Dieu", lambda col: f'=IF(AND({col}${rows["god"]}="Oui",{base_col(8, col + "$" + str(rows["w"]))}="Oui"),2,1)', "0"),
-    ("dmg", "Dégâts par tir (par cible)", lambda col: f"={base_col(2, col + '$' + str(rows['w']))}*" + "*".join(look(col, k, "R", 1) for k in range(1, 5)) + f"*{col}{{god_k}}", "#,##0.0"),
+    ("head_k", "Multiplicateur tir à la tête appliqué", lambda col: f'=IF({col}${rows["head"]}="Oui",MAX({base_col(19, col + "$" + str(rows["w"]))},' + ",".join(look(col, k, "Y", 0) for k in range(1, 5)) + "),1)", '"×"0.00'),
+    ("dmg", "Dégâts par tir (par cible)", lambda col: f"={base_col(2, col + '$' + str(rows['w']))}*" + "*".join(look(col, k, "R", 1) for k in range(1, 5)) + f"*{col}{{god_k}}*{col}{{head_k}}", "#,##0.0"),
     ("itv", "Temps entre deux tirs (s)", lambda col: f"={base_col(3, col + '$' + str(rows['w']))}*" + "*".join(look(col, k, "S", 1) for k in range(1, 5)) + f"/{col}{{god_k}}", "0.000"),
     ("rate", "Tirs par seconde", lambda col: f"=1/{col}{{itv}}", "0.00"),
     ("tgt", "Cibles par tir", lambda col: f"=MAX({base_col(6, col + '$' + str(rows['w']))}," + ",".join(look(col, k, "W", 0) for k in range(1, 5)) + ")", "0"),
@@ -476,7 +488,7 @@ note_r = r + len(RES) + 1
 wa.cell(row=note_r, column=1, value=(
     "Notes : DPS soutenu = dégâts × cibles × chargeur / (chargeur × intervalle + rechargement). Canon cryo : rayon continu (10 tics / s), "
     "sans vulnérabilité ni statuts de glace. Onde de choc : 1 cible comptée (le cône en touche souvent plusieurs). Fusil de précision : "
-    "tir au corps (×tête non appliqué). Éclair de Zeus : limité par les nuages magiques, pas par la cadence. Bonus de compétences non inclus."))
+    "multiplicateur de tête selon la branche. Tir à la tête : ×2 pour le pistolet et le fusil d'assaut (×2,5 avec la compétence A5, non incluse), sans effet pour le cryo, l'onde de choc et Zeus. Éclair de Zeus : limité par les nuages magiques, pas par la cadence. Bonus de compétences non inclus."))
 wa.cell(row=note_r, column=1).alignment = Alignment(wrap_text=True, vertical="top")
 wa.merge_cells(start_row=note_r, start_column=1, end_row=note_r, end_column=4)
 wa.row_dimensions[note_r].height = 75
