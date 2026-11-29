@@ -108,6 +108,12 @@ func _process(delta: float) -> void:
 			var taken: int = p.add_resource(kind, amount)
 			if taken > 0:
 				amount -= taken
+				# os ramassés (pas ceux qu'on avait soi-même déposés) : statistique de la compétence
+				# CHAROGNARD, puis son effet (25 % de chance d'un os de plus)
+				if kind in ["bone", "big_bone", "arrow_bone", "bone_pile"] and p != dropper:
+					p.add_stat("bones", taken)
+					if p.has_skill("F9") and randf() < 0.25:
+						taken += p.add_resource(kind, 1)
 				Sfx.play("coin", -4.0, 0.8)
 				if p.hud:
 					p.hud.flash_message("+%d %s" % [taken, NAMES[kind].to_lower()])
