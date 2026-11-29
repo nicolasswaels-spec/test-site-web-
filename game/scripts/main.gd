@@ -42,7 +42,7 @@ const CORRIDOR2_HALF := 7.0
 const CORRIDOR2_X := Vector2(-116.0, -54.0)   # x min / x max du couloir zone 2 -> zone 3 (le long de z = -160)
 const ZONE3_TREE_COUNT := 60
 const ZONE4_DIFFICULTY_OFFSET := 12          # vague 1 de la sphère 3 = vague 13 de la sphère 1
-const BOSS_TRAVEL_TIME := 60.0               # temps pour rejoindre le titan
+const BOSS_TRAVEL_TIME := 120.0              # temps pour rejoindre le titan (zone 2 -> volcan) ou le colosse (volcan -> nuages)
 const ZONE4_TIME := 180.0                    # titan vaincu -> défense de la 3e sphère
 # Zone céleste (après la 3e sphère) : île de nuages en hauteur, au nord du volcan, reliée par
 # un escalier de nuages en spirale puis une passerelle. 4e sphère au centre.
@@ -277,7 +277,7 @@ var spawn_timer := 0.0
 var spawn_interval := 1.0
 var countdown := 0.0
 var carry_time := 0.0   # temps de préparation non utilisé, reporté à la pause suivante
-const START_TIME := 90.0       # mode classique : la défense démarre seule au bout de 1 min 30
+const START_TIME := 150.0      # mode classique : la défense démarre seule au bout de 2 min 30
 const ZONE2_TIME := 120.0      # temps entre les 2 sphères (+ report éventuel)
 const CARRY_RATIO := 0.5       # part du temps restant reportée quand on lance la vague en avance
 const REVIVE_INVULN := 5.0
@@ -1124,7 +1124,7 @@ func _process(delta: float) -> void:
 			if Settings.test_mode:
 				hud.set_wave("PRÉPARATION", "Approche-toi de la sphère et appuie sur E pour lancer le combat")
 			else:
-				# mode classique : la défense se lance seule au bout de 1 min 30
+				# mode classique : la défense se lance seule au bout de 2 min 30
 				countdown -= delta
 				hud.set_wave("DÉFENSE DANS %d s" % int(ceil(countdown)), "Coupe du bois, construis autour de la sphère (E pour lancer plus tôt)")
 				if countdown <= 0.0:
@@ -1707,7 +1707,7 @@ func _unlock_zone3() -> void:
 	orb2_beacon.position = ZONE3_CENTER
 	add_child(orb2_beacon)
 	rebuild_obstacles()
-	hud.show_notice("NOUVELLE ZONE : le volcan, à l'ouest de la 2e sphère (suis la lueur rouge).\nUn TITAN DE LAVE s'y dresse : il se réveille dans 1 min, ou dès que tu approches.\nAucune sphère à défendre ici, mais chaque mort te coûte une vie.\nUne fois vaincu, une 3e sphère apparaîtra à sa place.", 11.0)
+	hud.show_notice("NOUVELLE ZONE : le volcan, à l'ouest de la 2e sphère (suis la lueur rouge).\nUn TITAN DE LAVE s'y dresse : il se réveille dans 2 min, ou dès que tu approches.\nAucune sphère à défendre ici, mais chaque mort te coûte une vie.\nUne fois vaincu, une 3e sphère apparaîtra à sa place.", 11.0)
 
 
 func _build_zone3() -> void:
@@ -2043,7 +2043,7 @@ func _unlock_sky() -> void:
 	orb2_beacon.position = SKY_CENTER
 	add_child(orb2_beacon)
 	rebuild_obstacles()
-	hud.show_notice("NOUVELLE ZONE : l'île de nuages, dans le ciel au nord du volcan.\nMonte l'escalier de nuages, puis la passerelle. Le COLOSSE DES NUÉES s'y dresse :\nil se réveille dans 1 min, ou dès que tu approches. La 4e sphère apparaîtra à sa place.\nNouvelle ressource : les NUAGES (petits nuages à briser à la hache, on passe au travers).", 12.0)
+	hud.show_notice("NOUVELLE ZONE : l'île de nuages, dans le ciel au nord du volcan.\nMonte l'escalier de nuages, puis la passerelle. Le COLOSSE DES NUÉES s'y dresse :\nil se réveille dans 2 min, ou dès que tu approches. La 4e sphère apparaîtra à sa place.\nNouvelle ressource : les NUAGES (petits nuages à briser à la hache, on passe au travers).", 12.0)
 
 
 ## Colosse vaincu : la 4e sphère apparaît au centre de l'île ; défense dans 2 min 30 (+ report).
