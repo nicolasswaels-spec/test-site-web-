@@ -147,5 +147,12 @@ func open(p) -> void:
 	tw.tween_interval(2.5)
 	tw.tween_property(m, "albedo_color:a", 0.0, 1.5)
 	tw.tween_callback(beam.queue_free)
+	# le coffre ouvert disparaît (il rapetisse après le rayon de lumière)
+	collision_layer = 0
+	remove_from_group("chest")
+	var gone := create_tween()
+	gone.tween_interval(3.0)
+	gone.tween_property(self, "scale", Vector3.ONE * 0.01, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	gone.tween_callback(queue_free)
 	if main and main.has_method("rebuild_obstacles"):
 		main.call_deferred("rebuild_obstacles")

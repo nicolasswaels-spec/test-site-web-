@@ -24,7 +24,7 @@ const CHESTS_PER_ZONE := 2
 const MAP_RADIUS := 70.0
 const SPAWN_RADIUS := 63.0
 const TOTAL_WAVES := 10
-const BREAK_TIME := 60.0
+const BREAK_TIME := 120.0          # pause entre deux manches
 const RESPAWN_TIME := 5.0
 const TREE_COUNT := 140
 # Zone 2 (biome des érables), débloquée après les 10 vagues de la 1re sphère
@@ -42,7 +42,7 @@ const CORRIDOR2_HALF := 7.0
 const CORRIDOR2_X := Vector2(-116.0, -54.0)   # x min / x max du couloir zone 2 -> zone 3 (le long de z = -160)
 const ZONE3_TREE_COUNT := 60
 const ZONE4_DIFFICULTY_OFFSET := 12          # vague 1 de la sphère 3 = vague 13 de la sphère 1
-const BOSS_TRAVEL_TIME := 120.0              # temps pour rejoindre le titan (zone 2 -> volcan) ou le colosse (volcan -> nuages)
+const BOSS_TRAVEL_TIME := 300.0              # temps pour rejoindre le titan (zone 2 -> volcan) ou le colosse (volcan -> nuages)
 const ZONE4_TIME := 180.0                    # titan vaincu -> défense de la 3e sphère
 # Zone céleste (après la 3e sphère) : île de nuages en hauteur, au nord du volcan, reliée par
 # un escalier de nuages en spirale puis une passerelle. 4e sphère au centre.
@@ -53,7 +53,7 @@ const STAIR_CENTER := Vector3(-170, 0, -205) # axe de l'escalier en spirale (dan
 const STAIR_RADIUS := 9.0
 const BRIDGE_Z := Vector2(-246.0, -212.0)    # passerelle : z min / z max (x = -170)
 const BRIDGE_HALF := 2.5
-const SKY_TIME := 150.0                      # 3e sphère terminée -> défense de la 4e sphère
+const SKY_TIME := 180.0                      # colosse vaincu -> défense de la 4e sphère (3 min)
 const ZONE5_DIFFICULTY_OFFSET := 15
 const CLOUD_GROUND := 45
 const CLOUD_AIR := 25
@@ -277,8 +277,8 @@ var spawn_timer := 0.0
 var spawn_interval := 1.0
 var countdown := 0.0
 var carry_time := 0.0   # temps de préparation non utilisé, reporté à la pause suivante
-const START_TIME := 150.0      # mode classique : la défense démarre seule au bout de 2 min 30
-const ZONE2_TIME := 120.0      # temps entre les 2 sphères (+ report éventuel)
+const START_TIME := 300.0      # mode classique : la défense démarre seule au bout de 5 min
+const ZONE2_TIME := 300.0      # temps entre les 2 sphères (+ report éventuel)
 const CARRY_RATIO := 0.5       # part du temps restant reportée quand on lance la vague en avance
 const REVIVE_INVULN := 5.0
 const OUT_WAIT_BASE := 5.0     # sans vie : attente de base, +2 s à chaque nouvelle mort
@@ -1124,7 +1124,7 @@ func _process(delta: float) -> void:
 			if Settings.test_mode:
 				hud.set_wave("PRÉPARATION", "Approche-toi de la sphère et appuie sur E pour lancer le combat")
 			else:
-				# mode classique : la défense se lance seule au bout de 2 min 30
+				# mode classique : la défense se lance seule au bout de 5 min
 				countdown -= delta
 				hud.set_wave("DÉFENSE DANS %d s" % int(ceil(countdown)), "Coupe du bois, construis autour de la sphère (E pour lancer plus tôt)")
 				if countdown <= 0.0:
@@ -1176,14 +1176,21 @@ func _process(delta: float) -> void:
 			else:
 				countdown -= delta
 				hud.set_wave("%s SE RÉVEILLE DANS %d s" % ["LE COLOSSE" if sky_boss else "LE TITAN", int(ceil(countdown))], bhint)
+			# le boss se réveille à la fin du compte à rebours (ou plus tôt avec E / X près de lui, voir
+			# plus bas) ; s'approcher ne le réveille plus (sauf en mode test). À la fin du compte à
+			# rebours, les joueurs restés loin sont téléportés dans sa zone.
 			var wake := zone3_unlocked and not Settings.test_mode and countdown <= 0.0
 			if zone3_unlocked and titan and is_instance_valid(titan):
-				for p in players:
-					if not p.dead and p.global_position.distance_to(titan.global_position) < 40.0:
-						wake = true
-				if titan.awake:
+				if Settings.test_mode:
+					for p in players:
+						if not p.dead and p.global_position.distance_to(titan.global_position) < 40.0:
+							wake = true
+				if titan.awake or boss_launch:
 					wake = true
+			boss_launch = false
 			if wake:
+				if countdown <= 0.0:
+					_bring_players_to_boss()
 				_start_boss()
 		"boss":
 			if zone == 5:
@@ -1233,6 +1240,10 @@ func _process(delta: float) -> void:
 				if p.respawn_t <= 0.0:
 					var spot := respawn_anchor()
 					p.respawn(Vector3(spot.x, spot.y + 0.5, spot.z))
+		if state == "to_boss" and not p.dead and titan and is_instance_valid(titan) and p.global_position.distance_to(titan.global_position) < 30.0:
+			pr = "[E / X] RÉVEILLER %s" % ("LE COLOSSE" if zone == 5 else "LE TITAN")
+			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
+				boss_launch = true
 		huds[i].set_prompt(pr)
 		_lava_damage(p, delta)
 		# tombé dans le vide (bord de l'escalier, de la passerelle...) : retour sur l'île / dans la zone
@@ -1531,7 +1542,7 @@ func _unlock_zone2() -> void:
 	orb2_beacon.position = ZONE2_CENTER + ORB_OFFSET
 	add_child(orb2_beacon)
 	rebuild_obstacles()
-	hud.show_notice("NOUVELLE ZONE : la forêt d'érables pourpres.\nUne 2e sphère t'attend au nord (suis la colonne de lumière).\nLes vagues démarrent seules au bout de 2 min (ou plus tôt avec E / X).\nLes squelettes n'attaqueront plus que cette sphère.", 10.0)
+	hud.show_notice("NOUVELLE ZONE : la forêt d'érables pourpres.\nUne 2e sphère t'attend au nord (suis la colonne de lumière).\nLes vagues démarrent seules au bout de 5 min (ou plus tôt avec E / X).\nLes squelettes n'attaqueront plus que cette sphère.", 10.0)
 
 
 func craft_rifle() -> void:
@@ -1707,7 +1718,7 @@ func _unlock_zone3() -> void:
 	orb2_beacon.position = ZONE3_CENTER
 	add_child(orb2_beacon)
 	rebuild_obstacles()
-	hud.show_notice("NOUVELLE ZONE : le volcan, à l'ouest de la 2e sphère (suis la lueur rouge).\nUn TITAN DE LAVE s'y dresse : il se réveille dans 2 min, ou dès que tu approches.\nAucune sphère à défendre ici, mais chaque mort te coûte une vie.\nUne fois vaincu, une 3e sphère apparaîtra à sa place.", 11.0)
+	hud.show_notice("NOUVELLE ZONE : le volcan, à l'ouest de la 2e sphère (suis la lueur rouge).\nUn TITAN DE LAVE s'y dresse : il se réveille dans 5 min, ou plus tôt avec E / X près de lui.\nAucune sphère à défendre ici, mais chaque mort te coûte une vie.\nUne fois vaincu, une 3e sphère apparaîtra à sa place.", 11.0)
 
 
 func _build_zone3() -> void:
@@ -1949,6 +1960,34 @@ func _build_zone3() -> void:
 	_spawn_magic(3)
 
 
+var boss_launch := false
+
+
+## Fin du compte à rebours : les joueurs hors de la zone du boss y sont amenés (à distance de lui).
+func _bring_players_to_boss() -> void:
+	if titan == null or not is_instance_valid(titan):
+		return
+	var c: Vector3 = titan.global_position
+	var r := zone_radius(zone)
+	var k := 0
+	for p in players:
+		if p.dead:
+			continue
+		if Vector2(p.global_position.x - c.x, p.global_position.z - c.z).length() < r:
+			continue
+		var a := -0.6 + 0.4 * k
+		var d := minf(32.0, r * 0.55)
+		var pos := c + Vector3(sin(a), 0, cos(a)) * d
+		pos.y = (SKY_Y if zone == 5 else 0.0) + 0.5
+		p.global_position = pos
+		p.velocity = Vector3.ZERO
+		var to := c - pos
+		p.rotation.y = atan2(-to.x, -to.z)
+		k += 1
+		if p.hud:
+			p.hud.show_center("TÉLÉPORTATION", "Le combat commence !", 2.0)
+
+
 func _start_boss() -> void:
 	state = "boss"
 	if titan and is_instance_valid(titan):
@@ -2043,10 +2082,10 @@ func _unlock_sky() -> void:
 	orb2_beacon.position = SKY_CENTER
 	add_child(orb2_beacon)
 	rebuild_obstacles()
-	hud.show_notice("NOUVELLE ZONE : l'île de nuages, dans le ciel au nord du volcan.\nMonte l'escalier de nuages, puis la passerelle. Le COLOSSE DES NUÉES s'y dresse :\nil se réveille dans 2 min, ou dès que tu approches. La 4e sphère apparaîtra à sa place.\nNouvelle ressource : les NUAGES (petits nuages à briser à la hache, on passe au travers).", 12.0)
+	hud.show_notice("NOUVELLE ZONE : l'île de nuages, dans le ciel au nord du volcan.\nMonte l'escalier de nuages, puis la passerelle. Le COLOSSE DES NUÉES s'y dresse :\nil se réveille dans 5 min, ou plus tôt avec E / X près de lui. La 4e sphère apparaîtra à sa place.\nNouvelle ressource : les NUAGES (petits nuages à briser à la hache, on passe au travers).", 12.0)
 
 
-## Colosse vaincu : la 4e sphère apparaît au centre de l'île ; défense dans 2 min 30 (+ report).
+## Colosse vaincu : la 4e sphère apparaît au centre de l'île ; défense dans 3 min (+ report).
 func _start_sky_defense() -> void:
 	if orb4 != null:
 		return
@@ -2069,7 +2108,7 @@ func _start_sky_defense() -> void:
 	orb2_beacon.position = orb_cell(SKY_CENTER)
 	add_child(orb2_beacon)
 	rebuild_obstacles()
-	hud.show_notice("4e SPHÈRE : défends-la contre 10 vagues, dont des anges squelettes volants.\nLa défense commence dans 2 min 30 (ou plus tôt depuis le menu de la sphère).\nMurs en nuage : 3× plus solides que la pierre.", 9.0)
+	hud.show_notice("4e SPHÈRE : défends-la contre 10 vagues, dont des anges squelettes volants.\nLa défense commence dans 3 min (ou plus tôt depuis le menu de la sphère).\nMurs en nuage : 3× plus solides que la pierre.", 9.0)
 
 
 func _cloud_material(alpha := 1.0) -> StandardMaterial3D:
