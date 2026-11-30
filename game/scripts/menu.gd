@@ -61,6 +61,7 @@ func _ready() -> void:
 	GameInput.setup_player(0, true, -2)
 	Settings.coop = false
 	Settings.test_mode = false
+	Settings.world_mode = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	theme = UI.make_theme()
 	_build_art()
@@ -264,7 +265,10 @@ func _build_ui() -> void:
 	gap.custom_minimum_size = Vector2(0, 18)
 	col.add_child(gap)
 
-	first_button = _menu_button(col, "COMMENCER", true, _on_start)
+	first_button = _menu_button(col, "COMMENCER L'AVENTURE", true, func():
+		Settings.world_mode = true
+		_on_start("res://scenes/intro.tscn"))
+	_menu_button(col, "DÉFENSE DES SPHÈRES", false, func(): _on_start())
 	_menu_button(col, "JOUER À DEUX", false, func():
 		Settings.coop = true
 		_on_start())
@@ -331,7 +335,7 @@ func _intro() -> void:
 
 
 ## Lancement : fondu vers l'écran de chargement (illustration + logo), puis la partie.
-func _on_start() -> void:
+func _on_start(scene := "res://scenes/main.tscn") -> void:
 	for b in buttons:
 		b.disabled = true
 	var load_screen := TextureRect.new()
@@ -366,7 +370,7 @@ func _on_start() -> void:
 	var tw := create_tween()
 	tw.tween_property(load_screen, "modulate:a", 1.0, 0.4)
 	tw.tween_interval(0.25)   # le temps d'afficher l'écran avant le chargement (qui bloque)
-	tw.tween_callback(func(): get_tree().change_scene_to_file("res://scenes/main.tscn"))
+	tw.tween_callback(func(): get_tree().change_scene_to_file(scene))
 
 
 # ------------------------------------------------------------------ écran « COMMANDES »

@@ -9,3 +9,6 @@ var coop := false
 
 ## true = mode test : toutes les armes dès le début et ressources illimitées.
 var test_mode := false
+
+## true = monde ouvert (aventure) ; false = mini-jeu de défense des sphères.
+var world_mode := false

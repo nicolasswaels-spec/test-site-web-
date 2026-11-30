@@ -22,6 +22,10 @@ const CloudResScript = preload("res://scripts/cloud_res.gd")
 const CHESTS_PER_ZONE := 2
 
 const MAP_RADIUS := 70.0
+## Monde ouvert (mode aventure) : grande forêt carrée de 1,2 km de côté.
+const WORLD_SIZE := 1200.0
+const WORLD_RADIUS := 560.0
+var world := false
 const SPAWN_RADIUS := 63.0
 const TOTAL_WAVES := 10
 const BREAK_TIME := 120.0          # pause entre deux manches (à partir de la 7e, voir break_time)
@@ -79,6 +83,7 @@ const GROUND_SHADER := """
 shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_disabled;
 uniform sampler2D ash_tex : source_color, filter_linear_mipmap, repeat_enable;   // sol de cendre (OpenArt)
+uniform bool world_mode = false;   // monde ouvert : forêt partout (pas de zone 2 ni de volcan)
 varying vec3 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -95,13 +100,13 @@ void fragment() {
 	// biome 2 (érables) : sol mauve autour de la 2e sphère
 	vec2 c2 = vec2(0.0, -160.0);
 	float r2 = length(wpos.xz - c2);
-	float b2 = smoothstep(72.0, 58.0, r2 + noise(wpos.xz * 0.1) * 8.0);
+	float b2 = world_mode ? 0.0 : smoothstep(72.0, 58.0, r2 + noise(wpos.xz * 0.1) * 8.0);
 	vec3 grass2 = mix(vec3(0.12, 0.04, 0.10), vec3(0.26, 0.10, 0.20), n);
 	grass = mix(grass, grass2, b2);
 	// biome 3 (volcan) : basalte sombre parcouru de fissures de lave
 	vec2 c3 = vec2(-170.0, -160.0);
 	float r3 = length(wpos.xz - c3);
-	float b3 = smoothstep(74.0, 56.0, r3 + noise(wpos.xz * 0.1) * 8.0);
+	float b3 = world_mode ? 0.0 : smoothstep(74.0, 56.0, r3 + noise(wpos.xz * 0.1) * 8.0);
 	// cendre volcanique peinte (texture OpenArt), deux échelles mélangées pour casser la répétition
 	vec3 ash_a = texture(ash_tex, wpos.xz / 9.0).rgb;
 	vec3 ash_b = texture(ash_tex, wpos.zx / 23.0 + vec2(0.37, 0.61)).rgb;
@@ -296,6 +301,7 @@ func _ready() -> void:
 	rng.randomize()
 	get_tree().paused = false
 	high = Settings.high_quality
+	world = Settings.world_mode
 	tracer_mat = StandardMaterial3D.new()
 	tracer_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	tracer_mat.albedo_color = Color(1.0, 0.9, 0.5)
@@ -303,15 +309,18 @@ func _ready() -> void:
 
 	_build_environment()
 	_build_ground()
-	_build_storm_wall()
-	_build_scenery()
-	_spawn_trees()
-	rebuild_obstacles()
-	# Rochers (récoltables à partir de la vague 5), placés à l'écart des arbres
-	for i in 34:
-		spawn_rock(_random_free_spot(12.0))
+	if world:
+		_build_world_forest()
+	else:
+		_build_storm_wall()
+		_build_scenery()
+		_spawn_trees()
 		rebuild_obstacles()
-	_spawn_magic(1)
+		# Rochers (récoltables à partir de la vague 5), placés à l'écart des arbres
+		for i in 34:
+			spawn_rock(_random_free_spot(12.0))
+			rebuild_obstacles()
+		_spawn_magic(1)
 
 	orb = OrbScript.new()
 	orb.position = ORB_OFFSET
@@ -351,6 +360,9 @@ func _ready() -> void:
 	router.main = self
 	add_child(router)
 
+	if world:
+		_start_world()
+		return
 	for i in PICKUPS_PER_ZONE:
 		spawn_pickup(1)
 	for i in CHESTS_PER_ZONE:
@@ -362,6 +374,120 @@ func _ready() -> void:
 	if Settings.test_mode:
 		hud.show_notice("MODE TEST : toutes les armes (inventaire pour choisir les 2 équipées)\net ressources illimitées.", 6.0)
 	hud.show_center("ZONE ZÉRO", "Coupe du bois (2), construis (3), puis active la sphère (E)", 4.0)
+
+
+# ------------------------------------------------------------------ monde ouvert
+
+## Grande forêt du monde ouvert : bois denses, clairières, sentiers dégagés, quelques arbres morts
+## bleutés et des pics rocheux à l'horizon. Rien d'autre pour l'instant (ni ennemis, ni coffres).
+func _build_world_forest() -> void:
+	var variants: Array = Nature.pines()
+	var maples: Array = Nature.maples()
+	var entries: Array = []
+	var maple_entries: Array = []
+	var half := WORLD_SIZE * 0.5 - 10.0
+	var tries := 0
+	var count := 0
+	var target := 9000 if high else 5000
+	while count < target and tries < target * 4:
+		tries += 1
+		var pos := Vector3(rng.randf_range(-half, half), 0, rng.randf_range(-half, half))
+		# clairière de départ autour de la sphère
+		if pos.length() < 22.0:
+			continue
+		# densité variable : bois serrés, clairières, sentiers sinueux
+		var dens := 0.5 + 0.5 * sin(pos.x * 0.011 + 1.3) * cos(pos.z * 0.013 - 0.4) + 0.35 * sin(pos.x * 0.031 + pos.z * 0.027)
+		if rng.randf() > clampf(dens, 0.08, 1.0):
+			continue
+		var path_d := absf(pos.z - 60.0 * sin(pos.x * 0.008) - 25.0 * sin(pos.x * 0.021 + 2.0))
+		if path_d < 5.0:
+			continue
+		var path2 := absf(pos.x - 70.0 * sin(pos.z * 0.007 + 1.0))
+		if path2 < 4.5:
+			continue
+		var sc := rng.randf_range(0.85, 1.6)
+		var t := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc, sc)), pos)
+		if rng.randf() < 0.18:
+			maple_entries.append([rng.randi() % maples.size(), t])
+		else:
+			entries.append([rng.randi() % variants.size(), t])
+		count += 1
+	_add_forest(variants, entries)
+	_add_forest(maples, maple_entries)
+	# troncs solides (un seul corps statique, une forme par arbre)
+	var trunks := StaticBody3D.new()
+	trunks.collision_layer = 1
+	trunks.collision_mask = 0
+	add_child(trunks)
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 0.45
+	cyl.height = 6.0
+	for e in entries + maple_entries:
+		var t: Transform3D = e[1]
+		var cs := CollisionShape3D.new()
+		cs.shape = cyl
+		cs.position = t.origin + Vector3(0, 3.0, 0)
+		trunks.add_child(cs)
+	for i in 40:
+		var mi := MeshInstance3D.new()
+		mi.mesh = Nature.dead_tree(1 + i % 3)
+		mi.position = Vector3(rng.randf_range(-half, half), 0, rng.randf_range(-half, half))
+		if mi.position.length() < 25.0:
+			mi.position *= 3.0
+		mi.rotation.y = rng.randf() * TAU
+		mi.scale = Vector3.ONE * rng.randf_range(0.8, 1.4)
+		add_child(mi)
+	# pics rocheux à l'horizon (au-delà de la forêt)
+	var spire_mat := Mats.col(Color(0.20, 0.17, 0.30), 1.0)
+	for i in 28:
+		var a := TAU * i / 28.0 + rng.randf_range(-0.08, 0.08)
+		var r := rng.randf_range(WORLD_SIZE * 0.55, WORLD_SIZE * 0.75)
+		var hgt := rng.randf_range(80.0, 200.0)
+		var m := Mats.cylinder(self, rng.randf_range(2.0, 10.0), hgt * 0.32, hgt, spire_mat, Vector3(cos(a) * r, hgt * 0.5 - 4.0, sin(a) * r), Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6)), 5)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_build_fireflies_only()
+
+
+## Lucioles et braises (créées par _build_scenery en mode défense).
+func _build_fireflies_only() -> void:
+	fireflies = CPUParticles3D.new()
+	fireflies.amount = 140 if high else 60
+	fireflies.lifetime = 7.0
+	fireflies.preprocess = 7.0
+	fireflies.local_coords = false
+	fireflies.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	fireflies.emission_box_extents = Vector3(26, 2.5, 26)
+	fireflies.direction = Vector3.UP
+	fireflies.spread = 180.0
+	fireflies.gravity = Vector3(0, 0.05, 0)
+	fireflies.initial_velocity_min = 0.1
+	fireflies.initial_velocity_max = 0.4
+	var q := QuadMesh.new()
+	q.size = Vector2(0.045, 0.045)
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.vertex_color_use_as_albedo = true
+	fm.albedo_color = Color(1.0, 0.9, 0.45)
+	q.material = fm
+	fireflies.mesh = q
+	add_child(fireflies)
+
+
+## Début de l'aventure : le joueur se réveille près de la sphère, pistolet en main, rien d'autre.
+func _start_world() -> void:
+	state = "world"
+	for p in players:
+		p.global_position = orb.global_position + Vector3(2.5, 0.3, 4.0)
+		p.rotation.y = atan2(p.global_position.x - orb.global_position.x, p.global_position.z - orb.global_position.z)
+		p.loadout = [0, -1]
+		p._select_weapon(0, true)
+	for h in hud.huds:
+		h.orb_bar.get_parent().visible = false   # pas de barre de vie de sphère en exploration
+	refresh_mouse()
+	Music.play_region("game", "")
+	hud.show_center("LA FORÊT", "Explore · E / X près de la sphère : défense des sphères (mini-jeu)", 5.0)
 
 
 # ------------------------------------------------------------------ décor
@@ -444,18 +570,19 @@ func _build_ground() -> void:
 	add_child(ground)
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(500, 500)
+	pm.size = Vector2(WORLD_SIZE, WORLD_SIZE) if world else Vector2(500, 500)
 	mi.mesh = pm
 	var mat := ShaderMaterial.new()
 	var sh := Shader.new()
 	sh.code = GROUND_SHADER
 	mat.shader = sh
 	mat.set_shader_parameter("ash_tex", load("res://assets/nature/volcanic/tex_ash.jpg"))
+	mat.set_shader_parameter("world_mode", world)
 	mi.material_override = mat
 	ground.add_child(mi)
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
-	bs.size = Vector3(500, 2, 500)
+	bs.size = Vector3(WORLD_SIZE, 2, WORLD_SIZE) if world else Vector3(500, 2, 500)
 	cs.shape = bs
 	cs.position.y = -1.0
 	ground.add_child(cs)
@@ -735,6 +862,8 @@ func zone_center(z: int) -> Vector3:
 
 
 func zone_radius(z: int) -> float:
+	if world:
+		return WORLD_RADIUS
 	match z:
 		1: return MAP_RADIUS
 		2: return ZONE2_RADIUS
@@ -1120,6 +1249,10 @@ func _process(delta: float) -> void:
 				p.hud.open_orb_menu(p)
 	var prompt := ""
 	match state:
+		"world":
+			hud.set_wave("", "")
+			if near_orb:
+				prompt = "[E / X] SPHÈRE"
 		"idle":
 			if Settings.test_mode:
 				hud.set_wave("PRÉPARATION", "Approche-toi de la sphère et appuie sur E pour lancer le combat")
@@ -2532,6 +2665,8 @@ func _on_player_died(p) -> void:
 ## Texte du bouton de lancement du menu de la sphère ("" = rien à lancer maintenant).
 func orb_launch_text() -> String:
 	match state:
+		"world":
+			return "DÉFENSE DES SPHÈRES (MINI-JEU)"
 		"idle":
 			return "LANCER LE COMBAT"
 		"break":
@@ -2579,6 +2714,12 @@ func _break_mult() -> float:
 
 ## Bouton « lancer » du menu de la sphère : le temps restant est en partie reporté (50 %).
 func orb_launch() -> void:
+	if state == "world":
+		# monde ouvert : la sphère lance le mini-jeu de défense
+		Settings.world_mode = false
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://scenes/main.tscn")
+		return
 	# PRESSÉ / PRESSÉ + : lancer soi-même la manche avec au moins 50 s / 60 s au compteur
 	if state in ["idle", "break", "explore", "pre_endless"] and not Settings.test_mode:
 		for p in players:
