@@ -45,7 +45,7 @@ vf.append(f"[{cur_v}]fade=t=out:st={length - 1.0:.3f}:d=1.0[vout]")
 af.append(f"[{cur_a}]afade=t=out:st={length - 1.0:.3f}:d=1.0[aout]")
 
 cmd = ["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", ";".join(vf + af), "-map", "[vout]", "-map", "[aout]",
-       "-c:v", "libtheora", "-q:v", "8", "-c:a", "libvorbis", "-q:a", "5", out]
+       "-c:v", "libtheora", "-q:v", "6", "-c:a", "libvorbis", "-q:a", "5", out]
 subprocess.check_call(cmd)
 # heures de début de chaque plan dans le montage (pour caler les sous-titres)
 t, starts = 0.0, []

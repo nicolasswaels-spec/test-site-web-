@@ -26,10 +26,14 @@ hache, construction sur grille), ambiance forêt stylisée au crépuscule (réf�
 The Pathless).
 
 - **Aventure (en cours)** : COMMENCER L'AVENTURE lance la cinématique d'intro
-  (`assets/cinematics/intro.ogv` + `intro_subs.json`, ~51 s, montée par `tools/assemble_intro.py`
-  à partir de 11 clips Kling 3.0 / OpenArt) puis le monde ouvert : pour l'instant une forêt de 1200 m
-  (`main.gd`, `world = true`, `_build_world_forest()`), le joueur seul avec son pistolet à côté de la
-  sphère ; E / X près de la sphère lance le mini-jeu de défense (ci-dessous).
+  (`assets/cinematics/intro.ogv` + `intro_subs.json`, ~61 s, 12 plans Veo 3.1 montés par
+  `tools/assemble_intro.py`, dialogues père / fils parlés en français et sous-titrés).
+  Méthode : planches de référence (sphère + stèle, garçon, père) puis images clés vérifiées une à une
+  (même sphère, même stèle trapue, même style que la key art) AVANT de lancer les vidéos.
+  Puis le monde ouvert : forêt de 3,6 km générée par morceaux autour du joueur (`world_stream.gd`),
+  le joueur seul avec le pistolet usé (`worn.gd` : cristal gris éteint), sans hache ni construction ;
+  I = inventaire provisoire (`world_inventory.gd` : pistolet en 3D + cases vides) ;
+  E / X près de la sphère = mini-jeu de défense (ci-dessous).
   Histoire : un village vénère la sphère qui garde l'équilibre du monde ; un garçon la touche au
   crépuscule, elle devient rouge, comme les sphères des autres biomes ; éclair ; le voyageur se réveille
   dans la forêt avec un vieux pistolet au cristal éteint.
