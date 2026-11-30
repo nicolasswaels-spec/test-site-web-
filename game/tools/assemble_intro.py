@@ -8,12 +8,12 @@ import subprocess
 import sys
 
 src, out = sys.argv[1], sys.argv[2]
-# (nom du clip, transition vers le suivant : "fade" = fondu enchaîné, "white" = éclair blanc)
-ORDER = [("01_village", "fade"), ("02_culte", "fade"), ("03_pere_fils", "fade"), ("04_crepuscule", "fade"),
-         ("05_toucher", "white"), ("06_foret_rouge", "fade"), ("07_volcan", "fade"), ("08_ciel", "fade"),
-         ("09_foret_flash", "white"), ("10_reveil", "fade"), ("11_pistolet", None)]
-XF = 0.6          # durée d'un fondu enchaîné
-WHITE = 1.2       # durée d'un passage par le blanc
+# (nom du clip, transition vers le suivant : "fade" = fondu enchaîné, "cut" = raccord quasi sec
+#  (dialogues), "white" = passage par le blanc (éclair))
+ORDER = [("01_village", "fade"), ("02_porte", "fade"), ("03_question", "cut"), ("04_reponse", "fade"),
+         ("05_crepuscule", "fade"), ("06_toucher", "white"), ("07_foret_rouge", "fade"), ("08_volcan", "fade"),
+         ("09_ciel", "fade"), ("10_foret_flash", "white"), ("11_reveil", "fade"), ("12_pistolet", None)]
+TRANS = {"fade": 0.6, "cut": 0.15, "white": 1.2}
 W, H, FPS = 1280, 720, 24
 
 
@@ -33,7 +33,7 @@ durs = [dur(f"{src}/{n}.mp4") for n, _ in ORDER]
 cur_v, cur_a, length = "v0", "a0", durs[0]
 for i in range(1, len(ORDER)):
     kind = ORDER[i - 1][1]
-    d = WHITE if kind == "white" else XF
+    d = TRANS[kind]
     trans = "fadewhite" if kind == "white" else "fade"
     off = length - d
     vf.append(f"[{cur_v}][v{i}]xfade=transition={trans}:duration={d}:offset={off:.3f}[x{i}]")
@@ -51,6 +51,6 @@ subprocess.check_call(cmd)
 t, starts = 0.0, []
 for i, (n, k) in enumerate(ORDER):
     starts.append((n, round(t, 2)))
-    d = (WHITE if k == "white" else XF) if k else 0
+    d = TRANS[k] if k else 0
     t += durs[i] - d
 print(json.dumps({"length": round(length, 2), "starts": starts}))
