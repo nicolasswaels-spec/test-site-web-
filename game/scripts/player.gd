@@ -4,31 +4,34 @@ extends CharacterBody3D
 const Mats = preload("res://scripts/mats.gd")
 const Structure = preload("res://scripts/structure.gd")
 const Upg = preload("res://scripts/upgrades.gd")
+const Bal = preload("res://scripts/balance_data.gd")
+const PB: Dictionary = Bal.DATA["player"]   # caractéristiques de base (classeur d'équilibrage)
 const Skills = preload("res://scripts/skills.gd")
 
 signal died
 
 enum W { PISTOL, RIFLE, AXE, BUILD, CRYO, SHOCK, SNIPER, ZEUS }
 const WEAPON_NAMES := ["PISTOLET", "FUSIL D'ASSAUT", "HACHE", "CONSTRUCTION", "CANON CRYOGÉNIQUE", "ONDE DE CHOC", "FUSIL DE PRÉCISION", "ÉCLAIR DE ZEUS"]
-const RES_MAX := 9999
+const RES_MAX: int = int(PB["res_max"])
 ## Bois et pierre : on peut en porter beaucoup plus (améliorations de la hache très chères).
-const WOOD_STONE_MAX := 100000
+const WOOD_STONE_MAX: int = int(PB["wood_stone_max"])
 const PIECE_NAMES := ["MUR", "SOL", "RAMPE"]
 
-const WALK_SPEED := 6.5
-const SPRINT_SPEED := 10.0
-const JUMP_VELOCITY := 7.5
+const WALK_SPEED: float = PB["walk"]
+const SPRINT_SPEED: float = PB["sprint"]
+const JUMP_VELOCITY: float = PB["jump"]
 const GRAVITY := 20.0
 const MOUSE_SENS := 0.0025
 ## Caractéristiques des armes à feu (munitions illimitées, seul le chargeur compte)
+const WD: Dictionary = Bal.DATA["weapons"]
 const GUNS := {
-	W.PISTOL: {"mag": 12, "interval": 0.2, "damage": 34.0, "reload": 1.2, "auto": false, "spread": 0.012, "kick": 0.02},
-	W.RIFLE: {"mag": 27, "interval": 0.333, "damage": 21.6, "reload": 1.6, "auto": true, "spread": 0.022, "kick": 0.011},
-	# rayon de glace continu : très faibles dégâts, ralentit (70 % de vitesse) et rend vulnérable (+10 %) pendant 3 s
-	W.CRYO: {"mag": 0, "interval": 0.1, "damage": 84.0, "reload": 0.0, "auto": true, "spread": 0.0, "kick": 0.0},
-	W.ZEUS: {"mag": 0, "interval": 1.5, "damage": 1000.0, "reload": 0.0, "auto": false, "spread": 0.0, "kick": 0.0},
-	W.SNIPER: {"mag": 0, "interval": 1.6, "damage": 175.0, "reload": 0.0, "auto": false, "spread": 0.03, "kick": 0.09},
-	W.SHOCK: {"mag": 0, "interval": 4.0, "damage": 100.0, "reload": 0.0, "auto": false, "spread": 0.0, "kick": 0.0},
+	W.PISTOL: {"mag": WD["pistol"]["mag"], "interval": WD["pistol"]["interval"], "damage": WD["pistol"]["damage"], "reload": WD["pistol"]["reload"], "auto": false, "spread": 0.012, "kick": 0.02},
+	W.RIFLE: {"mag": WD["rifle"]["mag"], "interval": WD["rifle"]["interval"], "damage": WD["rifle"]["damage"], "reload": WD["rifle"]["reload"], "auto": true, "spread": 0.022, "kick": 0.011},
+	# rayon de glace continu
+	W.CRYO: {"mag": 0, "interval": WD["cryo"]["interval"], "damage": WD["cryo"]["damage"], "reload": 0.0, "auto": true, "spread": 0.0, "kick": 0.0},
+	W.ZEUS: {"mag": 0, "interval": WD["zeus"]["interval"], "damage": WD["zeus"]["damage"], "reload": 0.0, "auto": false, "spread": 0.0, "kick": 0.0},
+	W.SNIPER: {"mag": 0, "interval": WD["sniper"]["interval"], "damage": WD["sniper"]["damage"], "reload": 0.0, "auto": false, "spread": 0.03, "kick": 0.09},
+	W.SHOCK: {"mag": 0, "interval": WD["shock"]["interval"], "damage": WD["shock"]["damage"], "reload": 0.0, "auto": false, "spread": 0.0, "kick": 0.0},
 }
 const MAG_SIZE := 30
 const FIRE_INTERVAL := 0.1
@@ -42,7 +45,7 @@ const CELL := 4.0
 const BUILD_COST := 10
 const MAT_NAMES := ["BOIS", "PIERRE", "BOIS MAGIQUE", "PIERRE MAGIQUE", "NUAGE"]
 const MAGIC_BUILD_COST := 1   # 1 bois / pierre magique = 1 pièce
-const MAX_HP := 100.0
+const MAX_HP: float = PB["max_hp"]
 const MASK_SHOOT := 1 | 4 | 8 | 16 | 32
 
 const HIP_POS := Vector3(0.17, -0.2, -0.52)   # armes longues près de la caméra : la crosse sort de l'écran
@@ -59,7 +62,7 @@ var kbm := true          # clavier + souris
 var pad := -2            # -2 toutes les manettes, -1 aucune, sinon numéro de manette
 var respawn_t := 0.0
 ## Vies : avec une vie, on revient sur place (X / E) ; sans vie, attente qui s'allonge.
-const START_LIVES := 5
+const START_LIVES: int = int(PB["lives"])
 var lives := START_LIVES
 var can_revive := false
 var out_deaths := 0
@@ -124,11 +127,13 @@ var skills := {}                 # id -> vrai si débloquée
 var skill_tokens := 0
 var stats := Skills.new_stats()  # compteurs pour les prérequis
 var shield := 0.0
-var since_hit := 99.0            # temps depuis le dernier coup reçu
+var since_hit := 0.0             # temps depuis le dernier coup reçu
+var nohit_t := 0.0               # temps en combat sans être touché (ENDURANCE +)
+var life_regen_t := 0.0          # VIE BONUS + : minuteur de la vie récupérée
 var fireball_cd := 0.0
 var _last_pos := Vector3.INF
-var wood := 0     # on commence sans aucune ressource
-var stone := 0
+var wood: int = int(PB["start_wood"])
+var stone: int = int(PB["start_stone"])
 var coins := 0
 var magic_wood := 0
 var magic_stone := 0
@@ -878,15 +883,18 @@ func god_mult(w: int) -> float:
 
 
 func gun_mag(w: int) -> int:
-	return int(Upg.mag_size(GUNS[w]["mag"], gun_lvl(w, "mag")) * god_mult(w))
+	var lvl := gun_lvl(w, "mag")
+	# niveau 0 : chargeur de base de l'arme (onglet « Données armes », colonne Chargeur de base)
+	var m: int = GUNS[w]["mag"] if lvl == 0 else Upg.mag_size(GUN_KEYS[w], lvl)
+	return int(m * god_mult(w))
 
 
 func gun_interval(w: int) -> float:
-	return GUNS[w]["interval"] * Upg.fire_interval_mult(gun_lvl(w, "rate")) / god_mult(w)
+	return GUNS[w]["interval"] * Upg.fire_interval_mult(gun_lvl(w, "rate"), GUN_KEYS[w]) / god_mult(w)
 
 
 func gun_damage(w: int) -> float:
-	return GUNS[w]["damage"] * Upg.damage_mult(gun_lvl(w, "damage")) * god_mult(w)
+	return GUNS[w]["damage"] * Upg.damage_mult(gun_lvl(w, "damage"), GUN_KEYS[w]) * god_mult(w)
 
 
 ## Débloque la variante de Dieu d'une arme (toutes ses branches au maximum + 5 bois, 5 pierres
@@ -894,9 +902,9 @@ func gun_damage(w: int) -> float:
 func unlock_god(item: String) -> bool:
 	if god.get(item, false) or not Upg.GOD_ITEMS.has(item) or not Upg.all_maxed(upgrades, item):
 		return false
-	if not can_afford(Upg.GOD_COST):
+	if not can_afford(god_cost()):
 		return false
-	pay(Upg.GOD_COST)
+	pay(god_cost())
 	god[item] = true
 	for w in GOD_KEYS:
 		if GOD_KEYS[w] == item:
@@ -942,16 +950,44 @@ func pay(c: Dictionary) -> void:
 		set(RES_PROPS[k], res_count(k) - c[k])
 
 
+## Réduction du coût des améliorations d'arme (MAÎTRE D'ARME : -10 %, + : -25 %, ++ : -50 %).
+func weapon_discount() -> float:
+	if has_skill("A13"):
+		return 0.50
+	if has_skill("A12"):
+		return 0.25
+	if has_skill("A11"):
+		return 0.10
+	return 0.0
+
+
+## Coût d'un niveau d'amélioration, réductions de compétences comprises (pas sur la hache ni les barbelés).
+func upgrade_cost(item: String, branch: String, level: int) -> Dictionary:
+	var c := Upg.cost(item, branch, level)
+	var d := 0.0 if item == "axe" or item == "wire" else weapon_discount()
+	if d > 0.0:
+		for k in c:
+			c[k] = int(ceil(c[k] * (1.0 - d)))
+	return c
+
+
+## Coût d'une variante de Dieu (3 / 3 / 3 avec MAÎTRE D'ARME ++).
+func god_cost() -> Dictionary:
+	return (Upg.GOD_COST_MASTER if has_skill("A13") else Upg.GOD_COST).duplicate()
+
+
 ## Achète le niveau suivant d'une branche (si le précédent est acquis et qu'on a les ressources).
 func buy_upgrade(item: String, branch: String) -> bool:
 	var lvl: int = upgrades[item][branch]
 	if lvl >= Upg.max_level(item, branch):
 		return false
-	var c := Upg.cost(item, branch, lvl + 1)
+	var c := upgrade_cost(item, branch, lvl + 1)
 	if not can_afford(c):
 		return false
 	pay(c)
 	upgrades[item][branch] = lvl + 1
+	if item != "axe" and item != "wire":
+		add_stat("weapon_upgrades")
 	if item == "axe" and branch == "wood" and lvl + 1 == Upg.STONE_UNLOCK_LEVEL and hud:
 		hud.show_notice("PIERRE DÉBLOQUÉE !\nTa hache peut maintenant casser les rochers pour récolter de la pierre.\nConstruire en pierre : 2× plus solide que le bois (V / Y pour changer de matériau).", 8.0)
 	if branch == "mag":
@@ -1233,7 +1269,7 @@ func _start_reload() -> void:
 	if not _is_gun(weapon) or weapon == W.CRYO or weapon == W.SHOCK or weapon == W.SNIPER or weapon == W.ZEUS or reloading or ammo >= gun_mag(weapon):
 		return
 	reloading = true
-	reload_t = GUNS[weapon]["reload"] * Upg.reload_mult(gun_lvl(weapon, "reload")) * (0.75 if has_skill("A4") else 1.0) / god_mult(weapon)
+	reload_t = GUNS[weapon]["reload"] * Upg.reload_mult(gun_lvl(weapon, "reload"), GUN_KEYS[weapon]) * (0.75 if has_skill("A4") else 1.0) / god_mult(weapon)
 	Sfx.play("reload", -2.0)
 
 
@@ -1265,7 +1301,7 @@ func _shoot() -> void:
 			var is_head: bool = r.position.y > c.global_position.y + c.head_height
 			if is_head:
 				add_stat("headshots")
-			deal_damage(c, gun_damage(weapon) * ((2.5 if has_skill("A5") else 2.0) if is_head else 1.0), is_head, "gun")
+			deal_damage(c, gun_damage(weapon) * ((Upg.base(GUN_KEYS[weapon])["head"] + (0.5 if has_skill("A5") else 0.0)) if is_head else 1.0), is_head, "gun")
 			if hud:
 				hud.hitmarker(is_head)
 			Sfx.play("headshot" if is_head else "hit", -6.0)
@@ -1409,8 +1445,8 @@ func zeus_level(branch: String) -> int:
 ## Puis le « toucher divin » augmente tes dégâts quelques secondes (relancé à chaque tir).
 func _shoot_zeus() -> void:
 	zeus_ray_boost = 1.0
-	var n: int = Upg.ZEUS_TARGETS[zeus_level("targets")]
-	var dmg: float = Upg.ZEUS_DAMAGE[zeus_level("damage")]
+	var n: int = Upg.zeus_targets(zeus_level("targets"))
+	var dmg: float = Upg.zeus_damage(zeus_level("damage"))
 	var cands := []
 	for z in get_tree().get_nodes_in_group("zombie"):
 		if z.dead:
@@ -1442,10 +1478,10 @@ func _shoot_zeus() -> void:
 	if hud:
 		hud.hitmarker(false)
 	# toucher divin (s'il est amélioré)
-	var boost: float = Upg.ZEUS_BOOST[zeus_level("boost")]
+	var boost: float = Upg.zeus_boost(zeus_level("boost"))
 	if boost > 0.0:
 		divine_boost = boost
-		divine_t = Upg.ZEUS_DURATION[zeus_level("duration")]
+		divine_t = Upg.zeus_duration(zeus_level("duration"))
 
 
 ## Éclair visible : ligne brisée lumineuse entre deux points, qui s'efface vite.
@@ -1712,14 +1748,17 @@ func skill_state(id: String) -> String:
 
 
 func unlock_skill(id: String) -> bool:
-	if skill_state(id) != "ready" or (skill_tokens < 1 and not test_mode):
+	var need: int = Skills.SKILLS[id].get("tokens", 1)
+	if skill_state(id) != "ready" or (skill_tokens < need and not test_mode):
 		return false
 	if not test_mode:
-		skill_tokens -= 1
+		skill_tokens -= need
 	skills[id] = true
 	match id:
 		"D1":
 			hp = minf(hp + 20.0, max_hp())
+		"D10":
+			hp = minf(hp + 30.0, max_hp())
 		"D4", "D7":
 			shield = shield_max()
 		"D9":
@@ -1729,7 +1768,7 @@ func unlock_skill(id: String) -> bool:
 
 
 func max_hp() -> float:
-	return MAX_HP + (20.0 if has_skill("D1") else 0.0)
+	return MAX_HP + (20.0 if has_skill("D1") else 0.0) + (30.0 if has_skill("D10") else 0.0)
 
 
 func shield_max() -> float:
@@ -1745,23 +1784,24 @@ func move_speed_mult() -> float:
 func harvest_bonus(kind: String) -> float:
 	var m := 1.0
 	if kind == "wood" and has_skill("F1"):
-		m += 0.10
+		m += 0.25
 	if kind == "stone" and has_skill("F2"):
-		m += 0.10
+		m += 0.25
 	if has_skill("F4"):
-		m += 0.15
+		m += 0.50
+	if has_skill("F11"):
+		m += 1.00
 	return m
 
 
 ## Multiplicateur de dégâts selon la source (« gun », « axe », « shock », « fire »).
 func dmg_mult(src: String) -> float:
-	var m := 1.05 if has_skill("A1") else 1.0
+	# ENTRAÎNEMENT, TIREUR, TIREUR + : bonus de dégâts de toutes les armes (ils s'additionnent)
+	var m := 1.0 + (0.10 if has_skill("A1") else 0.0) + (0.15 if has_skill("A2") else 0.0) + (0.30 if has_skill("A10") else 0.0)
 	if divine_t > 0.0:
 		m *= 1.0 + divine_boost   # toucher divin (éclair de Zeus)
-	if src == "gun" and has_skill("A2"):
-		m *= 1.10
 	if src == "axe" and has_skill("A3"):
-		m *= 1.40
+		m *= 6.0      # +500 % contre les squelettes
 	if src == "shock" and has_skill("A6"):
 		m *= 1.15
 	return m
@@ -1808,7 +1848,7 @@ func gain_tokens(n: int) -> void:
 func _cast_fireball() -> void:
 	if not has_skill("A7") or dead or fireball_cd > 0.0:
 		return
-	fireball_cd = 8.0 if has_skill("A9") else 12.0
+	fireball_cd = FIREBALL_CD
 	var fb := Fireball.new()
 	fb.owner_player = self
 	fb.explode = has_skill("A9")
@@ -1817,6 +1857,61 @@ func _cast_fireball() -> void:
 	main.add_child(fb)
 	fb.global_position = cam.global_position + dir * 1.0 - cam.global_transform.basis.y * 0.15
 	Sfx.play("orb_hit", -2.0, 0.7)
+
+
+## Boule de feu : 800 dégâts dans 5 m, puis zone de brûlure de 2,5 m pendant 5 s (150 dégâts/s).
+## FOURNAISE (A9) : portées doublées (10 m / 5 m) et +50 % de dégâts.
+const FIREBALL_CD := 25.0
+const FIREBALL_DAMAGE := 800.0
+const FIREBALL_RADIUS := 5.0
+const BURN_RADIUS := 2.5
+const BURN_DPS := 150.0
+const BURN_TIME := 5.0
+
+
+class BurnZone extends Node3D:
+	var owner_player
+	var radius := 2.5
+	var dps := 150.0
+	var life := 5.0
+	var tick := 0.0
+	var disc: MeshInstance3D
+
+	func _ready() -> void:
+		disc = MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = radius
+		cm.bottom_radius = radius
+		cm.height = 0.05
+		disc.mesh = cm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.albedo_color = Color(1.0, 0.35, 0.05, 0.45)
+		disc.material_override = m
+		disc.position.y = 0.06
+		add_child(disc)
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.45, 0.1)
+		l.light_energy = 2.0
+		l.omni_range = radius * 2.0
+		l.position.y = 1.0
+		add_child(l)
+
+	func _physics_process(delta: float) -> void:
+		life -= delta
+		tick -= delta
+		if tick <= 0.0:
+			tick = 0.25
+			var p = owner_player
+			for z in get_tree().get_nodes_in_group("zombie"):
+				if not z.dead and Vector2(z.global_position.x - global_position.x, z.global_position.z - global_position.z).length() < radius + 0.4:
+					if is_instance_valid(p):
+						p.deal_damage(z, dps * 0.25, false, "fire")
+		(disc.material_override as StandardMaterial3D).albedo_color.a = 0.45 * clampf(life, 0.0, 1.0)
+		if life <= 0.0:
+			queue_free()
 
 
 class Fireball extends Node3D:
@@ -1856,20 +1951,27 @@ class Fireball extends Node3D:
 
 	func _burst(pos: Vector3, hit) -> void:
 		var p = owner_player
+		var k := 2.0 if explode else 1.0            # FOURNAISE : portées ×2
+		var dm := 1.5 if explode else 1.0           # et dégâts +50 %
 		var targets := []
 		if hit:
 			targets.append(hit)
-		if explode:
-			for z in get_tree().get_nodes_in_group("zombie"):
-				if not z.dead and z != hit and z.global_position.distance_to(pos) < 4.0:
-					targets.append(z)
+		for z in get_tree().get_nodes_in_group("zombie"):
+			if not z.dead and z != hit and z.global_position.distance_to(pos) < FIREBALL_RADIUS * k:
+				targets.append(z)
 		for z in targets:
 			if is_instance_valid(p):
-				p.deal_damage(z, 180.0, false, "fire")
-			if is_instance_valid(z) and not z.dead and z.has_method("ignite"):
-				z.ignite(5.0, 36.0 * (p.dmg_mult("fire") if is_instance_valid(p) else 1.0), p)
+				p.deal_damage(z, FIREBALL_DAMAGE * dm, false, "fire")
+		# zone de brûlure au sol
+		var bz := BurnZone.new()
+		bz.owner_player = p
+		bz.radius = BURN_RADIUS * k
+		bz.dps = BURN_DPS * dm
+		bz.life = BURN_TIME
+		get_parent().add_child(bz)
+		bz.global_position = Vector3(pos.x, (hit.global_position.y if hit else pos.y - 0.3), pos.z)
 		if is_instance_valid(p) and p.main:
-			p.main.spawn_impact(pos, Vector3.UP, Color(1.0, 0.5, 0.1), 24 if explode else 12, 2.0 if explode else 1.2)
+			p.main.spawn_impact(pos, Vector3.UP, Color(1.0, 0.5, 0.1), 30 if explode else 18, 2.4 if explode else 1.6)
 		Sfx.play_3d("break", pos, 0.0, 1.3)
 		queue_free()
 
@@ -1881,6 +1983,19 @@ func _update_skills(delta: float) -> void:
 		_last_pos = Vector3.INF
 		return
 	since_hit += delta
+	# plus longue durée d'affilée sans être touché, en combat seulement (vagues, boss, sans fin)
+	if main and main.state in ["wave", "boss", "endless"]:
+		nohit_t += delta
+		if nohit_t > stat("nohit_best"):
+			stats["nohit_best"] = nohit_t
+	# VIE BONUS + : 1 vie récupérée toutes les 3 minutes
+	if has_skill("D11"):
+		life_regen_t += delta
+		if life_regen_t >= 180.0:
+			life_regen_t = 0.0
+			lives += 1
+			if hud:
+				hud.flash_message("+1 VIE (VIE BONUS +)")
 	var sm := shield_max()
 	if sm > 0.0 and since_hit > 2.0 and shield < sm:
 		shield = minf(shield + sm / 10.0 * delta, sm)
@@ -1913,9 +2028,9 @@ func _axe_impact() -> void:
 		_shake(0.015)
 	elif c and c.is_in_group("rock"):
 		var slv: int = upgrades["axe"]["stone"]
-		var base_s: float = c.mine(AXE_TREE_DAMAGE, r.position, can_mine_stone(), Upg.target_bonus(slv))
+		var base_s: float = c.mine(AXE_TREE_DAMAGE, r.position, can_mine_stone(), Upg.target_bonus(slv, "stone"))
 		var tgt_mult := 1.5 if (c.last_target_hit and has_skill("F5")) else 1.0
-		var got := int(round(base_s * Upg.harvest_mult(slv) * harvest_bonus("stone") * tgt_mult))
+		var got := int(round(base_s * Upg.harvest_mult(slv, "stone") * harvest_bonus("stone") * tgt_mult))
 		if c.last_target_hit and got > 0:
 			add_stat("targets")
 		add_stat("harvested", got)
@@ -1935,9 +2050,9 @@ func _axe_impact() -> void:
 		_shake(0.02)
 	elif c and c.is_in_group("tree"):
 		var wlv: int = upgrades["axe"]["wood"]
-		var base_w: float = c.chop(AXE_TREE_DAMAGE, r.position, Upg.target_bonus(wlv))
+		var base_w: float = c.chop(AXE_TREE_DAMAGE, r.position, Upg.target_bonus(wlv, "wood"))
 		var tgt_mult := 1.5 if (c.last_target_hit and has_skill("F5")) else 1.0
-		var gained := int(round(base_w * Upg.harvest_mult(wlv) * harvest_bonus("wood") * tgt_mult))
+		var gained := int(round(base_w * Upg.harvest_mult(wlv, "wood") * harvest_bonus("wood") * tgt_mult))
 		if c.last_target_hit and gained > 0:
 			add_stat("targets")
 		add_stat("harvested", gained)
@@ -2216,7 +2331,7 @@ func use_bone_pile() -> bool:
 func collect_coin() -> void:
 	coins = mini(coins + 1, RES_MAX)
 	add_stat("coins")
-	if has_skill("F6") and randf() < 0.25:
+	if has_skill("F6") and randf() < (0.75 if has_skill("F10") else 0.25):
 		coins = mini(coins + 1, RES_MAX)
 	Sfx.play("coin", -4.0)
 	if hud:
@@ -2286,10 +2401,11 @@ func take_damage(amount: float) -> void:
 			hud.flash_message("ESQUIVE !")
 		return
 	if _is_gun(weapon):
-		amount *= 1.0 - Upg.defense(gun_lvl(weapon, "defense"))
+		amount *= 1.0 - Upg.defense(gun_lvl(weapon, "defense"), "sniper" if weapon == W.SNIPER else GUN_KEYS.get(weapon, ""))
 	if has_skill("D2"):
 		amount *= 0.9
 	since_hit = 0.0
+	nohit_t = 0.0
 	if shield > 0.0:
 		var absorbed := minf(shield, amount)
 		shield -= absorbed

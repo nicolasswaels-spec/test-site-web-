@@ -1230,10 +1230,10 @@ func _process(delta: float) -> void:
 					p.lives -= 1
 					p.add_stat("revives")
 					var spot: Vector3 = p.global_position
-					var strong: bool = p.has_skill("D8")
-					p.respawn(Vector3(spot.x, maxf(spot.y, 0.0) + 0.3, spot.z), 8.0 if strong else REVIVE_INVULN)
+					var strong: bool = p.has_skill("D8")   # RENAISSANCE : 10 s d'invulnérabilité
+					p.respawn(Vector3(spot.x, maxf(spot.y, 0.0) + 0.3, spot.z), 10.0 if strong else REVIVE_INVULN)
 					knockback_around(spot, 10.0 if strong else 7.0, 16.0 if strong else 10.0)
-					p.hud.show_center("DE RETOUR !", ("Invulnérable 8 s" if strong else "Invulnérable 5 s") + " · %d vie%s restante%s" % [p.lives, "s" if p.lives > 1 else "", "s" if p.lives > 1 else ""], 2.0)
+					p.hud.show_center("DE RETOUR !", ("Invulnérable 10 s" if strong else "Invulnérable 5 s") + " · %d vie%s restante%s" % [p.lives, "s" if p.lives > 1 else "", "s" if p.lives > 1 else ""], 2.0)
 			else:
 				p.respawn_t -= delta
 				pr = "Plus de vie · réapparition dans %d..." % int(ceil(p.respawn_t))
@@ -1458,7 +1458,7 @@ func _roll_level(big_wave := false) -> int:
 func _end_wave() -> void:
 	# compétences : 1 jeton par vague terminée (et une vague survécue de plus)
 	for p in players:
-		p.gain_tokens(1)
+		p.gain_tokens(int(p.PB["tokens_per_wave"]))
 		p.add_stat("waves")
 	for m in spawn_markers:
 		m.queue_free()
@@ -1486,10 +1486,10 @@ func _end_wave() -> void:
 		return
 	state = "break"
 	Music.play_region("game", music_region())
-	countdown = BREAK_TIME + carry_time
+	countdown = BREAK_TIME * _break_mult() + carry_time
 	carry_time = 0.0
 	for p in players:
-		p.wood = mini(p.wood + 50, p.WOOD_STONE_MAX)
+		p.wood = mini(p.wood + int(p.PB["wood_per_wave"]), p.WOOD_STONE_MAX)
 		if not p.dead:
 			p.hp = p.max_hp()
 	orb.repair(150.0)
@@ -1505,7 +1505,7 @@ func _complete_zone1() -> void:
 	Music.play_region("game", music_region())
 	Sfx.play("win")
 	for p in players:
-		p.wood = mini(p.wood + 500, p.WOOD_STONE_MAX)   # fin de la défense de la zone 1 : 500 bois
+		p.wood = mini(p.wood + int(p.PB["wood_zone1"]), p.WOOD_STONE_MAX)   # fin de la défense de la zone 1
 		if not p.dead:
 			p.hp = p.max_hp()
 	hud.show_center("VICTOIRE !", "La 1re sphère est sauve... mais la forêt s'ouvre au nord !", 5.0)
@@ -2542,8 +2542,26 @@ func orb_launch_text() -> String:
 	return ""
 
 
+## PRESSÉ (+20 %) / PRESSÉ + (+50 %) : pause entre deux vagues plus longue (meilleur des joueurs).
+func _break_mult() -> float:
+	var m := 1.0
+	for p in players:
+		if p.has_skill("D13"):
+			m = maxf(m, 1.5)
+		elif p.has_skill("D12"):
+			m = maxf(m, 1.2)
+	return m
+
+
 ## Bouton « lancer » du menu de la sphère : le temps restant est en partie reporté (50 %).
 func orb_launch() -> void:
+	# PRESSÉ / PRESSÉ + : lancer soi-même la manche avec au moins 50 s / 60 s au compteur
+	if state in ["idle", "break", "explore", "pre_endless"] and not Settings.test_mode:
+		for p in players:
+			if countdown >= 50.0:
+				p.add_stat("launch_50")
+			if countdown >= 60.0:
+				p.add_stat("launch_60")
 	match state:
 		"pre_endless":
 			_start_endless()

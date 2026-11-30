@@ -112,7 +112,7 @@ func _process(delta: float) -> void:
 				# CHAROGNARD, puis son effet (25 % de chance d'un os de plus)
 				if kind in ["bone", "big_bone", "arrow_bone", "bone_pile"] and p != dropper:
 					p.add_stat("bones", taken)
-					if p.has_skill("F9") and randf() < 0.25:
+					if p.has_skill("F9") and randf() < (0.75 if p.has_skill("F12") else 0.25):
 						taken += p.add_resource(kind, 1)
 				Sfx.play("coin", -4.0, 0.8)
 				if p.hud:

@@ -1,4 +1,7 @@
-"""Génère le classeur d'équilibrage (hache, personnage, armes) à partir des valeurs du jeu.
+"""ANCIEN générateur : le classeur de référence est maintenant equilibrage/equilibrage_zone_zero.xlsx
+(modifié par le joueur) ; le jeu le lit via tools/xlsx_to_balance.py. Ce script ne sert plus qu'à
+recréer la mise en page de départ (valeurs anciennes).
+Génère le classeur d'équilibrage (hache, personnage, armes) à partir des valeurs du jeu.
 Usage : python3 make_balance_xlsx.py <sortie.xlsx>
 Les valeurs reprennent scripts/upgrades.gd, player.gd, skills.gd (à garder synchronisés)."""
 import re

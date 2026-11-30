@@ -55,7 +55,7 @@ func _ready() -> void:
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(cc)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(1000, 660)
+	panel.custom_minimum_size = Vector2(1420, 660)
 	cc.add_child(panel)
 	visibility_changed.connect(func():
 		if visible:
@@ -325,7 +325,7 @@ func _build_detail() -> Control:
 			if w == 4:
 				desc.text = "Rayon de glace continu : ajoute des statuts de glace (1 à 10) qui ralentissent la cible et la rendent vulnérable."
 			elif w == 7:
-				desc.text = "1 nuage magique par tir · la foudre frappe %d ennemis au hasard sur la carte · %d dégâts chacun · toucher divin : +%d %% de dégâts pendant %.1f s" % [p.Upg.ZEUS_TARGETS[p.zeus_level("targets")], int(p.Upg.ZEUS_DAMAGE[p.zeus_level("damage")]), int(p.Upg.ZEUS_BOOST[p.zeus_level("boost")] * 100), p.Upg.ZEUS_DURATION[p.zeus_level("duration")]]
+				desc.text = "1 nuage magique par tir · la foudre frappe %d ennemis au hasard sur la carte · %d dégâts chacun · toucher divin : +%d %% de dégâts pendant %.1f s" % [p.Upg.zeus_targets(p.zeus_level("targets")), int(p.Upg.zeus_damage(p.zeus_level("damage"))), int(p.Upg.zeus_boost(p.zeus_level("boost")) * 100), p.Upg.zeus_duration(p.zeus_level("duration"))]
 			elif w == 6:
 				desc.text = "Coup par coup, 1 os par balle · %d dégâts · tête ×%.2f · %.1f s entre deux tirs · lunette (clic droit / LT)" % [int(p.sniper_damage()), p.sniper_headshot(), p.sniper_cooldown()]
 			elif w == 5:
@@ -472,7 +472,7 @@ func _build_upgrades() -> Control:
 			var l := _label(line, "%s  ·  MAXIMUM" % now, 15, Color(0.6, 1.0, 0.6))
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		else:
-			var c := Upg.cost(selected_item, branch, lvl + 1)
+			var c: Dictionary = p.upgrade_cost(selected_item, branch, lvl + 1)
 			var nxt := Upg.effect_text(selected_item, branch, lvl + 1, base_mag)
 			var ok: bool = p.can_afford(c)
 			var eff := _label(line, "%s  →  %s" % [now, nxt], 15, Color(0.85, 0.9, 1.0) if ok else Color(0.6, 0.6, 0.7))
@@ -516,8 +516,8 @@ func _god_card(parent: Node) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if owned:
 		return
-	_cost_row(line, Upg.GOD_COST)
-	var ok: bool = maxed and p.can_afford(Upg.GOD_COST)
+	_cost_row(line, p.god_cost())
+	var ok: bool = maxed and p.can_afford(p.god_cost())
 	var b := _button(line, "DÉBLOQUER", 150, 36, 15, func():
 		if p.unlock_god(item):
 			focus_key = "god"
@@ -543,16 +543,53 @@ class TreeCanvas extends Control:
 			draw_polyline(PackedVector2Array([pa, Vector2(pa.x, mid), Vector2(pb.x, mid), pb]), col, 4.0)
 
 
+## Disposition d'une branche de l'arbre : {id: Vector2(colonne, ligne)} ; les feuilles occupent
+## une colonne chacune (dans l'ordre du classeur), un parent se place au milieu de ses enfants.
+func _skill_layout(branch: String) -> Dictionary:
+	var kids := {}
+	var roots: Array = []
+	for id in Skills.SKILLS:
+		var sk: Dictionary = Skills.SKILLS[id]
+		if sk["branch"] != branch:
+			continue
+		var par: String = sk["parent"]
+		if par == "" or not Skills.SKILLS.has(par):
+			roots.append(id)
+		else:
+			if not kids.has(par):
+				kids[par] = []
+			kids[par].append(id)
+	var out := {}
+	var next := [0.0]
+	var place := func(self_ref: Callable, id: String, depth: int) -> float:
+		var ch: Array = kids.get(id, [])
+		var x: float
+		if ch.is_empty():
+			x = next[0]
+			next[0] += 1.0
+		else:
+			var sum := 0.0
+			for c in ch:
+				sum += self_ref.call(self_ref, c, depth + 1)
+			x = sum / ch.size()
+		out[id] = Vector2(x, depth)
+		return x
+	for r in roots:
+		place.call(place, r, 0)
+	out["_leaves"] = next[0]
+	return out
+
+
 func _build_skills() -> Control:
 	title.text = "JETONS DE COMPÉTENCE : %d   ·   1 jeton par vague terminée, 3 après le titan" % p.skill_tokens
 	if p.test_mode:
 		title.text = "MODE TEST : prérequis et jetons ignorés"
 	var canvas := TreeCanvas.new()
-	canvas.custom_minimum_size = Vector2(960, 400)
+	canvas.custom_minimum_size = Vector2(1380, 400)
 	body.add_child(canvas)
-	var col_w := 320.0
-	var node_w := 102.0
-	var node_h := 56.0
+	var col_w := 460.0
+	var node_w := 86.0
+	var node_h := 44.0
 	var btns := {}
 	var first: Control = null
 	for bi in Skills.BRANCHES.size():
@@ -560,6 +597,10 @@ func _build_skills() -> Control:
 		var head := _section(canvas, br[1])
 		head.position = Vector2(bi * col_w + 10, 0)
 		head.add_theme_color_override("font_color", (br[2] as Color).lightened(0.3))
+		var lay := _skill_layout(br[0])
+		var slots: float = maxf(lay.get("_leaves", 1.0), 1.0)
+		var step := minf(node_w + 4.0, (col_w - 12.0) / slots)
+		var x0 := bi * col_w + 4.0 + (col_w - 12.0 - step * slots) * 0.5
 		for id in Skills.SKILLS:
 			var sk: Dictionary = Skills.SKILLS[id]
 			if sk["branch"] != br[0]:
@@ -577,13 +618,13 @@ func _build_skills() -> Control:
 				show_page(2)
 			var b := _tile(canvas, "s:" + id, "", sk["name"], Vector2(node_w, node_h), bg, pick, st == "need_parent")
 			b.icon = null
-			b.add_theme_font_size_override("font_size", 10 if (sk["name"] as String).length() > 9 else 12)
+			b.add_theme_font_size_override("font_size", 9 if (sk["name"] as String).length() > 11 else 10)
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD
 			b.clip_text = false
 			var border := UI.YELLOW if id == sel_skill else (Color(0.5, 1.0, 0.5) if st == "ready" else Color(1, 1, 1, 0.2))
 			b.add_theme_stylebox_override("normal", _flat(bg, border, 3 if id == sel_skill or st == "ready" else 2))
-			var pos: Vector2 = sk["pos"]
-			b.position = Vector2(bi * col_w + 4 + pos.x * (node_w + 3), 34 + pos.y * (node_h + 18))
+			var pos: Vector2 = lay[id]
+			b.position = Vector2(x0 + pos.x * step + (step - node_w) * 0.5, 30 + pos.y * (node_h + 14))
 			b.size = Vector2(node_w, node_h)
 			btns[id] = b
 			if id == sel_skill:
@@ -621,12 +662,13 @@ func _build_skills() -> Control:
 		Color(0.6, 1.0, 0.6) if have >= sk["need"] else Color(1.0, 0.75, 0.5))
 	req.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	req.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var can: bool = st2 == "ready" and (p.skill_tokens >= 1 or p.test_mode)
+	var ntok: int = sk.get("tokens", 1)
+	var can: bool = st2 == "ready" and (p.skill_tokens >= ntok or p.test_mode)
 	var unlock_cb := func():
 		if p.unlock_skill(sel_skill):
 			focus_key = "s:" + sel_skill
 			show_page(2)
-	var ub := _button(row, "DÉJÀ DÉBLOQUÉE" if st2 == "owned" else "DÉBLOQUER (1 JETON)", 300, 44, 17, unlock_cb, can)
+	var ub := _button(row, "DÉJÀ DÉBLOQUÉE" if st2 == "owned" else ("DÉBLOQUER (%d JETON%s)" % [ntok, "S" if ntok > 1 else ""]), 300, 44, 17, unlock_cb, can)
 	ub.set_meta("key", "unlock")
 	if focus_key == "unlock" and not can:
 		focus_key = "s:" + sel_skill
