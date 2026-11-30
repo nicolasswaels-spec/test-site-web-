@@ -3,7 +3,7 @@ extends Control
 ## avec les sous-titres des répliques. Échap / Entrée / Start / clic : passer. À la fin : le monde ouvert.
 
 const VIDEO := "res://assets/cinematics/intro.ogv"
-## Sous-titres : [début (s), fin (s), texte]. Les temps suivent le montage (voir tools/make_intro.py).
+## Sous-titres : [début (s), fin (s), texte]. Les temps suivent le montage (voir tools/assemble_intro.py).
 const SUBS_FILE := "res://assets/cinematics/intro_subs.json"
 const NEXT := "res://scenes/main.tscn"
 
