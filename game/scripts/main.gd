@@ -24,7 +24,7 @@ const CHESTS_PER_ZONE := 2
 const MAP_RADIUS := 70.0
 const SPAWN_RADIUS := 63.0
 const TOTAL_WAVES := 10
-const BREAK_TIME := 120.0          # pause entre deux manches
+const BREAK_TIME := 120.0          # pause entre deux manches (à partir de la 7e, voir break_time)
 const RESPAWN_TIME := 5.0
 const TREE_COUNT := 140
 # Zone 2 (biome des érables), débloquée après les 10 vagues de la 1re sphère
@@ -42,7 +42,7 @@ const CORRIDOR2_HALF := 7.0
 const CORRIDOR2_X := Vector2(-116.0, -54.0)   # x min / x max du couloir zone 2 -> zone 3 (le long de z = -160)
 const ZONE3_TREE_COUNT := 60
 const ZONE4_DIFFICULTY_OFFSET := 12          # vague 1 de la sphère 3 = vague 13 de la sphère 1
-const BOSS_TRAVEL_TIME := 300.0              # temps pour rejoindre le titan (zone 2 -> volcan) ou le colosse (volcan -> nuages)
+const BOSS_TRAVEL_TIME := 180.0              # temps pour rejoindre le titan (zone 2 -> volcan) ou le colosse (volcan -> nuages)
 const ZONE4_TIME := 180.0                    # titan vaincu -> défense de la 3e sphère
 # Zone céleste (après la 3e sphère) : île de nuages en hauteur, au nord du volcan, reliée par
 # un escalier de nuages en spirale puis une passerelle. 4e sphère au centre.
@@ -277,8 +277,8 @@ var spawn_timer := 0.0
 var spawn_interval := 1.0
 var countdown := 0.0
 var carry_time := 0.0   # temps de préparation non utilisé, reporté à la pause suivante
-const START_TIME := 300.0      # mode classique : la défense démarre seule au bout de 5 min
-const ZONE2_TIME := 300.0      # temps entre les 2 sphères (+ report éventuel)
+const START_TIME := 180.0      # mode classique : la défense démarre seule au bout de 3 min
+const ZONE2_TIME := 180.0      # temps entre les 2 sphères (+ report éventuel)
 const CARRY_RATIO := 0.5       # part du temps restant reportée quand on lance la vague en avance
 const REVIVE_INVULN := 5.0
 const OUT_WAIT_BASE := 5.0     # sans vie : attente de base, +2 s à chaque nouvelle mort
@@ -1124,7 +1124,7 @@ func _process(delta: float) -> void:
 			if Settings.test_mode:
 				hud.set_wave("PRÉPARATION", "Approche-toi de la sphère et appuie sur E pour lancer le combat")
 			else:
-				# mode classique : la défense se lance seule au bout de 5 min
+				# mode classique : la défense se lance seule au bout de 3 min
 				countdown -= delta
 				hud.set_wave("DÉFENSE DANS %d s" % int(ceil(countdown)), "Coupe du bois, construis autour de la sphère (E pour lancer plus tôt)")
 				if countdown <= 0.0:
@@ -1486,7 +1486,7 @@ func _end_wave() -> void:
 		return
 	state = "break"
 	Music.play_region("game", music_region())
-	countdown = BREAK_TIME * _break_mult() + carry_time
+	countdown = break_time(wave) * _break_mult() + carry_time
 	carry_time = 0.0
 	for p in players:
 		p.wood = mini(p.wood + int(p.PB["wood_per_wave"]), p.WOOD_STONE_MAX)
@@ -1542,7 +1542,7 @@ func _unlock_zone2() -> void:
 	orb2_beacon.position = ZONE2_CENTER + ORB_OFFSET
 	add_child(orb2_beacon)
 	rebuild_obstacles()
-	hud.show_notice("NOUVELLE ZONE : la forêt d'érables pourpres.\nUne 2e sphère t'attend au nord (suis la colonne de lumière).\nLes vagues démarrent seules au bout de 5 min (ou plus tôt avec E / X).\nLes squelettes n'attaqueront plus que cette sphère.", 10.0)
+	hud.show_notice("NOUVELLE ZONE : la forêt d'érables pourpres.\nUne 2e sphère t'attend au nord (suis la colonne de lumière).\nLes vagues démarrent seules au bout de 3 min (ou plus tôt avec E / X).\nLes squelettes n'attaqueront plus que cette sphère.", 10.0)
 
 
 func craft_rifle() -> void:
@@ -1718,7 +1718,7 @@ func _unlock_zone3() -> void:
 	orb2_beacon.position = ZONE3_CENTER
 	add_child(orb2_beacon)
 	rebuild_obstacles()
-	hud.show_notice("NOUVELLE ZONE : le volcan, à l'ouest de la 2e sphère (suis la lueur rouge).\nUn TITAN DE LAVE s'y dresse : il se réveille dans 5 min, ou plus tôt avec E / X près de lui.\nAucune sphère à défendre ici, mais chaque mort te coûte une vie.\nUne fois vaincu, une 3e sphère apparaîtra à sa place.", 11.0)
+	hud.show_notice("NOUVELLE ZONE : le volcan, à l'ouest de la 2e sphère (suis la lueur rouge).\nUn TITAN DE LAVE s'y dresse : il se réveille dans 3 min, ou plus tôt avec E / X près de lui.\nAucune sphère à défendre ici, mais chaque mort te coûte une vie.\nUne fois vaincu, une 3e sphère apparaîtra à sa place.", 11.0)
 
 
 func _build_zone3() -> void:
@@ -2082,7 +2082,7 @@ func _unlock_sky() -> void:
 	orb2_beacon.position = SKY_CENTER
 	add_child(orb2_beacon)
 	rebuild_obstacles()
-	hud.show_notice("NOUVELLE ZONE : l'île de nuages, dans le ciel au nord du volcan.\nMonte l'escalier de nuages, puis la passerelle. Le COLOSSE DES NUÉES s'y dresse :\nil se réveille dans 5 min, ou plus tôt avec E / X près de lui. La 4e sphère apparaîtra à sa place.\nNouvelle ressource : les NUAGES (petits nuages à briser à la hache, on passe au travers).", 12.0)
+	hud.show_notice("NOUVELLE ZONE : l'île de nuages, dans le ciel au nord du volcan.\nMonte l'escalier de nuages, puis la passerelle. Le COLOSSE DES NUÉES s'y dresse :\nil se réveille dans 3 min, ou plus tôt avec E / X près de lui. La 4e sphère apparaîtra à sa place.\nNouvelle ressource : les NUAGES (petits nuages à briser à la hache, on passe au travers).", 12.0)
 
 
 ## Colosse vaincu : la 4e sphère apparaît au centre de l'île ; défense dans 3 min (+ report).
@@ -2282,12 +2282,14 @@ func _build_sky() -> void:
 		spawn_cloud(true)
 
 
-## Petit nuage à récolter : au sol ou en l'air ; 1 chance sur 250 d'être magique.
+## Petit nuage à récolter : au sol ou en l'air ; 6 % de chance d'être magique, 1 % d'être super magique.
 func spawn_cloud(air: bool) -> void:
 	var c := CloudResScript.new()
 	c.main = self
 	c.floating = air
-	c.magic = rng.randf() < CloudResScript.MAGIC_CHANCE
+	var roll := rng.randf()
+	c.super_magic = roll < CloudResScript.SUPER_CHANCE
+	c.magic = not c.super_magic and roll < CloudResScript.SUPER_CHANCE + CloudResScript.MAGIC_CHANCE
 	var a := rng.randf() * TAU
 	var r := sqrt(rng.randf_range(0.04, 1.0)) * (SKY_RADIUS - 4.0)
 	if r < 8.0:
@@ -2540,6 +2542,28 @@ func orb_launch_text() -> String:
 		"pre_endless":
 			return "LANCER LA DÉFENSE SANS FIN"
 	return ""
+
+
+## Pause après la manche « done » : 1 min après les manches 1-2, 1 min 20 après 3-4,
+## 1 min 40 après 5-6, puis 2 min.
+func break_time(done: int) -> float:
+	if done <= 2:
+		return 60.0
+	if done <= 4:
+		return 80.0
+	if done <= 6:
+		return 100.0
+	return BREAK_TIME
+
+
+## Bonus de récolte selon la zone où se trouve l'arbre / le rocher : zone 2 bois ×2 ;
+## zone volcanique bois ×2,5 et pierre ×2 (par rapport à la zone 1).
+func zone_harvest_mult(pos: Vector3, kind: String) -> float:
+	if zone3_unlocked and _in_zone3_footprint(pos, 0.0):
+		return 2.5 if kind == "wood" else 2.0
+	if _in_zone2_footprint(pos, 0.0):
+		return 2.0 if kind == "wood" else 1.0
+	return 1.0
 
 
 ## PRESSÉ (+20 %) / PRESSÉ + (+50 %) : pause entre deux vagues plus longue (meilleur des joueurs).

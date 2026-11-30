@@ -1781,6 +1781,17 @@ func move_speed_mult() -> float:
 	return 1.1 if has_skill("D3") else 1.0
 
 
+## Multiplicateur de récolte d'un nuage pour le bois ou la pierre : niveau de la hache dans la
+## branche, compétences, et un coup sur cible (bonus de cible du niveau + ŒIL DU FORESTIER), compté une seule fois.
+func cloud_harvest_mult(kind: String) -> float:
+	var lvl: int = upgrades["axe"][kind]
+	var tgt := Upg.target_bonus(lvl, kind)
+	var m := Upg.harvest_mult(lvl, kind) * harvest_bonus(kind) * (1.0 + tgt)
+	if tgt > 0.0 and has_skill("F5"):
+		m *= 1.5
+	return m
+
+
 func harvest_bonus(kind: String) -> float:
 	var m := 1.0
 	if kind == "wood" and has_skill("F1"):
@@ -2030,7 +2041,7 @@ func _axe_impact() -> void:
 		var slv: int = upgrades["axe"]["stone"]
 		var base_s: float = c.mine(AXE_TREE_DAMAGE, r.position, can_mine_stone(), Upg.target_bonus(slv, "stone"))
 		var tgt_mult := 1.5 if (c.last_target_hit and has_skill("F5")) else 1.0
-		var got := int(round(base_s * Upg.harvest_mult(slv, "stone") * harvest_bonus("stone") * tgt_mult))
+		var got := int(round(base_s * Upg.harvest_mult(slv, "stone") * harvest_bonus("stone") * tgt_mult * main.zone_harvest_mult(c.global_position, "stone")))
 		if c.last_target_hit and got > 0:
 			add_stat("targets")
 		add_stat("harvested", got)
@@ -2052,7 +2063,7 @@ func _axe_impact() -> void:
 		var wlv: int = upgrades["axe"]["wood"]
 		var base_w: float = c.chop(AXE_TREE_DAMAGE, r.position, Upg.target_bonus(wlv, "wood"))
 		var tgt_mult := 1.5 if (c.last_target_hit and has_skill("F5")) else 1.0
-		var gained := int(round(base_w * Upg.harvest_mult(wlv, "wood") * harvest_bonus("wood") * tgt_mult))
+		var gained := int(round(base_w * Upg.harvest_mult(wlv, "wood") * harvest_bonus("wood") * tgt_mult * main.zone_harvest_mult(c.global_position, "wood")))
 		if c.last_target_hit and gained > 0:
 			add_stat("targets")
 		add_stat("harvested", gained)
