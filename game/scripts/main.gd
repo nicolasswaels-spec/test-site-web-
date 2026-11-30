@@ -28,7 +28,12 @@ const WORLD_RADIUS := 560.0
 var world := false
 const SPAWN_RADIUS := 63.0
 const TOTAL_WAVES := 10
-const BREAK_TIME := 120.0          # pause entre deux manches (à partir de la 7e, voir break_time)
+## Équilibrage des vagues, des temps et des zones : classeur d'équilibrage (onglets « Vagues et temps »,
+## « Squelettes », « Zones et récolte »), via balance_data.gd.
+const Bal = preload("res://scripts/balance_data.gd")
+const WV: Dictionary = Bal.DATA["waves"]
+const EN: Dictionary = Bal.DATA["enemies"]
+const ZN: Dictionary = Bal.DATA["zones"]
 const RESPAWN_TIME := 5.0
 const TREE_COUNT := 140
 # Zone 2 (biome des érables), débloquée après les 10 vagues de la 1re sphère
@@ -36,7 +41,6 @@ const ZONE2_CENTER := Vector3(0, 0, -160)
 const ZONE2_RADIUS := 58.0
 const CORRIDOR_HALF := 7.0
 const CORRIDOR_Z := Vector2(-104.0, -66.0)   # z min / z max du couloir
-const ZONE2_DIFFICULTY_OFFSET := 7           # vague 1 de la sphère 2 = vague 8 de la sphère 1
 const ZONE2_TREE_COUNT := 95
 const PICKUPS_PER_ZONE := 30
 # Zone volcanique (à l'ouest de la zone 2) : titan de lave, puis 3e sphère au même endroit
@@ -45,9 +49,8 @@ const ZONE3_RADIUS := 58.0
 const CORRIDOR2_HALF := 7.0
 const CORRIDOR2_X := Vector2(-116.0, -54.0)   # x min / x max du couloir zone 2 -> zone 3 (le long de z = -160)
 const ZONE3_TREE_COUNT := 60
-const ZONE4_DIFFICULTY_OFFSET := 12          # vague 1 de la sphère 3 = vague 13 de la sphère 1
-const BOSS_TRAVEL_TIME := 180.0              # temps pour rejoindre le titan (zone 2 -> volcan) ou le colosse (volcan -> nuages)
-const ZONE4_TIME := 180.0                    # titan vaincu -> défense de la 3e sphère
+const BOSS_TRAVEL_TIME: float = WV["boss_travel_time"]              # temps pour rejoindre le titan (zone 2 -> volcan) ou le colosse (volcan -> nuages)
+const ZONE4_TIME: float = WV["zone4_time"]                    # titan vaincu -> défense de la 3e sphère
 # Zone céleste (après la 3e sphère) : île de nuages en hauteur, au nord du volcan, reliée par
 # un escalier de nuages en spirale puis une passerelle. 4e sphère au centre.
 const SKY_Y := 32.0                         # sol de l'île (multiple de 4 : grille de construction)
@@ -57,17 +60,11 @@ const STAIR_CENTER := Vector3(-170, 0, -205) # axe de l'escalier en spirale (dan
 const STAIR_RADIUS := 9.0
 const BRIDGE_Z := Vector2(-246.0, -212.0)    # passerelle : z min / z max (x = -170)
 const BRIDGE_HALF := 2.5
-const SKY_TIME := 180.0                      # colosse vaincu -> défense de la 4e sphère (3 min)
-const ZONE5_DIFFICULTY_OFFSET := 15
-const CLOUD_GROUND := 45
-const CLOUD_AIR := 25
+const SKY_TIME: float = WV["sky_time"]                      # colosse vaincu -> défense de la 4e sphère (3 min)
+const CLOUD_GROUND: int = int(ZN["clouds"]["ground"])
+const CLOUD_AIR: int = int(ZN["clouds"]["air"])
 const MAGIC_PER_ZONE := 4                    # arbres magiques et rochers magiques par zone
 const LAVA_DPS := 16.0
-# sphères 2 et 3 : 1/3 de squelettes en moins (les PV et dégâts viennent du niveau des squelettes),
-# puis encore -20 % (et -35 % sur l'île des nuages), compensés par des dégâts aux constructions ×1,3
-const LATE_COUNT_MULT := 2.0 / 3.0
-const FEWER_MULT := 0.8
-const SKY_COUNT_MULT := 0.65
 ## Les sphères sont au centre d'une case de construction (grille de 4 m) :
 ## un sol posé au pied de la sphère la centre, et 4 murs suffisent à l'entourer.
 const ORB_OFFSET := Vector3(2, 0, 2)
@@ -259,8 +256,8 @@ var orb4
 var angels_left := 0   # anges squelettes (4e sphère seulement, 3 maximum)
 # défense sans fin (après la 4e sphère)
 const ENDLESS_PREP := 60.0
-const ENDLESS_START_LEVEL := 36
-const ENDLESS_LEVEL_EVERY := 12.0    # +1 niveau toutes les 12 s
+const ENDLESS_START_LEVEL: int = int(WV["endless"]["start_level"])
+const ENDLESS_LEVEL_EVERY: float = WV["endless"]["level_every"]
 var endless_t := 0.0                 # temps tenu
 var endless_spawn_t := 0.0
 var endless_boss_t := 0.0
@@ -282,12 +279,12 @@ var spawn_timer := 0.0
 var spawn_interval := 1.0
 var countdown := 0.0
 var carry_time := 0.0   # temps de préparation non utilisé, reporté à la pause suivante
-const START_TIME := 180.0      # mode classique : la défense démarre seule au bout de 3 min
-const ZONE2_TIME := 180.0      # temps entre les 2 sphères (+ report éventuel)
-const CARRY_RATIO := 0.5       # part du temps restant reportée quand on lance la vague en avance
+const START_TIME: float = WV["start_time"]      # mode classique : la défense démarre seule au bout de 3 min
+const ZONE2_TIME: float = WV["zone2_time"]      # temps entre les 2 sphères (+ report éventuel)
+const CARRY_RATIO: float = WV["carry_ratio"]       # part du temps restant reportée quand on lance la vague en avance
 const REVIVE_INVULN := 5.0
-const OUT_WAIT_BASE := 5.0     # sans vie : attente de base, +2 s à chaque nouvelle mort
-const OUT_WAIT_STEP := 2.0
+const OUT_WAIT_BASE: float = WV["out_wait_base"]     # sans vie : attente de base, +2 s à chaque nouvelle mort
+const OUT_WAIT_STEP: float = WV["out_wait_step"]
 const OUT_RESPAWN_DIST := 25.0
 var rifle_craftable := false
 var respawn_t := 0.0
@@ -984,10 +981,11 @@ func _spawn_chest(center: Vector3, radius: float, gold: bool, z: int) -> void:
 		var g := ZombieScript.new()
 		g.guard = true
 		g.guard_group = ch
-		g.set_level([4, 12, 20][z - 1])
-		g.max_hp = [90.0, 220.0, 330.0][z - 1]
+		var gd: Dictionary = EN["guards"][z - 1]
+		g.set_level(int(gd["level"]))
+		g.max_hp = gd["hp"]
 		g.hp = g.max_hp
-		g.speed = [2.6, 3.2, 3.4][z - 1]
+		g.speed = gd["speed"]
 		g.main = self
 		g.orb = orb
 		var a := TAU * i / n + rng.randf_range(-0.3, 0.3)
@@ -1391,11 +1389,31 @@ func _process(delta: float) -> void:
 
 ## Niveau de difficulté : vague 1 de la sphère 2 = vague 8 de la sphère 1, et ça continue de monter.
 func difficulty() -> int:
+	return int(sphere_data()["difficulty"]) + wave - 1
+
+
+## Réglages de la sphère en cours (classeur, onglet « Vagues et temps », tableau « Sphères »).
+func sphere_data() -> Dictionary:
 	match zone:
-		2: return wave + ZONE2_DIFFICULTY_OFFSET
-		4: return wave + ZONE4_DIFFICULTY_OFFSET
-		5: return wave + ZONE5_DIFFICULTY_OFFSET
-	return wave
+		2: return WV["spheres"][1]
+		4: return WV["spheres"][2]
+		5: return WV["spheres"][3]
+	return WV["spheres"][0]
+
+
+## 0 à la difficulté 1, 1 à la difficulté max : sert au rythme d'apparition des vagues.
+func _spawn_ramp() -> float:
+	var sp: Dictionary = WV["spawn"]
+	return clampf((difficulty() - 1.0) / maxf(sp["difficulty_max"] - 1.0, 1.0), 0.0, 1.0)
+
+
+## Nombre de squelettes vivants (hors gardiens des coffres).
+func _alive_count() -> int:
+	var n := 0
+	for z in zombie_cache:
+		if is_instance_valid(z) and not z.guard and not z.dead:
+			n += 1
+	return n
 
 
 func _sphere_prefix() -> String:
@@ -1429,19 +1447,14 @@ func _start_wave(n: int) -> void:
 	Music.play_region("battle", music_region())
 	var d := difficulty()
 	# zone 1 (au pistolet) : beaucoup moins de squelettes ; sphères 2 et 3 : 1/3 de moins qu'avant
-	to_spawn = (3 + (d - 1) * 2) if zone == 1 else int(round((5 + (d - 1) * 3) * LATE_COUNT_MULT * (SKY_COUNT_MULT if zone == 5 else FEWER_MULT)))
-	bosses_left = n / 5   # mini-boss à la vague 5, deux boss à la vague 10
-	archers_left = 0
-	if zone == 2:
-		archers_left = 1 + n / 2             # 2e sphère : 1 à 6 archers
-	elif zone == 4:
-		archers_left = 2 + (n * 6) / 10      # 2 à 8 archers
-	elif zone == 5:
-		archers_left = 3 + (n * 7) / 10      # île des nuages : 3 à 10 archers
-	angels_left = mini(7, 2 + n / 2) if zone == 5 else 0   # anges : 2 à 7
+	var sd := sphere_data()
+	to_spawn = int(round((sd["count_base"] + sd["count_step"] * (d - 1)) * sd["count_mult"]))
+	bosses_left = n / maxi(1, int(WV["spawn"]["boss_every"]))   # 1 boss à la vague 5, 2 à la vague 10
+	archers_left = int(sd["archers_base"] + sd["archers_step"] * n)
+	angels_left = mini(int(sd["angels_max"]), int(sd["angels_base"] + sd["angels_step"] * n))
 	wave_levels = _wave_levels(to_spawn)
-	spawn_interval = maxf(0.3, 1.3 - d * 0.09)
-	spawn_timer = 1.5
+	spawn_interval = lerpf(WV["spawn"]["interval_first"], WV["spawn"]["interval_last"], _spawn_ramp())
+	spawn_timer = WV["spawn"]["first_delay"]
 
 	# Directions d'arrivée (1 à 3 selon la difficulté), bien espacées
 	spawn_angles.clear()
@@ -1493,6 +1506,10 @@ func _update_spawning(delta: float) -> void:
 	spawn_timer -= delta
 	if spawn_timer > 0.0:
 		return
+	# pas plus de N squelettes en même temps : on attend qu'il en tombe (un par un, pas en masse)
+	var cap := roundi(lerpf(WV["spawn"]["alive_first"], WV["spawn"]["alive_last"], _spawn_ramp()))
+	if _alive_count() >= cap:
+		return
 	spawn_timer = spawn_interval
 	if angels_left > 0 and (to_spawn <= 0 or rng.randf() < 0.15):
 		angels_left -= 1
@@ -1518,15 +1535,15 @@ func _spawn_zombie(boss: bool, archer := false, angel := false) -> void:
 		lvl = wave_levels.pop_back() if not archer and not wave_levels.is_empty() else _roll_level()
 	z.set_level(lvl)
 	if angel:
-		z.max_hp *= 4.0      # anges : beaucoup de PV (mais très vulnérables à la tête)
+		z.max_hp *= EN["angel_hp"]      # anges : beaucoup de PV (mais très vulnérables à la tête)
 	elif archer:
-		z.max_hp *= 0.6
+		z.max_hp *= EN["archer_hp"]
 	if boss:
 		z.is_boss = true
 		z.size_mult = 1.9
-		z.max_hp *= 14.0
-		z.speed *= 0.75 * 0.9   # boss ralenti de 10 %
-		z.damage *= 3.0
+		z.max_hp *= EN["boss_hp"]
+		z.speed *= EN["boss_speed"]
+		z.damage *= EN["boss_damage"]
 	z.hp = z.max_hp
 	z.main = self
 	z.orb = orb
@@ -1545,11 +1562,8 @@ func _spawn_zombie(boss: bool, archer := false, angel := false) -> void:
 func max_level() -> int:
 	if state == "endless":
 		return ENDLESS_START_LEVEL + int(endless_t / ENDLESS_LEVEL_EVERY)
-	match zone:
-		2: return wave + 11
-		4: return wave + 20
-		5: return wave + 28     # 4e sphère (nuages) : 29 à 38
-	return 1 if wave <= 1 else roundi(wave * 1.3)
+	var sd := sphere_data()
+	return maxi(1, roundi(sd["level_first"] + sd["level_step"] * (wave - 1)))
 
 
 ## Niveaux de tous les squelettes d'une vague (hors boss et archers), mélangés.
@@ -2445,7 +2459,7 @@ func _start_endless() -> void:
 	state = "endless"
 	endless_t = 0.0
 	endless_spawn_t = 2.0
-	endless_boss_t = 50.0
+	endless_boss_t = WV["endless"]["boss_first"]
 	endless_dir_t = 0.0
 	Music.play_any(["endless", "sky_battle", "battle"])
 	Sfx.play("horn", -2.0)
@@ -2474,6 +2488,7 @@ func _update_endless(delta: float) -> void:
 			add_child(marker)
 			spawn_markers.append(marker)
 	# flux continu, limité en nombre en même temps (la limite monte doucement)
+	var en: Dictionary = WV["endless"]
 	var alive := 0
 	var angels := 0
 	for z in zombie_cache:
@@ -2481,20 +2496,20 @@ func _update_endless(delta: float) -> void:
 			alive += 1
 			if z.get("angel"):
 				angels += 1
-	var cap := mini(48, 13 + int(endless_t / 30.0))
+	var cap := mini(int(en["alive_max"]), int(en["alive_start"]) + int(endless_t / en["alive_every"]))
 	endless_spawn_t -= delta
 	endless_boss_t -= delta
 	if endless_spawn_t > 0.0 or alive >= cap:
 		return
-	endless_spawn_t = maxf(0.45, 1.5 - endless_t / 400.0)
+	endless_spawn_t = maxf(en["interval_min"], en["interval_start"] - (en["interval_start"] - en["interval_min"]) * endless_t / en["interval_time"])
 	if endless_boss_t <= 0.0:
-		endless_boss_t = maxf(25.0, 60.0 - endless_t / 30.0)
+		endless_boss_t = maxf(en["boss_min"], en["boss_start"] - endless_t / en["boss_every"])
 		_spawn_zombie(true)
 		return
 	var r := rng.randf()
-	if r < 0.10 and angels < 6:
+	if r < en["angels"] and angels < int(en["angels_max"]):
 		_spawn_zombie(false, true, true)
-	elif r < 0.30:
+	elif r < en["angels"] + en["archers"]:
 		_spawn_zombie(false, true)
 	else:
 		_spawn_zombie(false)
@@ -2682,23 +2697,20 @@ func orb_launch_text() -> String:
 ## Pause après la manche « done » : 1 min après les manches 1-2, 1 min 20 après 3-4,
 ## 1 min 40 après 5-6, puis 2 min.
 func break_time(done: int) -> float:
-	if done <= 2:
-		return 60.0
-	if done <= 4:
-		return 80.0
-	if done <= 6:
-		return 100.0
-	return BREAK_TIME
+	var b: Array = WV["breaks"]
+	return b[clampi(done - 1, 0, b.size() - 1)]
 
 
-## Bonus de récolte selon la zone où se trouve l'arbre / le rocher : zone 2 bois ×2 ;
-## zone volcanique bois ×2,5 et pierre ×2 (par rapport à la zone 1).
+## Bonus de récolte selon la zone où se trouve l'arbre / le rocher (classeur, « Zones et récolte ») :
+## zone 2 bois +50 % ; zone volcanique bois +100 % et pierre +50 % (pas cumulés).
 func zone_harvest_mult(pos: Vector3, kind: String) -> float:
+	var hv: Array = ZN["harvest"]   # bonus en plus : 0,5 = +50 %
+	var z := 0
 	if zone3_unlocked and _in_zone3_footprint(pos, 0.0):
-		return 2.5 if kind == "wood" else 2.0
-	if _in_zone2_footprint(pos, 0.0):
-		return 2.0 if kind == "wood" else 1.0
-	return 1.0
+		z = 2
+	elif _in_zone2_footprint(pos, 0.0):
+		z = 1
+	return 1.0 + float(hv[z]["stone" if kind == "stone" else "wood"])
 
 
 ## PRESSÉ (+20 %) / PRESSÉ + (+50 %) : pause entre deux vagues plus longue (meilleur des joueurs).

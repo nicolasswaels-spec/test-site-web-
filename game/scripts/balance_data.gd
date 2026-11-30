@@ -2298,5 +2298,162 @@ const DATA := {
 				}
 			]
 		}
+	},
+	"enemies": {
+		"hp_growth": 0.03,
+		"boss_hp": 14.0,
+		"boss_speed": 0.675,
+		"boss_damage": 3.0,
+		"archer_hp": 0.6,
+		"angel_hp": 4.0,
+		"titan_hp": 30000.0,
+		"colossus_hp": 45000.0,
+		"boss_coop": 1.6,
+		"hp_anchors": [
+			[1, 40.0],
+			[5, 105.0],
+			[10, 186.0],
+			[13, 300.0],
+			[21, 2000.0],
+			[28, 7545.0],
+			[30, 10000.0],
+			[38, 20000.0]
+		],
+		"guards": [
+			{
+				"level": 4,
+				"hp": 90.0,
+				"speed": 2.6
+			},
+			{
+				"level": 12,
+				"hp": 220.0,
+				"speed": 3.2
+			},
+			{
+				"level": 20,
+				"hp": 330.0,
+				"speed": 3.4
+			}
+		]
+	},
+	"waves": {
+		"start_time": 180.0,
+		"zone2_time": 180.0,
+		"boss_travel_time": 180.0,
+		"zone4_time": 180.0,
+		"sky_time": 180.0,
+		"carry_ratio": 0.5,
+		"out_wait_base": 5.0,
+		"out_wait_step": 2.0,
+		"breaks": [60.0, 60.0, 80.0, 80.0, 100.0, 100.0, 120.0, 120.0, 120.0],
+		"spawn": {
+			"first_delay": 1.5,
+			"interval_first": 1.5,
+			"interval_last": 1.125,
+			"difficulty_max": 25.0,
+			"alive_first": 13.0,
+			"alive_last": 18.0,
+			"boss_every": 5.0
+		},
+		"spheres": [
+			{
+				"difficulty": 1.0,
+				"level_first": 1.3,
+				"level_step": 1.3,
+				"count_base": 3.0,
+				"count_step": 2.0,
+				"count_mult": 1.0,
+				"archers_base": 0.0,
+				"archers_step": 0.0,
+				"angels_base": 0.0,
+				"angels_step": 0.0,
+				"angels_max": 0.0
+			},
+			{
+				"difficulty": 8.0,
+				"level_first": 12.0,
+				"level_step": 1.0,
+				"count_base": 5.0,
+				"count_step": 3.0,
+				"count_mult": 0.5333,
+				"archers_base": 1.0,
+				"archers_step": 0.5,
+				"angels_base": 0.0,
+				"angels_step": 0.0,
+				"angels_max": 0.0
+			},
+			{
+				"difficulty": 13.0,
+				"level_first": 21.0,
+				"level_step": 1.0,
+				"count_base": 5.0,
+				"count_step": 3.0,
+				"count_mult": 0.5333,
+				"archers_base": 2.0,
+				"archers_step": 0.6,
+				"angels_base": 0.0,
+				"angels_step": 0.0,
+				"angels_max": 0.0
+			},
+			{
+				"difficulty": 16.0,
+				"level_first": 29.0,
+				"level_step": 1.0,
+				"count_base": 5.0,
+				"count_step": 3.0,
+				"count_mult": 0.4333,
+				"archers_base": 3.0,
+				"archers_step": 0.7,
+				"angels_base": 2.0,
+				"angels_step": 0.5,
+				"angels_max": 7.0
+			}
+		],
+		"endless": {
+			"start_level": 36.0,
+			"level_every": 12.0,
+			"interval_start": 1.5,
+			"interval_min": 1.0,
+			"interval_time": 600.0,
+			"alive_start": 13.0,
+			"alive_every": 30.0,
+			"alive_max": 22.0,
+			"boss_first": 50.0,
+			"boss_start": 60.0,
+			"boss_min": 25.0,
+			"boss_every": 30.0,
+			"archers": 0.2,
+			"angels": 0.1,
+			"angels_max": 6.0
+		}
+	},
+	"zones": {
+		"harvest": [
+			{
+				"wood": 0.0,
+				"stone": 0.0
+			},
+			{
+				"wood": 0.5,
+				"stone": 0.0
+			},
+			{
+				"wood": 1.0,
+				"stone": 0.5
+			}
+		],
+		"clouds": {
+			"ground": 45.0,
+			"air": 25.0,
+			"magic": 0.06,
+			"super": 0.01,
+			"wood_chance": 0.65,
+			"wood_min": 1.0,
+			"wood_max": 4.0,
+			"stone_min": 1.0,
+			"stone_max": 2.0,
+			"yield": 10.0
+		}
 	}
 }

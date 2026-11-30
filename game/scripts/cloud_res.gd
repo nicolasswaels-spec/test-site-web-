@@ -9,12 +9,13 @@ extends StaticBody3D
 
 const Mats = preload("res://scripts/mats.gd")
 const LAYER := 128
-const YIELD := 10
-const MAGIC_CHANCE := 0.06
-const SUPER_CHANCE := 0.01
-const WOOD_CHANCE := 0.65
-const WOOD_RANGE := Vector2i(1, 4)
-const STONE_RANGE := Vector2i(1, 2)
+const CL: Dictionary = preload("res://scripts/balance_data.gd").DATA["zones"]["clouds"]   # classeur
+const YIELD: int = int(CL["yield"])
+const MAGIC_CHANCE: float = CL["magic"]
+const SUPER_CHANCE: float = CL["super"]
+const WOOD_CHANCE: float = CL["wood_chance"]
+const WOOD_RANGE := Vector2i(int(CL["wood_min"]), int(CL["wood_max"]))
+const STONE_RANGE := Vector2i(int(CL["stone_min"]), int(CL["stone_max"]))
 
 var main
 var magic := false

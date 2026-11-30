@@ -9,7 +9,7 @@ extends "res://scripts/titan.gd"
 ## Il invoque aussi 2 anges squelettes, rarement (toutes les ~35 s, 4 au maximum en vie).
 ## À sa mort : 3 tas d'os imposants.
 
-const SKY_HP := 45000.0
+const SKY_HP: float = preload("res://scripts/balance_data.gd").DATA["enemies"]["colossus_hp"]
 const WIND_SPEED := 9.0
 const WIND_DAMAGE := 14.0
 const WIND_PUSH := 15.0

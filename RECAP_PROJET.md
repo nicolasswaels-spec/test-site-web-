@@ -129,20 +129,23 @@ assets/                modèles 3D CC0 : nature (Quaternius), skeletons, chests,
 
 ## Où régler l'équilibrage
 
-- `scripts/main.gd` (en tête) : durées (START_TIME 90 s, BREAK_TIME 60 s, ZONE2_TIME 120 s, BOSS_TRAVEL_TIME 60 s, ZONE4_TIME 180 s,
-  LATE_COUNT_MULT / LATE_HP_MULT / LATE_STRUCT_MULT (sphères 2 et 3), MAGIC_PER_ZONE, CARRY_RATIO 0,5),
-  vies (OUT_WAIT_BASE, OUT_WAIT_STEP, REVIVE_INVULN, OUT_RESPAWN_DIST), taille des zones,
-  nombre de vagues ; `difficulty()`, `_start_wave`, `_spawn_zombie` : nombre, PV, vitesse ennemis.
-- `scripts/player.gd` : GUNS (chargeur, cadence, dégâts), cadence de la hache (`swing_cd`),
-  coût des pièces, PV du joueur, START_LIVES.
-- `scripts/upgrades.gd` : coûts et effets de toutes les améliorations, recettes de création d'arme (CRAFTS),
-  onde de choc (SHOCK_COSTS, SHOCK_LEVELS, SHOCK_HALF_ANGLE).
-- `scripts/zombie.gd` : niveaux des squelettes (level_hp, level_speed, level_struct_damage, level_player_damage),
-  portées de chasse, effets de la glace. `main.gd` : max_level(), _wave_levels() et _roll_level() (répartition des niveaux).
-- `scripts/chest.gd` : probabilités et contenu du butin.
-- `scripts/orb.gd` : PV de la sphère.
-- `scripts/titan.gd` : PV et dégâts du titan (BASE_HP, FIREBALL_*, SLAM_*, ERUPT_*).
-- `scripts/structure.gd` : MAGIC_MULT (×5) et MAGIC_REPAIR_FULL (1000) des pièces magiques.
+**Source de vérité : `equilibrage/equilibrage_zone_zero.xlsx`** (cellules bleues), converti en
+`game/scripts/balance_data.gd` par `python3 game/tools/xlsx_to_balance.py equilibrage/equilibrage_zone_zero.xlsx game/scripts/balance_data.gd`.
+Ne jamais enregistrer le classeur de l'utilisateur avec openpyxl sans `balance_sheets.reinject_ext` (listes x14).
+`game/tools/balance_sheets.py` régénère les onglets Squelettes / Vagues et temps / Zones et récolte
+avec les valeurs par défaut (écrase ces 3 onglets : seulement si l'utilisateur ne les a pas modifiés).
+
+- Hache, Personnage (caractéristiques, compétences), Armes / Données armes.
+- Squelettes : PV par niveau (repères, progression géométrique entre deux, + % par niveau au-delà),
+  multiplicateurs boss / archer / ange, PV du titan et du colosse, gardiens des coffres.
+- Vagues et temps : décomptes, pauses entre manches, rythme d'apparition (intervalle et nombre max
+  en même temps, selon la difficulté), tableau des 4 sphères (difficulté, niveau max, nombre de squelettes,
+  archers, anges), défense sans fin ; aperçus calculés.
+- Zones et récolte : bonus de récolte par zone, nuages.
+
+Encore dans le code : vitesse / dégâts des squelettes par niveau (`zombie.gd`), répartition des niveaux
+sous le max (`main.gd` `_roll_level`), PV de la sphère (`orb.gd`), attaques du titan (`titan.gd`),
+butin des coffres (`chest.gd`), pièces magiques (`structure.gd`).
 
 ## Conventions et méthode de travail
 

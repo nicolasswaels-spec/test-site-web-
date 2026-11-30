@@ -184,6 +184,100 @@ for k, w in weapons.items():
 data["weapons"] = weapons
 
 
+# ------------------------------------------------------------------ squelettes, vagues, zones
+def find_row(ws, title):
+    for r in range(1, ws.max_row + 1):
+        if norm(ws.cell(r, 1).value or "") == norm(title):
+            return r
+    raise SystemExit(f"Section introuvable dans « {ws.title} » : {title}")
+
+
+def read_params(ws, title, keys):
+    """Tableau Paramètre / Valeur sous le titre `title` ; keys : libellé -> clé du jeu."""
+    r = find_row(ws, title) + 2
+    out = {}
+    want = {norm(k): v for k, v in keys.items()}
+    while ws.cell(r, 1).value:
+        k = want.get(norm(ws.cell(r, 1).value))
+        if k:
+            out[k] = float(num(ws.cell(r, 2).value))
+        r += 1
+    missing = [k for k in want.values() if k not in out]
+    if missing:
+        raise SystemExit(f"« {ws.title} » / {title} : paramètres manquants {missing}")
+    return out
+
+
+def read_table(ws, title, ncols, first_col=1):
+    r = find_row(ws, title) + 2
+    rows = []
+    while ws.cell(r, first_col).value not in (None, ""):
+        rows.append([ws.cell(r, first_col + i).value for i in range(ncols)])
+        r += 1
+    return rows
+
+
+if "Squelettes" in wb.sheetnames:
+    ws = wb["Squelettes"]
+    anchors = [[int(num(a)), float(num(b))] for a, b, _ in read_table(ws, "PV par niveau (repères)", 3)]
+    if any(anchors[i][0] >= anchors[i + 1][0] for i in range(len(anchors) - 1)):
+        raise SystemExit("Squelettes : les niveaux des repères doivent être croissants")
+    en = read_params(ws, "Multiplicateurs et boss", {
+        "PV des squelettes au-delà du dernier repère (+ par niveau)": "hp_growth",
+        "Boss : multiplicateur de PV": "boss_hp", "Boss : multiplicateur de vitesse": "boss_speed",
+        "Boss : multiplicateur de dégâts": "boss_damage", "Archer : multiplicateur de PV": "archer_hp",
+        "Ange : multiplicateur de PV": "angel_hp", "Titan de lave : PV": "titan_hp",
+        "Colosse des nuages : PV": "colossus_hp", "Titan / colosse : multiplicateur de PV à deux joueurs": "boss_coop"})
+    en["hp_anchors"] = anchors
+    en["guards"] = [{"level": int(num(b)), "hp": float(num(c)), "speed": float(num(d))}
+                    for a, b, c, d in read_table(ws, "Gardiens des coffres", 4)]
+    data["enemies"] = en
+
+    ws = wb["Vagues et temps"]
+    wv = read_params(ws, "Temps", {
+        "Temps avant la défense de la sphère 1 (s)": "start_time", "Temps entre la sphère 1 et la sphère 2 (s)": "zone2_time",
+        "Temps pour rejoindre le titan ou le colosse (s)": "boss_travel_time",
+        "Temps entre le titan et la sphère 3 (s)": "zone4_time", "Temps entre le colosse et la sphère 4 (s)": "sky_time",
+        "Part du temps restant reportée quand on lance (%)": "carry_ratio",
+        "Attente de réapparition sans vie (s)": "out_wait_base",
+        "Attente supplémentaire à chaque nouvelle mort sans vie (s)": "out_wait_step"})
+    wv["breaks"] = [float(num(b)) for a, b, c in read_table(ws, "Pause entre deux manches", 3)]
+    wv["spawn"] = read_params(ws, "Apparition des squelettes pendant les vagues", {
+        "Délai avant le premier squelette (s)": "first_delay",
+        "Intervalle entre deux apparitions, difficulté 1 (s)": "interval_first",
+        "Intervalle entre deux apparitions, difficulté max (s)": "interval_last", "Difficulté max": "difficulty_max",
+        "Squelettes en même temps, difficulté 1": "alive_first", "Squelettes en même temps, difficulté max": "alive_last",
+        "Boss : un tous les N vagues": "boss_every"})
+    keys = ["difficulty", "level_first", "level_step", "count_base", "count_step", "count_mult",
+            "archers_base", "archers_step", "angels_base", "angels_step", "angels_max"]
+    sph = read_table(ws, "Sphères", 12)
+    if len(sph) != 4:
+        raise SystemExit("Vagues et temps : il faut exactement 4 lignes de sphères")
+    wv["spheres"] = [{k: float(num(v)) for k, v in zip(keys, row[1:])} for row in sph]
+    wv["endless"] = read_params(ws, "Défense sans fin", {
+        "Niveau des squelettes au départ": "start_level", "+1 niveau toutes les (s)": "level_every",
+        "Intervalle entre deux apparitions au départ (s)": "interval_start", "Intervalle minimum (s)": "interval_min",
+        "Temps pour atteindre l'intervalle minimum (s)": "interval_time",
+        "Squelettes en même temps au départ": "alive_start", "+1 squelette en même temps toutes les (s)": "alive_every",
+        "Squelettes en même temps (max)": "alive_max", "Premier boss au bout de (s)": "boss_first",
+        "Boss : intervalle au départ (s)": "boss_start", "Boss : intervalle minimum (s)": "boss_min",
+        "Boss : intervalle réduit de 1 s toutes les (s)": "boss_every", "Part d'archers (%)": "archers",
+        "Part d'anges (%)": "angels", "Anges en même temps (max)": "angels_max"})
+    data["waves"] = wv
+
+    ws = wb["Zones et récolte"]
+    zb = read_table(ws, "Bonus de récolte selon la zone de l'arbre / du rocher", 3)
+    data["zones"] = {"harvest": [{"wood": float(num(b)), "stone": float(num(c))} for a, b, c in zb]}
+    data["zones"]["clouds"] = read_params(ws, "Nuages (île des nuages)", {
+        "Nuages au sol par zone": "ground", "Nuages en l'air par zone": "air",
+        "Chance qu'un nuage soit magique (%)": "magic", "Chance qu'un nuage soit super magique (%)": "super",
+        "Chance que la récompense soit du bois (%)": "wood_chance", "Bois par nuage (min)": "wood_min",
+        "Bois par nuage (max)": "wood_max", "Pierre par nuage (min)": "stone_min", "Pierre par nuage (max)": "stone_max",
+        "Nuages gagnés par nuage récolté": "yield"})
+else:
+    raise SystemExit("Onglets Squelettes / Vagues et temps / Zones et récolte absents : lancer tools/balance_sheets.py")
+
+
 # ------------------------------------------------------------------ écriture GDScript
 def gd(v, ind=0):
     pad = "\t" * ind
@@ -213,4 +307,4 @@ with open(out, "w", encoding="utf-8") as fh:
     fh.write("extends RefCounted\n## GÉNÉRÉ par tools/xlsx_to_balance.py depuis equilibrage/equilibrage_zone_zero.xlsx :\n"
              "## ne pas modifier à la main (modifier le classeur puis relancer le script).\n\n")
     fh.write("const DATA := " + gd(data) + "\n")
-print("ok", out, "-", len(skills), "compétences,", len(weapons), "armes, hache", len(wood), "niveaux, pierre débloquée au niveau", data["axe"]["stone_unlock"])
+print("ok", out, "-", len(data["enemies"]["hp_anchors"]), "repères de PV,", len(skills), "compétences,", len(weapons), "armes, hache", len(wood), "niveaux, pierre débloquée au niveau", data["axe"]["stone_unlock"])

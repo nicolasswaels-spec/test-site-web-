@@ -4,6 +4,7 @@ extends CharacterBody3D
 
 const Mats = preload("res://scripts/mats.gd")
 const Upg = preload("res://scripts/upgrades.gd")
+const EN: Dictionary = preload("res://scripts/balance_data.gd").DATA["enemies"]
 const MODELS := [
 	preload("res://assets/skeletons/Skeleton_Minion.glb"),
 	preload("res://assets/skeletons/Skeleton_Rogue.glb"),
@@ -545,13 +546,21 @@ class Arrow extends Node3D:
 
 # ------------------------------------------------------------------ niveaux
 
+## PV d'un squelette selon son niveau : repères du classeur d'équilibrage (onglet « Squelettes »),
+## progression géométrique entre deux repères, puis + X % par niveau au-delà du dernier.
 static func level_hp(lvl: int) -> float:
-	if lvl <= 10:
-		return 40.0 + (186.0 - 40.0) * (lvl - 1) / 9.0     # zone 1 : 40 -> 186
-	var hp := (4.0 + 14.0 * lvl) * 1.4                      # niveau 11 = 221 PV, niveau 20 = 398 PV
-	if lvl > 40:
-		hp *= pow(1.07, lvl - 40)   # défense sans fin : les PV finissent par exploser
-	return hp
+	var a: Array = EN["hp_anchors"]
+	if lvl <= a[0][0]:
+		return a[0][1]
+	var last: Array = a[a.size() - 1]
+	if lvl >= last[0]:
+		return round(last[1] * pow(1.0 + EN["hp_growth"], lvl - last[0]))
+	for i in a.size() - 1:
+		var lo: Array = a[i]
+		var hi: Array = a[i + 1]
+		if lvl < hi[0]:
+			return round(lo[1] * pow(hi[1] / lo[1], float(lvl - lo[0]) / float(hi[0] - lo[0])))
+	return last[1]
 
 
 static func level_speed(lvl: int) -> float:
