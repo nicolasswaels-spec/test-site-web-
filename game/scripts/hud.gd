@@ -8,6 +8,7 @@ const VIAL_Y_TOP := 0.2204
 const VIAL_Y_BOT := 0.8616
 const Upg = preload("res://scripts/upgrades.gd")
 const InventoryUI = preload("res://scripts/inventory_ui.gd")
+const WorldInventory = preload("res://scripts/world_inventory.gd")
 
 signal menu_pressed
 signal retry_pressed
@@ -623,7 +624,7 @@ func update_player(p) -> void:
 		"magic_cloud": p.magic_clouds > 0, "coins": p.coins > 0 or not p.first_coin}
 	for kind in RES_KINDS:
 		var r: Dictionary = res_rows[kind]
-		r["row"].visible = shown[kind]
+		r["row"].visible = shown[kind] and not p.explore   # exploration : pas encore de ressources
 		r["label"].text = str(counts[kind])
 	# Construction visée : réparer / améliorer
 	var bt = p.build_target
@@ -655,6 +656,7 @@ func update_player(p) -> void:
 			var w: int = p.loadout[i]
 			(slots[i].get_child(0) as Label).text = "%d\n%s" % [i + 1, short[w] if w >= 0 else "—"]
 			slots[i].modulate.a = 1.0 if w >= 0 else 0.35
+		slots[i].visible = i == 0 or not p.explore   # exploration : seulement le pistolet
 	var mode := 0
 	match p.weapon:
 		0, 1, 4:
@@ -1038,7 +1040,8 @@ func _close_confirm(yes: bool) -> void:
 # ------------------------------------------------------------------ inventaire
 
 func _build_inventory() -> void:
-	inventory_panel = InventoryUI.new()
+	# monde ouvert : inventaire provisoire (pistolet usé en grand + cases vides)
+	inventory_panel = WorldInventory.new() if Settings.world_mode else InventoryUI.new()
 	root.add_child(inventory_panel)
 
 

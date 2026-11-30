@@ -5,6 +5,7 @@ const Mats = preload("res://scripts/mats.gd")
 const Structure = preload("res://scripts/structure.gd")
 const Upg = preload("res://scripts/upgrades.gd")
 const Bal = preload("res://scripts/balance_data.gd")
+const Worn = preload("res://scripts/worn.gd")
 const PB: Dictionary = Bal.DATA["player"]   # caractéristiques de base (classeur d'équilibrage)
 const Skills = preload("res://scripts/skills.gd")
 
@@ -89,6 +90,7 @@ var cryo_beam: MeshInstance3D
 var cryo_beam_t := 0.0
 ## Deux armes à feu équipées (choisies dans l'inventaire) ; la hache est toujours là.
 var loadout := [W.PISTOL, -1]
+var explore := false      # monde ouvert : pistolet usé seul, pas de hache ni de construction
 var upgrades := Upg.new_state()
 var god := {}              # variantes de Dieu débloquées : "pistol", "rifle", "cryo", "shock", "sniper" -> true
 const GOD_KEYS := {W.PISTOL: "pistol", W.RIFLE: "rifle", W.CRYO: "cryo", W.SHOCK: "shock", W.SNIPER: "sniper"}
@@ -672,6 +674,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_cycle_weapon(-1)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_cycle_weapon(1)
+	if explore:
+		_explore_input(event)
+		return
 	if event.is_action_pressed(a("weapon_1")):
 		if loadout[0] >= 0:
 			_select_weapon(loadout[0])
@@ -729,6 +734,28 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()   # sinon l'interface le referme aussitôt
 	elif event.is_action_pressed(a("sprint_toggle")):
 		sprint_toggle = true
+
+
+## Monde ouvert : seules quelques actions existent pour l'instant.
+func _explore_input(event: InputEvent) -> void:
+	if event.is_action_pressed(a("reload")) and _is_gun(weapon):
+		_start_reload()
+	elif event.is_action_pressed(a("inventory")):
+		if hud:
+			hud.toggle_inventory(self)
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(a("sprint_toggle")):
+		sprint_toggle = true
+
+
+## Passe le joueur en exploration : pistolet usé (cristal éteint), rien d'autre en main.
+func set_explore() -> void:
+	explore = true
+	loadout = [W.PISTOL, -1]
+	var gd: Dictionary = gun_data[W.PISTOL]
+	Worn.apply(gd["model"])
+	(gd["glow"] as OmniLight3D).light_color = Color.BLACK
+	_select_weapon(W.PISTOL, true)
 
 
 func _pick_piece(p: int) -> void:
@@ -1001,6 +1028,8 @@ func buy_upgrade(item: String, branch: String) -> bool:
 
 
 func _select_weapon(w: int, force := false) -> void:
+	if explore and w != W.PISTOL:
+		return
 	if w == W.RIFLE and not has_rifle:
 		if hud:
 			hud.flash_message("Fusil d'assaut pas encore fabriqué (fin de la 1re sphère)")

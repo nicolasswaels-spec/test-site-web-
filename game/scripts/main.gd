@@ -22,9 +22,12 @@ const CloudResScript = preload("res://scripts/cloud_res.gd")
 const CHESTS_PER_ZONE := 2
 
 const MAP_RADIUS := 70.0
-## Monde ouvert (mode aventure) : grande forêt carrée de 1,2 km de côté.
-const WORLD_SIZE := 1200.0
-const WORLD_RADIUS := 560.0
+## Monde ouvert (mode aventure) : grande forêt carrée de 3,6 km de côté (9 fois la surface de la
+## v1), générée par morceaux autour des joueurs (world_stream.gd).
+const WORLD_SIZE := 3600.0
+const WORLD_RADIUS := 1760.0
+const WorldStream = preload("res://scripts/world_stream.gd")
+var stream: Node3D
 var world := false
 const SPAWN_RADIUS := 63.0
 const TOTAL_WAVES := 10
@@ -378,70 +381,12 @@ func _ready() -> void:
 ## Grande forêt du monde ouvert : bois denses, clairières, sentiers dégagés, quelques arbres morts
 ## bleutés et des pics rocheux à l'horizon. Rien d'autre pour l'instant (ni ennemis, ni coffres).
 func _build_world_forest() -> void:
-	var variants: Array = Nature.pines()
-	var maples: Array = Nature.maples()
-	var entries: Array = []
-	var maple_entries: Array = []
-	var half := WORLD_SIZE * 0.5 - 10.0
-	var tries := 0
-	var count := 0
-	var target := 9000 if high else 5000
-	while count < target and tries < target * 4:
-		tries += 1
-		var pos := Vector3(rng.randf_range(-half, half), 0, rng.randf_range(-half, half))
-		# clairière de départ autour de la sphère
-		if pos.length() < 22.0:
-			continue
-		# densité variable : bois serrés, clairières, sentiers sinueux
-		var dens := 0.5 + 0.5 * sin(pos.x * 0.011 + 1.3) * cos(pos.z * 0.013 - 0.4) + 0.35 * sin(pos.x * 0.031 + pos.z * 0.027)
-		if rng.randf() > clampf(dens, 0.08, 1.0):
-			continue
-		var path_d := absf(pos.z - 60.0 * sin(pos.x * 0.008) - 25.0 * sin(pos.x * 0.021 + 2.0))
-		if path_d < 5.0:
-			continue
-		var path2 := absf(pos.x - 70.0 * sin(pos.z * 0.007 + 1.0))
-		if path2 < 4.5:
-			continue
-		var sc := rng.randf_range(0.85, 1.6)
-		var t := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc, sc)), pos)
-		if rng.randf() < 0.18:
-			maple_entries.append([rng.randi() % maples.size(), t])
-		else:
-			entries.append([rng.randi() % variants.size(), t])
-		count += 1
-	_add_forest(variants, entries)
-	_add_forest(maples, maple_entries)
-	# troncs solides (un seul corps statique, une forme par arbre)
-	var trunks := StaticBody3D.new()
-	trunks.collision_layer = 1
-	trunks.collision_mask = 0
-	add_child(trunks)
-	var cyl := CylinderShape3D.new()
-	cyl.radius = 0.45
-	cyl.height = 6.0
-	for e in entries + maple_entries:
-		var t: Transform3D = e[1]
-		var cs := CollisionShape3D.new()
-		cs.shape = cyl
-		cs.position = t.origin + Vector3(0, 3.0, 0)
-		trunks.add_child(cs)
-	for i in 40:
-		var mi := MeshInstance3D.new()
-		mi.mesh = Nature.dead_tree(1 + i % 3)
-		mi.position = Vector3(rng.randf_range(-half, half), 0, rng.randf_range(-half, half))
-		if mi.position.length() < 25.0:
-			mi.position *= 3.0
-		mi.rotation.y = rng.randf() * TAU
-		mi.scale = Vector3.ONE * rng.randf_range(0.8, 1.4)
-		add_child(mi)
-	# pics rocheux à l'horizon (au-delà de la forêt)
-	var spire_mat := Mats.col(Color(0.20, 0.17, 0.30), 1.0)
-	for i in 28:
-		var a := TAU * i / 28.0 + rng.randf_range(-0.08, 0.08)
-		var r := rng.randf_range(WORLD_SIZE * 0.55, WORLD_SIZE * 0.75)
-		var hgt := rng.randf_range(80.0, 200.0)
-		var m := Mats.cylinder(self, rng.randf_range(2.0, 10.0), hgt * 0.32, hgt, spire_mat, Vector3(cos(a) * r, hgt * 0.5 - 4.0, sin(a) * r), Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6)), 5)
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stream = WorldStream.new()
+	stream.size = WORLD_SIZE
+	stream.high = high
+	stream.clear_center = ORB_OFFSET
+	add_child(stream)
+	stream.preload_around(ORB_OFFSET)
 	_build_fireflies_only()
 
 
@@ -478,13 +423,13 @@ func _start_world() -> void:
 	for p in players:
 		p.global_position = orb.global_position + Vector3(2.5, 0.3, 4.0)
 		p.rotation.y = atan2(p.global_position.x - orb.global_position.x, p.global_position.z - orb.global_position.z)
-		p.loadout = [0, -1]
-		p._select_weapon(0, true)
+		p.set_explore()
+	stream.targets = players
 	for h in hud.huds:
 		h.orb_bar.get_parent().visible = false   # pas de barre de vie de sphère en exploration
 	refresh_mouse()
 	Music.play_region("game", "")
-	hud.show_center("LA FORÊT", "Explore · E / X près de la sphère : défense des sphères (mini-jeu)", 5.0)
+	hud.show_center("LA FORÊT", "Explore · I : inventaire · E / X près de la sphère : défense des sphères (mini-jeu)", 5.0)
 
 
 # ------------------------------------------------------------------ décor
@@ -584,6 +529,8 @@ func _build_ground() -> void:
 	cs.position.y = -1.0
 	ground.add_child(cs)
 
+	if world:
+		return   # monde ouvert : herbe et plantes générées par morceaux (world_stream.gd)
 	# Herbe haute (par morceaux de 16 m pour que le moteur n'affiche que ce qui est proche)
 	_scatter_chunks(Nature.grass(), null, 1.3 if high else 0.55, MAP_RADIUS + 12.0, 5.0, 0.8, 1.3, 60.0 if high else 40.0)
 	# Plantes rouges et buissons bleu nuit, en petits groupes
@@ -1249,6 +1196,11 @@ func _process(delta: float) -> void:
 	match state:
 		"world":
 			hud.set_wave("", "")
+			# bord du monde : on ne sort pas de la forêt
+			var lim := WORLD_SIZE * 0.5 - 30.0
+			for pl in players:
+				pl.global_position.x = clampf(pl.global_position.x, -lim, lim)
+				pl.global_position.z = clampf(pl.global_position.z, -lim, lim)
 			if near_orb:
 				prompt = "[E / X] SPHÈRE"
 		"idle":
