@@ -17,8 +17,8 @@ const RUNE := Color(0.25, 0.92, 0.86)
 const RUNE_DIM := Color(0.25, 0.92, 0.86, 0.35)
 
 ## Niveaux de réputation (provisoires) : nom, réputation nécessaire.
-const LEVELS := [["INCONNU", 0], ["VOYAGEUR", 100], ["AMI DE LA FORÊT", 300], ["PROTECTEUR", 700],
-	["GARDIEN DES SPHÈRES", 1500], ["HÉROS DES SPHÈRES", 3000]]
+const AD = preload("res://scripts/adventure_data.gd")
+const LEVELS: Array = AD.REPUTATION   # classeur de l'aventure, onglet Réputation
 
 var p
 var view

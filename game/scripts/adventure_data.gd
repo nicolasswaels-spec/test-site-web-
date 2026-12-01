@@ -1,0 +1,153 @@
+extends RefCounted
+## FICHIER GÉNÉRÉ par game/tools/xlsx_to_adventure.py depuis equilibrage/aventure_zone_zero.xlsx.
+## Ne pas modifier à la main : modifier le classeur puis relancer le script.
+
+## Paramètres (onglets Personnage, Armes, Monstres, Créatures pacifiques, Quêtes, Créations).
+const V := {
+	"player.max_hp": 50.0,
+	"player.start_hp": 30.0,
+	"player.respawn_time": 4.0,
+	"player.respawn_hp": 1.0,
+	"player.pet_time": 2.0,
+	"weapon.pistol.name": "PISTOLET USÉ",
+	"weapon.pistol.damage": 20.0,
+	"weapon.pistol.interval": 0.3,
+	"weapon.pistol.mag": 10.0,
+	"weapon.pistol.reload": 1.2,
+	"weapon.pistol.head": 2.0,
+	"bramble.name": "RONCEUX",
+	"bramble.aggro_r": 24.0,
+	"bramble.leash_r": 55.0,
+	"bramble.walk": 1.6,
+	"bramble.run": 6.2,
+	"bramble.scale": 1.25,
+	"bramble.claw_dmg": 5.0,
+	"bramble.claw_range": 2.3,
+	"bramble.rock_dmg": 5.0,
+	"bramble.rock_speed": 13.0,
+	"bramble.rock_min": 8.0,
+	"bramble.rock_max": 20.0,
+	"bramble.leap_dmg": 10.0,
+	"bramble.leap_radius": 2.6,
+	"bramble.leap_cd": 12.0,
+	"bramble.spawn_chance": 0.45,
+	"bramble.double_chance": 0.25,
+	"bramble.safe_r": 350.0,
+	"levels.dist_min": 350.0,
+	"levels.dist_max": 1700.0,
+	"levels.spread": 0.6,
+	"moss.name": "CHAT MOUSSE",
+	"moss.hp": 15.0,
+	"moss.leaves_pet": 1.0,
+	"moss.leaves_death": 3.0,
+	"moss.speed": 1.7,
+	"moss.wander_r": 14.0,
+	"moss.follow_time": 9.0,
+	"moss.group_min": 1.0,
+	"moss.group_max": 3.0,
+	"moss.home_r": 320.0,
+	"moss.alt_full": 8.0,
+	"moss.alt_max": 40.0,
+	"fawn.name": "FAON LUNAIRE",
+	"fawn.hp": 40.0,
+	"fawn.alert_r": 26.0,
+	"fawn.flee_r": 15.0,
+	"fawn.run": 10.0,
+	"fawn.safe_r": 55.0,
+	"fawn.chance": 0.035,
+	"fawn.chance_shore": 0.075,
+	"fawn.min_dist": 150.0,
+	"quest.leaves_goal": 10.0,
+	"quest.potions_goal": 2.0,
+	"items.potion_heal.heal": 10.0,
+}
+
+## Ronceux : un élément par niveau (1 à N).
+const BRAMBLE_LEVELS := [
+	{
+		"level": 1,
+		"hp": 60.0,
+		"dmg": 1.0,
+		"speed": 1.0,
+		"scale": 1.0,
+	},
+	{
+		"level": 2,
+		"hp": 80.0,
+		"dmg": 1.2,
+		"speed": 1.04,
+		"scale": 1.05,
+	},
+	{
+		"level": 3,
+		"hp": 105.0,
+		"dmg": 1.4,
+		"speed": 1.08,
+		"scale": 1.1,
+	},
+	{
+		"level": 4,
+		"hp": 135.0,
+		"dmg": 1.6,
+		"speed": 1.12,
+		"scale": 1.15,
+	},
+	{
+		"level": 5,
+		"hp": 170.0,
+		"dmg": 1.8,
+		"speed": 1.16,
+		"scale": 1.2,
+	},
+]
+const BRAMBLE_MAX_LEVEL := 5
+
+## Rangs de réputation : [nom, réputation requise].
+const REPUTATION := [
+	[
+		"INCONNU",
+		0,
+	],
+	[
+		"VOYAGEUR",
+		100,
+	],
+	[
+		"AMI DE LA FORÊT",
+		300,
+	],
+	[
+		"PROTECTEUR",
+		700,
+	],
+	[
+		"GARDIEN DES SPHÈRES",
+		1500,
+	],
+	[
+		"HÉROS DES SPHÈRES",
+		3000,
+	],
+]
+
+## Ressources et objets : nom et description affichés.
+const ITEMS := {
+	"moss_leaf": {
+		"name": "FEUILLE DE CHAT MOUSSE",
+		"desc": "Offerte par un chat mousse qu'on caresse. Duveteuse et tiède, elle brille un peu dans le noir.",
+	},
+	"potion_heal": {
+		"name": "POTION DE SOIN",
+		"desc": "Restaure 10 PV, sans dépasser le maximum.",
+	},
+}
+
+## Recettes de la sphère.
+const RECIPES := [
+	{
+		"id": "potion_heal",
+		"cost": {
+			"moss_leaf": 5,
+		},
+	},
+]

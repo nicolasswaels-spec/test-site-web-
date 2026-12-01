@@ -33,8 +33,9 @@ var ground_mat: Material
 var book: Node3D                 # livre posé devant la stèle (monde ouvert)
 var discovered := {}             # lieux déjà annoncés
 var petting := {}                # joueur -> {c : chat mousse, t : temps écoulé}
-const PET_TIME := 2.0            # durée d'une caresse (s)
-const WORLD_RESPAWN_TIME := 4.0  # aventure : délai avant le réveil à la stèle
+const AD = preload("res://scripts/adventure_data.gd")   # classeur de l'aventure
+const PET_TIME: float = AD.V["player.pet_time"]            # durée d'une caresse (s)
+const WORLD_RESPAWN_TIME: float = AD.V["player.respawn_time"]  # aventure : délai avant le réveil à la stèle
 const SaveGame = preload("res://scripts/save_game.gd")
 const QuestScript = preload("res://scripts/quest.gd")
 var quest: Node = null
@@ -1474,9 +1475,9 @@ func _process(delta: float) -> void:
 						# devant la stèle, avec un seul point de vie
 						spot = orb.global_position + Vector3(1.2, 0.0, 6.0)
 						p.respawn(Vector3(spot.x, stream.ground_y(spot.x, spot.z) + 0.5, spot.z))
-						p.hp = 1.0
+						p.hp = AD.V["player.respawn_hp"]
 						p.rotation.y = atan2(p.global_position.x - orb.global_position.x, p.global_position.z - orb.global_position.z)
-						p.hud.show_center("LA STÈLE", "Tu reprends tes esprits... 1 PV", 3.0)
+						p.hud.show_center("LA STÈLE", "Tu reprends tes esprits... %d PV" % int(p.hp), 3.0)
 						continue
 					p.respawn(Vector3(spot.x, spot.y + 0.5, spot.z))
 		if state == "to_boss" and not p.dead and titan and is_instance_valid(titan) and p.global_position.distance_to(titan.global_position) < 30.0:

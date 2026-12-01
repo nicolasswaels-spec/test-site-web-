@@ -1,0 +1,130 @@
+"""Lit le classeur de l'aventure (equilibrage/aventure_zone_zero.xlsx) et écrit
+game/scripts/adventure_data.gd, que le jeu utilise à la place de valeurs en dur.
+Usage : python3 xlsx_to_adventure.py <classeur.xlsx> <adventure_data.gd>
+
+Relit :
+  - toutes les lignes dont la colonne E contient une clé (« player.max_hp »...) : valeur en colonne B ;
+  - les tableaux repérés par « table:nom » en colonne L (en-tête sur la même ligne, données dessous
+    jusqu'à la première ligne vide)."""
+import re
+import sys
+from openpyxl import load_workbook
+
+src, out = sys.argv[1], sys.argv[2]
+wb = load_workbook(src, data_only=False)
+KEY_RE = re.compile(r"^[a-z_]+(\.[a-z_]+)+$")
+
+V = {}
+tables = {}
+for ws in wb.worksheets:
+    for r in range(1, ws.max_row + 1):
+        k = ws.cell(r, 5).value
+        if isinstance(k, str) and KEY_RE.match(k.strip()):
+            v = ws.cell(r, 2).value
+            if isinstance(v, str) and v.startswith("="):
+                raise SystemExit(f"{ws.title}!B{r} ({k}) : une valeur est attendue, pas une formule")
+            if v is None:
+                raise SystemExit(f"{ws.title}!B{r} ({k}) : valeur manquante")
+            V[k.strip()] = v
+        t = ws.cell(r, 12).value
+        if isinstance(t, str) and t.startswith("table:"):
+            rows = []
+            rr = r + 1
+            while ws.cell(rr, 1).value not in (None, ""):
+                rows.append([ws.cell(rr, c).value for c in range(1, 12)])
+                rr += 1
+            tables[t[6:]] = rows
+
+
+def need(name):
+    if name not in tables or not tables[name]:
+        raise SystemExit(f"tableau « {name} » introuvable ou vide")
+    return tables[name]
+
+
+def num(v, where):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise SystemExit(f"{where} : nombre attendu, trouvé {v!r}")
+    return float(v)
+
+
+# niveaux du Ronceux
+levels = []
+for row in need("bramble_levels"):
+    lv = int(num(row[0], "Monstres, niveau"))
+    levels.append({"level": lv, "hp": num(row[1], f"Ronceux niv {lv} PV"), "dmg": num(row[2], f"Ronceux niv {lv} × dégâts"),
+                   "speed": num(row[3], f"Ronceux niv {lv} × vitesse"), "scale": num(row[4], f"Ronceux niv {lv} × taille")})
+if [l["level"] for l in levels] != list(range(1, len(levels) + 1)):
+    raise SystemExit("Monstres : les niveaux du Ronceux doivent aller de 1 à N sans trou")
+
+rep = [[str(r[0]).strip(), int(num(r[1], f"Réputation {r[0]}"))] for r in need("reputation")]
+
+items = {}
+name_to_id = {}
+heal = V.get("items.potion_heal.heal", 10)
+for r in need("items"):
+    ident = str(r[4]).strip()
+    items[ident] = {"name": str(r[0]).strip(), "desc": str(r[1] or "").replace("{soin}", "%g" % heal)}
+    name_to_id[str(r[0]).strip().upper()] = ident
+
+
+def item_id(n, where):
+    k = str(n).strip().upper()
+    if k not in name_to_id:
+        raise SystemExit(f"{where} : « {n} » n'est pas dans le tableau des ressources")
+    return name_to_id[k]
+
+
+recipes = []
+for r in need("recipes"):
+    res = item_id(r[0], "Recette")
+    cost = {}
+    for c in (1, 3):
+        if r[c] not in (None, ""):
+            cost[item_id(r[c], f"Recette {r[0]}")] = int(num(r[c + 1], f"Recette {r[0]} quantité"))
+    recipes.append({"id": res, "cost": cost})
+
+
+def gd(v, ind=0):
+    p = "\t" * ind
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(float(v)) if isinstance(v, float) else str(v)
+    if isinstance(v, str):
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    if isinstance(v, list):
+        if not v:
+            return "[]"
+        return "[\n" + "".join(p + "\t" + gd(x, ind + 1) + ",\n" for x in v) + p + "]"
+    if isinstance(v, dict):
+        if not v:
+            return "{}"
+        return "{\n" + "".join(p + "\t" + gd(k) + ": " + gd(x, ind + 1) + ",\n" for k, x in v.items()) + p + "}"
+    raise TypeError(v)
+
+
+# nombres : toujours en flottant (sauf entiers « de comptage » laissés tels quels par Godot via int())
+Vf = {k: (float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v) for k, v in V.items()}
+txt = ["extends RefCounted",
+       "## FICHIER GÉNÉRÉ par game/tools/xlsx_to_adventure.py depuis equilibrage/aventure_zone_zero.xlsx.",
+       "## Ne pas modifier à la main : modifier le classeur puis relancer le script.",
+       "",
+       "## Paramètres (onglets Personnage, Armes, Monstres, Créatures pacifiques, Quêtes, Créations).",
+       "const V := " + gd(Vf),
+       "",
+       "## Ronceux : un élément par niveau (1 à N).",
+       "const BRAMBLE_LEVELS := " + gd(levels),
+       "const BRAMBLE_MAX_LEVEL := %d" % len(levels),
+       "",
+       "## Rangs de réputation : [nom, réputation requise].",
+       "const REPUTATION := " + gd(rep),
+       "",
+       "## Ressources et objets : nom et description affichés.",
+       "const ITEMS := " + gd(items),
+       "",
+       "## Recettes de la sphère.",
+       "const RECIPES := " + gd(recipes),
+       ""]
+open(out, "w", encoding="utf-8").write("\n".join(txt))
+print(f"écrit : {out} ({len(V)} paramètres, {len(levels)} niveaux, {len(rep)} rangs, {len(items)} objets, {len(recipes)} recettes)")

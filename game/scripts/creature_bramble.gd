@@ -10,23 +10,38 @@ extends Node3D
 
 const MODEL := "res://assets/creatures/bramble.glb"
 const Mats = preload("res://scripts/mats.gd")
-const MAX_HP := 60.0
-const AGGRO_R := 24.0
-const LEASH_R := 55.0           # trop loin de son territoire : il abandonne
-const WALK := 1.6
-const RUN := 6.2
-const CLAW_DMG := 5.0
-const ROCK_DMG := 5.0
-const LEAP_DMG := 10.0
-const ROCK_SPEED := 13.0        # m/s : visible et esquivable
-const LEAP_CD := 12.0
+const AD = preload("res://scripts/adventure_data.gd")
+# valeurs du niveau 1 : classeur de l'aventure, onglet « Monstres » (multipliées par le niveau)
+const AGGRO_R: float = AD.V["bramble.aggro_r"]
+const LEASH_R: float = AD.V["bramble.leash_r"]   # trop loin de son territoire : il abandonne
+const WALK: float = AD.V["bramble.walk"]
+const RUN: float = AD.V["bramble.run"]
+const CLAW_DMG: float = AD.V["bramble.claw_dmg"]
+const CLAW_RANGE: float = AD.V["bramble.claw_range"]
+const ROCK_DMG: float = AD.V["bramble.rock_dmg"]
+const ROCK_SPEED: float = AD.V["bramble.rock_speed"]   # m/s : visible et esquivable
+const ROCK_MIN: float = AD.V["bramble.rock_min"]
+const ROCK_MAX: float = AD.V["bramble.rock_max"]
+const LEAP_DMG: float = AD.V["bramble.leap_dmg"]
+const LEAP_RADIUS: float = AD.V["bramble.leap_radius"]
+const LEAP_CD: float = AD.V["bramble.leap_cd"]
+const SCALE: float = AD.V["bramble.scale"]
+const MAX_LEVEL: int = AD.BRAMBLE_MAX_LEVEL
+
+## Fiche affichée quand on le vise (hud.gd) : nom, niveau, barre rouge.
+var display_name: String = AD.V["bramble.name"]
+var hostile := true
+var level := 1                  # choisi par world_stream.gd (distance à la stèle) avant l'ajout
+var max_hp := 60.0
+var dmg_k := 1.0
+var spd_k := 1.0
 
 var stream
 var home := Vector3.ZERO
 var rng := RandomNumberGenerator.new()
 var model: Node3D
 var anim: AnimationPlayer
-var hp := MAX_HP
+var hp := 60.0
 var dead := false
 var state := "wander"
 var t := 0.0
@@ -47,9 +62,15 @@ func _ready() -> void:
 		queue_free()
 		return
 	rng.seed = hash(home) + 13
+	var lv: Dictionary = AD.BRAMBLE_LEVELS[clampi(level, 1, MAX_LEVEL) - 1]
+	level = clampi(level, 1, MAX_LEVEL)
+	max_hp = lv["hp"]
+	hp = max_hp
+	dmg_k = lv["dmg"]
+	spd_k = lv["speed"]
 	model = (load(MODEL) as PackedScene).instantiate() as Node3D
 	Mats.fix_glb_textures(model, MODEL)
-	model.scale = Vector3.ONE * 1.25     # ~1,5 m : lisible au-dessus des hautes herbes
+	model.scale = Vector3.ONE * SCALE * float(lv["scale"])   # ~1,5 m au niveau 1 : lisible au-dessus des hautes herbes
 	add_child(model)
 	var found := model.find_children("*", "AnimationPlayer", true, false)
 	if found.size() > 0:
@@ -166,7 +187,7 @@ func _process(delta: float) -> void:
 					state = "idle"
 					t = rng.randf_range(2.0, 5.0)
 				else:
-					want = WALK
+					want = WALK * spd_k
 					_face(target, delta, 3.0)
 					_play("Walk")
 		"chase":
@@ -182,7 +203,7 @@ func _process(delta: float) -> void:
 			# choix de l'attaque
 			if leap_cd <= 0.0 and fd > 4.0 and fd < 11.0 and rng.randf() < 0.35:
 				_start_leap()
-			elif fd > 8.0 and fd < 20.0 and rng.randf() < 0.012:
+			elif fd > ROCK_MIN and fd < ROCK_MAX and rng.randf() < 0.012:
 				state = "throw"
 				t = 1.6
 				hit_done = false
@@ -193,21 +214,21 @@ func _process(delta: float) -> void:
 				hit_done = false
 				_play("Claw", 0.08)
 			else:
-				want = RUN
+				want = RUN * spd_k
 				_play("Run")
 		"claw":
 			if _foe_ok():
 				_face(foe.global_position, delta, 8.0)
 				if not hit_done and t < 0.5:
 					hit_done = true
-					if foe.global_position.distance_to(global_position) < 2.3:
-						foe.take_damage(CLAW_DMG)
+					if foe.global_position.distance_to(global_position) < CLAW_RANGE:
+						foe.take_damage(CLAW_DMG * dmg_k)
 			if t <= 0.0:
 				# griffe donnée : il repart en courant avant de revenir
 				state = "retreat"
 				t = rng.randf_range(1.4, 2.4)
 		"retreat":
-			want = RUN
+			want = RUN * spd_k
 			_play("Run")
 			if _foe_ok():
 				_face(global_position + (global_position - foe.global_position), delta, 6.0)
@@ -284,13 +305,13 @@ func _start_leap() -> void:
 	Sfx.play_3d("equip", global_position, -2.0, 0.4)
 
 
-## Retombée du bond : 10 dégâts si le joueur est encore à portée, onde d'épines.
+## Retombée du bond : LEAP_DMG (× niveau) si le joueur est encore à portée, onde d'épines.
 func _land() -> void:
 	global_position.y = _ground(global_position)
 	state = "retreat"
 	t = 1.5
-	if _foe_ok() and foe.global_position.distance_to(global_position) < 2.6:
-		foe.take_damage(LEAP_DMG)
+	if _foe_ok() and foe.global_position.distance_to(global_position) < LEAP_RADIUS:
+		foe.take_damage(LEAP_DMG * dmg_k)
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 0.2
@@ -324,6 +345,7 @@ func _throw_rock() -> void:
 	var rock := Rock.new()
 	rock.stream = stream
 	rock.foe = foe
+	rock.dmg = ROCK_DMG * dmg_k
 	var flat := Vector2(to.x - from.x, to.z - from.z).length()
 	var ft := maxf(flat / ROCK_SPEED, 0.35)
 	rock.vel = Vector3((to.x - from.x) / ft, (to.y - from.y + 0.5 * 9.8 * ft * ft) / ft, (to.z - from.z) / ft)
@@ -335,6 +357,7 @@ class Rock extends Node3D:
 	var stream
 	var foe: Node3D
 	var vel := Vector3.ZERO
+	var dmg := 5.0
 	var life := 4.0
 	func _ready() -> void:
 		var mi := MeshInstance3D.new()
@@ -355,7 +378,7 @@ class Rock extends Node3D:
 		global_position += vel * delta
 		rotate_x(delta * 9.0)
 		if is_instance_valid(foe) and not foe.dead and foe.global_position.distance_to(global_position - Vector3(0, 1.0, 0)) < 0.9:
-			foe.take_damage(5.0)
+			foe.take_damage(dmg)
 			queue_free()
 			return
 		if life <= 0.0 or global_position.y < stream.ground_y(global_position.x, global_position.z):

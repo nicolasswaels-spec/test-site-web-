@@ -10,10 +10,20 @@ extends Node3D
 
 const MODEL := "res://assets/creatures/moss.glb"
 const Mats = preload("res://scripts/mats.gd")
-const WANDER_R := 14.0
-const HOP_SPEED := 1.7
-const FOLLOW_TIME := 9.0
-const LEAVES_ON_DEATH := 3
+const AD = preload("res://scripts/adventure_data.gd")
+# classeur de l'aventure, onglet « Créatures pacifiques »
+const WANDER_R: float = AD.V["moss.wander_r"]
+const HOP_SPEED: float = AD.V["moss.speed"]
+const FOLLOW_TIME: float = AD.V["moss.follow_time"]
+const LEAVES_ON_PET: int = int(AD.V["moss.leaves_pet"])
+const LEAVES_ON_DEATH: int = int(AD.V["moss.leaves_death"])
+
+## Fiche affichée quand on le vise (hud.gd) : nom, pas de niveau, barre bleue.
+var display_name: String = AD.V["moss.name"]
+var hostile := false
+var level := 0
+var max_hp: float = AD.V["moss.hp"]
+var hp: float = AD.V["moss.hp"]
 
 var stream          # world_stream.gd (sol, eau, joueurs)
 var home := Vector3.ZERO
@@ -120,15 +130,21 @@ func pet(by: Node3D) -> void:
 	state = "joy"
 	Sfx.play("equip", -4.0, 1.6)
 	if by.has_method("add_resource"):
-		if by.add_resource("moss_leaf", 1) > 0 and by.hud:
-			by.hud.flash_message("+1 feuille de chat mousse")
+		var n: int = by.add_resource("moss_leaf", LEAVES_ON_PET)
+		if n > 0 and by.hud:
+			by.hud.flash_message("+%d feuille%s de chat mousse" % [n, "s" if n > 1 else ""])
 			Sfx.play("coin", -4.0, 1.2)
 
 
-## Touchée par un tir : la créature meurt et laisse ses feuilles au sol.
-func shot(_by: Node3D, _dmg := 0.0) -> void:
+## Touchée par un tir : à 0 PV, la créature meurt et laisse ses feuilles au sol.
+func shot(_by: Node3D, dmg := 20.0) -> void:
 	if dead:
 		return
+	hp -= dmg
+	if hp > 0.0:
+		Sfx.play_3d("hit", global_position, -8.0, 1.6)
+		return
+	hp = 0.0
 	dead = true
 	remove_from_group("creature_pet")
 	hit_body.queue_free()

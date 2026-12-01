@@ -13,14 +13,19 @@ const Pois = preload("res://scripts/pois.gd")
 const MossScript = preload("res://scripts/creature_moss.gd")
 const FawnScript = preload("res://scripts/creature_fawn.gd")
 const BrambleScript = preload("res://scripts/creature_bramble.gd")
-const BRAMBLE_CHANCE := 0.45              # Ronceux : chance par morceau (forêt dense, loin de l'eau)
-const BRAMBLE_SAFE_R := 350.0             # jamais près de la stèle
-const MOSS_HOME_R := 320.0                # près de la stèle : plus de chats mousse (de quoi faire des potions)
-const MOSS_PER_CHUNK := Vector2i(1, 3)   # chats mousse par groupe (1 groupe, parfois 2, par morceau)
-const MOSS_ALT_FULL := 8.0                # en dessous : tous les chats mousse prévus apparaissent
-const MOSS_ALT_MAX := 40.0                # au-dessus : presque plus aucun
-const FAWN_CHANCE := 0.035                # faon lunaire, loin de l'eau
-const FAWN_CHANCE_SHORE := 0.075          # faon lunaire, morceau avec des berges
+const AD = preload("res://scripts/adventure_data.gd")
+const CreatureLevel = preload("res://scripts/creature_level.gd")
+# apparitions : classeur de l'aventure (onglets « Monstres » et « Créatures pacifiques »)
+const BRAMBLE_CHANCE: float = AD.V["bramble.spawn_chance"]   # Ronceux : chance par morceau (forêt dense, loin de l'eau)
+const BRAMBLE_DOUBLE: float = AD.V["bramble.double_chance"]  # chance d'en avoir deux
+const BRAMBLE_SAFE_R: float = AD.V["bramble.safe_r"]          # jamais près de la stèle
+const MOSS_HOME_R: float = AD.V["moss.home_r"]                # près de la stèle : plus de chats mousse (de quoi faire des potions)
+const MOSS_PER_CHUNK := Vector2i(int(AD.V["moss.group_min"]), int(AD.V["moss.group_max"]))   # chats mousse par groupe
+const MOSS_ALT_FULL: float = AD.V["moss.alt_full"]            # en dessous : tous les chats mousse prévus apparaissent
+const MOSS_ALT_MAX: float = AD.V["moss.alt_max"]              # au-dessus : presque plus aucun
+const FAWN_CHANCE: float = AD.V["fawn.chance"]                # faon lunaire, loin de l'eau
+const FAWN_CHANCE_SHORE: float = AD.V["fawn.chance_shore"]    # faon lunaire, morceau avec des berges
+const FAWN_MIN_DIST: float = AD.V["fawn.min_dist"]
 
 const CHUNK := 128.0
 const GRID := 4.0            # pas du maillage de terrain (m)
@@ -487,7 +492,7 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 				_add_creature(root, MossScript, p)
 	# Ronceux : au cœur des forêts denses, loin de l'eau et de la stèle
 	if Vector2(center.x - clear_center.x, center.z - clear_center.z).length() > BRAMBLE_SAFE_R and r.randf() < BRAMBLE_CHANCE:
-		var n_b := 1 if r.randf() < 0.75 else 2
+		var n_b := 2 if r.randf() < BRAMBLE_DOUBLE else 1
 		for i in n_b:
 			var best := Vector3.ZERO
 			var best_d := -1.0
@@ -501,9 +506,12 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 					best_d = dens
 					best = q
 			if best_d > 0.55:
-				_add_creature(root, BrambleScript, best)
+				# niveau 1 à 5 selon la distance à la stèle (tirage reproductible : même morceau, même niveau)
+				var dist := Vector2(best.x - clear_center.x, best.z - clear_center.z).length()
+				var lv := CreatureLevel.roll(dist, BrambleScript.MAX_LEVEL, r.randf())
+				_add_creature(root, BrambleScript, best, {"level": lv})
 	# faon lunaire
-	if Vector2(center.x - clear_center.x, center.z - clear_center.z).length() > 150.0:
+	if Vector2(center.x - clear_center.x, center.z - clear_center.z).length() > FAWN_MIN_DIST:
 		var chance := FAWN_CHANCE_SHORE if not shores.is_empty() else FAWN_CHANCE
 		if r.randf() < chance:
 			var p: Vector3 = shores[r.randi() % shores.size()] if not shores.is_empty() \
@@ -512,10 +520,12 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 				_add_creature(root, FawnScript, p)
 
 
-func _add_creature(root: Node3D, script: GDScript, p: Vector3) -> void:
+func _add_creature(root: Node3D, script: GDScript, p: Vector3, props := {}) -> void:
 	var c: Node3D = script.new()
 	c.stream = self
 	c.home = Vector3(p.x, 0, p.z)
+	for k in props:
+		c.set(k, props[k])
 	root.add_child(c)
 	c.global_position = Vector3(p.x, ground_y(p.x, p.z), p.z)
 

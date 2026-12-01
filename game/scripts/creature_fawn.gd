@@ -6,11 +6,22 @@ extends Node3D
 
 const MODEL := "res://assets/creatures/fawn.glb"
 const Mats = preload("res://scripts/mats.gd")
-const ALERT_R := 26.0       # il relève la tête
-const FLEE_R := 15.0        # il s'enfuit (×1,6 si le joueur court)
+const AD = preload("res://scripts/adventure_data.gd")
+# classeur de l'aventure, onglet « Créatures pacifiques »
+const ALERT_R: float = AD.V["fawn.alert_r"]   # il relève la tête
+const FLEE_R: float = AD.V["fawn.flee_r"]     # il s'enfuit (×1,6 si le joueur court)
 const WALK_SPEED := 1.1
-const RUN_SPEED := 10.0
-const SAFE_R := 55.0        # il se calme au-delà
+const RUN_SPEED: float = AD.V["fawn.run"]
+const SAFE_R: float = AD.V["fawn.safe_r"]     # il se calme au-delà
+
+## Fiche affichée quand on le vise (hud.gd) : nom, pas de niveau, barre bleue.
+var display_name: String = AD.V["fawn.name"]
+var hostile := false
+var level := 0
+var max_hp: float = AD.V["fawn.hp"]
+var hp: float = AD.V["fawn.hp"]
+var dead := false
+var model: Node3D
 
 var stream
 var home := Vector3.ZERO
@@ -42,8 +53,31 @@ func _ready() -> void:
 			var i := skel.find_bone(n)
 			if i >= 0:
 				bones[n] = [i, skel.get_bone_rest(i).basis.get_rotation_quaternion()]
+	model = inst
+	var box := AABB()
+	var first := true
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).visibility_range_end = 160.0
+		var xf := Transform3D()   # position du maillage dans le repère du faon (sans dépendre de l'arbre de scène)
+		var n: Node = mi
+		while n != self and n is Node3D:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		var bb: AABB = xf * (mi as MeshInstance3D).get_aabb()
+		box = bb if first else box.merge(bb)
+		first = false
+	# corps touchable par les tirs (couche 4) : boîte un peu plus petite que le modèle
+	var body := StaticBody3D.new()
+	body.collision_layer = 4
+	body.collision_mask = 0
+	body.set_meta("creature", self)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = (box.size * Vector3(0.8, 0.85, 0.8)).max(Vector3.ONE * 0.3)
+	cs.shape = bs
+	cs.position = box.get_center()
+	body.add_child(cs)
+	add_child(body)
 	yaw = rng.randf() * TAU
 	t = rng.randf_range(2.0, 6.0)
 
@@ -66,7 +100,33 @@ func _pick_target(r_min: float, r_max: float) -> void:
 	target = home
 
 
+## Touché par un tir : il s'enfuit au galop ; à 0 PV il s'effondre (pas de butin pour l'instant).
+func shot(by: Node3D, dmg := 20.0) -> void:
+	if dead:
+		return
+	hp -= dmg
+	if hp > 0.0:
+		state = "flee"
+		threat = by
+		t = rng.randf_range(7.0, 10.0)
+		Sfx.play_3d("hit", global_position, -6.0, 1.3)
+		return
+	hp = 0.0
+	dead = true
+	for c in get_children():
+		if c is StaticBody3D:
+			c.queue_free()
+	Sfx.play_3d("hit", global_position, -4.0, 0.9)
+	var tw := create_tween()
+	tw.tween_property(self, "rotation:z", PI * 0.5, 0.5).set_ease(Tween.EASE_IN)
+	tw.tween_interval(3.0)
+	tw.tween_property(self, "position:y", position.y - 1.2, 1.5)
+	tw.tween_callback(queue_free)
+
+
 func _process(delta: float) -> void:
+	if dead:
+		return
 	var pl: Node3D = null
 	var pd := INF
 	for p in stream.targets:

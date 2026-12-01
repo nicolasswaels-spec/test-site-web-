@@ -147,9 +147,10 @@ var bones := 0
 var moss_leaves := 0      # monde ouvert : feuilles de chat mousse (caresses, ou butin)
 var potions := 0          # monde ouvert : potions de soin (création à la sphère)
 var move_lock := false    # immobilisé (ex. pendant une caresse)
-const EXPLORE_MAX_HP := 50.0     # aventure : PV max (au lieu de 100)
-const EXPLORE_START_HP := 30.0
-const POTION_HEAL := 10.0
+const AD = preload("res://scripts/adventure_data.gd")   # classeur de l'aventure
+const EXPLORE_MAX_HP: float = AD.V["player.max_hp"]     # aventure : PV max (au lieu de 100)
+const EXPLORE_START_HP: float = AD.V["player.start_hp"]
+const POTION_HEAL: float = AD.V["items.potion_heal.heal"]
 var big_bones := 0
 var arrow_bones := 0
 var bone_piles := 0
@@ -778,6 +779,7 @@ func set_explore() -> void:
 	Worn.apply(gd["model"])
 	(gd["glow"] as OmniLight3D).light_color = Color.BLACK
 	_select_weapon(W.PISTOL, true)
+	ammo = gun_mag(W.PISTOL)   # chargeur du pistolet usé (classeur de l'aventure)
 
 
 func _pick_piece(p: int) -> void:
@@ -932,6 +934,8 @@ func god_mult(w: int) -> float:
 
 
 func gun_mag(w: int) -> int:
+	if explore and w == W.PISTOL:
+		return int(AD.V["weapon.pistol.mag"])   # aventure : pistolet usé (onglet Armes)
 	var lvl := gun_lvl(w, "mag")
 	# niveau 0 : chargeur de base de l'arme (onglet « Données armes », colonne Chargeur de base)
 	var m: int = GUNS[w]["mag"] if lvl == 0 else Upg.mag_size(GUN_KEYS[w], lvl)
@@ -939,10 +943,14 @@ func gun_mag(w: int) -> int:
 
 
 func gun_interval(w: int) -> float:
+	if explore and w == W.PISTOL:
+		return AD.V["weapon.pistol.interval"]
 	return GUNS[w]["interval"] * Upg.fire_interval_mult(gun_lvl(w, "rate"), GUN_KEYS[w]) / god_mult(w)
 
 
 func gun_damage(w: int) -> float:
+	if explore and w == W.PISTOL:
+		return AD.V["weapon.pistol.damage"]
 	return GUNS[w]["damage"] * Upg.damage_mult(gun_lvl(w, "damage"), GUN_KEYS[w]) * god_mult(w)
 
 
@@ -1320,6 +1328,10 @@ func _start_reload() -> void:
 	if not _is_gun(weapon) or weapon == W.CRYO or weapon == W.SHOCK or weapon == W.SNIPER or weapon == W.ZEUS or reloading or ammo >= gun_mag(weapon):
 		return
 	reloading = true
+	if explore:
+		reload_t = AD.V["weapon.pistol.reload"]
+		Sfx.play("reload", -2.0)
+		return
 	reload_t = GUNS[weapon]["reload"] * Upg.reload_mult(gun_lvl(weapon, "reload"), GUN_KEYS[weapon]) * (0.75 if has_skill("A4") else 1.0) / god_mult(weapon)
 	Sfx.play("reload", -2.0)
 
@@ -2323,6 +2335,8 @@ func _update_aimed_enemy() -> void:
 	aimed_struct = null
 	if not r.is_empty() and r.collider and r.collider.is_in_group("zombie"):
 		hud.set_enemy(r.collider)
+	elif not r.is_empty() and r.collider and r.collider.has_meta("creature"):
+		hud.set_creature(r.collider.get_meta("creature"))   # aventure : nom, niveau, vie
 	else:
 		hud.set_enemy(null)
 		if not r.is_empty() and r.collider and r.collider.is_in_group("structure"):

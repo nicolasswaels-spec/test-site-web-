@@ -15,8 +15,9 @@ const Items = preload("res://scripts/items.gd")
 const ChapterBanner = preload("res://scripts/chapter_banner.gd")
 const CHAPTER_NUM := 1
 const CHAPTER_NAME := "Une stèle, une forêt"
-const LEAVES_GOAL := 10
-const POTIONS_GOAL := 2
+const AD = preload("res://scripts/adventure_data.gd")   # classeur de l'aventure, onglet Quêtes
+const LEAVES_GOAL: int = int(AD.V["quest.leaves_goal"])
+const POTIONS_GOAL: int = int(AD.V["quest.potions_goal"])
 const PATH_STEP := 1.4          # écart entre deux lumières du chemin (m)
 const PATH_MAX := 110           # nombre max de lumières
 

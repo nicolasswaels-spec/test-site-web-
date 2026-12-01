@@ -1,0 +1,477 @@
+"""Crée le classeur de l'aventure (monde ouvert) : equilibrage/aventure_zone_zero.xlsx.
+Usage : python3 make_adventure_xlsx.py <sortie.xlsx>
+
+Un onglet par sujet (personnage, armes, monstres, créatures pacifiques, quêtes, compétences,
+réputation, créations et ressources, lieux). Les cellules BLEUES sont relues par
+xlsx_to_adventure.py, qui écrit game/scripts/adventure_data.gd : le jeu n'a plus ces valeurs en dur.
+
+Repères relus par le convertisseur (ne pas les déplacer ni les renommer) :
+  - colonne E « Clé » des onglets paramètres : nom technique de la valeur de la colonne B ;
+  - colonne L « table:… » : début d'un tableau (ligne d'en-tête juste en dessous)."""
+import math
+import sys
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
+
+out = sys.argv[1]
+FONT = "Arial"
+BLUE = Font(name=FONT, color="0000FF")
+BLACK = Font(name=FONT, color="000000")
+GREEN = Font(name=FONT, color="008000")
+GREY = Font(name=FONT, color="999999", size=8)
+NOTE = Font(name=FONT, italic=True, color="666666")
+BOLD = Font(name=FONT, bold=True)
+TITLE = Font(name=FONT, bold=True, size=14)
+SECTION = Font(name=FONT, bold=True, size=11, color="2E5D34")
+HEAD = Font(name=FONT, bold=True, color="FFFFFF")
+HEAD_FILL = PatternFill("solid", fgColor="2E5D34")     # vert forêt (l'autre classeur est violet)
+SUB_FILL = PatternFill("solid", fgColor="E6F0E2")
+TODO_FILL = PatternFill("solid", fgColor="FFF4CC")
+THIN = Side(style="thin", color="BBBBBB")
+BOX = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
+WRAP = Alignment(wrap_text=True, vertical="top")
+CENTER = Alignment(horizontal="center", vertical="center", wrap_text=True)
+TABLE_COL = 12   # colonne L : repères « table:… »
+
+wb = Workbook()
+REF = {}         # clé -> référence absolue de sa cellule (pour les formules)
+
+
+def header(ws, row, labels, col=1):
+    for i, t in enumerate(labels):
+        c = ws.cell(row=row, column=col + i, value=t)
+        c.font = HEAD
+        c.fill = HEAD_FILL
+        c.alignment = CENTER
+        c.border = BOX
+
+
+def put(ws, row, col, value, font=BLACK, fmt=None, fill=None, align=None):
+    c = ws.cell(row=row, column=col, value=value)
+    c.font = font
+    c.border = BOX
+    if fmt:
+        c.number_format = fmt
+    if fill:
+        c.fill = fill
+    if align:
+        c.alignment = align
+    return c
+
+
+def sheet(name, title, sub, widths):
+    ws = wb.create_sheet(name)
+    ws["A1"] = title
+    ws["A1"].font = TITLE
+    ws["A2"] = sub
+    ws["A2"].font = Font(name=FONT, italic=True)
+    for i, w in enumerate(widths):
+        ws.column_dimensions[get_column_letter(i + 1)].width = w
+    ws.sheet_view.showGridLines = False
+    return ws
+
+
+def section(ws, row, text):
+    ws.cell(row=row, column=1, value=text).font = SECTION
+    return row + 1
+
+
+def params(ws, row, rows):
+    """Bloc paramètres : Paramètre | Valeur | Unité | Notes | Clé. Renvoie la ligne suivante."""
+    header(ws, row, ["Paramètre", "Valeur", "Unité", "Notes", "Clé"])
+    row += 1
+    for label, value, unit, note, key in rows:
+        put(ws, row, 1, label)
+        fmt = "0%" if unit == "%" else ("0.###" if isinstance(value, float) else None)
+        put(ws, row, 2, value, BLUE, fmt, align=Alignment(horizontal="center"))
+        put(ws, row, 3, unit if unit != "%" else "")
+        put(ws, row, 4, note, NOTE).alignment = WRAP
+        put(ws, row, 5, key, GREY)
+        REF[key] = "'%s'!$B$%d" % (ws.title, row)
+        row += 1
+    return row + 1
+
+
+def table_mark(ws, row, name):
+    c = ws.cell(row=row, column=TABLE_COL, value="table:" + name)
+    c.font = GREY
+
+
+# ================================================================== Lisez-moi
+ws = wb.active
+ws.title = "Lisez-moi"
+ws.column_dimensions["A"].width = 120
+ws.sheet_view.showGridLines = False
+ws["A1"] = "ZONE ZÉRO · AVENTURE (monde ouvert) — classeur d'équilibrage"
+ws["A1"].font = TITLE
+lines = [
+    ("Ce classeur regroupe tout ce qui fait le mode aventure : personnage, armes, monstres, créatures "
+     "pacifiques, quêtes, compétences, réputation, créations et ressources, lieux.", BLACK),
+    ("Le mini-jeu de défense garde son propre classeur (equilibrage_zone_zero.xlsx).", BLACK),
+    ("", BLACK),
+    ("CODE COULEUR", BOLD),
+    ("Texte BLEU : valeur saisie, à modifier librement. Ce sont ces cellules que le jeu utilise.", BLUE),
+    ("Texte NOIR : formule ou aperçu calculé (ne rien saisir dedans).", BLACK),
+    ("Texte GRIS (colonne « Clé », repères « table:… ») : noms techniques relus par le convertisseur. Ne pas les modifier.", GREY),
+    ("Fond JAUNE PÂLE : partie à définir plus tard (le jeu ne la lit pas encore).", BLACK),
+    ("", BLACK),
+    ("METTRE LE JEU À JOUR", BOLD),
+    ("1. Modifier les valeurs bleues et enregistrer (garder le format .xlsx).", BLACK),
+    ("2. Me dire « j'ai modifié le classeur de l'aventure » : je relance game/tools/xlsx_to_adventure.py, "
+     "qui réécrit game/scripts/adventure_data.gd.", BLACK),
+    ("On peut ajouter des lignes dans les tableaux (niveaux, réputation, recettes...) tant qu'il n'y a pas de ligne vide au milieu.", BLACK),
+    ("", BLACK),
+    ("NIVEAUX DES MONSTRES", BOLD),
+    ("Chaque monstre a un niveau de 1 à 5, tiré au sort à son apparition selon sa distance à la stèle : "
+     "près de la stèle presque toujours niveau 1, aux confins de la carte surtout niveau 5. "
+     "Réglages et aperçu des probabilités : onglet « Monstres ».", BLACK),
+    ("En visant une créature au pistolet : nom, niveau et vie. Barre ROUGE = hostile (avec niveau), "
+     "barre BLEUE = pacifique (sans niveau).", BLACK),
+]
+for i, (t, f) in enumerate(lines):
+    ws.cell(row=3 + i, column=1, value=t).font = f
+    ws.cell(row=3 + i, column=1).alignment = WRAP
+r = 4 + len(lines)
+ws.cell(row=r, column=1, value="ONGLETS").font = BOLD
+tabs = [
+    "Personnage : PV, soins, mort et réveil à la stèle, caresse.",
+    "Armes : armes du personnage (pour l'instant le pistolet usé).",
+    "Monstres : Ronceux (attaques, dégâts, vitesses, apparition, niveaux 1 à 5) + monstres à venir.",
+    "Créatures pacifiques : chat mousse et faon lunaire (vie, comportement, apparition).",
+    "Quêtes : chapitre 1 et ses objectifs.",
+    "Compétences : page prête, presque vierge (à définir).",
+    "Réputation : rangs de réputation et ce qu'ils apportent (à définir).",
+    "Créations & ressources : ressources, objets, recettes de la sphère.",
+    "Lieux : lieux à découvrir, distance à la stèle et niveau attendu des monstres alentour.",
+]
+for i, t in enumerate(tabs):
+    ws.cell(row=r + 1 + i, column=1, value="• " + t).font = BLACK
+
+# ================================================================== Personnage
+ws = sheet("Personnage", "PERSONNAGE", "Valeurs propres à l'aventure. Les vitesses de déplacement sont communes aux deux modes.",
+           [46, 12, 10, 60, 22])
+r = section(ws, 4, "Vie")
+r = params(ws, r, [
+    ("PV maximum", 50, "PV", "Le mini-jeu de défense reste à 100.", "player.max_hp"),
+    ("PV au début de l'aventure", 30, "PV", "On commence blessé : premières potions = première quête.", "player.start_hp"),
+])
+r = section(ws, r, "Mort")
+r = params(ws, r, [
+    ("Délai avant le réveil à la stèle", 4, "s", "Tué : on se réveille à la stèle.", "player.respawn_time"),
+    ("PV au réveil", 1, "PV", "Il faut se soigner (potions) après une mort.", "player.respawn_hp"),
+])
+r = section(ws, r, "Interactions")
+r = params(ws, r, [
+    ("Durée d'une caresse", 2, "s", "Joueur et chat mousse immobiles pendant la caresse (barre de progression).", "player.pet_time"),
+])
+r = section(ws, r, "Déplacement (info : réglé dans le classeur du mini-jeu, commun aux deux modes)")
+header(ws, r, ["Paramètre", "Valeur", "Unité", "Notes"])
+for i, (a, b, c, d) in enumerate([("Vitesse de marche", 6.5, "m/s", "Onglet Personnage du classeur de défense."),
+                                  ("Vitesse de course", 10, "m/s", "")]):
+    put(ws, r + 1 + i, 1, a)
+    put(ws, r + 1 + i, 2, b, BLACK, align=Alignment(horizontal="center"))
+    put(ws, r + 1 + i, 3, c)
+    put(ws, r + 1 + i, 4, d, NOTE)
+r += 4
+ws.cell(row=r, column=1, value="Niveau du personnage / expérience : à définir (voir l'onglet Compétences).").font = NOTE
+
+# ================================================================== Armes
+ws = sheet("Armes", "ARMES DU PERSONNAGE", "Dans l'aventure, on ne porte que le pistolet usé (cristal éteint) pour l'instant.",
+           [46, 12, 10, 60, 26])
+r = section(ws, 4, "Pistolet usé")
+r = params(ws, r, [
+    ("Nom affiché", "PISTOLET USÉ", "", "", "weapon.pistol.name"),
+    ("Dégâts par balle", 20.0, "PV", "", "weapon.pistol.damage"),
+    ("Intervalle entre deux tirs", 0.3, "s", "Tir coup par coup.", "weapon.pistol.interval"),
+    ("Chargeur", 10, "balles", "", "weapon.pistol.mag"),
+    ("Durée du rechargement", 1.2, "s", "", "weapon.pistol.reload"),
+    ("Multiplicateur tir à la tête", 2.0, "×", "Squelettes du mini-jeu ; les créatures de l'aventure n'ont pas encore de tête distincte.", "weapon.pistol.head"),
+])
+r = section(ws, r, "Aperçu (calculé)")
+header(ws, r, ["Mesure", "Valeur", "Unité", "Calcul"])
+d, itv, mag, rel = REF["weapon.pistol.damage"], REF["weapon.pistol.interval"], REF["weapon.pistol.mag"], REF["weapon.pistol.reload"]
+for i, (a, f, u, n) in enumerate([
+        ("Dégâts par seconde (sans recharger)", "=%s/%s" % (d, itv), "PV/s", "dégâts ÷ intervalle"),
+        ("Dégâts par seconde (avec rechargement)", "=%s*%s/((%s-1)*%s+%s)" % (d, mag, mag, itv, rel), "PV/s", "un chargeur complet + rechargement"),
+        ("Dégâts d'un chargeur", "=%s*%s" % (d, mag), "PV", "")]):
+    put(ws, r + 1 + i, 1, a)
+    put(ws, r + 1 + i, 2, f, BLACK, "0.0", align=Alignment(horizontal="center"))
+    put(ws, r + 1 + i, 3, u)
+    put(ws, r + 1 + i, 4, n, NOTE)
+r += 5
+r = section(ws, r, "Armes à venir (à définir)")
+header(ws, r, ["Arme", "Dégâts", "Intervalle (s)", "Chargeur", "Comment l'obtenir"])
+for i in range(4):
+    for c in range(1, 6):
+        put(ws, r + 1 + i, c, None, fill=TODO_FILL)
+
+# ================================================================== Monstres
+ws = sheet("Monstres", "MONSTRES (créatures hostiles)", "Barre de vie ROUGE avec niveau quand on les vise.",
+           [44, 12, 12, 12, 12, 12, 12, 12, 12, 12, 4, 22])
+ws.column_dimensions["D"].width = 14
+r = section(ws, 4, "Ronceux — gobelin de ronces corrompu par la sphère rouge (forêts denses, loin de l'eau)")
+r = params(ws, r, [
+    ("Nom affiché", "RONCEUX", "", "", "bramble.name"),
+    ("Distance de détection", 24, "m", "Il attaque si on s'approche à moins de cette distance.", "bramble.aggro_r"),
+    ("Distance d'abandon", 55, "m", "Trop loin de nous ou de son territoire : il abandonne.", "bramble.leash_r"),
+    ("Vitesse de marche (niveau 1)", 1.6, "m/s", "", "bramble.walk"),
+    ("Vitesse de course (niveau 1)", 6.2, "m/s", "", "bramble.run"),
+    ("Taille (niveau 1)", 1.25, "×", "Environ 1,5 m.", "bramble.scale"),
+])
+r = section(ws, r, "Attaques du Ronceux (dégâts du niveau 1, multipliés par le niveau : tableau plus bas)")
+r = params(ws, r, [
+    ("Griffe : dégâts", 5, "PV", "Fonce, frappe, puis s'enfuit en courant avant de revenir (harcèlement).", "bramble.claw_dmg"),
+    ("Griffe : portée", 2.3, "m", "", "bramble.claw_range"),
+    ("Caillou : dégâts", 5, "PV", "Lancé en cloche vers notre position : esquivable.", "bramble.rock_dmg"),
+    ("Caillou : vitesse", 13, "m/s", "Plus bas = plus facile à esquiver.", "bramble.rock_speed"),
+    ("Caillou : distance min", 8, "m", "Il ne lance qu'entre ces deux distances.", "bramble.rock_min"),
+    ("Caillou : distance max", 20, "m", "", "bramble.rock_max"),
+    ("Bond d'épines : dégâts", 10, "PV", "S'accroupit en rougeoyant 0,7 s (on le voit venir), bondit, onde d'épines.", "bramble.leap_dmg"),
+    ("Bond d'épines : rayon de l'onde", 2.6, "m", "", "bramble.leap_radius"),
+    ("Bond d'épines : temps de recharge", 12, "s", "+ 0 à 5 s au hasard.", "bramble.leap_cd"),
+])
+r = section(ws, r, "Apparition du Ronceux")
+r = params(ws, r, [
+    ("Chance par zone de 128 m", 0.45, "%", "Seulement en forêt dense, loin de l'eau, des chemins et des lieux.", "bramble.spawn_chance"),
+    ("Chance d'en avoir 2 au lieu d'1", 0.25, "%", "", "bramble.double_chance"),
+    ("Jamais à moins de (de la stèle)", 350, "m", "Zone sûre autour de la stèle.", "bramble.safe_r"),
+])
+r = section(ws, r, "Niveaux du Ronceux")
+table_mark(ws, r, "bramble_levels")
+header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "× taille", "Griffe", "Caillou", "Bond", "Tirs de pistolet"])
+lv_first = r + 1
+LEVELS = [(1, 60, 1.0, 1.0, 1.0), (2, 80, 1.2, 1.04, 1.05), (3, 105, 1.4, 1.08, 1.1), (4, 135, 1.6, 1.12, 1.15), (5, 170, 1.8, 1.16, 1.2)]
+for i, (lv, hp, dm, sp, sc) in enumerate(LEVELS):
+    row = lv_first + i
+    put(ws, row, 1, lv, BLUE, align=Alignment(horizontal="center"))
+    put(ws, row, 2, hp, BLUE, align=Alignment(horizontal="center"))
+    put(ws, row, 3, dm, BLUE, '"×"0.00', align=Alignment(horizontal="center"))
+    put(ws, row, 4, sp, BLUE, '"×"0.00', align=Alignment(horizontal="center"))
+    put(ws, row, 5, sc, BLUE, '"×"0.00', align=Alignment(horizontal="center"))
+    put(ws, row, 6, "=ROUND(%s*C%d,1)" % (REF["bramble.claw_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
+    put(ws, row, 7, "=ROUND(%s*C%d,1)" % (REF["bramble.rock_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
+    put(ws, row, 8, "=ROUND(%s*C%d,1)" % (REF["bramble.leap_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
+    put(ws, row, 9, "=ROUNDUP(B%d/%s,0)" % (row, REF["weapon.pistol.damage"]), BLACK, "0", align=Alignment(horizontal="center"))
+r = lv_first + len(LEVELS) + 1
+ws.cell(row=r, column=1, value="Colonnes noires : dégâts réels par niveau et nombre de balles de pistolet usé pour le tuer.").font = NOTE
+r += 2
+
+r = section(ws, r, "Niveau selon la distance à la stèle (tous les monstres)")
+r = params(ws, r, [
+    ("Distance où l'on est « au niveau 1 »", 350, "m", "En deçà : niveau 1 très probable, niveau 5 quasi impossible.", "levels.dist_min"),
+    ("Distance où l'on est « au niveau 5 »", 1700, "m", "Au-delà (bords de la carte) : niveau 5 le plus probable.", "levels.dist_max"),
+    ("Dispersion", 0.6, "niv.", "Plus grand = plus de surprises (niveaux éloignés du niveau attendu).", "levels.spread"),
+])
+ws.cell(row=r - 1, column=1, value=("Calcul : niveau attendu = 1 + 4 × (distance − min) / (max − min), borné entre 1 et 5 ; "
+                                    "chaque niveau a un poids exp(−(niveau − attendu)² / (2 × dispersion²)).")).font = NOTE
+r += 1
+ws.cell(row=r, column=1, value="Aperçu : probabilité de chaque niveau selon la distance (calculé)").font = BOLD
+r += 1
+header(ws, r, ["Distance à la stèle (m)", "Niv. 1", "Niv. 2", "Niv. 3", "Niv. 4", "Niv. 5", "Niveau moyen", "Niveau attendu"])
+dmin, dmax, spread = REF["levels.dist_min"], REF["levels.dist_max"], REF["levels.spread"]
+for i, dist in enumerate([350, 500, 650, 800, 1000, 1200, 1400, 1550, 1700, 2000]):
+    row = r + 1 + i
+    put(ws, row, 1, dist, BLUE, align=Alignment(horizontal="center"))
+    exp_cell = "H%d" % row
+    put(ws, row, 8, "=1+4*MIN(1,MAX(0,(A%d-%s)/(%s-%s)))" % (row, dmin, dmax, dmin), BLACK, "0.00", align=Alignment(horizontal="center"))
+    ws_terms = ["EXP(-((%d-%s)^2)/(2*%s^2))" % (L, exp_cell, spread) for L in range(1, 6)]
+    total = "+".join(ws_terms)
+    for L in range(1, 6):
+        put(ws, row, 1 + L, "=%s/(%s)" % (ws_terms[L - 1], total), BLACK, "0%", align=Alignment(horizontal="center"))
+    put(ws, row, 7, "=SUMPRODUCT({1,2,3,4,5},B%d:F%d)" % (row, row), BLACK, "0.0", align=Alignment(horizontal="center"))
+r += 12
+ws.cell(row=r, column=1, value="Repères : la stèle est au centre, les lieux du bord sont à 1 450 – 2 100 m, le bord de la carte à environ 1 800 m (2 500 m dans les coins).").font = NOTE
+r += 2
+
+r = section(ws, r, "Monstres à venir (modèles 3D prêts, pas encore en jeu)")
+header(ws, r, ["Monstre", "Statut", "Idée", "", "", "", "Attaques", "", "", "Où"])
+FUTURE = [("CHAMPIGNARD", "Modèle prêt", "Champignon trapu qui lâche des nuages de spores.", "À définir", "À définir"),
+          ("LOUP-ÉCORCE", "Modèle prêt", "Loup au pelage d'écorce, chasse en meute.", "À définir", "À définir"),
+          ("SANGLIER-RACINE", "Modèle prêt", "Sanglier couvert de racines, charge en ligne droite.", "À définir", "À définir")]
+for i, (n, s, idea, atk, where) in enumerate(FUTURE):
+    row = r + 1 + i
+    put(ws, row, 1, n, BOLD)
+    put(ws, row, 2, s)
+    ws.merge_cells(start_row=row, start_column=3, end_row=row, end_column=6)
+    put(ws, row, 3, idea, NOTE)
+    ws.merge_cells(start_row=row, start_column=7, end_row=row, end_column=9)
+    put(ws, row, 7, atk, fill=TODO_FILL)
+    put(ws, row, 10, where, fill=TODO_FILL)
+ws.merge_cells(start_row=r, start_column=3, end_row=r, end_column=6)
+ws.merge_cells(start_row=r, start_column=7, end_row=r, end_column=9)
+
+# ================================================================== Créatures pacifiques
+ws = sheet("Créatures pacifiques", "CRÉATURES PACIFIQUES", "Barre de vie BLEUE, sans niveau, quand on les vise.",
+           [46, 12, 10, 62, 26])
+r = section(ws, 4, "Chat mousse — petite boule de mousse curieuse, partout, surtout en plaine et près de l'eau")
+r = params(ws, r, [
+    ("Nom affiché", "CHAT MOUSSE", "", "", "moss.name"),
+    ("PV", 15, "PV", "Une balle de pistolet suffit.", "moss.hp"),
+    ("Feuilles données par une caresse", 1, "feuille", "Une seule caresse par chat mousse (de nouveaux apparaissent quand on change de zone).", "moss.leaves_pet"),
+    ("Feuilles laissées s'il meurt", 3, "feuilles", "À ramasser au sol.", "moss.leaves_death"),
+    ("Vitesse (sautillements)", 1.7, "m/s", "", "moss.speed"),
+    ("Rayon de promenade autour du nid", 14, "m", "", "moss.wander_r"),
+    ("Temps pendant lequel il suit le joueur", 9, "s", "Après une caresse.", "moss.follow_time"),
+])
+r = section(ws, r, "Apparition du chat mousse")
+r = params(ws, r, [
+    ("Chats par groupe : minimum", 1, "", "1 groupe par zone de 128 m, parfois 2 (3 près de la stèle).", "moss.group_min"),
+    ("Chats par groupe : maximum", 3, "", "", "moss.group_max"),
+    ("Rayon « près de la stèle »", 320, "m", "Là, plus de groupes : de quoi faire les premières potions.", "moss.home_r"),
+    ("Altitude où tous apparaissent", 8, "m", "En dessous : plaines et berges.", "moss.alt_full"),
+    ("Altitude où presque plus aucun", 40, "m", "Montagnes.", "moss.alt_max"),
+])
+r = section(ws, r, "Faon lunaire — rare et craintif, surtout près de l'eau")
+r = params(ws, r, [
+    ("Nom affiché", "FAON LUNAIRE", "", "", "fawn.name"),
+    ("PV", 40, "PV", "Touché : il s'enfuit au galop.", "fawn.hp"),
+    ("Distance d'alerte", 26, "m", "Il relève la tête.", "fawn.alert_r"),
+    ("Distance de fuite", 15, "m", "×1,6 si on court.", "fawn.flee_r"),
+    ("Vitesse de fuite", 10, "m/s", "", "fawn.run"),
+    ("Se calme au-delà de", 55, "m", "", "fawn.safe_r"),
+])
+r = section(ws, r, "Apparition du faon lunaire")
+r = params(ws, r, [
+    ("Chance par zone (sans berge)", 0.035, "%", "", "fawn.chance"),
+    ("Chance par zone (avec berges)", 0.075, "%", "Il préfère l'eau.", "fawn.chance_shore"),
+    ("Jamais à moins de (de la stèle)", 150, "m", "", "fawn.min_dist"),
+])
+ws.cell(row=r, column=1, value="Butin du faon lunaire : à définir (il ne laisse rien pour l'instant).").font = NOTE
+ws.cell(row=r, column=1).fill = TODO_FILL
+
+# ================================================================== Quêtes
+ws = sheet("Quêtes", "QUÊTES", "Chapitre 1 : « Une stèle, une forêt ».", [10, 44, 14, 50, 26, 26])
+r = section(ws, 4, "Objectifs chiffrés (lus par le jeu)")
+ws.column_dimensions["A"].width = 46
+r = params(ws, r, [
+    ("Feuilles de chat mousse à récolter (étape 2)", 10, "feuilles", "", "quest.leaves_goal"),
+    ("Potions à créer (étape 3)", 2, "potions", "", "quest.potions_goal"),
+])
+r = section(ws, r, "Déroulé du chapitre 1")
+header(ws, r, ["Étape", "Objectif", "Quantité", "Aide à l'écran", "Récompense"])
+STEPS = [(1, "Lire le livre devant la stèle", "", "Chemin lumineux + repère jusqu'au livre.", "À définir"),
+         (2, "Récupérer des feuilles de chat mousse", "=" + REF["quest.leaves_goal"], "Compteur ; le chat mousse le plus proche est marqué jusqu'à la 1re feuille.", "À définir"),
+         (3, "Créer des potions de soin à la sphère", "=" + REF["quest.potions_goal"], "Boutons mis en évidence dans le menu de la sphère.", "À définir"),
+         (4, "Boire une potion", 1, "Touche de l'inventaire, potion et bouton UTILISER mis en évidence.", "À définir"),
+         (5, "Étape à venir", "", "", "")]
+for i, (n, obj, q, aid, rew) in enumerate(STEPS):
+    row = r + 1 + i
+    put(ws, row, 1, n, align=Alignment(horizontal="center"))
+    put(ws, row, 2, obj)
+    put(ws, row, 3, q, align=Alignment(horizontal="center"))
+    put(ws, row, 4, aid, NOTE).alignment = WRAP
+    put(ws, row, 5, rew, fill=TODO_FILL if rew else None)
+r += len(STEPS) + 3
+r = section(ws, r, "Chapitres suivants (à définir)")
+header(ws, r, ["Chapitre", "Titre", "Zone / stèle", "Objectifs", "Récompense"])
+for i in range(4):
+    put(ws, r + 1 + i, 1, i + 2, align=Alignment(horizontal="center"))
+    for c in range(2, 6):
+        put(ws, r + 1 + i, c, None, fill=TODO_FILL)
+
+# ================================================================== Compétences
+ws = sheet("Compétences", "COMPÉTENCES DU PERSONNAGE", "Page prête à remplir : rien n'est encore en jeu.",
+           [22, 30, 50, 14, 16, 22, 14])
+header(ws, 4, ["Branche", "Compétence", "Effet", "Niveau requis", "Coût", "Prérequis", "Statut"])
+for i, b in enumerate(["Survie", "Survie", "Combat", "Combat", "Exploration", "Exploration", "Sphères", "Sphères"]):
+    put(ws, 5 + i, 1, b)
+    for c in range(2, 7):
+        put(ws, 5 + i, c, None, fill=TODO_FILL)
+    put(ws, 5 + i, 7, "À définir", NOTE)
+ws.cell(row=14, column=1, value="Les branches sont des propositions : renommer, ajouter ou supprimer librement.").font = NOTE
+
+# ================================================================== Réputation
+ws = sheet("Réputation", "RÉPUTATION", "Affichée dans le menu de la sphère. Les gains et les effets restent à définir.",
+           [28, 18, 64, 4, 4, 4, 4, 4, 4, 4, 4, 22])
+r = section(ws, 4, "Rangs de réputation (lus par le jeu)")
+table_mark(ws, r, "reputation")
+header(ws, r, ["Rang", "Réputation requise", "Ce que ça apporte"])
+REP = [("INCONNU", 0, "Départ."), ("VOYAGEUR", 100, "À définir"), ("AMI DE LA FORÊT", 300, "À définir"),
+       ("PROTECTEUR", 700, "À définir"), ("GARDIEN DES SPHÈRES", 1500, "À définir"), ("HÉROS DES SPHÈRES", 3000, "À définir")]
+for i, (n, need, eff) in enumerate(REP):
+    row = r + 1 + i
+    put(ws, row, 1, n, BLUE)
+    put(ws, row, 2, need, BLUE, "#,##0", align=Alignment(horizontal="center"))
+    put(ws, row, 3, eff, BLACK, fill=None if eff == "Départ." else TODO_FILL)
+r += len(REP) + 3
+r = section(ws, r, "Gagner de la réputation (à définir)")
+header(ws, r, ["Action", "Réputation", "Notes"])
+for i, a in enumerate(["Caresser un chat mousse", "Découvrir un lieu", "Vaincre un Ronceux", "Terminer une étape de quête", "Offrande à la sphère"]):
+    put(ws, r + 1 + i, 1, a)
+    put(ws, r + 1 + i, 2, None, fill=TODO_FILL)
+    put(ws, r + 1 + i, 3, "Proposition", NOTE)
+r += 8
+r = section(ws, r, "Perdre de la réputation (à définir)")
+header(ws, r, ["Action", "Réputation", "Notes"])
+for i, a in enumerate(["Tuer un chat mousse", "Tuer un faon lunaire"]):
+    put(ws, r + 1 + i, 1, a)
+    put(ws, r + 1 + i, 2, None, fill=TODO_FILL)
+    put(ws, r + 1 + i, 3, "Proposition", NOTE)
+
+# ================================================================== Créations & ressources
+ws = sheet("Créations & ressources", "CRÉATIONS ET RESSOURCES", "Inventaire de l'aventure et menu CRÉATION de la sphère.",
+           [30, 62, 34, 12, 16, 4, 4, 4, 4, 4, 4, 22])
+r = section(ws, 4, "Effets")
+ws.column_dimensions["A"].width = 40
+r = params(ws, r, [("Potion de soin : PV rendus", 10, "PV", "Sans dépasser le maximum. Le texte {soin} des descriptions est remplacé par cette valeur.", "items.potion_heal.heal")])
+r = section(ws, r, "Ressources et objets (lus par le jeu)")
+table_mark(ws, r, "items")
+header(ws, r, ["Nom affiché", "Description", "Comment l'obtenir", "Utilisable", "Identifiant"])
+ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. Duveteuse et tiède, elle brille un peu dans le noir.",
+          "Caresser un chat mousse (1) ou le tuer (3).", "non", "moss_leaf"),
+         ("POTION DE SOIN", "Restaure {soin} PV, sans dépasser le maximum.", "Création à la sphère.", "oui", "potion_heal")]
+for i, (n, desc, how, use, ident) in enumerate(ITEMS):
+    row = r + 1 + i
+    put(ws, row, 1, n, BLUE)
+    put(ws, row, 2, desc, BLUE).alignment = WRAP
+    put(ws, row, 3, how, NOTE).alignment = WRAP
+    put(ws, row, 4, use, BLACK, align=Alignment(horizontal="center"))
+    put(ws, row, 5, ident, GREY)
+r += len(ITEMS) + 2
+ws.cell(row=r, column=1, value="Ajouter une ressource demande aussi une icône et du code (je m'en charge) : la ligne seule ne suffit pas.").font = NOTE
+r += 2
+r = section(ws, r, "Recettes de la sphère (lues par le jeu)")
+table_mark(ws, r, "recipes")
+header(ws, r, ["Objet créé", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2"])
+put(ws, r + 1, 1, "POTION DE SOIN", BLUE)
+put(ws, r + 1, 2, "FEUILLE DE CHAT MOUSSE", BLUE)
+put(ws, r + 1, 3, 5, BLUE, align=Alignment(horizontal="center"))
+put(ws, r + 1, 4, None, BLUE)
+put(ws, r + 1, 5, None, BLUE)
+r += 3
+ws.cell(row=r, column=1, value="Les noms doivent être ceux du tableau des ressources. Chats mousse à caresser pour une potion = quantité ÷ feuilles par caresse.").font = NOTE
+
+# ================================================================== Lieux
+ws = sheet("Lieux", "LIEUX À DÉCOUVRIR", "Zone de la première stèle. Info seulement (les positions sont dans le code).",
+           [34, 12, 12, 16, 16, 60])
+header(ws, 4, ["Lieu", "X (m)", "Z (m)", "Distance stèle (m)", "Niveau attendu", "Description"])
+POIS = [("LE LAC DU MIROIR", 185, -128, "Un vieux ponton s'avance sur l'eau calme."),
+        ("LES RUINES DU GUET", -434, 275, "Des colonnes brisées, gravées des mêmes runes que la stèle."),
+        ("LA TOUR ABANDONNÉE", 661, 489, "Une tour de guet en bois, désertée depuis longtemps."),
+        ("LE CERCLE DE PIERRES", -370, -679, "Au centre, une rune turquoise brille encore faiblement."),
+        ("LE CAMP ABANDONNÉ", 150, 420, "Les braises sont encore tièdes... quelqu'un est passé ici."),
+        ("LE GRAND ARBRE MORT", -700, -200, "Un arbre immense, foudroyé, au milieu de la forêt."),
+        ("LES RUINES DU NORD", 398, -1395, "D'autres colonnes runiques... la stèle n'était pas seule."),
+        ("LA TOUR DE L'EST", 1457, 59, "D'ici, on devine la lisière de la forêt."),
+        ("LE CERCLE DU SUD", -174, 1610, "Les pierres semblent toutes tournées vers la stèle."),
+        ("LE CAMP DE L'OUEST", -1606, 484, "Un campement perché, abandonné à la hâte."),
+        ("LE VIEIL ARBRE DU NORD-EST", 1445, -1367, "Foudroyé, comme son frère au cœur de la forêt."),
+        ("LES RUINES DU SUD-OUEST", -1262, 1458, "Une arche runique, seule face aux collines."),
+        ("LA TOUR DU NORD-OUEST", -1380, -1416, "Une autre tour de guet, tout aussi déserte."),
+        ("LE CAMP DU SUD-EST", 1483, 1496, "Des tentes déchirées... par quoi ?"),
+        ("LE LAC DE L'OUEST", -1258, -300, "Un ponton oublié au bord d'un lac sombre.")]
+for i, (n, x, z, desc) in enumerate(POIS):
+    row = 5 + i
+    put(ws, row, 1, n, BOLD)
+    put(ws, row, 2, x, align=Alignment(horizontal="center"))
+    put(ws, row, 3, z, align=Alignment(horizontal="center"))
+    put(ws, row, 4, "=ROUND(SQRT((B%d-2)^2+(C%d-2)^2),0)" % (row, row), BLACK, "#,##0", align=Alignment(horizontal="center"))
+    put(ws, row, 5, "=ROUND(1+4*MIN(1,MAX(0,(D%d-%s)/(%s-%s))),1)" % (row, dmin, dmax, dmin), BLACK, "0.0", align=Alignment(horizontal="center"))
+    put(ws, row, 6, desc, NOTE)
+ws.cell(row=21, column=1, value="La stèle est en (2, 2). Niveau attendu : voir l'onglet Monstres.").font = NOTE
+
+for w in wb.worksheets:
+    w.freeze_panes = None
+wb.save(out)
+print("écrit :", out)

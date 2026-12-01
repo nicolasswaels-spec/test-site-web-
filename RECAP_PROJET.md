@@ -187,6 +187,28 @@ Encore dans le code : vitesse / dégâts des squelettes par niveau (`zombie.gd`)
 sous le max (`main.gd` `_roll_level`), PV de la sphère (`orb.gd`), attaques du titan (`titan.gd`),
 butin des coffres (`chest.gd`), pièces magiques (`structure.gd`).
 
+### Aventure (monde ouvert) : classeur séparé
+
+**Source de vérité : `equilibrage/aventure_zone_zero.xlsx`** (cellules bleues), converti en
+`game/scripts/adventure_data.gd` par `python3 game/tools/xlsx_to_adventure.py equilibrage/aventure_zone_zero.xlsx game/scripts/adventure_data.gd`.
+Créé (une seule fois, l'utilisateur le modifie ensuite) par `game/tools/make_adventure_xlsx.py` : ne pas le relancer
+par-dessus un classeur modifié. Le convertisseur relit la colonne E « Clé » (valeur en colonne B) de tous les onglets
+et les tableaux repérés par « table:… » en colonne L (bramble_levels, reputation, items, recipes).
+On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préférer le laisser à l'utilisateur.
+
+- Onglets : Personnage (PV 50 / départ 30, réveil 4 s à 1 PV, caresse 2 s), Armes (pistolet usé : 20 dégâts,
+  0,3 s, chargeur 10, rechargement 1,2 s), Monstres (Ronceux : attaques, apparition, niveaux 1 à 5 avec PV /
+  × dégâts / × vitesse / × taille ; loi des niveaux selon la distance + aperçu ; Champignard, Loup-écorce,
+  Sanglier-racine « à venir »), Créatures pacifiques (chat mousse 15 PV, faon lunaire 40 PV, apparition),
+  Quêtes (objectifs du chapitre 1), Compétences (vierge), Réputation (rangs lus par le jeu, effets et gains à définir),
+  Créations & ressources (noms, descriptions avec {soin}, recettes), Lieux (info : distance et niveau attendu).
+- Niveaux des monstres : `scripts/creature_level.gd` — attendu = 1 + 4 × (d − 350) / (1700 − 350) borné,
+  poids gaussiens (dispersion 0,6) : à 350 m 80 % niv 1 / 20 % niv 2 ; à 1700 m et plus 80 % niv 5.
+  Tiré dans `world_stream._spawn_creatures` avec l'aléa du morceau (même morceau = même niveau).
+- Visée (player `_update_aimed_enemy`) : corps avec meta « creature » -> `hud.set_creature(c)` : nom + NIV + PV,
+  barre rouge si `c.hostile`, bleue sinon (sans niveau). Chaque créature expose display_name, hostile, level,
+  hp, max_hp, dead. Faon : boîte de collision calculée sur le modèle ; touché il fuit, à 0 PV il s'effondre (pas de butin).
+
 ## Conventions et méthode de travail
 
 - Interface et commentaires en français.

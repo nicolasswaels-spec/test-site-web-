@@ -2,18 +2,16 @@ extends RefCounted
 ## Objets du monde ouvert : catalogue commun à l'inventaire, à la création (sphère) et au menu de test.
 ## « prop » : variable du joueur qui en compte le nombre (voir player.gd RES_PROPS).
 
+const AD = preload("res://scripts/adventure_data.gd")   # noms, descriptions, recettes : onglet « Créations & ressources »
 const LIST := {
-	"moss_leaf": {"prop": "moss_leaves", "name": "FEUILLE DE CHAT MOUSSE", "icon": "res://assets/ui/moss_leaf.png",
-		"desc": "Offerte par un chat mousse qu'on caresse. Duveteuse et tiède, elle brille un peu dans le noir.",
-		"use": false},
-	"potion_heal": {"prop": "potions", "name": "POTION DE SOIN", "icon": "res://assets/ui/potion_heal.png",
-		"desc": "Restaure 10 PV, sans dépasser le maximum.", "use": true},
+	"moss_leaf": {"prop": "moss_leaves", "name": AD.ITEMS["moss_leaf"]["name"], "icon": "res://assets/ui/moss_leaf.png",
+		"desc": AD.ITEMS["moss_leaf"]["desc"], "use": false},
+	"potion_heal": {"prop": "potions", "name": AD.ITEMS["potion_heal"]["name"], "icon": "res://assets/ui/potion_heal.png",
+		"desc": AD.ITEMS["potion_heal"]["desc"], "use": true},
 }
 
 ## Recettes de création (menu CRÉATION de la sphère) : objet créé, coût.
-const RECIPES := [
-	{"id": "potion_heal", "cost": {"moss_leaf": 5}},
-]
+const RECIPES: Array = AD.RECIPES
 
 ## Objets proposés dans le menu TEST (pause).
 const TEST_ITEMS := ["moss_leaf"]

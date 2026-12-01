@@ -1074,6 +1074,7 @@ func set_enemy(z) -> void:
 	enemy_box.visible = true
 	var names := {"minion": "SQUELETTE", "rogue": "SQUELETTE À CAPUCHE", "boss": "BOSS", "titan": "TITAN DE LAVE", "sky_titan": "COLOSSE DES NUÉES", "archer": "SQUELETTE ARCHER", "angel": "ANGE SQUELETTE"}
 	var lv: String = ("  NIV %d" % z.level) if z.get("level") != null and not z.is_in_group("titan") else ""
+	enemy_name.add_theme_color_override("font_color", Color(1, 0.8, 0.75))
 	enemy_name.text = "%s%s  %d / %d" % [names.get(z.kind, "SQUELETTE"), lv, int(ceil(maxf(z.hp, 0.0))), int(z.max_hp)]
 	if z.is_frozen():
 		enemy_name.text += "   GLACE %d" % z.frost_level()
@@ -1085,6 +1086,28 @@ func set_enemy(z) -> void:
 	enemy_bar_mat.set_shader_parameter("ratio", ratio)
 	enemy_bar_mat.set_shader_parameter("lag", enemy_lag)
 	enemy_bar_mat.set_shader_parameter("tint", Color(1.0, 0.72, 0.15, 1.0) if z.kind == "boss" or z.is_in_group("titan") else Color(0.92, 0.2, 0.16, 1.0))
+
+
+## Aventure : créature visée au pistolet. Hostile : nom, niveau, barre ROUGE ;
+## pacifique (chat mousse, faon lunaire) : nom sans niveau, barre BLEUE.
+func set_creature(c) -> void:
+	if c == null or not is_instance_valid(c) or c.get("dead") or c.get("max_hp") == null:
+		enemy_box.visible = false
+		return
+	enemy_box.visible = true
+	var hostile: bool = c.hostile
+	var lv: int = c.level
+	var lv_txt: String = ("  NIV %d" % lv) if hostile and lv > 0 else ""
+	enemy_name.text = "%s%s  %d / %d" % [c.display_name, lv_txt, int(ceil(maxf(c.hp, 0.0))), int(c.max_hp)]
+	enemy_name.add_theme_color_override("font_color", Color(1, 0.8, 0.75) if hostile else Color(0.75, 0.88, 1.0))
+	var ratio := clampf(c.hp / c.max_hp, 0.0, 1.0)
+	if c != enemy_ref:
+		enemy_ref = c
+		enemy_lag = ratio
+	enemy_lag = maxf(ratio, move_toward(enemy_lag, ratio, get_process_delta_time() * 0.6))
+	enemy_bar_mat.set_shader_parameter("ratio", ratio)
+	enemy_bar_mat.set_shader_parameter("lag", enemy_lag)
+	enemy_bar_mat.set_shader_parameter("tint", Color(0.92, 0.2, 0.16, 1.0) if hostile else Color(0.22, 0.55, 1.0, 1.0))
 
 
 # ------------------------------------------------------------------ fenêtre de confirmation
