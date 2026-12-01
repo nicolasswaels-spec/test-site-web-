@@ -11,6 +11,13 @@ const ROWS := 3
 var p
 var view
 var slots: Array[PanelContainer] = []
+var items_l: Label
+
+## Objets du monde ouvert : [ressource, propriété du joueur, nom, icône, description]
+const ITEMS := [
+	["moss_leaf", "moss_leaves", "FEUILLE DE CHAT MOUSSE", "res://assets/ui/moss_leaf.png",
+		"Offerte par un chat mousse qu'on caresse. Duveteuse et tiède, elle brille un peu dans le noir."],
+]
 
 
 func _ready() -> void:
@@ -54,7 +61,7 @@ func _ready() -> void:
 	desc.add_theme_color_override("font_color", Color(0.7, 0.7, 0.8))
 	col.add_child(desc)
 
-	# --- cases (vides pour l'instant)
+	# --- cases (objets ramassés)
 	var grid := GridContainer.new()
 	grid.columns = COLS
 	grid.add_theme_constant_override("h_separation", 10)
@@ -72,6 +79,14 @@ func _ready() -> void:
 		grid.add_child(s)
 		slots.append(s)
 
+	items_l = Label.new()
+	items_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	items_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	items_l.custom_minimum_size = Vector2(900, 0)
+	items_l.add_theme_font_size_override("font_size", 17)
+	items_l.add_theme_color_override("font_color", Color(0.75, 0.85, 0.8))
+	col.add_child(items_l)
+
 	var hint := Label.new()
 	hint.text = "I / Échap / Select : fermer"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -84,6 +99,47 @@ func open(player) -> void:
 	p = player
 	visible = true
 	view.reset_pose()
+	_refresh()
+
+
+## Remplit les cases avec les objets possédés (icône + quantité).
+func _refresh() -> void:
+	for sl in slots:
+		for c in sl.get_children():
+			c.queue_free()
+		sl.tooltip_text = ""
+	var i := 0
+	var lines: Array[String] = []
+	for it in ITEMS:
+		var n: int = p.get(it[1]) if p else 0
+		if n <= 0:
+			continue
+		var sl := slots[i]
+		i += 1
+		var ov := Control.new()
+		ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sl.add_child(ov)
+		var ic := TextureRect.new()
+		ic.texture = load(it[3])
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ov.add_child(ic)
+		var q := Label.new()
+		q.text = "×%d" % n
+		q.add_theme_font_size_override("font_size", 18)
+		q.add_theme_constant_override("outline_size", 6)
+		q.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		q.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		q.offset_left = -44
+		q.offset_top = -26
+		q.offset_right = -2
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		ov.add_child(q)
+		sl.tooltip_text = "%s × %d" % [it[2], n]
+		lines.append("%s × %d — %s" % [it[2], n, it[4]])
+	items_l.text = "\n".join(lines) if not lines.is_empty() else "Rien pour l'instant. Caresse les chats mousse de la forêt..."
 
 
 func next_page(_dir: int) -> void:

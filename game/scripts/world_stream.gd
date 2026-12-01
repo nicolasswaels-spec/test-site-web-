@@ -13,7 +13,7 @@ const Pois = preload("res://scripts/pois.gd")
 const MossScript = preload("res://scripts/creature_moss.gd")
 const FawnScript = preload("res://scripts/creature_fawn.gd")
 const MOSS_PER_CHUNK := Vector2i(0, 3)   # boules de mousse par morceau (min, max)
-const FAWN_CHANCE := 0.07                 # faon lunaire : rare
+const FAWN_CHANCE := 0.0525               # faon lunaire : très rare (0,07 - 25 %)
 
 const CHUNK := 128.0
 const GRID := 4.0            # pas du maillage de terrain (m)

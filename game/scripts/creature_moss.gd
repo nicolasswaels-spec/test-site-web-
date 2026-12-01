@@ -3,6 +3,8 @@ extends Node3D
 ## Elle vit autour de son « nid » : sautille d'un point à l'autre, s'arrête, regarde autour d'elle,
 ## fait parfois une sieste. Quand un joueur approche, elle se tourne vers lui, curieuse ;
 ## on peut la caresser (E / X) : elle saute de joie (petits cœurs) et suit le joueur un moment.
+## Caresser donne une feuille de chat mousse (une fois toutes les LEAF_COOLDOWN s par créature) ;
+## lui tirer dessus la tue : elle laisse LEAVES_ON_DEATH feuilles à ramasser.
 ## Créée par world_stream.gd avec le morceau de terrain où elle vit.
 
 const MODEL := "res://assets/creatures/moss.glb"
@@ -10,6 +12,8 @@ const Mats = preload("res://scripts/mats.gd")
 const WANDER_R := 14.0
 const HOP_SPEED := 1.7
 const FOLLOW_TIME := 9.0
+const LEAF_COOLDOWN := 120.0
+const LEAVES_ON_DEATH := 3
 
 var stream          # world_stream.gd (sol, eau, joueurs)
 var home := Vector3.ZERO
@@ -24,6 +28,9 @@ var size_k := 1.0
 var follow_t := 0.0
 var joy_t := 0.0
 var near_player: Node3D = null
+var leaf_cd := 0.0
+var dead := false
+var hit_body: StaticBody3D
 
 
 func _ready() -> void:
@@ -45,6 +52,18 @@ func _ready() -> void:
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	yaw = rng.randf() * TAU
 	t = rng.randf_range(0.5, 4.0)
+	# corps touchable par les tirs (couche 4, comme les ennemis)
+	hit_body = StaticBody3D.new()
+	hit_body.collision_layer = 4
+	hit_body.collision_mask = 0
+	hit_body.set_meta("creature", self)
+	var cs := CollisionShape3D.new()
+	var sp := SphereShape3D.new()
+	sp.radius = 0.32 * size_k
+	cs.shape = sp
+	cs.position.y = 0.3 * size_k
+	hit_body.add_child(cs)
+	add_child(hit_body)
 
 
 func _ground(p: Vector3) -> float:
@@ -75,12 +94,60 @@ func _closest_player() -> Node3D:
 
 
 func pet(by: Node3D) -> void:
+	if dead:
+		return
 	joy_t = 1.6
 	follow_t = FOLLOW_TIME
 	near_player = by
 	state = "joy"
 	_hearts()
 	Sfx.play("equip", -4.0, 1.6)
+	if leaf_cd <= 0.0 and by.has_method("add_resource"):
+		leaf_cd = LEAF_COOLDOWN
+		if by.add_resource("moss_leaf", 1) > 0 and by.hud:
+			by.hud.flash_message("+1 feuille de chat mousse")
+			Sfx.play("coin", -4.0, 1.2)
+
+
+## Touchée par un tir : la créature meurt et laisse ses feuilles au sol.
+func shot(_by: Node3D) -> void:
+	if dead:
+		return
+	dead = true
+	remove_from_group("creature_pet")
+	hit_body.queue_free()
+	Sfx.play_3d("hit", global_position, -4.0, 1.4)
+	var main = stream.get_parent()
+	for i in LEAVES_ON_DEATH:
+		var a := TAU * i / LEAVES_ON_DEATH + rng.randf() * 0.6
+		var p := global_position + Vector3(cos(a), 0, sin(a)) * 0.8
+		if main and main.has_method("spawn_resource_drop"):
+			main.spawn_resource_drop("moss_leaf", 1, p, null)
+	# petit nuage de feuilles, puis la créature disparaît
+	var burst := CPUParticles3D.new()
+	burst.one_shot = true
+	burst.emitting = true
+	burst.amount = 24
+	burst.lifetime = 1.2
+	burst.explosiveness = 1.0
+	burst.direction = Vector3.UP
+	burst.spread = 70.0
+	burst.initial_velocity_min = 1.5
+	burst.initial_velocity_max = 3.5
+	burst.gravity = Vector3(0, -3.0, 0)
+	var q := QuadMesh.new()
+	q.size = Vector2(0.09, 0.09)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.35, 0.65, 0.35)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	q.material = m
+	burst.mesh = q
+	burst.position.y = 0.4 * size_k
+	add_child(burst)
+	var tw := create_tween()
+	tw.tween_property(body, "scale", Vector3(1.3, 0.05, 1.3) * size_k, 0.25)
+	tw.tween_interval(1.0)
+	tw.tween_callback(queue_free)
 
 
 func _hearts() -> void:
@@ -103,6 +170,9 @@ func _hearts() -> void:
 
 
 func _process(delta: float) -> void:
+	if dead:
+		return
+	leaf_cd = maxf(leaf_cd - delta, 0.0)
 	var pl := _closest_player()
 	var pd := INF if pl == null else pl.global_position.distance_to(global_position)
 	if pd > 110.0:

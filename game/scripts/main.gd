@@ -1309,7 +1309,7 @@ func _process(delta: float) -> void:
 			elif near_orb:
 				prompt = "[E / X] SPHÈRE"
 			elif near_pet:
-				prompt = "[E / X] CARESSER"
+				prompt = "[E / X] CARESSER LE CHAT MOUSSE"
 			_check_discoveries()
 		"idle":
 			if Settings.test_mode:

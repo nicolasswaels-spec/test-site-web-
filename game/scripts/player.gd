@@ -144,12 +144,14 @@ const MAGIC_MAX := 99
 var clouds := 0
 var magic_clouds := 0
 var bones := 0
+var moss_leaves := 0      # monde ouvert : feuilles de chat mousse (caresses, ou butin)
 var big_bones := 0
 var arrow_bones := 0
 var bone_piles := 0
 ## Type de ressource -> propriété du joueur
 const RES_PROPS := {"wood": "wood", "stone": "stone", "coins": "coins", "magic_wood": "magic_wood", "magic_stone": "magic_stone",
-	"cloud": "clouds", "magic_cloud": "magic_clouds", "bone": "bones", "big_bone": "big_bones", "arrow_bone": "arrow_bones", "bone_pile": "bone_piles"}
+	"cloud": "clouds", "magic_cloud": "magic_clouds", "bone": "bones", "big_bone": "big_bones", "arrow_bone": "arrow_bones", "bone_pile": "bone_piles",
+	"moss_leaf": "moss_leaves"}
 var first_coin := true
 var build_mat := 0   # 0 bois, 1 pierre, 2 bois magique, 3 pierre magique, 4 nuage
 var build_target = null
@@ -1326,7 +1328,13 @@ func _shoot() -> void:
 	if not r.is_empty():
 		end = r.position
 		var c = r.collider
-		if c and c.is_in_group("zombie"):
+		if c and c.has_meta("creature"):
+			# créature du monde ouvert (chat mousse) : touchée
+			c.get_meta("creature").shot(self)
+			if hud:
+				hud.hitmarker(false)
+			main.spawn_impact(end, r.normal, Color(0.4, 0.85, 0.4), 8, 0.8)
+		elif c and c.is_in_group("zombie"):
 			var is_head: bool = r.position.y > c.global_position.y + c.head_height
 			if is_head:
 				add_stat("headshots")

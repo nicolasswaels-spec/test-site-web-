@@ -43,7 +43,7 @@ const PAGES := [
 	 "text": "Près de toi, dans la mousse, t'attendait ce vieux pistolet.\n\nSon cristal est gris, éteint, comme mort. Il tire encore, mais faiblement.\n\nOn raconte que les sphères peuvent rallumer les cristaux de ceux qui les défendent...",
 	 "images": ["pistolet"], "caption": "Le pistolet usé, au cristal gris."},
 	{"title": "MANUEL DU VOYAGEUR",
-	 "text": "[b]Se déplacer[/b] : ZQSD / stick gauche, courir : Maj / stick enfoncé, sauter : Espace / A.\n[b]Tirer[/b] : clic gauche / RT, viser : clic droit / LT, recharger : R / X.\n[b]Inventaire[/b] : I / Select.\n[b]Interagir[/b] (livre, sphère) : E / X.\n\n[b]Explorer[/b] : la forêt est immense. Suis les sentiers : lacs, ruines, tour, cercle de pierres et camp t'attendent.",
+	 "text": "[b]Se déplacer[/b] : ZQSD / stick gauche, courir : Maj / stick enfoncé, sauter : Espace / A.\n[b]Tirer[/b] : clic gauche / RT, viser : clic droit / LT, recharger : R / X.\n[b]Inventaire[/b] : I / Select.\n[b]Interagir[/b] (livre, sphère, caresser un chat mousse) : E / X.\n\n[b]Explorer[/b] : la forêt est immense. Suis les sentiers : lacs, ruines, tour, cercle de pierres et camp t'attendent.",
 	 "images": [], "caption": "",
 	 "right": "[b]La sphère[/b]\n\nApproche-toi de la sphère et interagis avec elle :\n\n• ta [b]réputation[/b] auprès des sphères ;\n• les [b]quêtes[/b] et les [b]défis[/b] (bientôt) ;\n• [b]Lancer la défense[/b] : protège la sphère contre les vagues de squelettes.\n\n[i]Bonne route, voyageur.[/i]"},
 ]
