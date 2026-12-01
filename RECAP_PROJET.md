@@ -25,18 +25,17 @@ Jeu de défense en vagues à la première personne, en français, inspiré de Fo
 hache, construction sur grille), ambiance forêt stylisée au crépuscule (références : Firewatch,
 The Pathless).
 
-- **Aventure (en cours)** : COMMENCER L'AVENTURE lance la cinématique d'intro
-  (`assets/cinematics/intro.ogv` + `intro_subs.json`, ~61 s, 12 plans Veo 3.1 montés par
-  `tools/assemble_intro.py`, dialogues père / fils parlés en français et sous-titrés).
-  Méthode : planches de référence (sphère + stèle, garçon, père) puis images clés vérifiées une à une
-  (même sphère, même stèle trapue, même style que la key art) AVANT de lancer les vidéos.
-  Puis le monde ouvert : forêt de 3,6 km générée par morceaux autour du joueur (`world_stream.gd`),
-  le joueur seul avec le pistolet usé (`worn.gd` : cristal gris éteint), sans hache ni construction ;
-  I = inventaire provisoire (`world_inventory.gd` : pistolet en 3D + cases vides) ;
-  E / X près de la sphère = mini-jeu de défense (ci-dessous).
-  Histoire : un village vénère la sphère qui garde l'équilibre du monde ; un garçon la touche au
-  crépuscule, elle devient rouge, comme les sphères des autres biomes ; éclair ; le voyageur se réveille
-  dans la forêt avec un vieux pistolet au cristal éteint.
+- **Aventure (en cours)** : COMMENCER L'AVENTURE mène directement au monde ouvert (la cinématique a été
+  retirée, remplacée par le Livre des Sphères). Forêt de 3,6 km générée par morceaux (`world_stream.gd`) :
+  relief (collines, montagnes, cuvettes) avec collisions HeightMapShape3D, lacs peu profonds (WATER_Y),
+  roche sur les pentes et sentiers (GROUND_SHADER, world_mode), rochers, forêt, herbe de près.
+  Lieux remarquables (`pois.gd`, annoncés à la découverte, losanges sur la mini-carte) : lac et ponton,
+  ruines, tour, cercle de pierres, camp, grand arbre mort ; décors Meshy dans `assets/props`
+  (OpenArt -> Meshy -> `tools/blender/finalize_prop.py` -> `tools/clean_glb_jpeg.py`).
+  Devant la stèle : lutrin + Livre des Sphères (`book_ui.gd`, images `assets/book`) : histoire illustrée
+  + manuel. Sphère (E / X) : menu runique (`world_orb_menu.gd`) : pistolet usé, réputation (niveaux
+  provisoires, Settings.reputation), onglets Quêtes / Défis vides, LANCER LA DÉFENSE (mini-jeu).
+  Le joueur n'a que le pistolet usé (`worn.gd`), inventaire provisoire (`world_inventory.gd`).
 - Menu : DÉFENSE DES SPHÈRES (le mini-jeu), JOUER À DEUX (écran scindé), MODE TEST (ressources infinies, toutes les armes,
   bouton ZONE SUIVANTE dans la pause),
   GRAPHISMES (qualité haute/basse), QUITTER.
