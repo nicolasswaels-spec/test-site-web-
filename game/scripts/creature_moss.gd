@@ -32,7 +32,7 @@ func _ready() -> void:
 		return
 	add_to_group("creature_pet")
 	rng.seed = hash(home)
-	size_k = rng.randf_range(0.8, 1.2)
+	size_k = rng.randf_range(1.4, 1.9)   # ~0,8 à 1 m : visible au-dessus des hautes herbes
 	body = Node3D.new()
 	add_child(body)
 	var inst := (load(MODEL) as PackedScene).instantiate() as Node3D
