@@ -37,6 +37,7 @@ func _ready() -> void:
 	add_child(body)
 	var inst := (load(MODEL) as PackedScene).instantiate() as Node3D
 	Mats.fix_glb_textures(inst, MODEL)
+	inst.rotation.y = PI     # le modèle Meshy regarde vers +Z : on le tourne vers l'avant (-Z)
 	body.add_child(inst)
 	body.scale = Vector3.ONE * size_k
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):

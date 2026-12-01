@@ -103,6 +103,8 @@ for i, c in enumerate(co):
         best = min(hips, key=lambda n: (hips[n].x - c[0]) ** 2 + (hips[n].y - c[1]) ** 2)
         groups[best].add([i], w_leg, "REPLACE")
     w_neck = float(np.clip((c[1] - (front_y - 0.02 * H)) / (0.1 * H), 0.0, 1.0)) * float(np.clip((z - 0.5 * H) / (0.1 * H), 0.0, 1.0))
+    # tête, oreilles et bois (tout ce qui est haut) suivent entièrement le cou
+    w_neck = max(w_neck, float(np.clip((z - 0.7 * H) / (0.06 * H), 0.0, 1.0)))
     if w_neck > 0.0:
         groups["neck"].add([i], w_neck, "REPLACE")
     rest = max(0.0, 1.0 - w_leg - w_neck)
@@ -122,6 +124,30 @@ for mat in me.materials:
                 n.inputs["Metallic"].default_value = 0.0
         if n.type == "TEX_IMAGE" and n.image and n.image.size[0] > tex:
             n.image.scale(tex, tex)
+    # parties turquoise (champignons, runes) : texture d'émission
+    bsdf = [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"][0]
+    if bsdf.inputs["Base Color"].links:
+        img = bsdf.inputs["Base Color"].links[0].from_node.image
+        w, h = img.size
+        px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)[..., :3]
+        r, g, b = px[..., 0], px[..., 1], px[..., 2]
+        mxc = px.max(-1)
+        sat = (mxc - px.min(-1)) / (mxc + 1e-5)
+        glow = ((g > r * 1.5 + 0.08) & (b > r * 1.3 + 0.05) & (sat > 0.4) & (mxc > 0.3)).astype(np.float32)
+        if glow.mean() > 0.0005:
+            em = np.zeros((h, w, 4), np.float32)
+            em[..., 0] = glow * 0.25
+            em[..., 1] = glow * 0.95
+            em[..., 2] = glow * 0.85
+            em[..., 3] = 1.0
+            ei = bpy.data.images.new(mat.name + "_emission", w, h)
+            ei.pixels[:] = em.ravel()
+            ei.pack()
+            tn = nt.nodes.new("ShaderNodeTexImage")
+            tn.image = ei
+            nt.links.new(tn.outputs["Color"], bsdf.inputs["Emission Color"])
+            bsdf.inputs["Emission Strength"].default_value = 1.4
+        print("lueur :", round(float(glow.mean()) * 100, 2), "%")
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_image_format="JPEG",
                           export_image_quality=88, export_skins=True, export_animations=False)
