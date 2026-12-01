@@ -45,7 +45,7 @@ func _ready() -> void:
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", UI.box(Color(0.06, 0.05, 0.14, 0.75), 18, 10.0, 10.0))
 	col.add_child(frame)
-	view = PistolView.new(Vector2(980, 400))
+	view = PistolView.new(Vector2(900, 290))
 	frame.add_child(view)
 
 	var name_l := Label.new()
@@ -71,7 +71,7 @@ func _ready() -> void:
 	col.add_child(gc)
 	for i in COLS * ROWS:
 		var s := PanelContainer.new()
-		s.custom_minimum_size = Vector2(84, 84)
+		s.custom_minimum_size = Vector2(76, 76)
 		var st := UI.box(Color(0.08, 0.07, 0.18, 0.8), 10, 6.0, 6.0)
 		st.border_color = Color(1.0, 0.8, 0.42, 0.22)
 		st.set_border_width_all(2)
