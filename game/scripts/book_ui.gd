@@ -99,6 +99,7 @@ func _ready() -> void:
 	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_l.add_theme_font_size_override("font_size", 34)
 	title_l.add_theme_color_override("font_color", Color(0.45, 0.20, 0.10))
+	title_l.add_theme_constant_override("outline_size", 0)
 	title_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lcol.add_child(title_l)
 	lcol.add_child(_ornament())
@@ -177,6 +178,7 @@ func _ornament() -> Label:
 	o.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	o.add_theme_font_size_override("font_size", 18)
 	o.add_theme_color_override("font_color", Color(0.55, 0.38, 0.18))
+	o.add_theme_constant_override("outline_size", 0)
 	return o
 
 
@@ -233,6 +235,7 @@ func _show() -> void:
 		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cap.add_theme_font_size_override("font_size", 19)
 		cap.add_theme_color_override("font_color", INK_SOFT)
+		cap.add_theme_constant_override("outline_size", 0)
 		right_box.add_child(cap)
 	page_l.text = "%d / %d" % [page + 1, PAGES.size()]
 	prev_b.disabled = page == 0

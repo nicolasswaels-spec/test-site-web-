@@ -32,6 +32,7 @@ var stream: Node3D
 var ground_mat: Material
 var book: Node3D                 # livre posé devant la stèle (monde ouvert)
 var discovered := {}             # lieux déjà annoncés
+const LECTERN_YAW := 0.0         # orientation du lutrin (le livre face au joueur qui arrive)
 var world := false
 const SPAWN_RADIUS := 63.0
 const TOTAL_WAVES := 10
@@ -423,26 +424,8 @@ func _build_book() -> void:
 	book = Node3D.new()
 	book.position = orb.global_position + Vector3(0, 0, 3.4)
 	add_child(book)
-	var stone := Mats.col(Color(0.20, 0.21, 0.28), 0.95)
-	Mats.box(book, Vector3(0.7, 0.12, 0.6), stone, Vector3(0, 0.06, 0))
-	Mats.box(book, Vector3(0.36, 0.9, 0.32), stone, Vector3(0, 0.55, 0))
-	var top := Node3D.new()
-	top.position = Vector3(0, 1.02, 0)
-	top.rotation_degrees.x = -22.0      # incliné vers le joueur qui arrive (côté +Z)
-	book.add_child(top)
-	Mats.box(top, Vector3(0.72, 0.06, 0.52), stone)
-	Mats.box(top, Vector3(0.10, 0.04, 0.04), Mats.col(Color(0.2, 0.9, 0.85), 0.3, 2.0), Vector3(0, 0.0, 0.27), Vector3(0, 0, 45))
-	var cover := Mats.col(Color(0.32, 0.17, 0.10), 0.8)
-	var paper := Mats.col(Color(0.92, 0.85, 0.68), 0.9, 0.15)
-	for side in [-1.0, 1.0]:
-		var half := Node3D.new()
-		half.position = Vector3(side * 0.005, 0.05, 0)
-		half.rotation_degrees.z = -side * 8.0
-		top.add_child(half)
-		Mats.box(half, Vector3(0.3, 0.025, 0.4), cover, Vector3(side * 0.15, 0, 0))
-		Mats.box(half, Vector3(0.28, 0.03, 0.38), paper, Vector3(side * 0.145, 0.025, 0))
-		for line in 6:
-			Mats.box(half, Vector3(0.2, 0.002, 0.008), Mats.col(Color(0.35, 0.25, 0.15)), Vector3(side * 0.145, 0.041, -0.13 + line * 0.05))
+	# lutrin de pierre runique et livre ouvert (modèle Meshy, assets/props/lectern.glb)
+	Pois._prop(book, "lectern", Vector3.ZERO, LECTERN_YAW, 1.0)
 	var li := OmniLight3D.new()
 	li.light_color = Color(1.0, 0.85, 0.55)
 	li.light_energy = 1.0

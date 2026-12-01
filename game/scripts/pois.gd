@@ -58,6 +58,20 @@ static func build(poi: Dictionary, stream) -> Node3D:
 	return root
 
 
+## Décor Meshy (assets/props) : pied au sol, centré.
+static func _prop(parent: Node3D, name: String, pos: Vector3, rot_y_deg := 0.0, k := 1.0, tilt := Vector3.ZERO) -> Node3D:
+	var path := "res://assets/props/%s.glb" % name
+	var inst := (load(path) as PackedScene).instantiate() as Node3D
+	Mats.fix_glb_textures(inst, path)
+	inst.position = pos
+	inst.rotation_degrees = Vector3(tilt.x, rot_y_deg, tilt.z)
+	inst.scale = Vector3.ONE * k
+	parent.add_child(inst)
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).visibility_range_end = 420.0
+	return inst
+
+
 static func _solid(body: StaticBody3D, pos: Vector3, size: Vector3, rot_y := 0.0) -> void:
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
@@ -125,21 +139,20 @@ static func _ruins(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
 	for i in 8:
 		var a := TAU * i / 8.0
 		var p := Vector3(cos(a) * 10.0, 0, sin(a) * 10.0)
-		var hgt := rng.randf_range(1.5, 6.0)
 		p.y = gy.call(p.x, p.z)
-		Mats.cylinder(root, 0.65, 0.75, hgt, stone, p + Vector3(0, hgt * 0.5, 0), Vector3(rng.randf_range(-4, 4), 0, rng.randf_range(-4, 4)), 10)
-		Mats.box(root, Vector3(1.8, 0.4, 1.8), stone, p + Vector3(0, 0.2, 0))
-		_solid(body, p + Vector3(0, hgt * 0.5, 0), Vector3(1.4, hgt, 1.4))
-		if rng.randf() < 0.6:
-			var fall := p + Vector3(cos(a + 1.2) * 2.5, 0.4, sin(a + 1.2) * 2.5)
-			Mats.cylinder(root, 0.6, 0.6, 2.4, stone, fall, Vector3(90, rad_to_deg(a), 0), 10)
-	# arche
-	var ay: float = gy.call(0.0, -14.0)
-	for sx in [-2.2, 2.2]:
-		Mats.box(root, Vector3(1.2, 6.0, 1.2), stone, Vector3(sx, ay + 3.0, -14.0))
-		_solid(body, Vector3(sx, ay + 3.0, -14.0), Vector3(1.2, 6.0, 1.2))
-	Mats.box(root, Vector3(6.0, 1.0, 1.4), stone, Vector3(0, ay + 6.4, -14.0))
-	Mats.box(root, Vector3(0.6, 0.6, 0.15), _rune_mat(), Vector3(0, ay + 6.4, -13.28), Vector3(0, 0, 45))
+		if i == 2 or i == 6:
+			# colonne tombée, couchée dans l'herbe
+			_prop(root, "column", p + Vector3(0, 0.75, 0), rad_to_deg(a) + 90.0, 0.9, Vector3(0, 0, 88))
+			_solid(body, p + Vector3(0, 0.7, 0), Vector3(4.0, 1.4, 1.6), -a)
+			continue
+		var k := rng.randf_range(0.8, 1.35)
+		_prop(root, "column", p - Vector3(0, 0.1, 0), rng.randf_range(0, 360), k)
+		_solid(body, p + Vector3(0, 2.0 * k, 0), Vector3(1.4 * k, 4.0 * k, 1.4 * k))
+	# arche, face au centre
+	var ay: float = gy.call(0.0, -15.0)
+	_prop(root, "arch", Vector3(0, ay - 0.1, -15.0), 0.0, 1.0)
+	for sx in [-2.3, 2.3]:
+		_solid(body, Vector3(sx, ay + 3.0, -15.0), Vector3(1.4, 6.0, 2.2))
 	# autel central
 	Mats.box(root, Vector3(2.4, 1.0, 1.4), stone, Vector3(0, gy.call(0.0, 0.0) + 0.5, 0))
 	Mats.box(root, Vector3(0.4, 0.4, 0.05), _rune_mat(), Vector3(0, gy.call(0.0, 0.0) + 0.6, 0.72), Vector3(0, 0, 45))
@@ -148,25 +161,14 @@ static func _ruins(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
 
 ## Tour de guet : quatre poteaux, une plateforme, un toit, une échelle.
 static func _tower(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
+	_prop(root, "tower", Vector3(0, -0.2, 0), 20.0, 1.0)
+	# poteaux (collision approximative, la tour fait ~4,7 x 6,6 m au sol)
+	for sx in [-1.9, 1.9]:
+		for sz in [-2.8, 2.8]:
+			_solid(body, Vector3(sx, 4.5, sz).rotated(Vector3.UP, deg_to_rad(20.0)), Vector3(0.6, 9.0, 0.6), deg_to_rad(20.0))
 	var wood := _wood_mat()
-	var plat := 9.0
-	for sx in [-2.0, 2.0]:
-		for sz in [-2.0, 2.0]:
-			var y0: float = gy.call(sx, sz)
-			Mats.cylinder(root, 0.22, 0.28, plat + 4.0 - y0, wood, Vector3(sx, y0 + (plat + 4.0 - y0) * 0.5, sz))
-			_solid(body, Vector3(sx, (plat + 4.0) * 0.5, sz), Vector3(0.5, plat + 4.0, 0.5))
-	Mats.box(root, Vector3(5.2, 0.3, 5.2), wood, Vector3(0, plat, 0))
-	for side in 4:
-		var rot := side * 90.0
-		var off := Vector3(0, plat + 0.6, 2.5).rotated(Vector3.UP, deg_to_rad(rot))
-		Mats.box(root, Vector3(5.2, 0.15, 0.15), wood, off, Vector3(0, rot, 0))
-	var roof := Mats.cylinder(root, 0.0, 4.2, 2.4, _wood_mat(Color(0.22, 0.13, 0.10)), Vector3(0, plat + 5.2, 0), Vector3.ZERO, 4)
-	roof.rotation.y = PI / 4.0
-	for i in 16:
-		Mats.box(root, Vector3(0.9, 0.08, 0.1), wood, Vector3(0, i * 0.6 + 0.4, 2.35))
-	# planches tombées au pied de la tour
-	Mats.box(root, Vector3(3.0, 0.1, 0.4), wood, Vector3(3.5, gy.call(3.5, 1.0) + 0.05, 1.0), Vector3(0, 30, 0))
-	Mats.box(root, Vector3(2.4, 0.1, 0.4), wood, Vector3(-3.2, gy.call(-3.2, -1.5) + 0.05, -1.5), Vector3(0, -50, 0))
+	Mats.box(root, Vector3(3.0, 0.1, 0.4), wood, Vector3(4.0, gy.call(4.0, 1.0) + 0.05, 1.0), Vector3(0, 30, 0))
+	Mats.box(root, Vector3(2.4, 0.1, 0.4), wood, Vector3(-3.8, gy.call(-3.8, -1.5) + 0.05, -1.5), Vector3(0, -50, 0))
 
 
 ## Cercle de pierres levées avec une pierre plate runique au centre.
@@ -177,10 +179,11 @@ static func _circle(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
 	for i in 9:
 		var a := TAU * i / 9.0
 		var p := Vector3(cos(a) * 8.0, 0, sin(a) * 8.0)
-		var hgt := rng.randf_range(2.8, 4.2)
-		p.y = gy.call(p.x, p.z) + hgt * 0.5 - 0.3
-		Mats.box(root, Vector3(1.3, hgt, 0.7), stone, p, Vector3(rng.randf_range(-6, 6), rad_to_deg(-a) + 90.0, rng.randf_range(-5, 5)))
-		_solid(body, p, Vector3(1.3, hgt, 0.9), -a + PI * 0.5)
+		p.y = gy.call(p.x, p.z) - 0.3
+		var k := rng.randf_range(0.85, 1.25)
+		# face gravée tournée vers le centre
+		_prop(root, "menhir", p, rad_to_deg(-a) - 90.0 + rng.randf_range(-12, 12), k, Vector3(rng.randf_range(-5, 5), 0, rng.randf_range(-5, 5)))
+		_solid(body, p + Vector3(0, 1.8 * k, 0), Vector3(1.3 * k, 3.6 * k, 1.2 * k), -a)
 	var cy: float = gy.call(0.0, 0.0)
 	Mats.cylinder(root, 2.2, 2.4, 0.5, stone, Vector3(0, cy + 0.25, 0), Vector3.ZERO, 16)
 	Mats.box(root, Vector3(1.2, 0.04, 1.2), _rune_mat(), Vector3(0, cy + 0.52, 0), Vector3(0, 45, 0))
@@ -194,14 +197,11 @@ static func _circle(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
 
 ## Camp : deux tentes, un feu de camp qui rougeoie, caisses et tonneau.
 static func _camp(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
-	var cloth := Mats.col(Color(0.45, 0.36, 0.26), 0.95)
-	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for t in [[Vector3(-4.0, 0, 2.0), 20.0], [Vector3(3.5, 0, 3.5), -35.0]]:
+	for t in [[Vector3(-4.5, 0, 2.5), 150.0], [Vector3(4.0, 0, 3.5), -150.0]]:
 		var p: Vector3 = t[0]
 		p.y = gy.call(p.x, p.z)
-		var tent := Mats.cylinder(root, 0.0, 2.2, 2.2, cloth, p + Vector3(0, 1.1, 0), Vector3(0, t[1], 0), 3)
-		tent.scale = Vector3(1.0, 1.0, 1.6)
-		_solid(body, p + Vector3(0, 1.0, 0), Vector3(2.6, 2.0, 3.0), deg_to_rad(t[1]))
+		_prop(root, "tent", p - Vector3(0, 0.05, 0), t[1], 1.15)
+		_solid(body, p + Vector3(0, 1.0, 0), Vector3(3.0, 2.0, 3.4), deg_to_rad(t[1]))
 	var fy: float = gy.call(0.0, 0.0)
 	var wood := _wood_mat()
 	for i in 5:

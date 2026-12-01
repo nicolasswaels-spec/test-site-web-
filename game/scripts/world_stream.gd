@@ -114,8 +114,8 @@ func _poi_base(poi: Dictionary) -> float:
 
 
 func _raw_height(x: float, z: float) -> float:
-	var h := _hills.get_noise_2d(x, z) * 13.0
-	h += maxf(0.0, _mount.get_noise_2d(x, z) - 0.12) * 170.0          # quelques vraies montagnes
+	var h := _hills.get_noise_2d(x, z) * 20.0
+	h += maxf(0.0, _mount.get_noise_2d(x, z) - 0.06) * 170.0          # quelques vraies montagnes
 	h += _fine.get_noise_2d(x, z) * 0.8
 	for l in LAKES:
 		var d := Vector2(x - l.x, z - l.y).length()

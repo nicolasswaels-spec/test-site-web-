@@ -81,7 +81,7 @@ func _ready() -> void:
 	st.set_border_width_all(6)
 	st.shadow_color = Color(0, 0, 0, 0.7)
 	st.shadow_size = 30
-	st.set_content_margin_all(44)
+	st.set_content_margin_all(36)
 	frame.add_theme_stylebox_override("panel", st)
 	cc.add_child(frame)
 	var col := VBoxContainer.new()
@@ -103,7 +103,7 @@ func _ready() -> void:
 	var pv_frame := PanelContainer.new()
 	pv_frame.add_theme_stylebox_override("panel", _inset())
 	left.add_child(pv_frame)
-	view = PistolView.new(Vector2(560, 500))
+	view = PistolView.new(Vector2(520, 420))
 	pv_frame.add_child(view)
 	left.add_child(_label("PISTOLET USÉ", 26, Color(0.85, 0.87, 0.92), true))
 	left.add_child(_label("Cristal éteint · la sphère pourrait peut-être le rallumer", 17, Color(0.6, 0.65, 0.75), true))
@@ -123,9 +123,11 @@ func _ready() -> void:
 	var nrow := HBoxContainer.new()
 	rcol.add_child(nrow)
 	level_name = _label("", 32, Color(1.0, 0.85, 0.5), false)
+	level_name.autowrap_mode = TextServer.AUTOWRAP_OFF
 	level_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nrow.add_child(level_name)
 	level_num = _label("", 20, Color(0.75, 0.8, 0.9), false)
+	level_num.autowrap_mode = TextServer.AUTOWRAP_OFF
 	nrow.add_child(level_num)
 	rep_bar = ProgressBar.new()
 	rep_bar.show_percentage = false
@@ -160,7 +162,7 @@ func _ready() -> void:
 	tab_challenges.pressed.connect(func(): _set_tab(1))
 	tabs.add_child(tab_challenges)
 	var body := PanelContainer.new()
-	body.custom_minimum_size = Vector2(0, 200)
+	body.custom_minimum_size = Vector2(0, 150)
 	body.add_theme_stylebox_override("panel", _inset())
 	right.add_child(body)
 	tab_body = RichTextLabel.new()
