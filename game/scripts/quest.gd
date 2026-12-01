@@ -12,7 +12,8 @@ extends Node
 const UI = preload("res://scripts/ui.gd")
 const Items = preload("res://scripts/items.gd")
 
-const CHAPTER := "CHAPITRE 1"
+const ChapterBanner = preload("res://scripts/chapter_banner.gd")
+const CHAPTER_NUM := 1
 const CHAPTER_NAME := "Une stèle, une forêt"
 const LEAVES_GOAL := 10
 const POTIONS_GOAL := 2
@@ -40,8 +41,6 @@ var path_mm: MultiMeshInstance3D
 var marker: Node3D
 # --- interface (dans l'interface du joueur, par-dessus les menus)
 var tracker: PanelContainer
-var tr_chapter: Label
-var tr_name: Label
 var tr_step: Label
 var intro: VBoxContainer
 var hint: Label
@@ -132,15 +131,8 @@ func _build_ui() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 2)
 	tracker.add_child(col)
-	tr_chapter = Label.new()
-	tr_chapter.text = CHAPTER
-	UI.style_title(tr_chapter, 26)
-	col.add_child(tr_chapter)
-	tr_name = Label.new()
-	tr_name.text = CHAPTER_NAME
-	tr_name.add_theme_font_size_override("font_size", 18)
-	tr_name.add_theme_color_override("font_color", Color(1.0, 0.92, 0.75))
-	col.add_child(tr_name)
+	# même bannière que l'annonce, en petit
+	col.add_child(ChapterBanner.make(CHAPTER_NUM, CHAPTER_NAME, 34.0))
 	var sep := HSeparator.new()
 	col.add_child(sep)
 	tr_step = Label.new()
@@ -155,25 +147,13 @@ func _build_ui() -> void:
 	intro.alignment = BoxContainer.ALIGNMENT_CENTER
 	intro.anchor_left = 0.5
 	intro.anchor_right = 0.5
-	intro.anchor_top = 0.12
-	intro.anchor_bottom = 0.12
-	intro.offset_left = -500
-	intro.offset_right = 500
+	intro.anchor_top = 0.06
+	intro.anchor_bottom = 0.06
+	intro.offset_left = -760
+	intro.offset_right = 760
 	intro.modulate.a = 0.0
 	root.add_child(intro)
-	var big := Label.new()
-	big.text = CHAPTER
-	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UI.style_title(big, 84)
-	intro.add_child(big)
-	var bname := Label.new()
-	bname.text = CHAPTER_NAME
-	bname.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bname.add_theme_font_size_override("font_size", 36)
-	bname.add_theme_color_override("font_color", Color(1.0, 0.92, 0.75))
-	bname.add_theme_constant_override("outline_size", 8)
-	bname.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.15, 0.8))
-	intro.add_child(bname)
+	intro.add_child(ChapterBanner.make(CHAPTER_NUM, CHAPTER_NAME, 120.0))
 	# phrase d'aide (bas de l'écran) et cadres de surbrillance : par-dessus les menus
 	hint = Label.new()
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
