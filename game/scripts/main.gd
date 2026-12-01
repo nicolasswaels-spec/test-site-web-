@@ -35,6 +35,8 @@ var discovered := {}             # lieux déjà annoncés
 var petting := {}                # joueur -> {c : chat mousse, t : temps écoulé}
 const PET_TIME := 2.0            # durée d'une caresse (s)
 const SaveGame = preload("res://scripts/save_game.gd")
+const QuestScript = preload("res://scripts/quest.gd")
+var quest: Node = null
 var autosave_t := 0.0
 const LECTERN_YAW := 0.0         # orientation du lutrin (le livre face au joueur qui arrive)
 var world := false
@@ -502,11 +504,12 @@ func _start_world() -> void:
 		h.orb_bar.get_parent().visible = false   # pas de barre de vie de sphère en exploration
 	refresh_mouse()
 	Music.play_region("game", "")
+	quest = QuestScript.new()
+	quest.main = self
 	if Settings.load_save and SaveGame.apply(self):
 		hud.show_center("REPRISE", "Te revoilà, voyageur.", 3.0)
-	else:
-		hud.show_center("LA FORÊT", "Un livre t'attend devant la stèle (E / X)", 5.0)
 	Settings.load_save = false
+	add_child(quest)       # nouvelle partie : titre « CHAPITRE 1 », puis suivi de quête à droite
 
 
 # ------------------------------------------------------------------ décor
@@ -3121,6 +3124,11 @@ func _finish(victory: bool) -> void:
 		Sfx.play("lose")
 		hud.show_end("DÉFAITE", "La sphère a été détruite à la vague %d." % wave)
 	get_tree().paused = true
+
+
+func save_now() -> void:
+	if world and state == "world":
+		SaveGame.save(self)
 
 
 ## Fermeture de la fenêtre : on sauvegarde l'aventure.

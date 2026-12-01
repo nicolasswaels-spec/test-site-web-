@@ -30,6 +30,8 @@ static func save(main) -> void:
 	cf.set_value("ressources", "potions", p.potions)
 	cf.set_value("progression", "reputation", Settings.reputation)
 	cf.set_value("progression", "lieux", main.discovered.keys())
+	if main.quest:
+		cf.set_value("quete", "etat", main.quest.to_dict())
 	cf.save(PATH)
 
 
@@ -64,4 +66,6 @@ static func apply(main) -> bool:
 	Settings.reputation = d.get("progression/reputation", 0)
 	for id in d.get("progression/lieux", []):
 		main.discovered[id] = true
+	if main.quest and d.has("quete/etat"):
+		main.quest.from_dict(d["quete/etat"])
 	return true

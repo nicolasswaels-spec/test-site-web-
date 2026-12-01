@@ -14,6 +14,7 @@ var slots: Array[PanelContainer] = []
 var items_l: Label
 var use_b: Button
 var selected := ""           # objet sélectionné (clic sur une case)
+var slot_ids: Array[String] = []   # objet de chaque case remplie (repéré par la quête)
 const Items = preload("res://scripts/items.gd")
 
 
@@ -119,6 +120,7 @@ func _refresh() -> void:
 		sl.tooltip_text = ""
 		sl.modulate = Color.WHITE
 	var i := 0
+	slot_ids.clear()
 	var owned: Array[String] = []
 	for id in Items.LIST:
 		var it: Dictionary = Items.LIST[id]
@@ -126,6 +128,7 @@ func _refresh() -> void:
 		if n <= 0:
 			continue
 		owned.append(id)
+		slot_ids.append(id)
 		var sl := slots[i]
 		i += 1
 		var b := Button.new()
@@ -170,6 +173,12 @@ func _refresh() -> void:
 	items_l.text = txt
 	use_b.visible = it["use"]
 	use_b.disabled = selected == "potion_heal" and p.hp >= p.max_hp()
+
+
+## Case d'un objet (pour la mettre en surbrillance), ou null.
+func slot_of(id: String) -> Control:
+	var k := slot_ids.find(id)
+	return slots[k] if k >= 0 else null
 
 
 func _select(id: String) -> void:

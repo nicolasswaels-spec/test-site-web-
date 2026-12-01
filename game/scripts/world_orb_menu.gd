@@ -45,6 +45,11 @@ var craft_spin: SpinBox
 var craft_make: Button
 var craft_msg: Label
 var recipe: Dictionary = {}
+# boutons repérés par la quête (mise en surbrillance)
+var craft_btn: Button
+var close_btn: Button
+var craft_back_btn: Button
+var offer_back_btn: Button
 
 
 ## Panneau de pierre avec un liseré de runes turquoise qui pulse.
@@ -199,6 +204,7 @@ func _ready() -> void:
 	offer_b.pressed.connect(func(): _show_view(offer_view))
 	acts.add_child(offer_b)
 	var craft_b := _button("CRÉATION", 20)
+	craft_btn = craft_b
 	craft_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	craft_b.pressed.connect(func(): _show_view(craft_view))
 	acts.add_child(craft_b)
@@ -208,6 +214,7 @@ func _ready() -> void:
 	right.add_child(launch_b)
 	right.add_child(_label("Protège la sphère contre les vagues de squelettes (mini-jeu).", 15, Color(0.6, 0.65, 0.75), true))
 	var close := _button("FERMER", 18)
+	close_btn = close
 	close.pressed.connect(func(): close_requested.emit())
 	right.add_child(close)
 
@@ -230,6 +237,7 @@ func _build_offer(col: VBoxContainer) -> void:
 	soon.autowrap_mode = TextServer.AUTOWRAP_OFF
 	cc.add_child(soon)
 	var back := _button("RETOUR", 20)
+	offer_back_btn = back
 	back.pressed.connect(func(): _show_view(main_view))
 	offer_view.add_child(back)
 
@@ -305,6 +313,7 @@ func _build_craft(col: VBoxContainer) -> void:
 	craft_msg = _label("", 17, Color(0.6, 1.0, 0.7), true)
 	craft_detail.add_child(craft_msg)
 	var back := _button("RETOUR", 20)
+	craft_back_btn = back
 	back.pressed.connect(func(): _show_view(main_view))
 	craft_view.add_child(back)
 

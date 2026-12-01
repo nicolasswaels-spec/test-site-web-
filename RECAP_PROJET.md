@@ -49,6 +49,11 @@ The Pathless).
   Objets : catalogue `items.gd` (LIST, RECIPES, TEST_ITEMS) commun à l'inventaire (cases cliquables,
   bouton UTILISER), à la sphère (OFFRANDE : « À venir » ; CRÉATION : potion de soin = 5 feuilles,
   +10 PV sans dépasser le max) et au menu pause > TEST (`test_panel.gd` : ajouter N objets).
+  Quête guidée (`quest.gd`) : CHAPITRE 1 « Une stèle, une forêt » (titre au début d'une nouvelle partie,
+  suivi à droite) ; étape 1 lire le livre, étape 2 10 feuilles (chat mousse le plus proche indiqué jusqu'à
+  la 1re feuille), étape 3 2 potions à la stèle puis en boire une (boutons mis en surbrillance, aide
+  « Appuie sur I »), étape 4 « Étape à venir ». Chemin lumineux au sol + losange doré sur la cible.
+  État sauvegardé (save_game.gd, section « quete »).
 - Menu : DÉFENSE DES SPHÈRES (le mini-jeu), JOUER À DEUX (écran scindé), MODE TEST (ressources infinies, toutes les armes,
   bouton ZONE SUIVANTE dans la pause),
   GRAPHISMES (qualité haute/basse), QUITTER.
