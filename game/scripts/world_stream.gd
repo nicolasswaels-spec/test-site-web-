@@ -102,7 +102,7 @@ func height_at(x: float, z: float) -> float:
 	var h := _raw_height(x, z)
 	# lieux remarquables : terre-plein à la hauteur de leur centre (sauf le ponton, au bord du lac)
 	for poi in Pois.LIST:
-		if poi["id"] == "lac":
+		if Pois.kind_of(poi) == "lac":
 			continue
 		var c: Vector3 = poi["pos"]
 		var d := Vector2(x - c.x, z - c.z).length()

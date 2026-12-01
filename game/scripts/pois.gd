@@ -13,7 +13,22 @@ const LIST := [
 	{"id": "cercle", "name": "LE CERCLE DE PIERRES", "sub": "Au centre, une rune turquoise brille encore faiblement.", "pos": Vector3(-370, 0, -679), "r": 16.0},
 	{"id": "camp", "name": "LE CAMP ABANDONNÉ", "sub": "Les braises sont encore tièdes... quelqu'un est passé ici.", "pos": Vector3(150, 0, 420), "r": 14.0},
 	{"id": "arbre", "name": "LE GRAND ARBRE MORT", "sub": "Un arbre immense, foudroyé, au milieu de la forêt.", "pos": Vector3(-700, 0, -200), "r": 16.0},
+	# --- lieux en bordure de zone (mêmes décors, « kind » = modèle de lieu)
+	{"id": "ruines_n", "kind": "ruines", "name": "LES RUINES DU NORD", "sub": "D'autres colonnes runiques... la stèle n'était pas seule.", "pos": Vector3(398, 0, -1395), "r": 20.0},
+	{"id": "tour_e", "kind": "tour", "name": "LA TOUR DE L'EST", "sub": "D'ici, on devine la lisière de la forêt.", "pos": Vector3(1457, 0, 59), "r": 14.0},
+	{"id": "cercle_s", "kind": "cercle", "name": "LE CERCLE DU SUD", "sub": "Les pierres semblent toutes tournées vers la stèle.", "pos": Vector3(-174, 0, 1610), "r": 16.0},
+	{"id": "camp_o", "kind": "camp", "name": "LE CAMP DE L'OUEST", "sub": "Un campement perché, abandonné à la hâte.", "pos": Vector3(-1606, 0, 484), "r": 14.0},
+	{"id": "arbre_ne", "kind": "arbre", "name": "LE VIEIL ARBRE DU NORD-EST", "sub": "Foudroyé, comme son frère au cœur de la forêt.", "pos": Vector3(1445, 0, -1367), "r": 16.0},
+	{"id": "ruines_so", "kind": "ruines", "name": "LES RUINES DU SUD-OUEST", "sub": "Une arche runique, seule face aux collines.", "pos": Vector3(-1262, 0, 1458), "r": 20.0},
+	{"id": "tour_no", "kind": "tour", "name": "LA TOUR DU NORD-OUEST", "sub": "Une autre tour de guet, tout aussi déserte.", "pos": Vector3(-1380, 0, -1416), "r": 14.0},
+	{"id": "camp_se", "kind": "camp", "name": "LE CAMP DU SUD-EST", "sub": "Des tentes déchirées... par quoi ?", "pos": Vector3(1483, 0, 1496), "r": 14.0},
+	{"id": "lac_o", "kind": "lac", "lake": Vector3(-1350, 0, -300), "name": "LE LAC DE L'OUEST", "sub": "Un ponton oublié au bord d'un lac sombre.", "pos": Vector3(-1258, 0, -300), "r": 26.0},
 ]
+
+
+## Modèle de lieu (ruines, tour, cercle, camp, arbre, lac).
+static func kind_of(poi: Dictionary) -> String:
+	return poi.get("kind", poi["id"])
 
 
 ## Vrai si la position est dans l'emprise d'un lieu (pas d'arbres ni de rochers dessus).
@@ -37,9 +52,9 @@ static func build(poi: Dictionary, stream) -> Node3D:
 	# hauteur du sol sous un point local (les éléments épousent le relief)
 	var gy := func(lx: float, lz: float) -> float:
 		return stream.height_at(c.x + lx, c.z + lz) - base_h
-	match poi["id"]:
+	match kind_of(poi):
 		"lac":
-			_dock(root, body, stream, c, base_h)
+			_dock(root, body, stream, c, base_h, poi.get("lake", Vector3(260, 0, -180)))
 		"ruines":
 			_ruins(root, body, gy)
 		"tour":
@@ -97,8 +112,7 @@ static func _rune_mat() -> StandardMaterial3D:
 
 
 ## Ponton : planches sur pilotis qui avancent vers le centre du lac, et une barque.
-static func _dock(root: Node3D, body: StaticBody3D, stream, c: Vector3, base_h: float) -> void:
-	var lake := Vector3(260, 0, -180)
+static func _dock(root: Node3D, body: StaticBody3D, stream, c: Vector3, base_h: float, lake: Vector3) -> void:
 	var dir := Vector3(lake.x - c.x, 0, lake.z - c.z).normalized()
 	var yaw := atan2(dir.x, dir.z)
 	var holder := Node3D.new()
