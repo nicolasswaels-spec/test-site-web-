@@ -126,7 +126,7 @@ func pet(by: Node3D) -> void:
 
 
 ## Touchée par un tir : la créature meurt et laisse ses feuilles au sol.
-func shot(_by: Node3D) -> void:
+func shot(_by: Node3D, _dmg := 0.0) -> void:
 	if dead:
 		return
 	dead = true

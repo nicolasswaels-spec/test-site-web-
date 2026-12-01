@@ -1350,7 +1350,7 @@ func _shoot() -> void:
 		var c = r.collider
 		if c and c.has_meta("creature"):
 			# créature du monde ouvert (chat mousse) : touchée
-			c.get_meta("creature").shot(self)
+			c.get_meta("creature").shot(self, gun_damage(weapon))
 			if hud:
 				hud.hitmarker(false)
 			main.spawn_impact(end, r.normal, Color(0.4, 0.85, 0.4), 8, 0.8)

@@ -34,6 +34,7 @@ var book: Node3D                 # livre posé devant la stèle (monde ouvert)
 var discovered := {}             # lieux déjà annoncés
 var petting := {}                # joueur -> {c : chat mousse, t : temps écoulé}
 const PET_TIME := 2.0            # durée d'une caresse (s)
+const WORLD_RESPAWN_TIME := 4.0  # aventure : délai avant le réveil à la stèle
 const SaveGame = preload("res://scripts/save_game.gd")
 const QuestScript = preload("res://scripts/quest.gd")
 var quest: Node = null
@@ -1466,9 +1467,17 @@ func _process(delta: float) -> void:
 					p.hud.show_center("DE RETOUR !", ("Invulnérable 10 s" if strong else "Invulnérable 5 s") + " · %d vie%s restante%s" % [p.lives, "s" if p.lives > 1 else "", "s" if p.lives > 1 else ""], 2.0)
 			else:
 				p.respawn_t -= delta
-				pr = "Plus de vie · réapparition dans %d..." % int(ceil(p.respawn_t))
+				pr = ("Réveil à la stèle dans %d..." if world else "Plus de vie · réapparition dans %d...") % int(ceil(p.respawn_t))
 				if p.respawn_t <= 0.0:
 					var spot := respawn_anchor()
+					if world:
+						# devant la stèle, avec un seul point de vie
+						spot = orb.global_position + Vector3(1.2, 0.0, 6.0)
+						p.respawn(Vector3(spot.x, stream.ground_y(spot.x, spot.z) + 0.5, spot.z))
+						p.hp = 1.0
+						p.rotation.y = atan2(p.global_position.x - orb.global_position.x, p.global_position.z - orb.global_position.z)
+						p.hud.show_center("LA STÈLE", "Tu reprends tes esprits... 1 PV", 3.0)
+						continue
 					p.respawn(Vector3(spot.x, spot.y + 0.5, spot.z))
 		if state == "to_boss" and not p.dead and titan and is_instance_valid(titan) and p.global_position.distance_to(titan.global_position) < 30.0:
 			pr = "[E / X] RÉVEILLER %s" % ("LE COLOSSE" if zone == 5 else "LE TITAN")
@@ -2765,6 +2774,15 @@ func _on_orb_destroyed() -> void:
 
 
 func _on_player_died(p) -> void:
+	if world:
+		# aventure : on se réveille à la stèle avec 1 PV (pas de vies)
+		p.can_revive = false
+		p.respawn_t = WORLD_RESPAWN_TIME
+		if petting.has(p):
+			petting.erase(p)
+			p.move_lock = false
+		p.hud.show_center("TU T'ES EFFONDRÉ", "La stèle te ramène à elle...", 3.0)
+		return
 	if p.lives > 0:
 		p.can_revive = true
 		p.hud.show_center("ÉLIMINÉ", "Appuie sur E / X pour revenir ici (%d vie%s)" % [p.lives, "s" if p.lives > 1 else ""], 2.5)

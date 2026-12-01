@@ -61,6 +61,18 @@ The Pathless).
   Créatures : chats mousse 1 à 3 par groupe (1 groupe, parfois 2, par morceau), surtout en plaine
   et près de l'eau (MOSS_ALT_FULL / MOSS_ALT_MAX) ; faon : 3,5 %, 7,5 % si le morceau a des berges
   (il apparaît alors au bord de l'eau).
+  Ennemis (`creature_bramble.gd`) : RONCEUX (1,5 m, 60 PV), forêts denses loin de l'eau, jamais à
+  moins de 350 m de la stèle (BRAMBLE_CHANCE 0,45 par morceau) ; griffe 5 (puis il s'éloigne), caillou
+  5 (lancé en cloche, 13 m/s, esquivable), bond d'épines 10 (préparation rougeoyante, toutes les ~12 s).
+  Modèle : Meshy image-to-3d + rigging + animations (Idle 0, Sneaky Walk 559, Run Fast 16, Left Slash 97,
+  Crouch Pull and Throw 239, Jump Attack 86, Hit Reaction 178, Dying Backwards 189) assemblés par
+  `tools/blender/assemble_creature.py` -> assets/creatures/bramble.glb.
+  Modèles prêts, pas encore dans le jeu (tâches Meshy image-to-3d, à squeletter le moment venu) :
+  Champignard 01a2317b-6ddb-74a4-b140-92f31320ea59, Loup-écorce 01a2317b-78a2-76ef-a443-283a9620214e,
+  Sanglier-racine 01a2317b-82c4-77a1-a7f6-d050db2302de (la bibliothèque Meshy a des animations
+  Wolf / Dog / Deer pour les quadrupèdes).
+  Mort dans l'aventure : réveil à la stèle après 4 s avec 1 PV (main.gd WORLD_RESPAWN_TIME).
+  Près de la stèle (MOSS_HOME_R 320 m) : plus de chats mousse, pour refaire des potions.
 - Menu : DÉFENSE DES SPHÈRES (le mini-jeu), JOUER À DEUX (écran scindé), MODE TEST (ressources infinies, toutes les armes,
   bouton ZONE SUIVANTE dans la pause),
   GRAPHISMES (qualité haute/basse), QUITTER.

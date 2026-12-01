@@ -12,6 +12,10 @@ const Mats = preload("res://scripts/mats.gd")
 const Pois = preload("res://scripts/pois.gd")
 const MossScript = preload("res://scripts/creature_moss.gd")
 const FawnScript = preload("res://scripts/creature_fawn.gd")
+const BrambleScript = preload("res://scripts/creature_bramble.gd")
+const BRAMBLE_CHANCE := 0.45              # Ronceux : chance par morceau (forêt dense, loin de l'eau)
+const BRAMBLE_SAFE_R := 350.0             # jamais près de la stèle
+const MOSS_HOME_R := 320.0                # près de la stèle : plus de chats mousse (de quoi faire des potions)
 const MOSS_PER_CHUNK := Vector2i(1, 3)   # chats mousse par groupe (1 groupe, parfois 2, par morceau)
 const MOSS_ALT_FULL := 8.0                # en dessous : tous les chats mousse prévus apparaissent
 const MOSS_ALT_MAX := 40.0                # au-dessus : presque plus aucun
@@ -465,9 +469,12 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 		if gy > WATER_Y + 0.3 and gy < WATER_Y + 2.2:
 			shores.append(q)
 	# chats mousse : 2 groupes au plus, chacun de MOSS_PER_CHUNK chats, acceptés selon l'altitude
-	for g in 2:
-		if g == 1 and r.randf() > 0.35:
-			break          # second groupe seulement de temps en temps
+	var near_home := Vector2(center.x - clear_center.x, center.z - clear_center.z).length() < MOSS_HOME_R
+	for g in 3:
+		if g == 1 and r.randf() > (0.9 if near_home else 0.35):
+			break          # second groupe seulement de temps en temps (presque toujours près de la stèle)
+		if g == 2 and not (near_home and r.randf() < 0.5):
+			break
 		var group := center + Vector3(r.randf_range(-48, 48), 0, r.randf_range(-48, 48))
 		if not shores.is_empty() and r.randf() < 0.5:
 			group = shores[r.randi() % shores.size()]   # souvent près de l'eau
@@ -478,6 +485,23 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 			var keep := clampf(1.0 - (gy - MOSS_ALT_FULL) / (MOSS_ALT_MAX - MOSS_ALT_FULL), 0.03, 1.0)
 			if gy > WATER_Y + 0.4 and r.randf() < keep and not Pois.blocks(p) and ground_slope(p.x, p.z) < 0.5:
 				_add_creature(root, MossScript, p)
+	# Ronceux : au cœur des forêts denses, loin de l'eau et de la stèle
+	if Vector2(center.x - clear_center.x, center.z - clear_center.z).length() > BRAMBLE_SAFE_R and r.randf() < BRAMBLE_CHANCE:
+		var n_b := 1 if r.randf() < 0.75 else 2
+		for i in n_b:
+			var best := Vector3.ZERO
+			var best_d := -1.0
+			for tries in 10:
+				var q := center + Vector3(r.randf_range(-56, 56), 0, r.randf_range(-56, 56))
+				var gy := ground_y(q.x, q.z)
+				if gy < WATER_Y + 3.0 or ground_slope(q.x, q.z) > 0.5 or Pois.blocks(q) or on_path(q, 4.0):
+					continue
+				var dens := 0.5 + 0.5 * sin(q.x * 0.011 + 1.3) * cos(q.z * 0.013 - 0.4) + 0.35 * sin(q.x * 0.031 + q.z * 0.027)
+				if dens > best_d:
+					best_d = dens
+					best = q
+			if best_d > 0.55:
+				_add_creature(root, BrambleScript, best)
 	# faon lunaire
 	if Vector2(center.x - clear_center.x, center.z - clear_center.z).length() > 150.0:
 		var chance := FAWN_CHANCE_SHORE if not shores.is_empty() else FAWN_CHANCE
