@@ -2,7 +2,7 @@ extends Node3D
 ## Boule de mousse : petite créature ronde et inoffensive de la forêt du monde ouvert.
 ## Elle vit autour de son « nid » : sautille d'un point à l'autre, s'arrête, regarde autour d'elle,
 ## fait parfois une sieste. Quand un joueur approche, elle se tourne vers lui, curieuse ;
-## on peut la caresser (E / X) : elle saute de joie (petits cœurs) et suit le joueur un moment.
+## on peut la caresser (E / X, 2 s) : elle saute de joie et suit le joueur un moment.
 ## Caresser (2 s, main.gd) donne une feuille de chat mousse ; un même chat mousse ne se caresse
 ## qu'une fois (il en revient de nouveaux quand on change de zone : ils renaissent avec le terrain) ;
 ## lui tirer dessus la tue : elle laisse LEAVES_ON_DEATH feuilles à ramasser.
@@ -107,7 +107,7 @@ func cancel_petting() -> void:
 		t = 0.5
 
 
-## Caresse terminée : joie, cœurs, une feuille ; plus jamais caressable.
+## Caresse terminée : joie, une feuille ; plus jamais caressable.
 func pet(by: Node3D) -> void:
 	if dead or petted:
 		return
@@ -118,7 +118,6 @@ func pet(by: Node3D) -> void:
 	follow_t = FOLLOW_TIME
 	near_player = by
 	state = "joy"
-	_hearts()
 	Sfx.play("equip", -4.0, 1.6)
 	if by.has_method("add_resource"):
 		if by.add_resource("moss_leaf", 1) > 0 and by.hud:
@@ -165,25 +164,6 @@ func shot(_by: Node3D) -> void:
 	tw.tween_property(body, "scale", Vector3(1.3, 0.05, 1.3) * size_k, 0.25)
 	tw.tween_interval(1.0)
 	tw.tween_callback(queue_free)
-
-
-func _hearts() -> void:
-	for i in 4:
-		var h := Label3D.new()
-		h.text = "♥"
-		h.font_size = 96
-		h.pixel_size = 0.004
-		h.modulate = Color(1.0, 0.45, 0.6)
-		h.outline_modulate = Color(0.4, 0.05, 0.15)
-		h.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		h.no_depth_test = true
-		h.position = Vector3(rng.randf_range(-0.25, 0.25), 0.6 * size_k, rng.randf_range(-0.25, 0.25))
-		add_child(h)
-		var tw := create_tween()
-		tw.tween_interval(i * 0.15)
-		tw.tween_property(h, "position:y", h.position.y + 1.0, 1.1)
-		tw.parallel().tween_property(h, "modulate:a", 0.0, 1.1)
-		tw.tween_callback(h.queue_free)
 
 
 func _process(delta: float) -> void:

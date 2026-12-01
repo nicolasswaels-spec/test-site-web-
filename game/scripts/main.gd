@@ -1290,16 +1290,17 @@ func _process(delta: float) -> void:
 			var st = petting.get(p)
 			if st != null:
 				var c = st["c"]
-				if not is_instance_valid(c) or c.dead or p.global_position.distance_to(c.global_position) > 3.2:
-					if is_instance_valid(c):
-						c.cancel_petting()
+				if not is_instance_valid(c) or c.dead:
 					petting.erase(p)
+					p.move_lock = false
 				else:
+					# joueur et créature immobiles pendant toute la caresse
 					st["t"] += delta
 					petting_now = true
 					if st["t"] >= PET_TIME:
 						c.pet(p)
 						petting.erase(p)
+						p.move_lock = false
 			else:
 				var pet: Node3D = null
 				var pdist := 2.4
@@ -1313,6 +1314,8 @@ func _process(delta: float) -> void:
 					if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
 						petting[p] = {"c": pet, "t": 0.0}
 						pet.start_petting(p)
+						p.move_lock = true
+						p.velocity = Vector3.ZERO
 		if p.hud:
 			var stp = petting.get(p)
 			p.hud.set_progress(stp["t"] / PET_TIME if stp != null else -1.0)

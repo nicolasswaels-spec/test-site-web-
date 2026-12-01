@@ -27,6 +27,7 @@ static func save(main) -> void:
 	cf.set_value("joueur", "pv", p.hp)
 	cf.set_value("joueur", "vies", p.lives)
 	cf.set_value("ressources", "moss_leaves", p.moss_leaves)
+	cf.set_value("ressources", "potions", p.potions)
 	cf.set_value("progression", "reputation", Settings.reputation)
 	cf.set_value("progression", "lieux", main.discovered.keys())
 	cf.save(PATH)
@@ -59,6 +60,7 @@ static func apply(main) -> bool:
 	p.hp = d.get("joueur/pv", p.hp)
 	p.lives = d.get("joueur/vies", p.lives)
 	p.moss_leaves = d.get("ressources/moss_leaves", 0)
+	p.potions = d.get("ressources/potions", 0)
 	Settings.reputation = d.get("progression/reputation", 0)
 	for id in d.get("progression/lieux", []):
 		main.discovered[id] = true

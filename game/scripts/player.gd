@@ -145,13 +145,18 @@ var clouds := 0
 var magic_clouds := 0
 var bones := 0
 var moss_leaves := 0      # monde ouvert : feuilles de chat mousse (caresses, ou butin)
+var potions := 0          # monde ouvert : potions de soin (création à la sphère)
+var move_lock := false    # immobilisé (ex. pendant une caresse)
+const EXPLORE_MAX_HP := 50.0     # aventure : PV max (au lieu de 100)
+const EXPLORE_START_HP := 30.0
+const POTION_HEAL := 10.0
 var big_bones := 0
 var arrow_bones := 0
 var bone_piles := 0
 ## Type de ressource -> propriété du joueur
 const RES_PROPS := {"wood": "wood", "stone": "stone", "coins": "coins", "magic_wood": "magic_wood", "magic_stone": "magic_stone",
 	"cloud": "clouds", "magic_cloud": "magic_clouds", "bone": "bones", "big_bone": "big_bones", "arrow_bone": "arrow_bones", "bone_pile": "bone_piles",
-	"moss_leaf": "moss_leaves"}
+	"moss_leaf": "moss_leaves", "potion_heal": "potions"}
 var first_coin := true
 var build_mat := 0   # 0 bois, 1 pierre, 2 bois magique, 3 pierre magique, 4 nuage
 var build_target = null
@@ -738,6 +743,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		sprint_toggle = true
 
 
+## Boit une potion de soin : +POTION_HEAL PV, sans dépasser le maximum. Vrai si bue.
+func use_potion() -> bool:
+	if potions <= 0 or dead or hp >= max_hp():
+		return false
+	potions -= 1
+	hp = minf(hp + POTION_HEAL, max_hp())
+	Sfx.play("coin", -4.0, 0.7)
+	return true
+
+
 ## Monde ouvert : seules quelques actions existent pour l'instant.
 func _explore_input(event: InputEvent) -> void:
 	if event.is_action_pressed(a("reload")) and _is_gun(weapon):
@@ -753,6 +768,7 @@ func _explore_input(event: InputEvent) -> void:
 ## Passe le joueur en exploration : pistolet usé (cristal éteint), rien d'autre en main.
 func set_explore() -> void:
 	explore = true
+	hp = EXPLORE_START_HP
 	loadout = [W.PISTOL, -1]
 	var gd: Dictionary = gun_data[W.PISTOL]
 	Worn.apply(gd["model"])
@@ -1079,7 +1095,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var input := Input.get_vector(a("move_left"), a("move_right"), a("move_forward"), a("move_back"))
-	if input_blocked():
+	if input_blocked() or move_lock:
 		input = Vector2.ZERO
 	var dir := (transform.basis * Vector3(input.x, 0.0, input.y)).normalized()
 	var spd := WALK_SPEED
@@ -1090,7 +1106,7 @@ func _physics_process(delta: float) -> void:
 	if aiming:
 		spd *= 0.6
 	spd *= move_speed_mult()
-	if Input.is_action_just_pressed(a("jump")) and is_on_floor() and not input_blocked():
+	if Input.is_action_just_pressed(a("jump")) and is_on_floor() and not input_blocked() and not move_lock:
 		velocity.y = JUMP_VELOCITY
 	var accel := 14.0 if is_on_floor() else 4.0
 	velocity.x = lerpf(velocity.x, dir.x * spd, minf(accel * delta, 1.0))
@@ -1144,7 +1160,7 @@ func _update_weapons(delta: float) -> void:
 			reloading = false
 			ammo = gun_mag(weapon) if _is_gun(weapon) else ammo
 
-	var firing := Input.is_action_pressed(a("fire")) and (captured or not (kbm and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)))
+	var firing := Input.is_action_pressed(a("fire")) and (captured or not (kbm and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))) and not move_lock
 	match weapon:
 		W.CRYO:
 			cryo_beam_t -= delta
@@ -1805,6 +1821,8 @@ func unlock_skill(id: String) -> bool:
 
 
 func max_hp() -> float:
+	if explore:
+		return EXPLORE_MAX_HP
 	return MAX_HP + (20.0 if has_skill("D1") else 0.0) + (30.0 if has_skill("D10") else 0.0)
 
 

@@ -12,12 +12,9 @@ var p
 var view
 var slots: Array[PanelContainer] = []
 var items_l: Label
-
-## Objets du monde ouvert : [ressource, propriété du joueur, nom, icône, description]
-const ITEMS := [
-	["moss_leaf", "moss_leaves", "FEUILLE DE CHAT MOUSSE", "res://assets/ui/moss_leaf.png",
-		"Offerte par un chat mousse qu'on caresse. Duveteuse et tiède, elle brille un peu dans le noir."],
-]
+var use_b: Button
+var selected := ""           # objet sélectionné (clic sur une case)
+const Items = preload("res://scripts/items.gd")
 
 
 func _ready() -> void:
@@ -79,13 +76,25 @@ func _ready() -> void:
 		grid.add_child(s)
 		slots.append(s)
 
+	# fiche de l'objet sélectionné + bouton UTILISER
+	var info := HBoxContainer.new()
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	info.add_theme_constant_override("separation", 20)
+	col.add_child(info)
 	items_l = Label.new()
 	items_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	items_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	items_l.custom_minimum_size = Vector2(900, 0)
+	items_l.custom_minimum_size = Vector2(760, 0)
 	items_l.add_theme_font_size_override("font_size", 17)
 	items_l.add_theme_color_override("font_color", Color(0.75, 0.85, 0.8))
-	col.add_child(items_l)
+	info.add_child(items_l)
+	use_b = Button.new()
+	use_b.text = "UTILISER"
+	use_b.custom_minimum_size = Vector2(150, 44)
+	use_b.add_theme_font_size_override("font_size", 18)
+	use_b.pressed.connect(_use)
+	use_b.visible = false
+	info.add_child(use_b)
 
 	var hint := Label.new()
 	hint.text = "I / Échap / Select : fermer"
@@ -102,30 +111,36 @@ func open(player) -> void:
 	_refresh()
 
 
-## Remplit les cases avec les objets possédés (icône + quantité).
+## Remplit les cases avec les objets possédés (icône + quantité). Clic sur une case : sa fiche.
 func _refresh() -> void:
 	for sl in slots:
 		for c in sl.get_children():
 			c.queue_free()
 		sl.tooltip_text = ""
+		sl.modulate = Color.WHITE
 	var i := 0
-	var lines: Array[String] = []
-	for it in ITEMS:
-		var n: int = p.get(it[1]) if p else 0
+	var owned: Array[String] = []
+	for id in Items.LIST:
+		var it: Dictionary = Items.LIST[id]
+		var n := Items.count(p, id)
 		if n <= 0:
 			continue
+		owned.append(id)
 		var sl := slots[i]
 		i += 1
-		var ov := Control.new()
-		ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sl.add_child(ov)
+		var b := Button.new()
+		b.flat = true
+		b.focus_mode = Control.FOCUS_ALL
+		b.tooltip_text = "%s × %d" % [it["name"], n]
+		b.pressed.connect(func(): _select(id))
+		sl.add_child(b)
 		var ic := TextureRect.new()
-		ic.texture = load(it[3])
+		ic.texture = load(it["icon"])
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ov.add_child(ic)
+		b.add_child(ic)
 		var q := Label.new()
 		q.text = "×%d" % n
 		q.add_theme_font_size_override("font_size", 18)
@@ -136,10 +151,37 @@ func _refresh() -> void:
 		q.offset_top = -26
 		q.offset_right = -2
 		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		ov.add_child(q)
-		sl.tooltip_text = "%s × %d" % [it[2], n]
-		lines.append("%s × %d — %s" % [it[2], n, it[4]])
-	items_l.text = "\n".join(lines) if not lines.is_empty() else "Rien pour l'instant. Caresse les chats mousse de la forêt..."
+		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(q)
+		if id == selected:
+			sl.modulate = Color(1.3, 1.25, 1.0)
+	if not owned.has(selected):
+		selected = owned[0] if not owned.is_empty() else ""
+		if selected != "":
+			slots[0].modulate = Color(1.3, 1.25, 1.0)
+	if selected == "":
+		items_l.text = "Rien pour l'instant. Caresse les chats mousse de la forêt..."
+		use_b.visible = false
+		return
+	var it: Dictionary = Items.LIST[selected]
+	var txt := "%s × %d — %s" % [it["name"], Items.count(p, selected), it["desc"]]
+	if it["use"]:
+		txt += "\nPV : %d / %d" % [int(ceil(p.hp)), int(p.max_hp())]
+	items_l.text = txt
+	use_b.visible = it["use"]
+	use_b.disabled = selected == "potion_heal" and p.hp >= p.max_hp()
+
+
+func _select(id: String) -> void:
+	selected = id
+	_refresh()
+
+
+func _use() -> void:
+	if selected == "potion_heal" and p.use_potion():
+		if p.hud:
+			p.hud.flash_message("+%d PV" % int(p.POTION_HEAL))
+	_refresh()
 
 
 func next_page(_dir: int) -> void:

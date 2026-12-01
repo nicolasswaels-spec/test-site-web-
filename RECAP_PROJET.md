@@ -44,6 +44,11 @@ The Pathless).
   Sauvegarde (`save_game.gd`, user://aventure.cfg) : position, PV, vies, feuilles, réputation, lieux ;
   automatique toutes les 20 s, en quittant vers le menu, en lançant la défense, à la fermeture.
   Menu : CONTINUER L'AVENTURE / NOUVELLE AVENTURE quand une sauvegarde existe.
+  PV de l'aventure : 30 / 50 au départ (player.gd EXPLORE_START_HP / EXPLORE_MAX_HP), pas de régénération.
+  Caresse : joueur et chat mousse immobiles 2 s (player.move_lock), pas de cœurs.
+  Objets : catalogue `items.gd` (LIST, RECIPES, TEST_ITEMS) commun à l'inventaire (cases cliquables,
+  bouton UTILISER), à la sphère (OFFRANDE : « À venir » ; CRÉATION : potion de soin = 5 feuilles,
+  +10 PV sans dépasser le max) et au menu pause > TEST (`test_panel.gd` : ajouter N objets).
 - Menu : DÉFENSE DES SPHÈRES (le mini-jeu), JOUER À DEUX (écran scindé), MODE TEST (ressources infinies, toutes les armes,
   bouton ZONE SUIVANTE dans la pause),
   GRAPHISMES (qualité haute/basse), QUITTER.

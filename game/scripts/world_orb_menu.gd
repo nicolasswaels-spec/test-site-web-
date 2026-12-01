@@ -6,6 +6,7 @@ extends ColorRect
 
 const UI = preload("res://scripts/ui.gd")
 const PistolView = preload("res://scripts/pistol_view.gd")
+const Items = preload("res://scripts/items.gd")
 
 signal close_requested
 signal launch_requested
@@ -31,6 +32,19 @@ var tab_challenges: Button
 var tab_body: RichTextLabel
 var launch_b: Button
 var tab := 0
+var main_view: Control
+var offer_view: VBoxContainer
+var craft_view: VBoxContainer
+var craft_list: VBoxContainer
+var craft_detail: VBoxContainer
+var craft_icon: TextureRect
+var craft_name: Label
+var craft_desc: Label
+var craft_cost: Label
+var craft_spin: SpinBox
+var craft_make: Button
+var craft_msg: Label
+var recipe: Dictionary = {}
 
 
 ## Panneau de pierre avec un liseré de runes turquoise qui pulse.
@@ -95,6 +109,9 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 36)
 	col.add_child(row)
+	main_view = row
+	_build_offer(col)
+	_build_craft(col)
 
 	# --- gauche : le pistolet usé
 	var left := VBoxContainer.new()
@@ -174,6 +191,17 @@ func _ready() -> void:
 	tab_body.add_theme_color_override("default_color", Color(0.78, 0.82, 0.9))
 	body.add_child(tab_body)
 
+	var acts := HBoxContainer.new()
+	acts.add_theme_constant_override("separation", 8)
+	right.add_child(acts)
+	var offer_b := _button("OFFRANDE", 20)
+	offer_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	offer_b.pressed.connect(func(): _show_view(offer_view))
+	acts.add_child(offer_b)
+	var craft_b := _button("CRÉATION", 20)
+	craft_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	craft_b.pressed.connect(func(): _show_view(craft_view))
+	acts.add_child(craft_b)
 	launch_b = _button("⚔  LANCER LA DÉFENSE", 28, true)
 	launch_b.custom_minimum_size = Vector2(0, 74)
 	launch_b.pressed.connect(func(): launch_requested.emit())
@@ -182,6 +210,156 @@ func _ready() -> void:
 	var close := _button("FERMER", 18)
 	close.pressed.connect(func(): close_requested.emit())
 	right.add_child(close)
+
+
+## OFFRANDE : vide pour l'instant (« À venir »).
+func _build_offer(col: VBoxContainer) -> void:
+	offer_view = VBoxContainer.new()
+	offer_view.visible = false
+	offer_view.custom_minimum_size = Vector2(1100, 470)
+	offer_view.add_theme_constant_override("separation", 20)
+	col.add_child(offer_view)
+	offer_view.add_child(_label("OFFRANDE", 34, Color(1.0, 0.85, 0.5), true))
+	var box := PanelContainer.new()
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_theme_stylebox_override("panel", _inset())
+	offer_view.add_child(box)
+	var cc := CenterContainer.new()
+	box.add_child(cc)
+	var soon := _label("À venir", 30, Color(0.6, 0.7, 0.8), true)
+	soon.autowrap_mode = TextServer.AUTOWRAP_OFF
+	cc.add_child(soon)
+	var back := _button("RETOUR", 20)
+	back.pressed.connect(func(): _show_view(main_view))
+	offer_view.add_child(back)
+
+
+## CRÉATION : liste des objets à gauche ; clic : grande fiche à droite (description, coût,
+## quantité, FABRIQUER). Les objets créés vont directement dans l'inventaire.
+func _build_craft(col: VBoxContainer) -> void:
+	craft_view = VBoxContainer.new()
+	craft_view.visible = false
+	craft_view.custom_minimum_size = Vector2(1100, 470)
+	craft_view.add_theme_constant_override("separation", 10)
+	col.add_child(craft_view)
+	craft_view.add_child(_label("CRÉATION", 34, Color(1.0, 0.85, 0.5), true))
+	var row := HBoxContainer.new()
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 20)
+	craft_view.add_child(row)
+	var lp := PanelContainer.new()
+	lp.custom_minimum_size = Vector2(360, 0)
+	lp.add_theme_stylebox_override("panel", _inset())
+	row.add_child(lp)
+	craft_list = VBoxContainer.new()
+	craft_list.add_theme_constant_override("separation", 8)
+	lp.add_child(craft_list)
+	for r in Items.RECIPES:
+		var it: Dictionary = Items.LIST[r["id"]]
+		var b := _button("  " + it["name"], 19)
+		b.icon = load(it["icon"])
+		b.add_theme_constant_override("icon_max_width", 48)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(0, 62)
+		b.pressed.connect(func(): _pick_recipe(r))
+		craft_list.add_child(b)
+	var rp := PanelContainer.new()
+	rp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rp.add_theme_stylebox_override("panel", _inset())
+	row.add_child(rp)
+	craft_detail = VBoxContainer.new()
+	craft_detail.alignment = BoxContainer.ALIGNMENT_CENTER
+	craft_detail.add_theme_constant_override("separation", 8)
+	rp.add_child(craft_detail)
+	craft_icon = TextureRect.new()
+	craft_icon.custom_minimum_size = Vector2(130, 130)
+	craft_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	craft_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	craft_detail.add_child(craft_icon)
+	craft_name = _label("", 28, Color(1.0, 0.85, 0.5), true)
+	craft_detail.add_child(craft_name)
+	craft_desc = _label("", 18, Color(0.78, 0.82, 0.9), true)
+	craft_detail.add_child(craft_desc)
+	craft_cost = _label("", 18, RUNE, true)
+	craft_detail.add_child(craft_cost)
+	var qrow := HBoxContainer.new()
+	qrow.alignment = BoxContainer.ALIGNMENT_CENTER
+	qrow.add_theme_constant_override("separation", 12)
+	craft_detail.add_child(qrow)
+	var ql := _label("Quantité :", 18, Color(0.78, 0.82, 0.9), false)
+	ql.autowrap_mode = TextServer.AUTOWRAP_OFF
+	qrow.add_child(ql)
+	craft_spin = SpinBox.new()
+	craft_spin.min_value = 1
+	craft_spin.max_value = 99
+	craft_spin.value = 1
+	craft_spin.custom_minimum_size = Vector2(120, 42)
+	craft_spin.value_changed.connect(func(_v): _update_recipe())
+	qrow.add_child(craft_spin)
+	craft_make = _button("FABRIQUER", 22, true)
+	craft_make.custom_minimum_size = Vector2(260, 56)
+	craft_make.pressed.connect(_craft)
+	var mc := CenterContainer.new()
+	mc.add_child(craft_make)
+	craft_detail.add_child(mc)
+	craft_msg = _label("", 17, Color(0.6, 1.0, 0.7), true)
+	craft_detail.add_child(craft_msg)
+	var back := _button("RETOUR", 20)
+	back.pressed.connect(func(): _show_view(main_view))
+	craft_view.add_child(back)
+
+
+func _show_view(v: Control) -> void:
+	for x in [main_view, offer_view, craft_view]:
+		x.visible = x == v
+	if v == main_view:
+		launch_b.call_deferred("grab_focus")
+		_refresh()
+	elif v == craft_view:
+		recipe = {}
+		craft_msg.text = ""
+		_update_recipe()
+		if craft_list.get_child_count() > 0:
+			(craft_list.get_child(0) as Button).call_deferred("grab_focus")
+	else:
+		(offer_view.get_child(offer_view.get_child_count() - 1) as Button).call_deferred("grab_focus")
+
+
+func _pick_recipe(r: Dictionary) -> void:
+	recipe = r
+	craft_spin.value = 1
+	craft_msg.text = ""
+	_update_recipe()
+
+
+func _update_recipe() -> void:
+	for c in craft_detail.get_children():
+		c.visible = not recipe.is_empty()
+	if recipe.is_empty():
+		craft_name.visible = true
+		craft_name.text = "Choisis un objet à gauche"
+		return
+	var it: Dictionary = Items.LIST[recipe["id"]]
+	craft_icon.texture = load(it["icon"])
+	craft_name.text = it["name"]
+	craft_desc.text = it["desc"] + "\nTu en as : %d" % Items.count(p, recipe["id"])
+	var n := int(craft_spin.value)
+	var parts: Array[String] = []
+	for k in recipe["cost"]:
+		parts.append("%d × %s (tu en as %d)" % [int(recipe["cost"][k]) * n, Items.LIST[k]["name"].to_lower(), Items.count(p, k)])
+	craft_cost.text = "Coût : " + ", ".join(parts)
+	craft_make.disabled = Items.max_craft(p, recipe) < n
+	craft_make.text = "FABRIQUER ×%d" % n
+
+
+func _craft() -> void:
+	var n := int(craft_spin.value)
+	if Items.craft(p, recipe, n):
+		craft_msg.text = "+%d %s · dans ton inventaire" % [n, Items.LIST[recipe["id"]]["name"].to_lower()]
+		Sfx.play("coin", -2.0, 1.1)
+	else:
+		craft_msg.text = "Pas assez de ressources."
+	_update_recipe()
 
 
 func _inset() -> StyleBoxFlat:
@@ -278,7 +456,7 @@ func open(player) -> void:
 	p = player
 	visible = true
 	view.reset_pose()
-	_refresh()
+	_show_view(main_view)
 	launch_b.call_deferred("grab_focus")
 
 
@@ -286,5 +464,12 @@ func next_page(dir: int) -> void:
 	_set_tab(clampi(tab + dir, 0, 1))
 
 
-func handle(_ev: InputEvent) -> bool:
+## Échap / B dans un sous-menu (offrande, création) : retour au menu de la sphère.
+func handle(ev: InputEvent) -> bool:
+	if main_view.visible:
+		return false
+	if ev.is_action_pressed("ui_cancel") or (ev is InputEventKey and ev.pressed and ev.keycode == KEY_ESCAPE) \
+			or (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_B):
+		_show_view(main_view)
+		return true
 	return false

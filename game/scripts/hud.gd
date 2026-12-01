@@ -10,6 +10,7 @@ const Upg = preload("res://scripts/upgrades.gd")
 const InventoryUI = preload("res://scripts/inventory_ui.gd")
 const WorldInventory = preload("res://scripts/world_inventory.gd")
 const BookUI = preload("res://scripts/book_ui.gd")
+const TestPanel = preload("res://scripts/test_panel.gd")
 const WorldOrbMenu = preload("res://scripts/world_orb_menu.gd")
 
 signal menu_pressed
@@ -167,6 +168,7 @@ var confirm_cb: Callable
 var inventory_panel
 var progress_bar: ProgressBar
 var book_panel = null          # monde ouvert : le Livre des Sphères
+var test_panel = null          # aventure : menu pause > TEST
 var world_orb_panel = null     # monde ouvert : menu runique de la sphère
 var inv_res: Label
 var inv_weapons: VBoxContainer
@@ -454,6 +456,13 @@ func _ready() -> void:
 		# mode test : passer directement à l'étape suivante (zone 1 → 2 → titan → zone volcanique)
 		pause_panel = _overlay("PAUSE", "MODE TEST", ["REPRENDRE", "ZONE SUIVANTE (TEST)", "MENU PRINCIPAL"],
 			[func(): set_paused(false), _test_skip_zone, func(): menu_pressed.emit()])
+	elif Settings.world_mode:
+		# aventure : onglet TEST (outils pour tout tester)
+		pause_panel = _overlay("PAUSE", "", ["REPRENDRE", "TEST", "MENU PRINCIPAL"],
+			[func(): set_paused(false), _open_test, func(): menu_pressed.emit()])
+		test_panel = TestPanel.new()
+		root.add_child(test_panel)
+		test_panel.close_requested.connect(_close_test)
 	else:
 		pause_panel = _overlay("PAUSE", "", ["REPRENDRE", "MENU PRINCIPAL"], [func(): set_paused(false), func(): menu_pressed.emit()])
 	orb_panel = _overlay("SPHÈRE", "", ["LANCER", "CRÉATION D'ARME", "FERMER"],
@@ -847,7 +856,7 @@ func damage_flash() -> void:
 ## Un menu (pause, fin, confirmation, inventaire) de ce joueur est ouvert.
 func menu_open() -> bool:
 	return confirm_panel.visible or inventory_panel.visible or pause_panel.visible or end_panel.visible \
-		or orb_panel.visible or craft_panel.visible or _extra_open() != null
+		or orb_panel.visible or craft_panel.visible or _extra_open() != null or (test_panel != null and test_panel.visible)
 
 
 func _solo() -> bool:
@@ -870,8 +879,14 @@ func handle_input(ev: InputEvent) -> bool:
 		if _act(ev, "nav_back") or _act(ev, "pause"):
 			_close_confirm(false)
 			return true
+	elif test_panel != null and test_panel.visible:
+		if _act(ev, "nav_back") or _act(ev, "pause"):
+			_close_test()
+			return true
 	elif _extra_open() != null:
 		var x = _extra_open()
+		if x.handle(ev):      # sous-menus (ex. création de la sphère) : Échap revient en arrière
+			return true
 		if _act(ev, "nav_back") or _act(ev, "pause"):
 			close_extra()
 			return true
@@ -880,8 +895,6 @@ func handle_input(ev: InputEvent) -> bool:
 			return true
 		if _act(ev, "weapon_prev"):
 			x.next_page(-1)
-			return true
-		if x.handle(ev):
 			return true
 	elif inventory_panel.visible:
 		if _act(ev, "nav_back") or _act(ev, "pause") or _act(ev, "inventory"):
@@ -934,6 +947,8 @@ func _current_menu() -> Control:
 		return inventory_panel
 	if _extra_open() != null:
 		return _extra_open()
+	if test_panel != null and test_panel.visible:
+		return test_panel
 	if craft_panel.visible:
 		return craft_panel
 	if orb_panel.visible:
@@ -1106,6 +1121,17 @@ func _build_inventory() -> void:
 		root.add_child(world_orb_panel)
 		world_orb_panel.close_requested.connect(close_extra)
 		world_orb_panel.launch_requested.connect(_world_launch)
+
+
+func _open_test() -> void:
+	pause_panel.visible = false
+	test_panel.open(player if player else (main.players[0] if main and not main.players.is_empty() else null))
+
+
+func _close_test() -> void:
+	test_panel.visible = false
+	pause_panel.visible = true
+	(pause_panel.get_meta("first") as Button).grab_focus()
 
 
 ## Panneau du monde ouvert (livre ou sphère) actuellement ouvert, ou null.
