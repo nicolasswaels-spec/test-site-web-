@@ -32,7 +32,7 @@ const MAX_LEVEL: int = AD.BRAMBLE_MAX_LEVEL
 var display_name: String = AD.V["bramble.name"]
 var hostile := true
 var level := 1                  # choisi par world_stream.gd (distance à la stèle) avant l'ajout
-var max_hp := 60.0
+var max_hp := 100.0
 var dmg_k := 1.0
 var spd_k := 1.0
 
@@ -41,7 +41,7 @@ var home := Vector3.ZERO
 var rng := RandomNumberGenerator.new()
 var model: Node3D
 var anim: AnimationPlayer
-var hp := 60.0
+var hp := 100.0
 var dead := false
 var state := "wander"
 var t := 0.0

@@ -241,7 +241,7 @@ r = section(ws, r, "Niveaux du Ronceux")
 table_mark(ws, r, "bramble_levels")
 header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "× taille", "Griffe", "Caillou", "Bond", "Tirs de pistolet"])
 lv_first = r + 1
-LEVELS = [(1, 60, 1.0, 1.0, 1.0), (2, 80, 1.2, 1.04, 1.05), (3, 105, 1.4, 1.08, 1.1), (4, 135, 1.6, 1.12, 1.15), (5, 170, 1.8, 1.16, 1.2)]
+LEVELS = [(1, 100, 1.0, 1.0, 1.0), (2, 160, 1.2, 1.04, 1.05), (3, 230, 1.4, 1.08, 1.1), (4, 310, 1.6, 1.12, 1.15), (5, 400, 1.8, 1.16, 1.2)]
 for i, (lv, hp, dm, sp, sc) in enumerate(LEVELS):
     row = lv_first + i
     put(ws, row, 1, lv, BLUE, align=Alignment(horizontal="center"))
