@@ -27,7 +27,11 @@ const MAP_RADIUS := 70.0
 const WORLD_SIZE := 3600.0
 const WORLD_RADIUS := 1760.0
 const WorldStream = preload("res://scripts/world_stream.gd")
+const Pois = preload("res://scripts/pois.gd")
 var stream: Node3D
+var ground_mat: Material
+var book: Node3D                 # livre posé devant la stèle (monde ouvert)
+var discovered := {}             # lieux déjà annoncés
 var world := false
 const SPAWN_RADIUS := 63.0
 const TOTAL_WAVES := 10
@@ -85,11 +89,20 @@ render_mode diffuse_lambert_wrap, specular_disabled;
 uniform sampler2D ash_tex : source_color, filter_linear_mipmap, repeat_enable;   // sol de cendre (OpenArt)
 uniform bool world_mode = false;   // monde ouvert : forêt partout (pas de zone 2 ni de volcan)
 varying vec3 wpos;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+varying vec3 wnrm;
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wnrm = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// monde ouvert : distance aux sentiers (mêmes courbes que world_stream.gd)
+float path_dist(vec3 p) {
+	float d = abs(p.z - 60.0 * sin(p.x * 0.008) - 25.0 * sin(p.x * 0.021 + 2.0)) - 3.2;
+	d = min(d, abs(p.x - 70.0 * sin(p.z * 0.007 + 1.0)) - 2.8);
+	d = min(d, abs(p.z - 900.0 - 80.0 * sin(p.x * 0.005 + 0.7)) - 2.5);
+	d = min(d, abs(p.x + 1000.0 - 90.0 * sin(p.z * 0.006 + 2.1)) - 2.5);
+	return d;
 }
 void fragment() {
 	float n = noise(wpos.xz * 0.05) * 0.55 + noise(wpos.xz * 0.3) * 0.3 + noise(wpos.xz * 2.0) * 0.15;
@@ -117,6 +130,20 @@ void fragment() {
 	dirt = mix(dirt, basalt * 0.85, b3);
 	r = min(min(r, r2), r3);
 	ALBEDO = mix(dirt, grass, smoothstep(4.5, 7.0, r + dirt_n));
+	if (world_mode) {
+		// sentiers de terre battue
+		float pd = path_dist(wpos) + (noise(wpos.xz * 0.6) - 0.5) * 1.6;
+		ALBEDO = mix(dirt * 1.1, ALBEDO, smoothstep(-0.5, 1.2, pd));
+		// roche sur les pentes raides et en montagne
+		float slope = 1.0 - clamp(normalize(wnrm).y, 0.0, 1.0);
+		vec3 rock = mix(vec3(0.15, 0.14, 0.21), vec3(0.30, 0.28, 0.38), noise(wpos.xz * 0.4 + wpos.y * 0.2));
+		float rk = smoothstep(0.22, 0.38, slope + (noise(wpos.xz * 0.2) - 0.5) * 0.12);
+		rk = max(rk, smoothstep(26.0, 40.0, wpos.y + noise(wpos.xz * 0.05) * 8.0) * 0.8);
+		ALBEDO = mix(ALBEDO, rock, rk);
+		// berges : vase sombre au bord de l'eau
+		float shore = smoothstep(-1.2, -2.1, wpos.y + (noise(wpos.xz * 0.5) - 0.5) * 0.3);
+		ALBEDO = mix(ALBEDO, vec3(0.10, 0.09, 0.08), shore * 0.85);
+	}
 	// volcan : petites fissures incandescentes de la texture
 	EMISSION = vec3(1.0, 0.35, 0.05) * ash_glow * b3 * (0.9 + 0.4 * sin(TIME * 1.7 + wpos.x * 0.3));
 	ROUGHNESS = 1.0;
@@ -385,9 +412,67 @@ func _build_world_forest() -> void:
 	stream.size = WORLD_SIZE
 	stream.high = high
 	stream.clear_center = ORB_OFFSET
+	stream.ground_mat = ground_mat
 	add_child(stream)
 	stream.preload_around(ORB_OFFSET)
 	_build_fireflies_only()
+
+
+## Le Livre des Sphères : posé ouvert sur un lutrin de pierre devant la stèle, avec une lueur douce.
+func _build_book() -> void:
+	book = Node3D.new()
+	book.position = orb.global_position + Vector3(0, 0, 3.4)
+	add_child(book)
+	var stone := Mats.col(Color(0.20, 0.21, 0.28), 0.95)
+	Mats.box(book, Vector3(0.7, 0.12, 0.6), stone, Vector3(0, 0.06, 0))
+	Mats.box(book, Vector3(0.36, 0.9, 0.32), stone, Vector3(0, 0.55, 0))
+	var top := Node3D.new()
+	top.position = Vector3(0, 1.02, 0)
+	top.rotation_degrees.x = -22.0      # incliné vers le joueur qui arrive (côté +Z)
+	book.add_child(top)
+	Mats.box(top, Vector3(0.72, 0.06, 0.52), stone)
+	Mats.box(top, Vector3(0.10, 0.04, 0.04), Mats.col(Color(0.2, 0.9, 0.85), 0.3, 2.0), Vector3(0, 0.0, 0.27), Vector3(0, 0, 45))
+	var cover := Mats.col(Color(0.32, 0.17, 0.10), 0.8)
+	var paper := Mats.col(Color(0.92, 0.85, 0.68), 0.9, 0.15)
+	for side in [-1.0, 1.0]:
+		var half := Node3D.new()
+		half.position = Vector3(side * 0.005, 0.05, 0)
+		half.rotation_degrees.z = -side * 8.0
+		top.add_child(half)
+		Mats.box(half, Vector3(0.3, 0.025, 0.4), cover, Vector3(side * 0.15, 0, 0))
+		Mats.box(half, Vector3(0.28, 0.03, 0.38), paper, Vector3(side * 0.145, 0.025, 0))
+		for line in 6:
+			Mats.box(half, Vector3(0.2, 0.002, 0.008), Mats.col(Color(0.35, 0.25, 0.15)), Vector3(side * 0.145, 0.041, -0.13 + line * 0.05))
+	var li := OmniLight3D.new()
+	li.light_color = Color(1.0, 0.85, 0.55)
+	li.light_energy = 1.0
+	li.omni_range = 3.0
+	li.position = Vector3(0, 1.6, 0.3)
+	book.add_child(li)
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	book.add_child(body)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.7, 1.1, 0.6)
+	cs.shape = bs
+	cs.position.y = 0.55
+	body.add_child(cs)
+
+
+## Monde ouvert : annonce chaque lieu remarquable la première fois qu'on s'en approche.
+func _check_discoveries() -> void:
+	for poi in Pois.LIST:
+		if discovered.has(poi["id"]):
+			continue
+		var c: Vector3 = poi["pos"]
+		for p in players:
+			if Vector2(p.global_position.x - c.x, p.global_position.z - c.z).length() < poi["r"] + 18.0:
+				discovered[poi["id"]] = true
+				hud.show_center(poi["name"], poi["sub"], 4.0)
+				Sfx.play("equip", -6.0)
+				break
 
 
 ## Lucioles et braises (créées par _build_scenery en mode défense).
@@ -420,8 +505,9 @@ func _build_fireflies_only() -> void:
 ## Début de l'aventure : le joueur se réveille près de la sphère, pistolet en main, rien d'autre.
 func _start_world() -> void:
 	state = "world"
+	_build_book()
 	for p in players:
-		p.global_position = orb.global_position + Vector3(2.5, 0.3, 4.0)
+		p.global_position = orb.global_position + Vector3(1.2, 0.3, 8.0)
 		p.rotation.y = atan2(p.global_position.x - orb.global_position.x, p.global_position.z - orb.global_position.z)
 		p.set_explore()
 	stream.targets = players
@@ -429,7 +515,7 @@ func _start_world() -> void:
 		h.orb_bar.get_parent().visible = false   # pas de barre de vie de sphère en exploration
 	refresh_mouse()
 	Music.play_region("game", "")
-	hud.show_center("LA FORÊT", "Explore · I : inventaire · E / X près de la sphère : défense des sphères (mini-jeu)", 5.0)
+	hud.show_center("LA FORÊT", "Un livre t'attend devant la stèle (E / X)", 5.0)
 
 
 # ------------------------------------------------------------------ décor
@@ -506,31 +592,32 @@ func _build_environment() -> void:
 
 
 func _build_ground() -> void:
-	var ground := StaticBody3D.new()
-	ground.collision_layer = 1
-	ground.collision_mask = 0
-	add_child(ground)
-	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(WORLD_SIZE, WORLD_SIZE) if world else Vector2(500, 500)
-	mi.mesh = pm
 	var mat := ShaderMaterial.new()
 	var sh := Shader.new()
 	sh.code = GROUND_SHADER
 	mat.shader = sh
 	mat.set_shader_parameter("ash_tex", load("res://assets/nature/volcanic/tex_ash.jpg"))
 	mat.set_shader_parameter("world_mode", world)
+	ground_mat = mat
+	if world:
+		return   # monde ouvert : sol en relief, collisions, herbe et plantes par morceaux (world_stream.gd)
+	var ground := StaticBody3D.new()
+	ground.collision_layer = 1
+	ground.collision_mask = 0
+	add_child(ground)
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(500, 500)
+	mi.mesh = pm
 	mi.material_override = mat
 	ground.add_child(mi)
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
-	bs.size = Vector3(WORLD_SIZE, 2, WORLD_SIZE) if world else Vector3(500, 2, 500)
+	bs.size = Vector3(500, 2, 500)
 	cs.shape = bs
 	cs.position.y = -1.0
 	ground.add_child(cs)
 
-	if world:
-		return   # monde ouvert : herbe et plantes générées par morceaux (world_stream.gd)
 	# Herbe haute (par morceaux de 16 m pour que le moteur n'affiche que ce qui est proche)
 	_scatter_chunks(Nature.grass(), null, 1.3 if high else 0.55, MAP_RADIUS + 12.0, 5.0, 0.8, 1.3, 60.0 if high else 40.0)
 	# Plantes rouges et buissons bleu nuit, en petits groupes
@@ -824,6 +911,9 @@ func objective_pos() -> Vector3:
 
 ## Ramène une position dans la zone jouable (zones et couloirs débloqués).
 func clamp_to_area(p: Vector3) -> Vector3:
+	if world:
+		var lim := WORLD_SIZE * 0.5 - 30.0   # monde ouvert : seul le bord du monde arrête
+		return Vector3(clampf(p.x, -lim, lim), p.y, clampf(p.z, -lim, lim))
 	if sky_unlocked and p.y > SKY_Y - 6.0:
 		# en hauteur : île de nuages ou passerelle (l'escalier lui-même est dans la zone volcanique)
 		var sc := Vector2(SKY_CENTER.x, SKY_CENTER.z)
@@ -1187,8 +1277,18 @@ func _process(delta: float) -> void:
 	# un joueur près de la sphère peut lancer la suite (E / X)
 	# E / X près de la sphère : ouvre le menu de la sphère (lancer la vague, création d'arme)
 	var near_orb := false
+	var near_book := false
 	for p in players:
-		if not p.dead and p.global_position.distance_to(orb.global_position) < 5.5:
+		if p.dead:
+			continue
+		var d_orb: float = p.global_position.distance_to(orb.global_position)
+		# monde ouvert : le livre devant la stèle passe avant la sphère quand on en est plus près
+		if book and p.global_position.distance_to(book.global_position) < 2.6 \
+				and p.global_position.distance_to(book.global_position) < d_orb:
+			near_book = true
+			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
+				p.hud.open_book(p)
+		elif d_orb < 5.5:
 			near_orb = true
 			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
 				p.hud.open_orb_menu(p)
@@ -1201,8 +1301,17 @@ func _process(delta: float) -> void:
 			for pl in players:
 				pl.global_position.x = clampf(pl.global_position.x, -lim, lim)
 				pl.global_position.z = clampf(pl.global_position.z, -lim, lim)
-			if near_orb:
+			# filet de sécurité : jamais sous le sol (ex. téléportation avant que le terrain n'existe)
+			for pl in players:
+				var gyv: float = stream.ground_y(pl.global_position.x, pl.global_position.z)
+				if pl.global_position.y < gyv - 1.0:
+					pl.global_position.y = gyv + 0.5
+					pl.velocity = Vector3.ZERO
+			if near_book:
+				prompt = "[E / X] LIRE LE LIVRE"
+			elif near_orb:
 				prompt = "[E / X] SPHÈRE"
+			_check_discoveries()
 		"idle":
 			if Settings.test_mode:
 				hud.set_wave("PRÉPARATION", "Approche-toi de la sphère et appuie sur E pour lancer le combat")

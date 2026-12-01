@@ -267,7 +267,7 @@ func _build_ui() -> void:
 
 	first_button = _menu_button(col, "COMMENCER L'AVENTURE", true, func():
 		Settings.world_mode = true
-		_on_start("res://scenes/intro.tscn"))
+		_on_start())
 	_menu_button(col, "DÉFENSE DES SPHÈRES", false, func(): _on_start())
 	_menu_button(col, "JOUER À DEUX", false, func():
 		Settings.coop = true

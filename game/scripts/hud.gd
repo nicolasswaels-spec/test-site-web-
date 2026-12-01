@@ -9,6 +9,8 @@ const VIAL_Y_BOT := 0.8616
 const Upg = preload("res://scripts/upgrades.gd")
 const InventoryUI = preload("res://scripts/inventory_ui.gd")
 const WorldInventory = preload("res://scripts/world_inventory.gd")
+const BookUI = preload("res://scripts/book_ui.gd")
+const WorldOrbMenu = preload("res://scripts/world_orb_menu.gd")
 
 signal menu_pressed
 signal retry_pressed
@@ -66,6 +68,7 @@ class HitMarker extends Control:
 ## Mini-carte tournante : la flèche du joueur pointe toujours vers le haut, c'est la carte qui tourne
 ## (le « N » suit le nord). Squelettes en rouge, sphère défendue en vert.
 class Minimap extends Control:
+	const PoisL = preload("res://scripts/pois.gd")
 	var main
 	var player
 	const SCALE := 1.5          # pixels par mètre
@@ -109,6 +112,15 @@ class Minimap extends Control:
 				var zp := _w2m(c, o, z.global_position)
 				if zp.distance_to(c) < r - 3:
 					draw_circle(zp, 5.0 if z.is_boss else 3.0, Color(1.0, 0.2, 0.15))
+		# monde ouvert : lieux découverts (losanges dorés, épinglés au bord)
+		if main.get("world"):
+			for poi in PoisL.LIST:
+				if main.discovered.has(poi["id"]):
+					var pp := _w2m(c, o, poi["pos"])
+					if pp.distance_to(c) > r - 8:
+						pp = c + (pp - c).normalized() * (r - 8)
+					var dm := PackedVector2Array([pp + Vector2(0, -6), pp + Vector2(4.5, 0), pp + Vector2(0, 6), pp + Vector2(-4.5, 0)])
+					draw_colored_polygon(dm, Color(1.0, 0.8, 0.35))
 		# sphère défendue (épinglée au bord si hors de portée)
 		var op := _w2m(c, o, main.objective_pos())
 		if op.distance_to(c) > r - 7:
@@ -153,6 +165,8 @@ var confirm_title: Label
 var confirm_text: Label
 var confirm_cb: Callable
 var inventory_panel
+var book_panel = null          # monde ouvert : le Livre des Sphères
+var world_orb_panel = null     # monde ouvert : menu runique de la sphère
 var inv_res: Label
 var inv_weapons: VBoxContainer
 var inv_player
@@ -807,7 +821,7 @@ func damage_flash() -> void:
 ## Un menu (pause, fin, confirmation, inventaire) de ce joueur est ouvert.
 func menu_open() -> bool:
 	return confirm_panel.visible or inventory_panel.visible or pause_panel.visible or end_panel.visible \
-		or orb_panel.visible or craft_panel.visible
+		or orb_panel.visible or craft_panel.visible or _extra_open() != null
 
 
 func _solo() -> bool:
@@ -829,6 +843,19 @@ func handle_input(ev: InputEvent) -> bool:
 	if confirm_panel.visible:
 		if _act(ev, "nav_back") or _act(ev, "pause"):
 			_close_confirm(false)
+			return true
+	elif _extra_open() != null:
+		var x = _extra_open()
+		if _act(ev, "nav_back") or _act(ev, "pause"):
+			close_extra()
+			return true
+		if _act(ev, "weapon_next"):
+			x.next_page(1)
+			return true
+		if _act(ev, "weapon_prev"):
+			x.next_page(-1)
+			return true
+		if x.handle(ev):
 			return true
 	elif inventory_panel.visible:
 		if _act(ev, "nav_back") or _act(ev, "pause") or _act(ev, "inventory"):
@@ -879,6 +906,8 @@ func _current_menu() -> Control:
 		return confirm_panel
 	if inventory_panel.visible:
 		return inventory_panel
+	if _extra_open() != null:
+		return _extra_open()
 	if craft_panel.visible:
 		return craft_panel
 	if orb_panel.visible:
@@ -1043,12 +1072,60 @@ func _build_inventory() -> void:
 	# monde ouvert : inventaire provisoire (pistolet usé en grand + cases vides)
 	inventory_panel = WorldInventory.new() if Settings.world_mode else InventoryUI.new()
 	root.add_child(inventory_panel)
+	if Settings.world_mode:
+		book_panel = BookUI.new()
+		root.add_child(book_panel)
+		book_panel.close_requested.connect(close_extra)
+		world_orb_panel = WorldOrbMenu.new()
+		root.add_child(world_orb_panel)
+		world_orb_panel.close_requested.connect(close_extra)
+		world_orb_panel.launch_requested.connect(_world_launch)
+
+
+## Panneau du monde ouvert (livre ou sphère) actuellement ouvert, ou null.
+func _extra_open():
+	for x in [book_panel, world_orb_panel]:
+		if x != null and x.visible:
+			return x
+	return null
+
+
+func open_book(p) -> void:
+	_open_extra(book_panel, p)
+
+
+func _open_extra(panel, p) -> void:
+	if panel == null or menu_open():
+		return
+	menu_player = p
+	panel.open(p)
+	if _solo():
+		get_tree().paused = true
+	_refresh_mouse()
+
+
+func close_extra() -> void:
+	for x in [book_panel, world_orb_panel]:
+		if x != null:
+			x.visible = false
+	if _solo():
+		get_tree().paused = false
+	_refresh_mouse()
+
+
+func _world_launch() -> void:
+	close_extra()
+	if main:
+		main.orb_launch()
 
 
 # ------------------------------------------------------------------ menu de la sphère
 
 func open_orb_menu(p) -> void:
 	if menu_open() or main == null:
+		return
+	if world_orb_panel != null:
+		_open_extra(world_orb_panel, p)   # monde ouvert : menu runique (réputation, quêtes, défis, défense)
 		return
 	menu_player = p
 	var txt: String = main.orb_launch_text()

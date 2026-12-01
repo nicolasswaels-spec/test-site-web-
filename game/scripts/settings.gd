@@ -12,3 +12,4 @@ var test_mode := false
 
 ## true = monde ouvert (aventure) ; false = mini-jeu de défense des sphères.
 var world_mode := false
+var reputation := 0          # monde ouvert : réputation auprès des sphères (règles de gain à définir)

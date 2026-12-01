@@ -1,14 +1,18 @@
 extends Node3D
-## Forêt du monde ouvert, générée par morceaux (carrés de CHUNK m) autour des joueurs :
-## seuls les morceaux proches existent (arbres, troncs solides) ; l'herbe et les plantes
-## n'existent que tout près. Chaque morceau est toujours identique (graine = ses coordonnées),
-## donc la forêt ne change pas quand on revient. Le monde peut ainsi être très grand sans
-## charger des dizaines de milliers d'arbres d'un coup.
+## Monde ouvert, généré par morceaux (carrés de CHUNK m) autour des joueurs :
+##  - relief (collines, quelques montagnes, cuvettes) avec son terrain solide (HeightMapShape3D) ;
+##  - lacs (eau à WATER_Y, peu profonde : on peut y marcher) ;
+##  - forêt (arbres + troncs solides), rochers, et de près l'herbe et les plantes ;
+##  - lieux remarquables (pois.gd), créés avec le morceau qui les contient.
+## Chaque morceau est toujours identique (graine = ses coordonnées) : rien ne change quand on revient.
+## Seuls les morceaux proches existent, le monde peut donc être très grand.
 
 const Nature = preload("res://scripts/nature.gd")
 const Mats = preload("res://scripts/mats.gd")
+const Pois = preload("res://scripts/pois.gd")
 
 const CHUNK := 128.0
+const GRID := 4.0            # pas du maillage de terrain (m)
 const LOAD_R := 3.2          # morceaux chargés jusqu'à cette distance (en morceaux) du joueur
 const UNLOAD_R := 4.2
 const DETAIL_R := 1.6        # herbe, plantes, buissons
@@ -16,15 +20,25 @@ const DETAIL_UNLOAD_R := 2.2
 const DETAIL_TILE := 32.0
 const TREE_TRIES := 0.0125   # essais d'arbre par m² (la moitié environ est gardée)
 const CLEAR_R := 22.0        # clairière autour de la sphère de départ
+const FLAT_R := 40.0         # le sol est plat jusque-là autour de la sphère...
+const FLAT_BLEND := 170.0    # ...puis le relief monte progressivement
+const WATER_Y := -2.0
+const MAX_DEPTH := 1.3       # profondeur max des lacs (on y marche, la caméra reste hors de l'eau)
+
+## Lacs placés à la main (x, z, rayon) ; d'autres petites mares naissent dans les creux du relief.
+const LAKES := [Vector3(260, -180, 90), Vector3(-900, 900, 140), Vector3(1100, -800, 75),
+	Vector3(-520, -1100, 110), Vector3(700, 1000, 60), Vector3(-1350, -300, 90)]
 
 var size := 3600.0
 var clear_center := Vector3.ZERO
 var high := true
 var targets: Array = []      # nœuds autour desquels charger (les joueurs)
+var ground_mat: Material     # matériau du sol (celui de main.gd)
 
 var _pines: Array = []
 var _maples: Array = []
 var _dead: Array = []
+var _rocks: Array = []
 var _grass: Mesh
 var _plants: Array = []
 var _bushes: Array = []
@@ -33,6 +47,23 @@ var _flower_mat: Material
 var _trunk := CylinderShape3D.new()
 var _chunks := {}            # Vector2i -> Node3D
 var _details := {}           # Vector2i -> Node3D
+var _hcache := {}            # Vector2i -> hauteurs de la grille du morceau (avec bordure)
+var _hills := FastNoiseLite.new()
+var _mount := FastNoiseLite.new()
+var _fine := FastNoiseLite.new()
+var water: MeshInstance3D
+
+
+func _init() -> void:
+	_hills.seed = 7
+	_hills.frequency = 0.0042
+	_hills.fractal_octaves = 4
+	_mount.seed = 21
+	_mount.frequency = 0.0011
+	_mount.fractal_octaves = 3
+	_fine.seed = 3
+	_fine.frequency = 0.03
+	_fine.fractal_octaves = 2
 
 
 func _ready() -> void:
@@ -40,6 +71,8 @@ func _ready() -> void:
 	_maples = Nature.maples()
 	for i in 3:
 		_dead.append(Nature.dead_tree(i + 1))
+	for i in 5:
+		_rocks.append(Nature.rock(i + 1))
 	_grass = Nature.grass()
 	_plants = [Nature.red_plant(1), Nature.red_plant(2)]
 	_bushes = [Nature.bush(false), Nature.bush(true)]
@@ -52,9 +85,144 @@ func _ready() -> void:
 	_flower_mat = Mats.col(Color(0.9, 0.92, 1.0), 0.8, 0.6)
 	_trunk.radius = 0.45
 	_trunk.height = 6.0
+	_build_water()
 
 
-## Charge d'un coup tout ce qui entoure un point (début de partie : pas d'arbres qui apparaissent).
+# ------------------------------------------------------------------ relief
+
+## Hauteur du sol en (x, z). Fonction pure : le terrain, les arbres, les lieux et le joueur s'y fient.
+func height_at(x: float, z: float) -> float:
+	var h := _raw_height(x, z)
+	# lieux remarquables : terre-plein à la hauteur de leur centre (sauf le ponton, au bord du lac)
+	for poi in Pois.LIST:
+		if poi["id"] == "lac":
+			continue
+		var c: Vector3 = poi["pos"]
+		var d := Vector2(x - c.x, z - c.z).length()
+		var r: float = poi["r"]
+		if d < r * 1.6:
+			h = lerpf(_poi_base(poi), h, smoothstep(r * 0.9, r * 1.6, d))
+	return h
+
+
+var _poi_h := {}
+func _poi_base(poi: Dictionary) -> float:
+	if not _poi_h.has(poi["id"]):
+		var c: Vector3 = poi["pos"]
+		_poi_h[poi["id"]] = maxf(_raw_height(c.x, c.z), WATER_Y + 1.0)
+	return _poi_h[poi["id"]]
+
+
+func _raw_height(x: float, z: float) -> float:
+	var h := _hills.get_noise_2d(x, z) * 13.0
+	h += maxf(0.0, _mount.get_noise_2d(x, z) - 0.12) * 170.0          # quelques vraies montagnes
+	h += _fine.get_noise_2d(x, z) * 0.8
+	for l in LAKES:
+		var d := Vector2(x - l.x, z - l.y).length()
+		if d < l.z * 1.6:
+			h = lerpf(h, WATER_Y - MAX_DEPTH, smoothstep(l.z * 1.5, l.z * 0.75, d))
+	# sentiers : légèrement aplanis (pente douce sous les pieds)
+	if on_path(Vector3(x, 0, z), 1.5):
+		h *= 0.85
+	# fonds peu profonds : on marche dans l'eau sans que la caméra plonge
+	if h < WATER_Y:
+		h = WATER_Y - minf(MAX_DEPTH, (WATER_Y - h) * 0.3)
+	# clairière de départ : plate autour de la sphère
+	var ds := Vector2(x - clear_center.x, z - clear_center.z).length()
+	return lerpf(0.0, h, smoothstep(FLAT_R, FLAT_BLEND, ds))
+
+
+## Pente (0 = plat, 1 = 45°) estimée sur 2 m.
+func slope_at(x: float, z: float) -> float:
+	var dx := height_at(x + 1.0, z) - height_at(x - 1.0, z)
+	var dz := height_at(x, z + 1.0) - height_at(x, z - 1.0)
+	return Vector2(dx, dz).length() * 0.5
+
+
+## Hauteur rapide : interpolée dans la grille du morceau déjà calculé (sinon calcul complet).
+func ground_y(x: float, z: float) -> float:
+	var k := Vector2i(floori(x / CHUNK), floori(z / CHUNK))
+	if not _hcache.has(k):
+		return height_at(x, z)
+	var hs: PackedFloat32Array = _hcache[k]
+	var n := int(CHUNK / GRID) + 1
+	var fx := (x - k.x * CHUNK) / GRID
+	var fz := (z - k.y * CHUNK) / GRID
+	var i := clampi(int(fx), 0, n - 2)
+	var j := clampi(int(fz), 0, n - 2)
+	var tx := fx - i
+	var tz := fz - j
+	var w := n + 2
+	var h00 := hs[(j + 1) * w + i + 1]
+	var h10 := hs[(j + 1) * w + i + 2]
+	var h01 := hs[(j + 2) * w + i + 1]
+	var h11 := hs[(j + 2) * w + i + 2]
+	# même triangulation que le maillage (diagonale de (i+1, j) à (i, j+1))
+	if tx + tz <= 1.0:
+		return h00 + (h10 - h00) * tx + (h01 - h00) * tz
+	return h11 + (h01 - h11) * (1.0 - tx) + (h10 - h11) * (1.0 - tz)
+
+
+## Pente rapide (grille du morceau).
+func ground_slope(x: float, z: float) -> float:
+	var dx := ground_y(x + GRID, z) - ground_y(x - GRID, z)
+	var dz := ground_y(x, z + GRID) - ground_y(x, z - GRID)
+	return Vector2(dx, dz).length() / (2.0 * GRID)
+
+
+func is_water(x: float, z: float) -> bool:
+	return height_at(x, z) < WATER_Y + 0.15
+
+
+## Eau : un grand plan à WATER_Y qui suit le joueur (le relief décide où elle se voit).
+func _build_water() -> void:
+	water = MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1200, 1200)
+	pm.subdivide_width = 1
+	pm.subdivide_depth = 1
+	water.mesh = pm
+	var sh := Shader.new()
+	sh.code = WATER_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	water.material_override = m
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	water.position = Vector3(0, WATER_Y, 0)
+	add_child(water)
+
+
+const WATER_SHADER := """
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_lambert, specular_schlick_ggx;
+varying vec3 wp;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 uv = wp.xz * 0.15;
+	float n1 = noise(uv + vec2(TIME * 0.12, TIME * 0.05));
+	float n2 = noise(uv * 2.3 - vec2(TIME * 0.08, TIME * 0.15));
+	float w = n1 * 0.6 + n2 * 0.4;
+	NORMAL_MAP = normalize(vec3(n1 - 0.5, n2 - 0.5, 1.6)) * 0.5 + 0.5;
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	vec3 deep = vec3(0.03, 0.10, 0.16);
+	vec3 shallow = vec3(0.10, 0.32, 0.36);
+	ALBEDO = mix(deep, shallow, w) + vec3(0.35, 0.3, 0.5) * fres * 0.5;
+	ALPHA = 0.78 + fres * 0.2;
+	ROUGHNESS = 0.08;
+	METALLIC = 0.0;
+	SPECULAR = 0.6;
+}
+"""
+
+
+# ------------------------------------------------------------------ chargement par morceaux
+
+## Charge d'un coup tout ce qui entoure un point (début de partie : rien qui apparaît sous les yeux).
 func preload_around(p: Vector3) -> void:
 	var c := _cell(p)
 	var n := int(ceil(LOAD_R))
@@ -70,6 +238,14 @@ func preload_around(p: Vector3) -> void:
 func _process(_d: float) -> void:
 	if targets.is_empty():
 		return
+	var first: Node3D = null
+	for t in targets:
+		if is_instance_valid(t):
+			first = t
+			break
+	if first and water:
+		# l'eau suit le joueur (par pas de 64 m : le motif reste fixe dans le monde)
+		water.position = Vector3(snappedf(first.global_position.x, 64.0), WATER_Y, snappedf(first.global_position.z, 64.0))
 	# au plus un morceau et un détail créés par image : pas d'à-coup
 	var built_chunk := false
 	var built_detail := false
@@ -92,7 +268,7 @@ func _process(_d: float) -> void:
 				if d <= LOAD_R and not _chunks.has(k) and d < best_d:
 					best_d = d
 					best = k
-				if d <= DETAIL_R and not _details.has(k) and d < best_det_d:
+				if d <= DETAIL_R and not _details.has(k) and _chunks.has(k) and d < best_det_d:
 					best_det_d = d
 					best_det = k
 		if not built_chunk and best_d < INF:
@@ -101,11 +277,11 @@ func _process(_d: float) -> void:
 		if not built_detail and best_det_d < INF:
 			_details[best_det] = _build_details(best_det)
 			built_detail = true
-	# déchargement de ce qui est loin de tous les joueurs
 	for k in _chunks.keys():
 		if _min_dist(k) > UNLOAD_R:
 			_chunks[k].queue_free()
 			_chunks.erase(k)
+			_hcache.erase(k)
 	for k in _details.keys():
 		if _min_dist(k) > DETAIL_UNLOAD_R:
 			_details[k].queue_free()
@@ -144,17 +320,19 @@ func _rng(k: Vector2i, salt: int) -> RandomNumberGenerator:
 	return r
 
 
-## Vrai si un arbre peut pousser ici (clairière de départ, sentiers sinueux, densité variable).
+## Vrai si un arbre peut pousser ici (clairière, sentiers, eau, pentes raides, lieux, densité variable).
 func tree_ok(pos: Vector3, roll: float) -> bool:
 	if Vector2(pos.x - clear_center.x, pos.z - clear_center.z).length() < CLEAR_R:
 		return false
 	var dens := 0.5 + 0.5 * sin(pos.x * 0.011 + 1.3) * cos(pos.z * 0.013 - 0.4) + 0.35 * sin(pos.x * 0.031 + pos.z * 0.027)
 	if roll > clampf(dens, 0.08, 1.0):
 		return false
-	return not on_path(pos, 0.0)
+	if on_path(pos, 0.0) or Pois.blocks(pos):
+		return false
+	return true
 
 
-## Sentiers : deux grands chemins sinueux qui traversent toute la forêt (plus quelques autres).
+## Sentiers : quatre grands chemins sinueux qui traversent la forêt.
 func on_path(pos: Vector3, margin: float) -> bool:
 	if absf(pos.z - 60.0 * sin(pos.x * 0.008) - 25.0 * sin(pos.x * 0.021 + 2.0)) < 5.0 + margin:
 		return true
@@ -171,6 +349,7 @@ func _build_chunk(k: Vector2i) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(k.x * CHUNK, 0, k.y * CHUNK)
 	add_child(root)
+	_build_terrain(root, k)
 	var r := _rng(k, 1)
 	var pine_x: Array = []
 	var maple_x: Array = []
@@ -178,6 +357,9 @@ func _build_chunk(k: Vector2i) -> Node3D:
 		pine_x.append([])
 	for i in _maples.size():
 		maple_x.append([])
+	var rock_x: Array = []
+	for i in _rocks.size():
+		rock_x.append([])
 	var tries := int(TREE_TRIES * CHUNK * CHUNK * (1.0 if high else 0.6))
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
@@ -190,8 +372,13 @@ func _build_chunk(k: Vector2i) -> Node3D:
 		var rot := r.randf() * TAU
 		var maple := r.randf() < 0.18
 		var variant := r.randi()
-		if not tree_ok(root.position + local, roll):
+		var wp := root.position + local
+		if not tree_ok(wp, roll):
 			continue
+		var h := ground_y(wp.x, wp.z)
+		if h < WATER_Y + 0.4 or ground_slope(wp.x, wp.z) > 0.75:
+			continue
+		local.y = h - 0.15
 		var t := Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(sc, sc, sc)), local)
 		if maple:
 			maple_x[variant % _maples.size()].append(t)
@@ -201,21 +388,111 @@ func _build_chunk(k: Vector2i) -> Node3D:
 		cs.shape = _trunk
 		cs.position = local + Vector3(0, 3.0, 0)
 		body.add_child(cs)
+	# rochers : plus nombreux sur les pentes et en montagne
+	for i in 14:
+		var local := Vector3(r.randf() * CHUNK, 0, r.randf() * CHUNK)
+		var wp := root.position + local
+		var sl := ground_slope(wp.x, wp.z)
+		var want := r.randf()
+		var vi := r.randi() % _rocks.size()
+		var sc := r.randf_range(0.6, 2.4)
+		var rot := r.randf() * TAU
+		if want > 0.12 + sl * 0.9 or Pois.blocks(wp) or on_path(wp, 1.0):
+			continue
+		if Vector2(wp.x - clear_center.x, wp.z - clear_center.z).length() < CLEAR_R + 6.0:
+			continue
+		local.y = ground_y(wp.x, wp.z) - 0.3 * sc
+		rock_x[vi].append(Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(sc, sc, sc)), local))
+		if sc > 1.2:
+			var rs := CollisionShape3D.new()
+			var sp := SphereShape3D.new()
+			sp.radius = 0.9 * sc
+			rs.shape = sp
+			rs.position = local + Vector3(0, 0.5 * sc, 0)
+			body.add_child(rs)
 	for i in _pines.size():
 		_multimesh(root, _pines[i], pine_x[i], null, 0.0)
 	for i in _maples.size():
 		_multimesh(root, _maples[i], maple_x[i], null, 0.0)
+	for i in _rocks.size():
+		_multimesh(root, _rocks[i], rock_x[i], null, 0.0)
 	# quelques arbres morts
 	if r.randf() < 0.45:
 		var local := Vector3(r.randf() * CHUNK, 0, r.randf() * CHUNK)
-		if tree_ok(root.position + local, 0.0):
+		var wp := root.position + local
+		if tree_ok(wp, 0.0) and ground_y(wp.x, wp.z) > WATER_Y + 0.4:
 			var mi := MeshInstance3D.new()
 			mi.mesh = _dead[r.randi() % _dead.size()]
-			mi.position = local
+			mi.position = local + Vector3(0, ground_y(wp.x, wp.z) - 0.1, 0)
 			mi.rotation.y = r.randf() * TAU
 			mi.scale = Vector3.ONE * r.randf_range(0.8, 1.4)
 			root.add_child(mi)
+	# lieux remarquables de ce morceau
+	for poi in Pois.LIST:
+		var pp: Vector3 = poi["pos"]
+		if _cell(pp) == k:
+			var node := Pois.build(poi, self)
+			node.position = Vector3(pp.x, height_at(pp.x, pp.z), pp.z) - root.position
+			root.add_child(node)
 	return root
+
+
+## Maillage du sol (pas de GRID m) et sa forme de collision (même grille).
+func _build_terrain(root: Node3D, k: Vector2i) -> void:
+	var n := int(CHUNK / GRID) + 1
+	var heights := PackedFloat32Array()
+	heights.resize((n + 2) * (n + 2))   # bordure d'un point pour les normales
+	for j in n + 2:
+		for i in n + 2:
+			heights[j * (n + 2) + i] = height_at(root.position.x + (i - 1) * GRID, root.position.z + (j - 1) * GRID)
+	_hcache[k] = heights
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	verts.resize(n * n)
+	norms.resize(n * n)
+	var col := PackedFloat32Array()
+	col.resize(n * n)
+	for j in n:
+		for i in n:
+			var h := heights[(j + 1) * (n + 2) + i + 1]
+			verts[j * n + i] = Vector3(i * GRID, h, j * GRID)
+			var hl := heights[(j + 1) * (n + 2) + i]
+			var hr := heights[(j + 1) * (n + 2) + i + 2]
+			var hd := heights[j * (n + 2) + i + 1]
+			var hu := heights[(j + 2) * (n + 2) + i + 1]
+			norms[j * n + i] = Vector3(hl - hr, 2.0 * GRID, hd - hu).normalized()
+			col[j * n + i] = h / GRID
+	var idx := PackedInt32Array()
+	for j in n - 1:
+		for i in n - 1:
+			var a := j * n + i
+			idx.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = ground_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	# collision : carte de hauteurs (1 point par GRID m, mise à l'échelle uniforme GRID)
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	root.add_child(body)
+	var hm := HeightMapShape3D.new()
+	hm.map_width = n
+	hm.map_depth = n
+	hm.map_data = col
+	var cs := CollisionShape3D.new()
+	cs.shape = hm
+	cs.scale = Vector3.ONE * GRID
+	cs.position = Vector3(CHUNK * 0.5, 0, CHUNK * 0.5)
+	body.add_child(cs)
 
 
 ## Herbe haute, plantes rouges, buissons et fleurs : par carrés de DETAIL_TILE m, visibles de près.
@@ -249,7 +526,7 @@ func _scatter(tile: Node3D, r: RandomNumberGenerator, mesh: Mesh, mat: Material,
 		for i in 3:
 			centers.append(Vector3(r.randf_range(-h, h), 0, r.randf_range(-h, h)))
 	var xs: Array = []
-	var base := tile.global_position if tile.is_inside_tree() else tile.position + (tile.get_parent() as Node3D).position
+	var base := tile.global_position
 	for i in count:
 		var local := Vector3(r.randf_range(-h, h), 0, r.randf_range(-h, h))
 		if clustered:
@@ -261,7 +538,10 @@ func _scatter(tile: Node3D, r: RandomNumberGenerator, mesh: Mesh, mat: Material,
 			continue
 		if clustered and on_path(wp, 0.5):
 			continue
-		xs.append(Transform3D(b, local + Vector3(0, y_off * s, 0)))
+		var gy := ground_y(wp.x, wp.z)
+		if gy < WATER_Y + 0.1:
+			continue
+		xs.append(Transform3D(b, local + Vector3(0, gy + y_off * s, 0)))
 	var mmi := _multimesh(tile, mesh, xs, mat, vis_end)
 	if mmi:
 		mmi.visibility_range_end_margin = 8.0
