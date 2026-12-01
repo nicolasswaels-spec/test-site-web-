@@ -1261,6 +1261,7 @@ func _process(delta: float) -> void:
 	# E / X près de la sphère : ouvre le menu de la sphère (lancer la vague, création d'arme)
 	var near_orb := false
 	var near_book := false
+	var near_pet := false
 	for p in players:
 		if p.dead:
 			continue
@@ -1275,6 +1276,19 @@ func _process(delta: float) -> void:
 			near_orb = true
 			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
 				p.hud.open_orb_menu(p)
+		elif world:
+			# créature à caresser (boule de mousse) à portée de main
+			var pet: Node3D = null
+			var pdist := 2.4
+			for c in get_tree().get_nodes_in_group("creature_pet"):
+				var dd: float = (c as Node3D).global_position.distance_to(p.global_position)
+				if dd < pdist:
+					pdist = dd
+					pet = c
+			if pet:
+				near_pet = true
+				if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
+					pet.pet(p)
 	var prompt := ""
 	match state:
 		"world":
@@ -1294,6 +1308,8 @@ func _process(delta: float) -> void:
 				prompt = "[E / X] LIRE LE LIVRE"
 			elif near_orb:
 				prompt = "[E / X] SPHÈRE"
+			elif near_pet:
+				prompt = "[E / X] CARESSER"
 			_check_discoveries()
 		"idle":
 			if Settings.test_mode:

@@ -10,6 +10,10 @@ extends Node3D
 const Nature = preload("res://scripts/nature.gd")
 const Mats = preload("res://scripts/mats.gd")
 const Pois = preload("res://scripts/pois.gd")
+const MossScript = preload("res://scripts/creature_moss.gd")
+const FawnScript = preload("res://scripts/creature_fawn.gd")
+const MOSS_PER_CHUNK := Vector2i(0, 3)   # boules de mousse par morceau (min, max)
+const FAWN_CHANCE := 0.07                 # faon lunaire : rare
 
 const CHUNK := 128.0
 const GRID := 4.0            # pas du maillage de terrain (m)
@@ -427,6 +431,7 @@ func _build_chunk(k: Vector2i) -> Node3D:
 			mi.rotation.y = r.randf() * TAU
 			mi.scale = Vector3.ONE * r.randf_range(0.8, 1.4)
 			root.add_child(mi)
+	_spawn_creatures(root, k)
 	# lieux remarquables de ce morceau
 	for poi in Pois.LIST:
 		var pp: Vector3 = poi["pos"]
@@ -435,6 +440,35 @@ func _build_chunk(k: Vector2i) -> Node3D:
 			node.position = Vector3(pp.x, height_at(pp.x, pp.z), pp.z) - root.position
 			root.add_child(node)
 	return root
+
+
+## Créatures de la forêt : boules de mousse (en petits groupes) et, rarement, un faon lunaire.
+func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
+	var r := _rng(k, 3)
+	var n := r.randi_range(MOSS_PER_CHUNK.x, MOSS_PER_CHUNK.y)
+	var center := Vector3((k.x + 0.5) * CHUNK, 0, (k.y + 0.5) * CHUNK)
+	# près du départ : deux boules de mousse garanties, au bord de la clairière
+	if _cell(clear_center) == k:
+		for i in 2:
+			var a := 0.6 + i * 2.4
+			_add_creature(root, MossScript, clear_center + Vector3(cos(a), 0, sin(a)) * 16.0)
+	var group := center + Vector3(r.randf_range(-40, 40), 0, r.randf_range(-40, 40))
+	for i in n:
+		var p := group + Vector3(r.randf_range(-8, 8), 0, r.randf_range(-8, 8))
+		if ground_y(p.x, p.z) > WATER_Y + 0.4 and not Pois.blocks(p):
+			_add_creature(root, MossScript, p)
+	if r.randf() < FAWN_CHANCE and Vector2(center.x - clear_center.x, center.z - clear_center.z).length() > 150.0:
+		var p := center + Vector3(r.randf_range(-50, 50), 0, r.randf_range(-50, 50))
+		if ground_y(p.x, p.z) > WATER_Y + 0.4:
+			_add_creature(root, FawnScript, p)
+
+
+func _add_creature(root: Node3D, script: GDScript, p: Vector3) -> void:
+	var c: Node3D = script.new()
+	c.stream = self
+	c.home = Vector3(p.x, 0, p.z)
+	root.add_child(c)
+	c.global_position = Vector3(p.x, ground_y(p.x, p.z), p.z)
 
 
 ## Maillage du sol (pas de GRID m) et sa forme de collision (même grille).
