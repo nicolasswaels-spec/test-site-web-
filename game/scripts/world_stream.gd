@@ -12,8 +12,11 @@ const Mats = preload("res://scripts/mats.gd")
 const Pois = preload("res://scripts/pois.gd")
 const MossScript = preload("res://scripts/creature_moss.gd")
 const FawnScript = preload("res://scripts/creature_fawn.gd")
-const MOSS_PER_CHUNK := Vector2i(0, 3)   # boules de mousse par morceau (min, max)
-const FAWN_CHANCE := 0.0525               # faon lunaire : très rare (0,07 - 25 %)
+const MOSS_PER_CHUNK := Vector2i(1, 3)   # chats mousse par groupe (1 groupe, parfois 2, par morceau)
+const MOSS_ALT_FULL := 8.0                # en dessous : tous les chats mousse prévus apparaissent
+const MOSS_ALT_MAX := 40.0                # au-dessus : presque plus aucun
+const FAWN_CHANCE := 0.035                # faon lunaire, loin de l'eau
+const FAWN_CHANCE_SHORE := 0.075          # faon lunaire, morceau avec des berges
 
 const CHUNK := 128.0
 const GRID := 4.0            # pas du maillage de terrain (m)
@@ -118,7 +121,7 @@ func _poi_base(poi: Dictionary) -> float:
 
 
 func _raw_height(x: float, z: float) -> float:
-	var h := _hills.get_noise_2d(x, z) * 20.0
+	var h := _hills.get_noise_2d(x, z) * 20.0 + 4.5   # +4,5 : seuls les creux profonds deviennent des mares
 	h += maxf(0.0, _mount.get_noise_2d(x, z) - 0.06) * 170.0          # quelques vraies montagnes
 	h += _fine.get_noise_2d(x, z) * 0.8
 	for l in LAKES:
@@ -442,25 +445,47 @@ func _build_chunk(k: Vector2i) -> Node3D:
 	return root
 
 
-## Créatures de la forêt : boules de mousse (en petits groupes) et, rarement, un faon lunaire.
+## Créatures de la forêt :
+##  - chats mousse : en petits groupes, surtout en plaine, en forêt basse et près de l'eau ;
+##    de plus en plus rares quand on monte (presque aucun au-dessus de MOSS_ALT_MAX m) ;
+##  - faon lunaire : peu commun, et nettement plus souvent au bord de l'eau.
 func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 	var r := _rng(k, 3)
-	var n := r.randi_range(MOSS_PER_CHUNK.x, MOSS_PER_CHUNK.y)
 	var center := Vector3((k.x + 0.5) * CHUNK, 0, (k.y + 0.5) * CHUNK)
-	# près du départ : deux boules de mousse garanties, au bord de la clairière
+	# près du départ : deux chats mousse garantis, au bord de la clairière
 	if _cell(clear_center) == k:
 		for i in 2:
 			var a := 0.6 + i * 2.4
 			_add_creature(root, MossScript, clear_center + Vector3(cos(a), 0, sin(a)) * 16.0)
-	var group := center + Vector3(r.randf_range(-40, 40), 0, r.randf_range(-40, 40))
-	for i in n:
-		var p := group + Vector3(r.randf_range(-8, 8), 0, r.randf_range(-8, 8))
-		if ground_y(p.x, p.z) > WATER_Y + 0.4 and not Pois.blocks(p):
-			_add_creature(root, MossScript, p)
-	if r.randf() < FAWN_CHANCE and Vector2(center.x - clear_center.x, center.z - clear_center.z).length() > 150.0:
-		var p := center + Vector3(r.randf_range(-50, 50), 0, r.randf_range(-50, 50))
-		if ground_y(p.x, p.z) > WATER_Y + 0.4:
-			_add_creature(root, FawnScript, p)
+	# berges du morceau (points juste au-dessus de l'eau)
+	var shores: Array[Vector3] = []
+	for i in 28:
+		var q := Vector3(k.x * CHUNK + r.randf() * CHUNK, 0, k.y * CHUNK + r.randf() * CHUNK)
+		var gy := ground_y(q.x, q.z)
+		if gy > WATER_Y + 0.3 and gy < WATER_Y + 2.2:
+			shores.append(q)
+	# chats mousse : 2 groupes au plus, chacun de MOSS_PER_CHUNK chats, acceptés selon l'altitude
+	for g in 2:
+		if g == 1 and r.randf() > 0.35:
+			break          # second groupe seulement de temps en temps
+		var group := center + Vector3(r.randf_range(-48, 48), 0, r.randf_range(-48, 48))
+		if not shores.is_empty() and r.randf() < 0.5:
+			group = shores[r.randi() % shores.size()]   # souvent près de l'eau
+		var n := r.randi_range(MOSS_PER_CHUNK.x, MOSS_PER_CHUNK.y)
+		for i in n:
+			var p := group + Vector3(r.randf_range(-9, 9), 0, r.randf_range(-9, 9))
+			var gy := ground_y(p.x, p.z)
+			var keep := clampf(1.0 - (gy - MOSS_ALT_FULL) / (MOSS_ALT_MAX - MOSS_ALT_FULL), 0.03, 1.0)
+			if gy > WATER_Y + 0.4 and r.randf() < keep and not Pois.blocks(p) and ground_slope(p.x, p.z) < 0.5:
+				_add_creature(root, MossScript, p)
+	# faon lunaire
+	if Vector2(center.x - clear_center.x, center.z - clear_center.z).length() > 150.0:
+		var chance := FAWN_CHANCE_SHORE if not shores.is_empty() else FAWN_CHANCE
+		if r.randf() < chance:
+			var p: Vector3 = shores[r.randi() % shores.size()] if not shores.is_empty() \
+				else center + Vector3(r.randf_range(-50, 50), 0, r.randf_range(-50, 50))
+			if ground_y(p.x, p.z) > WATER_Y + 0.4:
+				_add_creature(root, FawnScript, p)
 
 
 func _add_creature(root: Node3D, script: GDScript, p: Vector3) -> void:

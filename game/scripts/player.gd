@@ -761,6 +761,10 @@ func _explore_input(event: InputEvent) -> void:
 		if hud:
 			hud.toggle_inventory(self)
 			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(a("map")):
+		if hud:
+			hud.open_map(self)
+			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(a("sprint_toggle")):
 		sprint_toggle = true
 

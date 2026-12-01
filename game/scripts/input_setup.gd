@@ -21,6 +21,8 @@ func _ready() -> void:
 	_key("weapon_4", KEY_4)
 	_key("inventory", KEY_I)
 	_key("inventory", KEY_TAB)
+	_key("map", KEY_M)
+	_key("map", KEY_SEMICOLON)   # touche « M » d'un clavier AZERTY (touches physiques)
 	_key("cycle_piece", KEY_F)
 	_key("piece_wall", KEY_F1)
 	_key("piece_floor", KEY_F2)
@@ -59,6 +61,7 @@ func _ready() -> void:
 	_button("edit", JOY_BUTTON_DPAD_RIGHT)
 	_button("trap", JOY_BUTTON_RIGHT_STICK)   # clic stick droit : barbelés
 	_button("upgrade", JOY_BUTTON_DPAD_UP)
+	_button("map", JOY_BUTTON_DPAD_UP)           # aventure : carte (la croix ne sert pas en exploration)
 	_button("repair", JOY_BUTTON_DPAD_DOWN)
 	# En mode construction : RT = mur, LT = sol, RB = rampe
 	_axis("pad_build_wall", JOY_AXIS_TRIGGER_RIGHT, 1.0)

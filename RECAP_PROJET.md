@@ -54,6 +54,13 @@ The Pathless).
   la 1re feuille), étape 3 2 potions à la stèle puis en boire une (boutons mis en surbrillance, aide
   « Appuie sur I »), étape 4 « Étape à venir ». Chemin lumineux au sol + losange doré sur la cible.
   État sauvegardé (save_game.gd, section « quete »).
+  Carte (M / croix ▲ à la manette) : `world_map_ui.gd`, image calculée à partir du vrai relief
+  par `tools/bake_world_map.gd` -> assets/ui/world_map.png (À RELANCER si le relief, les lacs ou les
+  sentiers changent) ; joueur, stèle, lieux (dorés si découverts), cible de quête, zoom ×1 / ×2 / ×4.
+  Monde : 3,6 km de côté (3,54 km jouables) ; ~6 % d'eau.
+  Créatures : chats mousse 1 à 3 par groupe (1 groupe, parfois 2, par morceau), surtout en plaine
+  et près de l'eau (MOSS_ALT_FULL / MOSS_ALT_MAX) ; faon : 3,5 %, 7,5 % si le morceau a des berges
+  (il apparaît alors au bord de l'eau).
 - Menu : DÉFENSE DES SPHÈRES (le mini-jeu), JOUER À DEUX (écran scindé), MODE TEST (ressources infinies, toutes les armes,
   bouton ZONE SUIVANTE dans la pause),
   GRAPHISMES (qualité haute/basse), QUITTER.

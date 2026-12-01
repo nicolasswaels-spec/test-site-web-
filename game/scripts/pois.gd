@@ -7,7 +7,7 @@ const Mats = preload("res://scripts/mats.gd")
 const Nature = preload("res://scripts/nature.gd")
 
 const LIST := [
-	{"id": "lac", "name": "LE LAC DU MIROIR", "sub": "Un vieux ponton s'avance sur l'eau calme.", "pos": Vector3(179, 0, -124), "r": 26.0},
+	{"id": "lac", "name": "LE LAC DU MIROIR", "sub": "Un vieux ponton s'avance sur l'eau calme.", "pos": Vector3(185, 0, -128), "r": 26.0},
 	{"id": "ruines", "name": "LES RUINES DU GUET", "sub": "Des colonnes brisées, gravées des mêmes runes que la stèle.", "pos": Vector3(-434, 0, 275), "r": 20.0},
 	{"id": "tour", "name": "LA TOUR ABANDONNÉE", "sub": "Une tour de guet en bois, désertée depuis longtemps.", "pos": Vector3(661, 0, 489), "r": 14.0},
 	{"id": "cercle", "name": "LE CERCLE DE PIERRES", "sub": "Au centre, une rune turquoise brille encore faiblement.", "pos": Vector3(-370, 0, -679), "r": 16.0},

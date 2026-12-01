@@ -11,6 +11,7 @@ const InventoryUI = preload("res://scripts/inventory_ui.gd")
 const WorldInventory = preload("res://scripts/world_inventory.gd")
 const BookUI = preload("res://scripts/book_ui.gd")
 const TestPanel = preload("res://scripts/test_panel.gd")
+const WorldMapUI = preload("res://scripts/world_map_ui.gd")
 const WorldOrbMenu = preload("res://scripts/world_orb_menu.gd")
 
 signal menu_pressed
@@ -169,6 +170,7 @@ var inventory_panel
 var progress_bar: ProgressBar
 var book_panel = null          # monde ouvert : le Livre des Sphères
 var test_panel = null          # aventure : menu pause > TEST
+var map_panel = null           # aventure : carte (M / croix ▲)
 var world_orb_panel = null     # monde ouvert : menu runique de la sphère
 var inv_res: Label
 var inv_weapons: VBoxContainer
@@ -887,7 +889,7 @@ func handle_input(ev: InputEvent) -> bool:
 		var x = _extra_open()
 		if x.handle(ev):      # sous-menus (ex. création de la sphère) : Échap revient en arrière
 			return true
-		if _act(ev, "nav_back") or _act(ev, "pause"):
+		if _act(ev, "nav_back") or _act(ev, "pause") or (x == map_panel and _act(ev, "map")):
 			close_extra()
 			return true
 		if _act(ev, "weapon_next"):
@@ -1121,6 +1123,8 @@ func _build_inventory() -> void:
 		root.add_child(world_orb_panel)
 		world_orb_panel.close_requested.connect(close_extra)
 		world_orb_panel.launch_requested.connect(_world_launch)
+		map_panel = WorldMapUI.new()
+		root.add_child(map_panel)
 
 
 func _open_test() -> void:
@@ -1136,7 +1140,7 @@ func _close_test() -> void:
 
 ## Panneau du monde ouvert (livre ou sphère) actuellement ouvert, ou null.
 func _extra_open():
-	for x in [book_panel, world_orb_panel]:
+	for x in [book_panel, world_orb_panel, map_panel]:
 		if x != null and x.visible:
 			return x
 	return null
@@ -1156,8 +1160,12 @@ func _open_extra(panel, p) -> void:
 	_refresh_mouse()
 
 
+func open_map(p) -> void:
+	_open_extra(map_panel, p)
+
+
 func close_extra() -> void:
-	for x in [book_panel, world_orb_panel]:
+	for x in [book_panel, world_orb_panel, map_panel]:
 		if x != null:
 			x.visible = false
 	if _solo():

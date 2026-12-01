@@ -35,6 +35,7 @@ var _book_was_open := false
 var _target_moss: Node3D = null
 var _retarget_t := 0.0
 var _t := 0.0
+var current_target: Variant = null   # position de la cible (carte)
 
 # --- 3D : chemin lumineux + losange
 var path_mm: MultiMeshInstance3D
@@ -338,6 +339,7 @@ func _nearest_moss() -> Node3D:
 ## Chemin lumineux : des lumières posées au sol entre le joueur et la cible, avec une vague
 ## qui avance vers la cible ; le losange flotte au-dessus de la cible.
 func _update_path(target: Variant) -> void:
+	current_target = target
 	var mm := path_mm.multimesh
 	if target == null:
 		mm.visible_instance_count = 0
@@ -374,6 +376,7 @@ func _update_hint(text: String, controls: Array) -> void:
 	# dans un menu : suivi masqué, aide en haut de l'écran (le bas est occupé par les boutons)
 	var in_menu: bool = hud.menu_open()
 	tracker.visible = not in_menu
+	intro.visible = not in_menu and not intro_done
 	if in_menu:
 		hint.anchor_top = 0.0
 		hint.anchor_bottom = 0.0

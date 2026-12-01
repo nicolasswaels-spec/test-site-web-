@@ -1,0 +1,169 @@
+extends ColorRect
+## Carte du monde ouvert (M au clavier, croix ▲ à la manette) : la carte calculée à partir du vrai
+## relief (tools/bake_world_map.gd -> assets/ui/world_map.png), avec par-dessus : le joueur (flèche),
+## la stèle, les lieux remarquables (dorés si découverts), la cible de la quête en cours, une échelle.
+## Zoom : molette / LB RB (×1, ×2, ×4, centré sur le joueur).
+
+const UI = preload("res://scripts/ui.gd")
+const Pois = preload("res://scripts/pois.gd")
+const MAP := "res://assets/ui/world_map.png"
+const WORLD := 3600.0
+const ZOOMS := [1.0, 2.0, 4.0]
+
+var p
+var main
+var view: Control
+var zoom_i := 0
+var zoom_l: Label
+
+
+class MapView extends Control:
+	const PoisL = preload("res://scripts/pois.gd")
+	const ZOOMS_L := [1.0, 2.0, 4.0]
+	const WORLD_L := 3600.0
+	var ui
+	var tex: Texture2D
+	func _process(_d: float) -> void:
+		if is_visible_in_tree():
+			queue_redraw()
+	## monde (x, z) -> point de la vue
+	func w2v(x: float, z: float, center: Vector2, span: float) -> Vector2:
+		return Vector2((x - center.x) / span + 0.5, (z - center.y) / span + 0.5) * size
+	func _draw() -> void:
+		if ui == null or ui.p == null:
+			return
+		var zoom: float = ZOOMS_L[ui.zoom_i]
+		var span: float = WORLD_L / zoom
+		var pp: Vector3 = ui.p.global_position
+		var half := WORLD_L * 0.5
+		var cx := clampf(pp.x, -half + span * 0.5, half - span * 0.5) if zoom > 1.0 else 0.0
+		var cz := clampf(pp.z, -half + span * 0.5, half - span * 0.5) if zoom > 1.0 else 0.0
+		var center := Vector2(cx, cz)
+		# portion de la carte affichée
+		var u0 := (cx - span * 0.5 + half) / WORLD_L
+		var v0 := (cz - span * 0.5 + half) / WORLD_L
+		var ts := Vector2(tex.get_width(), tex.get_height())
+		draw_texture_rect_region(tex, Rect2(Vector2.ZERO, size), Rect2(Vector2(u0, v0) * ts, ts / zoom))
+		var font := ThemeDB.fallback_font
+		# lieux remarquables
+		for poi in PoisL.LIST:
+			var c: Vector3 = poi["pos"]
+			var at := w2v(c.x, c.z, center, span)
+			if not Rect2(Vector2.ZERO, size).has_point(at):
+				continue
+			var known: bool = ui.main != null and ui.main.discovered.has(poi["id"])
+			var col := Color(1.0, 0.82, 0.35) if known else Color(0.85, 0.85, 0.9, 0.75)
+			_diamond(at, 9.0, col)
+			var nm := String(poi["name"]).to_lower()
+			nm = nm.substr(0, 1).to_upper() + nm.substr(1)
+			_text(font, at + Vector2(0, -16), nm if known else "Lieu inconnu", col)
+		# stèle de départ
+		if ui.main and ui.main.orb:
+			var o: Vector3 = ui.main.orb.global_position
+			var at := w2v(o.x, o.z, center, span)
+			_diamond(at, 11.0, Color(0.3, 1.0, 0.9))
+			_text(font, at + Vector2(0, -18), "La stèle", Color(0.6, 1.0, 0.95))
+		# cible de la quête
+		if ui.main and ui.main.quest and ui.main.quest.get("current_target") != null:
+			var q: Vector3 = ui.main.quest.current_target
+			var at := w2v(q.x, q.z, center, span)
+			var r := 12.0 + 3.0 * sin(Time.get_ticks_msec() * 0.006)
+			draw_arc(at, r, 0, TAU, 32, Color(1.0, 0.85, 0.3), 3.0)
+		# joueur : flèche orientée
+		var me := w2v(pp.x, pp.z, center, span)
+		var yaw: float = ui.p.rotation.y
+		var fwd := Vector2(-sin(yaw), -cos(yaw))
+		var side := Vector2(-fwd.y, fwd.x)
+		var pts := PackedVector2Array([me + fwd * 14.0, me - fwd * 9.0 + side * 9.0, me - fwd * 4.0, me - fwd * 9.0 - side * 9.0])
+		draw_colored_polygon(pts, Color(0.35, 0.65, 1.0))
+		draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color.WHITE, 2.0)
+		# échelle (500 m) et nord
+		var px500 := 500.0 / span * size.x
+		var y := size.y - 24.0
+		draw_line(Vector2(20, y), Vector2(20 + px500, y), Color(0.15, 0.1, 0.08), 4.0)
+		draw_line(Vector2(20, y), Vector2(20 + px500, y), Color(1.0, 0.95, 0.85), 2.0)
+		draw_string(font, Vector2(20, y - 8), "500 m", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.95, 0.85))
+		draw_string(font, Vector2(size.x - 34, 34), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.9, 0.6))
+	func _diamond(at: Vector2, s: float, c: Color) -> void:
+		var d := PackedVector2Array([at + Vector2(0, -s), at + Vector2(s * 0.75, 0), at + Vector2(0, s), at + Vector2(-s * 0.75, 0)])
+		draw_colored_polygon(d, c)
+		draw_polyline(PackedVector2Array([d[0], d[1], d[2], d[3], d[0]]), Color(0.1, 0.06, 0.1), 2.0)
+	func _text(font: Font, at: Vector2, t: String, c: Color) -> void:
+		var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var pos := at - Vector2(w * 0.5, 0)
+		for o in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+			draw_string(font, pos + o * 1.5, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.08, 0.05, 0.1))
+		draw_string(font, pos, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c)
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	color = Color.WHITE
+	material = UI.blur_material(Color(0.03, 0.02, 0.06, 0.75))
+	visible = false
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(cc)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	cc.add_child(col)
+	var title := Label.new()
+	title.text = "CARTE"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UI.style_title(title, 44)
+	col.add_child(title)
+	# cadre de bois
+	var frame := PanelContainer.new()
+	var fs := StyleBoxFlat.new()
+	fs.bg_color = Color(0.30, 0.18, 0.10)
+	fs.border_color = Color(0.55, 0.38, 0.18)
+	fs.set_border_width_all(4)
+	fs.set_corner_radius_all(10)
+	fs.set_content_margin_all(10)
+	fs.shadow_color = Color(0, 0, 0, 0.6)
+	fs.shadow_size = 20
+	frame.add_theme_stylebox_override("panel", fs)
+	col.add_child(frame)
+	var mv := MapView.new()
+	mv.ui = self
+	mv.tex = load(MAP)
+	mv.custom_minimum_size = Vector2(720, 720)
+	mv.clip_contents = true
+	frame.add_child(mv)
+	view = mv
+	zoom_l = Label.new()
+	zoom_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	zoom_l.add_theme_font_size_override("font_size", 16)
+	zoom_l.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+	col.add_child(zoom_l)
+
+
+func open(player) -> void:
+	p = player
+	main = player.main
+	visible = true
+	# la carte tient dans la hauteur de l'écran
+	var h := get_viewport_rect().size.y - 170.0
+	view.custom_minimum_size = Vector2.ONE * clampf(h, 400.0, 900.0)
+	_update_zoom()
+
+
+func _update_zoom() -> void:
+	zoom_l.text = "Zoom ×%d (molette / LB RB) · M / ▲ / Échap : fermer" % int(ZOOMS[zoom_i])
+
+
+func next_page(dir: int) -> void:
+	zoom_i = clampi(zoom_i + dir, 0, ZOOMS.size() - 1)
+	_update_zoom()
+
+
+func handle(ev: InputEvent) -> bool:
+	if ev is InputEventMouseButton and ev.pressed:
+		if ev.button_index == MOUSE_BUTTON_WHEEL_UP:
+			next_page(1)
+			return true
+		if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			next_page(-1)
+			return true
+	return false
