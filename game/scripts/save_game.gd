@@ -1,0 +1,65 @@
+extends RefCounted
+## Sauvegarde de l'aventure (monde ouvert) dans user://aventure.cfg :
+## position et orientation du joueur, PV, vies, feuilles de chat mousse, réputation, lieux découverts.
+## Écrite automatiquement (toutes les AUTOSAVE s, en quittant vers le menu, en lançant la défense,
+## à la fermeture du jeu) ; relue par « CONTINUER L'AVENTURE » dans le menu.
+## Le monde lui-même n'a pas besoin d'être sauvegardé : il est toujours généré à l'identique.
+
+const PATH := "user://aventure.cfg"
+const VERSION := 1
+const AUTOSAVE := 20.0
+
+
+static func exists() -> bool:
+	return FileAccess.file_exists(PATH)
+
+
+static func save(main) -> void:
+	if main == null or main.players.is_empty():
+		return
+	var p = main.players[0]
+	var cf := ConfigFile.new()
+	cf.set_value("meta", "version", VERSION)
+	cf.set_value("meta", "date", Time.get_datetime_string_from_system(false, true))
+	cf.set_value("joueur", "position", p.global_position)
+	cf.set_value("joueur", "yaw", p.rotation.y)
+	cf.set_value("joueur", "pitch", p.head.rotation.x)
+	cf.set_value("joueur", "pv", p.hp)
+	cf.set_value("joueur", "vies", p.lives)
+	cf.set_value("ressources", "moss_leaves", p.moss_leaves)
+	cf.set_value("progression", "reputation", Settings.reputation)
+	cf.set_value("progression", "lieux", main.discovered.keys())
+	cf.save(PATH)
+
+
+static func load_data() -> Dictionary:
+	var cf := ConfigFile.new()
+	if cf.load(PATH) != OK:
+		return {}
+	var d := {}
+	for sec in cf.get_sections():
+		for k in cf.get_section_keys(sec):
+			d[sec + "/" + k] = cf.get_value(sec, k)
+	return d
+
+
+## Applique une sauvegarde au monde qui vient d'être créé.
+static func apply(main) -> bool:
+	var d := load_data()
+	if d.is_empty() or main.players.is_empty():
+		return false
+	var p = main.players[0]
+	var pos: Vector3 = d.get("joueur/position", p.global_position)
+	main.stream.preload_around(pos)          # le terrain doit exister sous les pieds
+	pos.y = maxf(pos.y, main.stream.ground_y(pos.x, pos.z) + 0.3)
+	p.global_position = pos
+	p.velocity = Vector3.ZERO
+	p.rotation.y = d.get("joueur/yaw", p.rotation.y)
+	p.head.rotation.x = d.get("joueur/pitch", 0.0)
+	p.hp = d.get("joueur/pv", p.hp)
+	p.lives = d.get("joueur/vies", p.lives)
+	p.moss_leaves = d.get("ressources/moss_leaves", 0)
+	Settings.reputation = d.get("progression/reputation", 0)
+	for id in d.get("progression/lieux", []):
+		main.discovered[id] = true
+	return true

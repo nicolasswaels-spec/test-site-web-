@@ -36,6 +36,14 @@ The Pathless).
   + manuel. Sphère (E / X) : menu runique (`world_orb_menu.gd`) : pistolet usé, réputation (niveaux
   provisoires, Settings.reputation), onglets Quêtes / Défis vides, LANCER LA DÉFENSE (mini-jeu).
   Le joueur n'a que le pistolet usé (`worn.gd`), inventaire provisoire (`world_inventory.gd`).
+  Créatures (`creature_moss.gd`, `creature_fawn.gd`, apparition par morceaux dans world_stream.gd) :
+  chats mousse (0-3 par morceau) : caresse de 2 s (barre, main.gd PET_TIME) = 1 feuille, une seule fois
+  par chat mousse (de nouveaux reviennent avec le terrain) ; un tir les tue : 3 feuilles au sol
+  (ressource moss_leaf, icône assets/ui/moss_leaf.png, visible dans l'inventaire).
+  Faon lunaire rare (FAWN_CHANCE 0,0525), fuit le joueur, squelette tools/blender/rig_quadruped.py.
+  Sauvegarde (`save_game.gd`, user://aventure.cfg) : position, PV, vies, feuilles, réputation, lieux ;
+  automatique toutes les 20 s, en quittant vers le menu, en lançant la défense, à la fermeture.
+  Menu : CONTINUER L'AVENTURE / NOUVELLE AVENTURE quand une sauvegarde existe.
 - Menu : DÉFENSE DES SPHÈRES (le mini-jeu), JOUER À DEUX (écran scindé), MODE TEST (ressources infinies, toutes les armes,
   bouton ZONE SUIVANTE dans la pause),
   GRAPHISMES (qualité haute/basse), QUITTER.

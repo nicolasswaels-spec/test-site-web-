@@ -32,6 +32,10 @@ var stream: Node3D
 var ground_mat: Material
 var book: Node3D                 # livre posé devant la stèle (monde ouvert)
 var discovered := {}             # lieux déjà annoncés
+var petting := {}                # joueur -> {c : chat mousse, t : temps écoulé}
+const PET_TIME := 2.0            # durée d'une caresse (s)
+const SaveGame = preload("res://scripts/save_game.gd")
+var autosave_t := 0.0
 const LECTERN_YAW := 0.0         # orientation du lutrin (le livre face au joueur qui arrive)
 var world := false
 const SPAWN_RADIUS := 63.0
@@ -498,7 +502,11 @@ func _start_world() -> void:
 		h.orb_bar.get_parent().visible = false   # pas de barre de vie de sphère en exploration
 	refresh_mouse()
 	Music.play_region("game", "")
-	hud.show_center("LA FORÊT", "Un livre t'attend devant la stèle (E / X)", 5.0)
+	if Settings.load_save and SaveGame.apply(self):
+		hud.show_center("REPRISE", "Te revoilà, voyageur.", 3.0)
+	else:
+		hud.show_center("LA FORÊT", "Un livre t'attend devant la stèle (E / X)", 5.0)
+	Settings.load_save = false
 
 
 # ------------------------------------------------------------------ décor
@@ -1262,6 +1270,7 @@ func _process(delta: float) -> void:
 	var near_orb := false
 	var near_book := false
 	var near_pet := false
+	var petting_now := false
 	for p in players:
 		if p.dead:
 			continue
@@ -1277,18 +1286,36 @@ func _process(delta: float) -> void:
 			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
 				p.hud.open_orb_menu(p)
 		elif world:
-			# créature à caresser (boule de mousse) à portée de main
-			var pet: Node3D = null
-			var pdist := 2.4
-			for c in get_tree().get_nodes_in_group("creature_pet"):
-				var dd: float = (c as Node3D).global_position.distance_to(p.global_position)
-				if dd < pdist:
-					pdist = dd
-					pet = c
-			if pet:
-				near_pet = true
-				if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
-					pet.pet(p)
+			# chat mousse : E / X lance une caresse de PET_TIME s (barre) ; une seule fois par chat mousse
+			var st = petting.get(p)
+			if st != null:
+				var c = st["c"]
+				if not is_instance_valid(c) or c.dead or p.global_position.distance_to(c.global_position) > 3.2:
+					if is_instance_valid(c):
+						c.cancel_petting()
+					petting.erase(p)
+				else:
+					st["t"] += delta
+					petting_now = true
+					if st["t"] >= PET_TIME:
+						c.pet(p)
+						petting.erase(p)
+			else:
+				var pet: Node3D = null
+				var pdist := 2.4
+				for c in get_tree().get_nodes_in_group("creature_pet"):
+					var dd: float = (c as Node3D).global_position.distance_to(p.global_position)
+					if dd < pdist:
+						pdist = dd
+						pet = c
+				if pet:
+					near_pet = true
+					if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
+						petting[p] = {"c": pet, "t": 0.0}
+						pet.start_petting(p)
+		if p.hud:
+			var stp = petting.get(p)
+			p.hud.set_progress(stp["t"] / PET_TIME if stp != null else -1.0)
 	var prompt := ""
 	match state:
 		"world":
@@ -1308,9 +1335,15 @@ func _process(delta: float) -> void:
 				prompt = "[E / X] LIRE LE LIVRE"
 			elif near_orb:
 				prompt = "[E / X] SPHÈRE"
+			elif petting_now:
+				prompt = "CARESSE..."
 			elif near_pet:
 				prompt = "[E / X] CARESSER LE CHAT MOUSSE"
 			_check_discoveries()
+			autosave_t += delta
+			if autosave_t >= SaveGame.AUTOSAVE:
+				autosave_t = 0.0
+				SaveGame.save(self)
 		"idle":
 			if Settings.test_mode:
 				hud.set_wave("PRÉPARATION", "Approche-toi de la sphère et appuie sur E pour lancer le combat")
@@ -2787,7 +2820,8 @@ func _break_mult() -> float:
 ## Bouton « lancer » du menu de la sphère : le temps restant est en partie reporté (50 %).
 func orb_launch() -> void:
 	if state == "world":
-		# monde ouvert : la sphère lance le mini-jeu de défense
+		# monde ouvert : la sphère lance le mini-jeu de défense (l'aventure est sauvegardée avant)
+		SaveGame.save(self)
 		Settings.world_mode = false
 		get_tree().paused = false
 		get_tree().change_scene_to_file("res://scenes/main.tscn")
@@ -3086,11 +3120,19 @@ func _finish(victory: bool) -> void:
 	get_tree().paused = true
 
 
+## Fermeture de la fenêtre : on sauvegarde l'aventure.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and world and state == "world":
+		SaveGame.save(self)
+
+
 func _retry() -> void:
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
 
 func _to_menu() -> void:
+	if world and state == "world":
+		SaveGame.save(self)
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")

@@ -165,6 +165,7 @@ var confirm_title: Label
 var confirm_text: Label
 var confirm_cb: Callable
 var inventory_panel
+var progress_bar: ProgressBar
 var book_panel = null          # monde ouvert : le Livre des Sphères
 var world_orb_panel = null     # monde ouvert : menu runique de la sphère
 var inv_res: Label
@@ -399,6 +400,24 @@ func _ready() -> void:
 
 	prompt_label = _label(root, "", 26)
 	_place(prompt_label, 0.5, 0.6, 0.5, 0.6, -400, 0, 400, 40)
+	# petite barre de progression (ex. caresser un chat mousse : 2 s)
+	progress_bar = ProgressBar.new()
+	progress_bar.show_percentage = false
+	progress_bar.max_value = 1.0
+	progress_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pb_bg := StyleBoxFlat.new()
+	pb_bg.bg_color = Color(0.05, 0.04, 0.12, 0.8)
+	pb_bg.set_corner_radius_all(6)
+	pb_bg.border_color = Color(1, 1, 1, 0.35)
+	pb_bg.set_border_width_all(1)
+	var pb_fill := StyleBoxFlat.new()
+	pb_fill.bg_color = Color(0.45, 0.85, 0.5)
+	pb_fill.set_corner_radius_all(6)
+	progress_bar.add_theme_stylebox_override("background", pb_bg)
+	progress_bar.add_theme_stylebox_override("fill", pb_fill)
+	_place(progress_bar, 0.5, 0.6, 0.5, 0.6, -110, 44, 110, 58)
+	progress_bar.visible = false
+	root.add_child(progress_bar)
 	message_label = _label(root, "", 22, Color(1, 0.6, 0.4))
 	_place(message_label, 0.5, 0.645, 0.5, 0.645, -400, 0, 400, 40)
 	build_prompt = _label(root, "", 20, Color(0.85, 0.95, 1.0))
@@ -751,6 +770,13 @@ func set_orb(hp: float, max_hp: float, title := "SPHÈRE") -> void:
 
 func set_alert(text: String) -> void:
 	alert_label.text = text
+
+
+## Barre de progression sous le message d'action ; ratio < 0 : cachée.
+func set_progress(ratio: float) -> void:
+	progress_bar.visible = ratio >= 0.0
+	if ratio >= 0.0:
+		progress_bar.value = clampf(ratio, 0.0, 1.0)
 
 
 func set_prompt(text: String) -> void:

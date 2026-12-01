@@ -5,6 +5,7 @@ extends Control
 ## À gauche le logo et les boutons ; écran « COMMANDES » séparé.
 
 const UI = preload("res://scripts/ui.gd")
+const SaveGame = preload("res://scripts/save_game.gd")
 const KEYART := "res://assets/ui/menu_art.jpg"        # illustration OpenArt : le voyageur avachi près de la sphère
 const HERO_EYES := "res://assets/ui/menu_eyes.png"     # lueur des yeux (calque additif, même cadrage)
 const VIDEO := "res://assets/ui/menu_loop.ogv"         # la même scène animée (vidéo OpenArt, 8 s en boucle)
@@ -265,9 +266,21 @@ func _build_ui() -> void:
 	gap.custom_minimum_size = Vector2(0, 18)
 	col.add_child(gap)
 
-	first_button = _menu_button(col, "COMMENCER L'AVENTURE", true, func():
-		Settings.world_mode = true
-		_on_start())
+	if SaveGame.exists():
+		first_button = _menu_button(col, "CONTINUER L'AVENTURE", true, func():
+			Settings.world_mode = true
+			Settings.load_save = true
+			_on_start())
+		_menu_button(col, "NOUVELLE AVENTURE", false, func():
+			Settings.world_mode = true
+			Settings.load_save = false
+			Settings.reputation = 0
+			_on_start())
+	else:
+		first_button = _menu_button(col, "COMMENCER L'AVENTURE", true, func():
+			Settings.world_mode = true
+			Settings.reputation = 0
+			_on_start())
 	_menu_button(col, "DÉFENSE DES SPHÈRES", false, func(): _on_start())
 	_menu_button(col, "JOUER À DEUX", false, func():
 		Settings.coop = true

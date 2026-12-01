@@ -3,7 +3,8 @@ extends Node3D
 ## Elle vit autour de son « nid » : sautille d'un point à l'autre, s'arrête, regarde autour d'elle,
 ## fait parfois une sieste. Quand un joueur approche, elle se tourne vers lui, curieuse ;
 ## on peut la caresser (E / X) : elle saute de joie (petits cœurs) et suit le joueur un moment.
-## Caresser donne une feuille de chat mousse (une fois toutes les LEAF_COOLDOWN s par créature) ;
+## Caresser (2 s, main.gd) donne une feuille de chat mousse ; un même chat mousse ne se caresse
+## qu'une fois (il en revient de nouveaux quand on change de zone : ils renaissent avec le terrain) ;
 ## lui tirer dessus la tue : elle laisse LEAVES_ON_DEATH feuilles à ramasser.
 ## Créée par world_stream.gd avec le morceau de terrain où elle vit.
 
@@ -12,7 +13,6 @@ const Mats = preload("res://scripts/mats.gd")
 const WANDER_R := 14.0
 const HOP_SPEED := 1.7
 const FOLLOW_TIME := 9.0
-const LEAF_COOLDOWN := 120.0
 const LEAVES_ON_DEATH := 3
 
 var stream          # world_stream.gd (sol, eau, joueurs)
@@ -28,7 +28,8 @@ var size_k := 1.0
 var follow_t := 0.0
 var joy_t := 0.0
 var near_player: Node3D = null
-var leaf_cd := 0.0
+var petted := false
+var petter: Node3D = null    # joueur en train de le caresser
 var dead := false
 var hit_body: StaticBody3D
 
@@ -93,17 +94,33 @@ func _closest_player() -> Node3D:
 	return best
 
 
+## Début de caresse : il s'arrête et regarde le joueur.
+func start_petting(by: Node3D) -> void:
+	petter = by
+	state = "petting"
+
+
+func cancel_petting() -> void:
+	petter = null
+	if state == "petting":
+		state = "idle"
+		t = 0.5
+
+
+## Caresse terminée : joie, cœurs, une feuille ; plus jamais caressable.
 func pet(by: Node3D) -> void:
-	if dead:
+	if dead or petted:
 		return
+	petted = true
+	petter = null
+	remove_from_group("creature_pet")
 	joy_t = 1.6
 	follow_t = FOLLOW_TIME
 	near_player = by
 	state = "joy"
 	_hearts()
 	Sfx.play("equip", -4.0, 1.6)
-	if leaf_cd <= 0.0 and by.has_method("add_resource"):
-		leaf_cd = LEAF_COOLDOWN
+	if by.has_method("add_resource"):
 		if by.add_resource("moss_leaf", 1) > 0 and by.hud:
 			by.hud.flash_message("+1 feuille de chat mousse")
 			Sfx.play("coin", -4.0, 1.2)
@@ -172,7 +189,6 @@ func _hearts() -> void:
 func _process(delta: float) -> void:
 	if dead:
 		return
-	leaf_cd = maxf(leaf_cd - delta, 0.0)
 	var pl := _closest_player()
 	var pd := INF if pl == null else pl.global_position.distance_to(global_position)
 	if pd > 110.0:
@@ -220,6 +236,11 @@ func _process(delta: float) -> void:
 					global_position.z = np.z
 					_face(global_position + dir, delta, 8.0)
 					moving = true
+		"petting":
+			if is_instance_valid(petter):
+				_face(petter.global_position, delta, 6.0)
+			else:
+				state = "idle"
 		"sleep":
 			if t <= 0.0 or pd < 2.5:
 				state = "idle"
