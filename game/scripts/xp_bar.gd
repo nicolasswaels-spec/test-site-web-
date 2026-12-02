@@ -10,6 +10,8 @@ var gain_t := 0.0       # éclat après un gain
 var gain_txt := ""
 var _t := 0.0
 var _last_xp := -1
+var _last_level := -1
+const AD = preload("res://scripts/adventure_data.gd")
 
 
 func _ready() -> void:
@@ -25,6 +27,16 @@ func _process(delta: float) -> void:
 		gain_txt = "+%d XP" % (Settings.xp - _last_xp)
 		gain_t = 1.8
 	_last_xp = Settings.xp
+	# niveau gagné : annonce + points de caractéristiques
+	var lv: int = info[0]
+	if _last_level > 0 and lv > _last_level:
+		var h = get_parent()
+		while h and not h.has_method("show_center"):
+			h = h.get_parent()
+		if h:
+			h.show_center("NIVEAU %d !" % lv, "+%d points de caractéristiques · inventaire, onglet PERSONNAGE" % ((lv - _last_level) * int(AD.V["stats.points_per_level"])), 3.5)
+		Sfx.play("coin", 0.0, 1.5)
+	_last_level = lv
 	shown = move_toward(shown, ratio, delta * 0.8) if absf(shown - ratio) > 0.002 else ratio
 	queue_redraw()
 

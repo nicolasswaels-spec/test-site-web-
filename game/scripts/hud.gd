@@ -947,6 +947,31 @@ func loot_toast(id: String, n: int) -> void:
 	Sfx.play("coin", -3.0 if rare else -6.0, 1.5 if rare else 1.15)
 
 
+## « CRITIQUE ! » au-dessus du viseur (coup critique).
+var _crit_l: Label
+
+func crit_popup() -> void:
+	if _crit_l == null:
+		_crit_l = Label.new()
+		_crit_l.text = "CRITIQUE !"
+		_crit_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_crit_l.add_theme_font_size_override("font_size", 26)
+		_crit_l.add_theme_color_override("font_color", Color(1.0, 0.8, 0.25))
+		_crit_l.add_theme_constant_override("outline_size", 8)
+		_crit_l.add_theme_color_override("font_outline_color", Color(0.25, 0.08, 0.0))
+		_crit_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_place(_crit_l, 0.5, 0.5, 0.5, 0.5, -120, -120, 120, -86)
+		prompt_label.get_parent().add_child(_crit_l)
+	_crit_l.modulate.a = 1.0
+	_crit_l.scale = Vector2.ONE * 1.3
+	_crit_l.pivot_offset = Vector2(120, 17)
+	var tw := _crit_l.create_tween()
+	tw.tween_property(_crit_l, "scale", Vector2.ONE, 0.15)
+	tw.tween_interval(0.4)
+	tw.tween_property(_crit_l, "modulate:a", 0.0, 0.4)
+	Sfx.play("headshot", -6.0, 1.3)
+
+
 ## Roue des munitions (aventure).
 func ammo_wheel_open() -> bool:
 	return ammo_wheel != null and ammo_wheel.visible
@@ -1369,6 +1394,9 @@ func set_creature(c) -> void:
 var _confirm_was_paused := false
 var _confirm_focus: Control = null
 
+var _confirm_bb: BackBufferCopy
+
+
 func confirm(title: String, text: String, on_yes: Callable) -> void:
 	confirm_title.text = title
 	confirm_text.text = text
@@ -1376,6 +1404,12 @@ func confirm(title: String, text: String, on_yes: Callable) -> void:
 	_confirm_was_paused = get_tree().paused
 	_confirm_focus = get_viewport().gui_get_focus_owner()
 	confirm_panel.get_parent().move_child(confirm_panel, -1)   # au-dessus des menus ouverts après coup
+	# le flou de la boîte relit l'écran : nouvelle copie juste avant, pour y voir le menu ouvert dessous
+	if _confirm_bb == null:
+		_confirm_bb = BackBufferCopy.new()
+		_confirm_bb.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+		confirm_panel.get_parent().add_child(_confirm_bb)
+	confirm_panel.get_parent().move_child(_confirm_bb, confirm_panel.get_index())
 	confirm_panel.visible = true
 	if _solo():
 		get_tree().paused = true

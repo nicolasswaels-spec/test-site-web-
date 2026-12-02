@@ -179,17 +179,18 @@ for i, (a, b, c, d) in enumerate([("Vitesse de marche", 6.5, "m/s", "Onglet Pers
 r += 4
 r = section(ws, r, "Niveau et expérience (barre en bas de l'écran)")
 r = params(ws, r, [
-    ("Niveau maximum pour l'instant", 1, "niv.", "L'expérience plafonne à celle du niveau suivant sans le débloquer.", "player.level_cap"),
+    ("Niveau maximum au départ (rang INCONNU)", 1, "niv.", "L'expérience plafonne à celle du niveau suivant sans le débloquer. Les passages de rang relèvent ce maximum (onglet Réputation).", "player.level_cap"),
 ])
 table_mark(ws, r, "xp_levels")
 header(ws, r, ["Niveau", "Expérience pour passer au suivant", "", "Total depuis le niveau 1"])
-for i, need in enumerate([100, 250, 450, 700, 1000]):
+XP_NEEDS = [100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700, 3250, 3850, 4500, 5200, 5950, 6750, 7600, 8500, 9450, 10450, 11500]
+for i, need in enumerate(XP_NEEDS):
     row = r + 1 + i
     put(ws, row, 1, i + 1, BLUE, align=Alignment(horizontal="center"))
     put(ws, row, 2, need, BLUE, "#,##0", align=Alignment(horizontal="center"))
     put(ws, row, 4, "=SUM($B$%d:B%d)" % (r + 1, row), BLACK, "#,##0", align=Alignment(horizontal="center"))
-r += 7
-ws.cell(row=r, column=1, value="Gains d'expérience : onglet Monstres (tableau des niveaux du Ronceux). Ce que donne un niveau : à définir (onglet Compétences).").font = NOTE
+r += len(XP_NEEDS) + 2
+ws.cell(row=r, column=1, value="Gains d'expérience : onglet Monstres. Chaque niveau gagné donne des points de caractéristiques (onglet Caractéristiques).").font = NOTE
 
 # ================================================================== Armes
 ws = sheet("Armes", "ARMES DU PERSONNAGE", "Dans l'aventure, on ne porte que le pistolet usé (cristal éteint) pour l'instant.",
@@ -229,11 +230,60 @@ for i, (nm, bonus, item, desc, ident) in enumerate([
 r += 4
 ws.cell(row=r, column=1, value="Dégâts en plus : ajoutés aux dégâts de l'arme (pistolet usé 20 -> 30 avec des balles en bois). 6 emplacements dans la roue.").font = NOTE
 r += 2
+r = section(ws, r, "Améliorations du pistolet usé (menu de la sphère, AMÉLIORATIONS)")
+table_mark(ws, r, "weapon_upgrades")
+header(ws, r, ["Branche", "Nom", "Niveau", "Effet", "Unité", "Rang requis", "Quête requise", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2"])
+for i, row_v in enumerate([
+        ("mag", "CHARGEUR", 1, 2, "balles en plus", "VOYAGEUR", "", "RONCE", 15, "FEUILLE DE CHAT MOUSSE", 20),
+        ("handling", "MANIABILITÉ", 1, 0.15, "rechargement plus rapide (%)", "VOYAGEUR", "", "MINERAI DE BRAISE", 5, "ÉCORCE LUNAIRE", 15),
+        ("power", "PUISSANCE MAGIQUE", 1, 5, "dégâts en plus", "VOYAGEUR", "PREMIER VOYAGE", "CŒUR DE RONCE", 1, "", None)]):
+    for c, v in enumerate(row_v):
+        f_ = GREY if c == 0 else BLUE
+        put(ws, r + 1 + i, c + 1, v, f_, "0%" if (c == 3 and isinstance(v, float)) else None,
+            align=Alignment(horizontal="center") if isinstance(v, (int, float)) else None)
+r += 5
+ws.cell(row=r, column=1, value="Un niveau par ligne (ajouter « CHARGEUR niveau 2 »... plus tard). Rang requis : palier débloqué par le passage de rang. Quête requise : bloque l'amélioration tant que la quête n'est pas finie (PREMIER VOYAGE : à venir).").font = NOTE
+r += 2
 r = section(ws, r, "Armes à venir (à définir)")
 header(ws, r, ["Arme", "Dégâts", "Intervalle (s)", "Chargeur", "Comment l'obtenir"])
 for i in range(4):
     for c in range(1, 6):
         put(ws, r + 1 + i, c, None, fill=TODO_FILL)
+
+# ================================================================== Caractéristiques
+ws = sheet("Caractéristiques", "CARACTÉRISTIQUES DU PERSONNAGE", "Points gagnés à chaque niveau, répartis dans l'inventaire (onglet PERSONNAGE).",
+           [40, 14, 14, 46, 16, 4, 4, 4, 4, 4, 4, 22])
+r = section(ws, 4, "Règles générales")
+r = params(ws, r, [
+    ("Points de caractéristiques par niveau gagné", 5, "points", "Comme les points de caractéristiques de Dofus.", "stats.points_per_level"),
+    ("Chance de coup critique de base", 0.05, "%", "Avant les points en AIR.", "stats.crit_base"),
+    ("Multiplicateur de dégâts d'un coup critique", 1.5, "×", "", "stats.crit_mult"),
+])
+r = section(ws, r, "Les quatre éléments (lus par le jeu)")
+table_mark(ws, r, "stats")
+header(ws, r, ["Identifiant", "Nom", "Élément", "Effet de chaque palier", "Valeur par palier"])
+for i, (sid, nm, el, eff, val) in enumerate([("fire", "VITALITÉ", "Feu", "+2 PV maximum", 2), ("earth", "FORCE", "Terre", "+1 % de dégâts", 0.01),
+                                              ("air", "PRÉCISION", "Air", "+1 % de chance de coup critique", 0.01), ("water", "CHANCE", "Eau", "+1 % de butin (ressources communes et rares)", 0.01)]):
+    put(ws, r + 1 + i, 1, sid, GREY)
+    put(ws, r + 1 + i, 2, nm, BLUE)
+    put(ws, r + 1 + i, 3, el, BLUE)
+    put(ws, r + 1 + i, 4, eff, NOTE)
+    put(ws, r + 1 + i, 5, val, BLUE, "0%" if isinstance(val, float) else None, align=Alignment(horizontal="center"))
+r += 6
+ws.cell(row=r, column=1, value="Butin : la chance de chaque ressource est multipliée par (1 + bonus) ; ex. 25 % avec +10 % -> 27,5 %.").font = NOTE
+r += 2
+r = section(ws, r, "Coût d'un palier selon les paliers déjà obtenus (lu par le jeu)")
+table_mark(ws, r, "stat_costs")
+header(ws, r, ["Identifiant", "À partir de (paliers déjà obtenus)", "Points par palier"])
+row_i = 0
+for sid, steps in [("fire", [(0, 1)]), ("earth", [(0, 1), (15, 2), (30, 3)]), ("air", [(0, 1), (15, 2), (30, 3)]), ("water", [(0, 1), (15, 2), (30, 3)])]:
+    for frm, cost in steps:
+        put(ws, r + 1 + row_i, 1, sid, GREY)
+        put(ws, r + 1 + row_i, 2, frm, BLUE, align=Alignment(horizontal="center"))
+        put(ws, r + 1 + row_i, 3, cost, BLUE, align=Alignment(horizontal="center"))
+        row_i += 1
+r += row_i + 2
+ws.cell(row=r, column=1, value="Ex. FORCE : 1 point par palier jusqu'à 15 paliers, puis 2 points par palier, puis 3 à partir de 30 (comme Dofus).").font = NOTE
 
 # ================================================================== Monstres
 ws = sheet("Monstres", "MONSTRES (créatures hostiles)", "Barre de vie ROUGE avec niveau quand on les vise.",
@@ -503,12 +553,13 @@ for i, (n, v) in enumerate([("FEUILLE DE CHAT MOUSSE", 1), ("ÉCORCE LUNAIRE", 2
 r += 5
 r = section(ws, r, "Offrande à la sphère : passage de rang (lu par le jeu)")
 table_mark(ws, r, "rankups")
-header(ws, r, ["Rang atteint", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2", "Ingrédient 3", "Quantité 3"])
-for i, row_v in enumerate([("VOYAGEUR", "FEUILLE DE CHAT MOUSSE", 10, "ÉCORCE LUNAIRE", 3, "MINERAI DE BRAISE", 1)]):
+header(ws, r, ["Rang atteint", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2", "Ingrédient 3", "Quantité 3",
+               "Récompense : niveau max d'expérience", "Récompense : améliorations d'armes (palier)"])
+for i, row_v in enumerate([("VOYAGEUR", "FEUILLE DE CHAT MOUSSE", 10, "ÉCORCE LUNAIRE", 3, "MINERAI DE BRAISE", 1, 10, 1)]):
     for c, v in enumerate(row_v):
         put(ws, r + 1 + i, c + 1, v, BLUE, align=Alignment(horizontal="center") if isinstance(v, int) else None)
 r += 3
-ws.cell(row=r, column=1, value="Possible seulement quand la réputation est au maximum du rang. La réserve des défis (au-delà du maximum) est versée au passage.").font = NOTE
+ws.cell(row=r, column=1, value="Possible seulement quand la réputation est au maximum du rang. La réserve des défis est versée au passage. Les récompenses sont affichées dans la confirmation.").font = NOTE
 r += 2
 r = section(ws, r, "Gagner de la réputation")
 header(ws, r, ["Action", "Réputation", "Notes"])

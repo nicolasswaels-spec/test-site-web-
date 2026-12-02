@@ -94,12 +94,28 @@ donations = {}
 for r in need("donations"):
     donations[item_id(r[0], "Don")] = int(num(r[1], f"Don {r[0]}"))
 rankups = {}
+rank_rewards = {}
 for r in need("rankups"):
     cost = {}
     for c in (1, 3, 5):
         if r[c] not in (None, ""):
             cost[item_id(r[c], f"Passage {r[0]}")] = int(num(r[c + 1], f"Passage {r[0]} quantité"))
     rankups[str(r[0]).strip()] = cost
+    rank_rewards[str(r[0]).strip()] = {"level_cap": int(num(r[7], "niveau max")) if r[7] not in (None, "") else 0,
+                                        "upgrade_tier": int(num(r[8], "palier")) if r[8] not in (None, "") else 0}
+stats = [{"id": str(r[0]).strip(), "name": str(r[1]).strip(), "element": str(r[2]).strip(), "desc": str(r[3] or ""),
+          "value": num(r[4], f"Caractéristique {r[0]}")} for r in need("stats")]
+stat_costs = {}
+for r in need("stat_costs"):
+    stat_costs.setdefault(str(r[0]).strip(), []).append([int(num(r[1], "palier")), int(num(r[2], "coût"))])
+upgrades = []
+for r in need("weapon_upgrades"):
+    cost = {}
+    for c in (7, 9):
+        if r[c] not in (None, ""):
+            cost[item_id(r[c], f"Amélioration {r[1]}")] = int(num(r[c + 1], f"Amélioration {r[1]} quantité"))
+    upgrades.append({"id": str(r[0]).strip(), "name": str(r[1]).strip(), "level": int(num(r[2], "niveau")), "value": num(r[3], "effet"),
+                     "unit": str(r[4] or ""), "rank": str(r[5] or "").strip(), "quest": str(r[6] or "").strip(), "cost": cost})
 loot = {}
 for r in need("loot"):
     _iid = item_id(r[1], f"Butin {r[0]}")
@@ -168,6 +184,16 @@ txt = ["extends RefCounted",
        "",
        "## Butin des monstres : identifiant -> [{item, chance, min, max, rare}].",
        "const LOOT := " + gd(loot),
+       "",
+       "## Récompenses des passages de rang : rang -> {level_cap, upgrade_tier}.",
+       "const RANK_REWARDS := " + gd(rank_rewards),
+       "",
+       "## Caractéristiques (éléments) et coût des paliers : id -> [[à partir de, points par palier]...].",
+       "const STATS := " + gd(stats),
+       "const STAT_COSTS := " + gd(stat_costs),
+       "",
+       "## Améliorations du pistolet usé (une entrée par niveau).",
+       "const WEAPON_UPGRADES := " + gd(upgrades),
        "",
        "## Défis de la sphère.",
        "const CHALLENGES := " + gd(challenges),

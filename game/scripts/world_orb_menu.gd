@@ -62,6 +62,11 @@ var offer_msg: Label
 var chal_box: VBoxContainer    # cartes des défis (onglet DÉFIS)
 var chal_btns := {}            # défi -> bouton VALIDER
 var chal_msg := ""
+var upgrade_view: VBoxContainer
+var upg_btn: Button
+var upg_cards := {}            # branche -> {panel, level, effect, cost, lock, buy}
+var upg_msg: Label
+var upg_back_btn: Button
 
 
 ## Panneau de pierre avec un liseré de runes turquoise qui pulse.
@@ -129,6 +134,7 @@ func _ready() -> void:
 	main_view = row
 	_build_offer(col)
 	_build_craft(col)
+	_build_upgrades(col)
 
 	# --- gauche : le pistolet usé
 	var left := VBoxContainer.new()
@@ -227,6 +233,10 @@ func _ready() -> void:
 	craft_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	craft_b.pressed.connect(func(): _show_view(craft_view))
 	acts.add_child(craft_b)
+	upg_btn = _button("AMÉLIORATIONS", 20)
+	upg_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	upg_btn.pressed.connect(func(): _show_view(upgrade_view))
+	acts.add_child(upg_btn)
 	launch_b = _button("⚔  LANCER LA DÉFENSE", 28, true)
 	launch_b.custom_minimum_size = Vector2(0, 74)
 	launch_b.pressed.connect(func(): launch_requested.emit())
@@ -377,7 +387,12 @@ func _ask_rank_up() -> void:
 	var cost := Prog.rankup_cost()
 	for k in cost:
 		parts.append("%d × %s" % [int(cost[k]), String(Items.LIST[k]["name"]).to_lower()])
-	p.hud.confirm("PASSAGE DE RANG", "Offrir %s pour devenir %s ?" % [", ".join(parts), Prog.next_rank_name()], _rank_up)
+	var nxt := Prog.next_rank_name()
+	var txt := "Offrir %s pour devenir %s ?" % [", ".join(parts), nxt]
+	var rw := Prog.rank_rewards_text(nxt)
+	if rw != "":
+		txt += "\n\nRÉCOMPENSES\n" + rw
+	p.hud.confirm("PASSAGE DE RANG", txt, _rank_up)
 
 
 func _donate(id: String) -> void:
@@ -403,6 +418,169 @@ func _rank_up() -> void:
 	_refresh_offer()
 	_refresh()
 	offer_back_btn.call_deferred("grab_focus")
+
+
+## AMÉLIORATIONS : le pistolet usé au centre, des pointillés vers la pièce concernée (cristal : PUISSANCE
+## MAGIQUE, chargeur : CHARGEUR, culasse : MANIABILITÉ) et, au bout, la fiche de l'amélioration (niveau,
+## effet, coût, condition, AMÉLIORER avec confirmation). Données : AD.WEAPON_UPGRADES (onglet Armes).
+const UPG_LAYOUT := {   # branche -> [position de la fiche, point visé sur l'image du pistolet (640 × 412)]
+	"power": [Vector2(0, 10), Vector2(145, 190)],
+	"mag": [Vector2(0, 290), Vector2(92, 388)],
+	"handling": [Vector2(960, 120), Vector2(430, 42)],
+}
+const PISTOL_POS := Vector2(300, 60)
+
+class UpgradeCanvas extends Control:
+	var menu
+	func _process(_d: float) -> void:
+		if is_visible_in_tree():
+			queue_redraw()
+	func _draw() -> void:
+		var t := Time.get_ticks_msec() * 0.001
+		for b in menu.upg_cards:
+			var card: Control = menu.upg_cards[b]["panel"]
+			var target: Vector2 = menu.PISTOL_POS + menu.UPG_LAYOUT[b][1]
+			var r := Rect2(card.position, card.size)
+			var start := Vector2(r.end.x if target.x > r.get_center().x else r.position.x, r.get_center().y)
+			var col := Color(0.25, 0.92, 0.86, 0.85)
+			draw_dashed_line(start, target, col, 2.0, 9.0)
+			draw_circle(target, 7.0 + sin(t * 4.0) * 1.5, Color(col, 0.35))
+			draw_circle(target, 4.0, col)
+			draw_circle(start, 4.0, col)
+
+
+func _build_upgrades(col: VBoxContainer) -> void:
+	upgrade_view = VBoxContainer.new()
+	upgrade_view.visible = false
+	upgrade_view.add_theme_constant_override("separation", 10)
+	col.add_child(upgrade_view)
+	upgrade_view.add_child(_label("AMÉLIORATIONS · PISTOLET USÉ", 34, Color(1.0, 0.85, 0.5), true))
+	var canvas := UpgradeCanvas.new()
+	canvas.menu = self
+	canvas.custom_minimum_size = Vector2(1240, 520)
+	upgrade_view.add_child(canvas)
+	var pic := TextureRect.new()
+	pic.texture = load("res://assets/ui/pistol_worn_big.png")
+	pic.position = PISTOL_POS
+	pic.size = Vector2(640, 412)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(pic)
+	for b in UPG_LAYOUT:
+		var pc := PanelContainer.new()
+		pc.position = UPG_LAYOUT[b][0]
+		pc.custom_minimum_size = Vector2(280, 0)
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.06, 0.07, 0.11, 0.95)
+		st.border_color = RUNE_DIM
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(6)
+		st.set_content_margin_all(12)
+		pc.add_theme_stylebox_override("panel", st)
+		canvas.add_child(pc)
+		var c := VBoxContainer.new()
+		c.add_theme_constant_override("separation", 4)
+		pc.add_child(c)
+		var nm := _label("", 22, Color(1.0, 0.85, 0.5), false)
+		c.add_child(nm)
+		var lv := _label("", 15, Color(0.7, 0.75, 0.85), false)
+		c.add_child(lv)
+		var ef := _label("", 16, Color(0.6, 1.0, 0.75), false)
+		ef.custom_minimum_size = Vector2(256, 0)
+		c.add_child(ef)
+		var cost := VBoxContainer.new()
+		c.add_child(cost)
+		var lock := _label("", 15, Color(1.0, 0.55, 0.45), false)
+		lock.custom_minimum_size = Vector2(256, 0)
+		c.add_child(lock)
+		var buy := _button("AMÉLIORER", 18, true)
+		var bid: String = b
+		buy.pressed.connect(func(): _ask_upgrade(bid))
+		c.add_child(buy)
+		upg_cards[b] = {"panel": pc, "name": nm, "level": lv, "effect": ef, "cost": cost, "lock": lock, "buy": buy}
+	upg_msg = _label("", 17, Color(0.6, 1.0, 0.7), true)
+	upgrade_view.add_child(upg_msg)
+	var back := _button("RETOUR", 20)
+	upg_back_btn = back
+	back.pressed.connect(func(): _show_view(main_view))
+	upgrade_view.add_child(back)
+
+
+func _upg_effect(u: Dictionary, b: String) -> String:
+	var v := float(u["value"])
+	match b:
+		"mag":
+			var m: int = p.gun_mag(0)
+			return "+%d balles dans le chargeur (%d → %d)" % [int(v), m, m + int(v)]
+		"handling":
+			var base := float(AD.V["weapon.pistol.reload"])
+			var now := base * (1.0 - Prog.upgrade_value("handling"))
+			return "Rechargement %d %% plus rapide (%.2f s → %.2f s)" % [int(round(v * 100)), now, now - base * v]
+		"power":
+			var d: float = p.gun_damage(0)
+			return "+%d dégâts par balle (%d → %d)" % [int(v), int(d), int(d + v * Prog.damage_mult())]
+	return ""
+
+
+func _refresh_upgrades() -> void:
+	for b in upg_cards:
+		var c: Dictionary = upg_cards[b]
+		var u := Prog.upgrade_next(b)
+		var cur := Prog.upgrade_level(b)
+		var mx := 0
+		var title: String = b
+		for x in AD.WEAPON_UPGRADES:
+			if x["id"] == b:
+				mx = maxi(mx, int(x["level"]))
+				title = x["name"]
+		(c["name"] as Label).text = title
+		(c["level"] as Label).text = "Niveau %d / %d" % [cur, mx]
+		for k in (c["cost"] as Control).get_children():
+			k.queue_free()
+		if u.is_empty():
+			(c["effect"] as Label).text = "Amélioration au maximum."
+			(c["lock"] as Label).text = ""
+			(c["buy"] as Button).visible = false
+			continue
+		(c["effect"] as Label).text = _upg_effect(u, b)
+		for k in u["cost"]:
+			var it: Dictionary = Items.LIST[k]
+			var have := Items.count(p, k)
+			var need := int(u["cost"][k])
+			var r := HBoxContainer.new()
+			r.add_theme_constant_override("separation", 6)
+			var ic := TextureRect.new()
+			ic.texture = load(it["icon"])
+			ic.custom_minimum_size = Vector2(30, 30)
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			r.add_child(ic)
+			var l := _label("%d × %s  (%d / %d)" % [need, String(it["name"]).to_lower(), mini(have, need), need], 14,
+				Color(0.6, 1.0, 0.7) if have >= need else Color(1.0, 0.6, 0.5), false)
+			l.autowrap_mode = TextServer.AUTOWRAP_OFF
+			r.add_child(l)
+			(c["cost"] as Control).add_child(r)
+		var lock := Prog.upgrade_lock(u)
+		(c["lock"] as Label).text = ("🔒 " + lock) if lock != "" else ""
+		(c["buy"] as Button).visible = true
+		(c["buy"] as Button).disabled = lock != "" or not Prog.upgrade_affordable(p, u)
+
+
+func _ask_upgrade(b: String) -> void:
+	var u := Prog.upgrade_next(b)
+	if u.is_empty():
+		return
+	var parts: Array[String] = []
+	for k in u["cost"]:
+		parts.append("%d × %s" % [int(u["cost"][k]), String(Items.LIST[k]["name"]).to_lower()])
+	p.hud.confirm("AMÉLIORATION", "Améliorer %s au niveau %d ?\n%s\n\nCoût : %s" % [u["name"], int(u["level"]), _upg_effect(u, b), ", ".join(parts)],
+		func():
+			if Prog.buy_upgrade(p, u):
+				upg_msg.text = "%s amélioré au niveau %d !" % [u["name"], int(u["level"])]
+				Sfx.play("coin", 0.0, 1.2)
+				if b == "mag":
+					p.ammo = mini(p.ammo + int(u["value"]), p.gun_mag(0))
+			_refresh_upgrades())
 
 
 ## CRÉATION : liste des objets à gauche ; clic : grande fiche à droite (description, coût,
@@ -479,7 +657,7 @@ func _build_craft(col: VBoxContainer) -> void:
 
 
 func _show_view(v: Control) -> void:
-	for x in [main_view, offer_view, craft_view]:
+	for x in [main_view, offer_view, craft_view, upgrade_view]:
 		x.visible = x == v
 	if v == main_view:
 		launch_b.call_deferred("grab_focus")
@@ -494,6 +672,10 @@ func _show_view(v: Control) -> void:
 		_update_recipe()
 		if craft_list.get_child_count() > 0:
 			(craft_list.get_child(0) as Button).call_deferred("grab_focus")
+	elif v == upgrade_view:
+		upg_msg.text = ""
+		_refresh_upgrades()
+		upg_back_btn.call_deferred("grab_focus")
 	else:
 		offer_msg.text = ""
 		_refresh_offer()

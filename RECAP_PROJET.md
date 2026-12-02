@@ -255,6 +255,21 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   barre rouge si `c.hostile`, bleue sinon (sans niveau). Chaque créature expose display_name, hostile, level,
   hp, max_hp, dead. Faon : boîte de collision calculée sur le modèle ; touché il fuit, à 0 PV il s'effondre (pas de butin).
 
+- Passage de rang : la confirmation liste les récompenses du rang (AD.RANK_REWARDS, colonnes « Niveau max » / « Palier
+  d'améliorations » du tableau rankups) ; VOYAGEUR : niveau d'expérience max 10, améliorations d'armes de niveau 1.
+  Prog.level_cap() / upgrade_tier(). Table d'expérience sur 20 niveaux.
+- Améliorations du pistolet usé (sphère, bouton AMÉLIORATIONS ; table weapon_upgrades, onglet Armes) : pistolet au centre,
+  lignes pointillées vers la pièce concernée. CHARGEUR +2 balles (15 ronces + 20 feuilles), MANIABILITÉ −15 % de
+  rechargement (5 minerais de braise + 15 écorces), PUISSANCE MAGIQUE +5 dégâts (1 cœur de ronce + quête
+  « Premier voyage », verrouillée). Confirmation avant achat. Settings.weapon_upg, Settings.quests_done (sauvegardés).
+- Caractéristiques façon Dofus (onglet Caractéristiques du classeur) : 5 points par niveau ; VITALITÉ (feu) +2 PV,
+  FORCE (terre) +1 % dégâts, PRÉCISION (air) +1 % de critique, CHANCE (eau) +1 % de butin (chances multipliées
+  par 1 + bonus). Paliers : table stat_costs (terre/air/eau : 1 point jusqu'à 15 paliers, 2 jusqu'à 30, puis 3).
+  Coup critique : 5 % de base, dégâts ×1,5 (stats.crit_base / stats.crit_mult), « CRITIQUE ! » à l'écran.
+- Inventaire de l'aventure : onglets OBJETS / PERSONNAGE (LB / RB). `scripts/character_page.gd` : héros peint
+  (assets/ui/perso, OpenArt) entouré de 7 cases (ARME 1 = pistolet usé, ARME 2, AMULETTE, ANNEAU, CEINTURE, CAPE,
+  BOTTES) avec choix de l'objet ; répartition des points en attente (+ / −), aperçu des effets, VALIDER (confirmation,
+  définitif) / ANNULER. Les boîtes de confirmation recopient l'écran juste avant (BackBufferCopy) pour garder le menu visible dessous.
 
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 

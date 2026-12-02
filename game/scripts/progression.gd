@@ -86,8 +86,36 @@ static func rank_up(p) -> bool:
 	return true
 
 
-static func xp_max() -> int:
+## Niveau maximum actuel : celui de départ, relevé par les récompenses des rangs atteints.
+static func level_cap() -> int:
 	var cap := int(AD.V["player.level_cap"])
+	for i in range(1, rank() + 1):
+		var rw: Dictionary = AD.RANK_REWARDS.get(AD.REPUTATION[i][0], {})
+		cap = maxi(cap, int(rw.get("level_cap", 0)))
+	return cap
+
+
+## Palier d'améliorations d'armes débloqué par les rangs atteints (0 : aucun).
+static func upgrade_tier() -> int:
+	var t := 0
+	for i in range(1, rank() + 1):
+		t = maxi(t, int(AD.RANK_REWARDS.get(AD.REPUTATION[i][0], {}).get("upgrade_tier", 0)))
+	return t
+
+
+## Texte des récompenses d'un passage au rang « name » (confirmation de l'offrande).
+static func rank_rewards_text(name: String) -> String:
+	var rw: Dictionary = AD.RANK_REWARDS.get(name, {})
+	var parts: Array[String] = []
+	if int(rw.get("level_cap", 0)) > level_cap():
+		parts.append("• Niveau d'expérience maximum : %d" % int(rw["level_cap"]))
+	if int(rw.get("upgrade_tier", 0)) > upgrade_tier():
+		parts.append("• Améliorations d'armes de niveau %d débloquées" % int(rw["upgrade_tier"]))
+	return "\n".join(parts)
+
+
+static func xp_max() -> int:
+	var cap := level_cap()
 	var total := 0
 	for i in mini(cap, AD.XP_LEVELS.size()):
 		total += int(AD.XP_LEVELS[i])
@@ -104,7 +132,7 @@ static func add_xp(n: int) -> int:
 static func level_info() -> Array:
 	var xp: int = Settings.xp
 	var lv := 1
-	var cap := int(AD.V["player.level_cap"])
+	var cap := level_cap()
 	for need in AD.XP_LEVELS:
 		if lv >= cap or xp < int(need):
 			var blocked: bool = lv >= cap and xp >= int(need)
@@ -181,3 +209,122 @@ static func claim_challenge(id: String) -> Array:
 		return []
 	Settings.challenges[id]["state"] = "claimed"
 	return add_rep_reserve(int(challenge_def(id)["rep"]))
+
+
+# ------------------------------------------------------------------ caractéristiques (onglet PERSONNAGE)
+## Settings.stat_points : élément -> points investis. Un « palier » = un +1 de l'effet ; son coût en points
+## augmente avec les paliers déjà obtenus (AD.STAT_COSTS, comme les paliers de Dofus).
+
+static func stat_def(id: String) -> Dictionary:
+	for d in AD.STATS:
+		if d["id"] == id:
+			return d
+	return {}
+
+
+## Coût (en points) du prochain palier quand on en a déjà « tiers ».
+static func stat_cost(id: String, tiers: int) -> int:
+	var c := 1
+	for st in AD.STAT_COSTS.get(id, [[0, 1]]):
+		if tiers >= int(st[0]):
+			c = int(st[1])
+	return c
+
+
+## Paliers obtenus avec « pts » points investis.
+static func stat_tiers(id: String, pts := -1) -> int:
+	var left: int = Settings.stat_points.get(id, 0) if pts < 0 else pts
+	var t := 0
+	while left >= stat_cost(id, t):
+		left -= stat_cost(id, t)
+		t += 1
+	return t
+
+
+## Bonus de l'élément (PV, ou fraction : 0,05 = +5 %).
+static func stat_bonus(id: String) -> float:
+	return stat_tiers(id) * float(stat_def(id).get("value", 0.0))
+
+
+static func points_total() -> int:
+	return (level_info()[0] - 1) * int(AD.V["stats.points_per_level"])
+
+
+static func points_spent() -> int:
+	var n := 0
+	for k in Settings.stat_points:
+		n += int(Settings.stat_points[k])
+	return n
+
+
+static func points_free() -> int:
+	return points_total() - points_spent()
+
+
+static func crit_chance() -> float:
+	return float(AD.V["stats.crit_base"]) + stat_bonus("air")
+
+
+static func damage_mult() -> float:
+	return 1.0 + stat_bonus("earth")
+
+
+static func loot_mult() -> float:
+	return 1.0 + stat_bonus("water")
+
+
+# ------------------------------------------------------------------ améliorations d'armes
+## Settings.weapon_upg : branche -> niveau atteint.
+
+static func upgrade_level(branch: String) -> int:
+	return int(Settings.weapon_upg.get(branch, 0))
+
+
+## Entrée du prochain niveau d'une branche ({} : maximum atteint).
+static func upgrade_next(branch: String) -> Dictionary:
+	for u in AD.WEAPON_UPGRADES:
+		if u["id"] == branch and int(u["level"]) == upgrade_level(branch) + 1:
+			return u
+	return {}
+
+
+## Effet cumulé des niveaux obtenus d'une branche.
+static func upgrade_value(branch: String) -> float:
+	var v := 0.0
+	for u in AD.WEAPON_UPGRADES:
+		if u["id"] == branch and int(u["level"]) <= upgrade_level(branch):
+			v += float(u["value"])
+	return v
+
+
+## Pourquoi on ne peut pas encore acheter ce niveau ("" : possible, ressources à part).
+static func upgrade_lock(u: Dictionary) -> String:
+	if u.is_empty():
+		return "Niveau maximum"
+	var need := 0
+	for i in AD.REPUTATION.size():
+		if AD.REPUTATION[i][0] == u["rank"]:
+			need = i
+	if rank() < need or upgrade_tier() < int(u["level"]):
+		return "Débloqué au rang %s" % u["rank"]
+	if u["quest"] != "" and not Settings.quests_done.has(u["quest"]):
+		return "Terminer la quête « %s »" % String(u["quest"]).capitalize()
+	return ""
+
+
+static func upgrade_affordable(p, u: Dictionary) -> bool:
+	var Items = load("res://scripts/items.gd")
+	for k in u.get("cost", {}):
+		if Items.count(p, k) < int(u["cost"][k]):
+			return false
+	return true
+
+
+static func buy_upgrade(p, u: Dictionary) -> bool:
+	if upgrade_lock(u) != "" or not upgrade_affordable(p, u):
+		return false
+	var Items = load("res://scripts/items.gd")
+	for k in u["cost"]:
+		Items.add(p, k, -int(u["cost"][k]))
+	Settings.weapon_upg[u["id"]] = int(u["level"])
+	return true

@@ -30,6 +30,12 @@ var back_b: Button
 const QtyPicker = preload("res://scripts/qty_picker.gd")
 var slot_ids: Array[String] = []   # objet de chaque case remplie (repéré par la quête)
 const Items = preload("res://scripts/items.gd")
+const CharacterPage = preload("res://scripts/character_page.gd")
+const TABS := ["OBJETS", "PERSONNAGE"]
+var tab_btns: Array[Button] = []
+var obj_page: VBoxContainer
+var char_page
+var page := 0
 
 
 func _ready() -> void:
@@ -53,10 +59,33 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color", UI.YELLOW)
 	col.add_child(title)
 
+	# --- onglets OBJETS / PERSONNAGE (LB / RB, ou clic)
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 12)
+	col.add_child(tabs)
+	for i in TABS.size():
+		var tb := Button.new()
+		tb.text = TABS[i]
+		tb.toggle_mode = true
+		tb.custom_minimum_size = Vector2(230, 46)
+		tb.add_theme_font_size_override("font_size", 20)
+		tb.focus_mode = Control.FOCUS_NONE
+		var k := i
+		tb.pressed.connect(func(): _show_page(k))
+		tabs.add_child(tb)
+		tab_btns.append(tb)
+	obj_page = VBoxContainer.new()
+	obj_page.add_theme_constant_override("separation", 14)
+	col.add_child(obj_page)
+	char_page = CharacterPage.new()
+	char_page.visible = false
+	col.add_child(char_page)
+
 	# --- le pistolet en gros plan
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", UI.box(Color(0.06, 0.05, 0.14, 0.75), 18, 10.0, 10.0))
-	col.add_child(frame)
+	obj_page.add_child(frame)
 	view = PistolView.new(Vector2(900, 230))
 	frame.add_child(view)
 
@@ -65,13 +94,13 @@ func _ready() -> void:
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.add_theme_font_size_override("font_size", 28)
 	name_l.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
-	col.add_child(name_l)
+	obj_page.add_child(name_l)
 	var desc := Label.new()
 	desc.text = "Trouvé à ton réveil, près de la sphère. Son cristal est gris et éteint."
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.add_theme_font_size_override("font_size", 18)
 	desc.add_theme_color_override("font_color", Color(0.7, 0.7, 0.8))
-	col.add_child(desc)
+	obj_page.add_child(desc)
 
 	# --- cases (objets ramassés)
 	var grid := GridContainer.new()
@@ -85,7 +114,7 @@ func _ready() -> void:
 	var gcc := CenterContainer.new()
 	gcc.add_child(grid)
 	gc.add_child(gcc)
-	col.add_child(gc)
+	obj_page.add_child(gc)
 	grid_box = gc
 	for i in COLS * ROWS:
 		var s := PanelContainer.new()
@@ -109,7 +138,7 @@ func _ready() -> void:
 	dst.border_color = Color(1.0, 0.8, 0.42, 0.45)
 	dst.set_border_width_all(2)
 	dp.add_theme_stylebox_override("panel", dst)
-	col.add_child(dp)
+	obj_page.add_child(dp)
 	detail = dp
 	var dh := HBoxContainer.new()
 	dh.add_theme_constant_override("separation", 26)
@@ -162,7 +191,7 @@ func _ready() -> void:
 	detail.visible = false
 
 	var hint := Label.new()
-	hint.text = "Clic / A : fiche de l'objet · I / Échap / Select : fermer"
+	hint.text = "Clic / A : choisir · LB / RB : onglet · I / Échap / Select : fermer"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 16)
 	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
@@ -175,6 +204,8 @@ func open(player) -> void:
 	selected = ""
 	view.reset_pose()
 	_refresh()
+	char_page.open(p)
+	_show_page(0)
 	if slot_ids.size() > 0 and slots[0].get_child_count() > 0:
 		(slots[0].get_child(0) as Control).call_deferred("grab_focus")
 
@@ -331,5 +362,21 @@ func _use() -> void:
 		back_b.call_deferred("grab_focus")
 
 
-func next_page(_dir: int) -> void:
-	pass
+func next_page(dir: int) -> void:
+	_show_page(posmod(page + dir, TABS.size()))
+
+
+func _show_page(k: int) -> void:
+	page = k
+	for i in tab_btns.size():
+		tab_btns[i].button_pressed = i == k
+		tab_btns[i].modulate = Color.WHITE if i == k else Color(0.55, 0.55, 0.65)
+	obj_page.visible = k == 0
+	char_page.visible = k == 1
+	if k == 1:
+		selected = ""
+		_refresh()
+		char_page.refresh()
+		char_page.focus_first()
+	elif slot_ids.size() > 0 and slots[0].get_child_count() > 0:
+		(slots[0].get_child(0) as Control).call_deferred("grab_focus")

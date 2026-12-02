@@ -153,6 +153,7 @@ var wood_bullets := 0     # monde ouvert : balles en bois (création à la sphè
 var loot := {}            # monde ouvert : butin des monstres (ronce, cœur de ronce...) id -> nombre
 var move_lock := false    # immobilisé (ex. pendant une caresse)
 const AD = preload("res://scripts/adventure_data.gd")   # classeur de l'aventure
+const Prog = preload("res://scripts/progression.gd")
 const EXPLORE_MAX_HP: float = AD.V["player.max_hp"]     # aventure : PV max (au lieu de 100)
 const EXPLORE_START_HP: float = AD.V["player.start_hp"]
 const POTION_HEAL: float = AD.V["items.potion_heal.heal"]
@@ -943,7 +944,7 @@ func god_mult(w: int) -> float:
 
 func gun_mag(w: int) -> int:
 	if explore and w == W.PISTOL:
-		return int(AD.V["weapon.pistol.mag"])   # aventure : pistolet usé (onglet Armes)
+		return int(AD.V["weapon.pistol.mag"]) + int(Prog.upgrade_value("mag"))   # pistolet usé + amélioration CHARGEUR
 	var lvl := gun_lvl(w, "mag")
 	# niveau 0 : chargeur de base de l'arme (onglet « Données armes », colonne Chargeur de base)
 	var m: int = GUNS[w]["mag"] if lvl == 0 else Upg.mag_size(GUN_KEYS[w], lvl)
@@ -958,7 +959,8 @@ func gun_interval(w: int) -> float:
 
 func gun_damage(w: int) -> float:
 	if explore and w == W.PISTOL:
-		return AD.V["weapon.pistol.damage"]
+		# pistolet usé + PUISSANCE MAGIQUE, × FORCE (points de caractéristiques)
+		return (float(AD.V["weapon.pistol.damage"]) + Prog.upgrade_value("power")) * Prog.damage_mult()
 	return GUNS[w]["damage"] * Upg.damage_mult(gun_lvl(w, "damage"), GUN_KEYS[w]) * god_mult(w)
 
 
@@ -1346,7 +1348,7 @@ func _start_reload() -> void:
 		return
 	reloading = true
 	if explore:
-		reload_t = AD.V["weapon.pistol.reload"]
+		reload_t = float(AD.V["weapon.pistol.reload"]) * (1.0 - Prog.upgrade_value("handling"))   # MANIABILITÉ
 		Sfx.play("reload", -2.0)
 		return
 	reload_t = GUNS[weapon]["reload"] * Upg.reload_mult(gun_lvl(weapon, "reload"), GUN_KEYS[weapon]) * (0.75 if has_skill("A4") else 1.0) / god_mult(weapon)
@@ -1475,7 +1477,14 @@ func _shoot() -> void:
 		var c = r.collider
 		if c and c.has_meta("creature"):
 			# créature du monde ouvert (chat mousse) : touchée
-			c.get_meta("creature").shot(self, gun_damage(weapon) + ammo_bonus())
+			# coup critique (PRÉCISION) : dégâts × stats.crit_mult
+			var dmg := gun_damage(weapon) + ammo_bonus()
+			var crit := explore and randf() < Prog.crit_chance()
+			if crit:
+				dmg *= float(AD.V["stats.crit_mult"])
+				if hud:
+					hud.crit_popup()
+			c.get_meta("creature").shot(self, dmg)
 			if hud:
 				hud.hitmarker(false)
 			main.spawn_impact(end, r.normal, Color(0.4, 0.85, 0.4), 8, 0.8)
@@ -1951,7 +1960,7 @@ func unlock_skill(id: String) -> bool:
 
 func max_hp() -> float:
 	if explore:
-		return EXPLORE_MAX_HP
+		return EXPLORE_MAX_HP + Prog.stat_bonus("fire")   # + VITALITÉ (points de caractéristiques)
 	return MAX_HP + (20.0 if has_skill("D1") else 0.0) + (30.0 if has_skill("D10") else 0.0)
 
 

@@ -16,6 +16,9 @@ const V := {
 	"weapon.pistol.mag": 10.0,
 	"weapon.pistol.reload": 1.2,
 	"weapon.pistol.head": 2.0,
+	"stats.points_per_level": 5.0,
+	"stats.crit_base": 0.05,
+	"stats.crit_mult": 1.5,
 	"bramble.name": "RONCEUX",
 	"bramble.aggro_r": 24.0,
 	"bramble.leash_r": 55.0,
@@ -147,6 +150,21 @@ const XP_LEVELS := [
 	450,
 	700,
 	1000,
+	1350,
+	1750,
+	2200,
+	2700,
+	3250,
+	3850,
+	4500,
+	5200,
+	5950,
+	6750,
+	7600,
+	8500,
+	9450,
+	10450,
+	11500,
 ]
 
 ## Rangs de réputation : [nom, réputation requise].
@@ -996,6 +1014,138 @@ const LOOT := {
 		},
 	],
 }
+
+## Récompenses des passages de rang : rang -> {level_cap, upgrade_tier}.
+const RANK_REWARDS := {
+	"VOYAGEUR": {
+		"level_cap": 10,
+		"upgrade_tier": 1,
+	},
+}
+
+## Caractéristiques (éléments) et coût des paliers : id -> [[à partir de, points par palier]...].
+const STATS := [
+	{
+		"id": "fire",
+		"name": "VITALITÉ",
+		"element": "Feu",
+		"desc": "+2 PV maximum",
+		"value": 2.0,
+	},
+	{
+		"id": "earth",
+		"name": "FORCE",
+		"element": "Terre",
+		"desc": "+1 % de dégâts",
+		"value": 0.01,
+	},
+	{
+		"id": "air",
+		"name": "PRÉCISION",
+		"element": "Air",
+		"desc": "+1 % de chance de coup critique",
+		"value": 0.01,
+	},
+	{
+		"id": "water",
+		"name": "CHANCE",
+		"element": "Eau",
+		"desc": "+1 % de butin (ressources communes et rares)",
+		"value": 0.01,
+	},
+]
+const STAT_COSTS := {
+	"fire": [
+		[
+			0,
+			1,
+		],
+	],
+	"earth": [
+		[
+			0,
+			1,
+		],
+		[
+			15,
+			2,
+		],
+		[
+			30,
+			3,
+		],
+	],
+	"air": [
+		[
+			0,
+			1,
+		],
+		[
+			15,
+			2,
+		],
+		[
+			30,
+			3,
+		],
+	],
+	"water": [
+		[
+			0,
+			1,
+		],
+		[
+			15,
+			2,
+		],
+		[
+			30,
+			3,
+		],
+	],
+}
+
+## Améliorations du pistolet usé (une entrée par niveau).
+const WEAPON_UPGRADES := [
+	{
+		"id": "mag",
+		"name": "CHARGEUR",
+		"level": 1,
+		"value": 2.0,
+		"unit": "balles en plus",
+		"rank": "VOYAGEUR",
+		"quest": "",
+		"cost": {
+			"bramble_thorn": 15,
+			"moss_leaf": 20,
+		},
+	},
+	{
+		"id": "handling",
+		"name": "MANIABILITÉ",
+		"level": 1,
+		"value": 0.15,
+		"unit": "rechargement plus rapide (%)",
+		"rank": "VOYAGEUR",
+		"quest": "",
+		"cost": {
+			"ore": 5,
+			"bark": 15,
+		},
+	},
+	{
+		"id": "power",
+		"name": "PUISSANCE MAGIQUE",
+		"level": 1,
+		"value": 5.0,
+		"unit": "dégâts en plus",
+		"rank": "VOYAGEUR",
+		"quest": "PREMIER VOYAGE",
+		"cost": {
+			"bramble_heart": 1,
+		},
+	},
+]
 
 ## Défis de la sphère.
 const CHALLENGES := [
