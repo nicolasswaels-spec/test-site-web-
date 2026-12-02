@@ -390,6 +390,9 @@ func _process(delta: float) -> void:
 			var om = hud.world_orb_panel
 			if Settings.rep_rank >= 1:
 				_next()
+			elif hud.confirm_panel.visible:
+				guide_hint = "Confirme l'offrande"
+				hl = [hud.confirm_panel.get_meta("first")]
 			elif om != null and om.visible:
 				if om.craft_view.visible:
 					guide_hint = "Reviens en arrière"

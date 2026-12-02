@@ -288,7 +288,7 @@ func _build_offer(col: VBoxContainer) -> void:
 		donate_qty[id] = q
 		var b := _button("DONNER", 17)
 		b.custom_minimum_size = Vector2(110, 44)
-		b.pressed.connect(func(): _donate(id))
+		b.pressed.connect(func(): _ask_donate(id))
 		r.add_child(b)
 		donate_btns[id] = b
 	# --- passage de rang
@@ -319,9 +319,8 @@ func _refresh_offer() -> void:
 		(donate_have[id] as Label).text = "Tu en as %d" % n
 		var b: Button = donate_btns[id]
 		b.disabled = useful <= 0
-		b.text = "DONNER" if useful > 0 else ("MAXIMUM" if full else "DONNER")
-		if useful > 0:
-			b.text = "DONNER ×%d" % k
+		b.text = "DONNER ×%d" % k if useful > 0 else "DONNER"
+		b.tooltip_text = "Réputation au maximum : passe au rang suivant" if full else ""
 	# passage de rang
 	for c in rank_box.get_children():
 		rank_box.remove_child(c)
@@ -360,8 +359,25 @@ func _refresh_offer() -> void:
 	rankup_btn = _button("PASSER AU RANG %s" % nxt, 20, true)
 	rankup_btn.custom_minimum_size = Vector2(0, 58)
 	rankup_btn.disabled = not ok
-	rankup_btn.pressed.connect(_rank_up)
+	rankup_btn.pressed.connect(_ask_rank_up)
 	rank_box.add_child(rankup_btn)
+
+
+## Double validation : les ressources ne partent qu'après CONFIRMER.
+func _ask_donate(id: String) -> void:
+	var k := int(donate_qty[id].value)
+	var it: Dictionary = Items.LIST[id]
+	var gain := mini(k * int(AD.DONATIONS[id]), Prog.rep_max() - Settings.reputation)
+	p.hud.confirm("OFFRANDE", "Donner %d × %s à la sphère ?\n+%d réputation" % [k, String(it["name"]).to_lower(), gain],
+		func(): _donate(id))
+
+
+func _ask_rank_up() -> void:
+	var parts: Array[String] = []
+	var cost := Prog.rankup_cost()
+	for k in cost:
+		parts.append("%d × %s" % [int(cost[k]), String(Items.LIST[k]["name"]).to_lower()])
+	p.hud.confirm("PASSAGE DE RANG", "Offrir %s pour devenir %s ?" % [", ".join(parts), Prog.next_rank_name()], _rank_up)
 
 
 func _donate(id: String) -> void:

@@ -1298,10 +1298,16 @@ func set_creature(c) -> void:
 
 # ------------------------------------------------------------------ fenêtre de confirmation
 
+var _confirm_was_paused := false
+var _confirm_focus: Control = null
+
 func confirm(title: String, text: String, on_yes: Callable) -> void:
 	confirm_title.text = title
 	confirm_text.text = text
 	confirm_cb = on_yes
+	_confirm_was_paused = get_tree().paused
+	_confirm_focus = get_viewport().gui_get_focus_owner()
+	confirm_panel.get_parent().move_child(confirm_panel, -1)   # au-dessus des menus ouverts après coup
 	confirm_panel.visible = true
 	if _solo():
 		get_tree().paused = true
@@ -1312,7 +1318,9 @@ func confirm(title: String, text: String, on_yes: Callable) -> void:
 func _close_confirm(yes: bool) -> void:
 	confirm_panel.visible = false
 	if _solo():
-		get_tree().paused = false
+		get_tree().paused = _confirm_was_paused   # un menu déjà ouvert (sphère...) reste en pause
+	if is_instance_valid(_confirm_focus) and _confirm_focus.is_visible_in_tree():
+		_confirm_focus.grab_focus()
 	_refresh_mouse()
 	if yes and confirm_cb.is_valid():
 		confirm_cb.call()
