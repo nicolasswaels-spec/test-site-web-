@@ -153,12 +153,12 @@ func shot(_by: Node3D, dmg := 20.0) -> void:
 	remove_from_group("creature_pet")
 	hit_body.queue_free()
 	Sfx.play_3d("hit", global_position, -4.0, 1.4)
-	var main = stream.get_parent()
-	for i in LEAVES_ON_DEATH:
-		var a := TAU * i / LEAVES_ON_DEATH + rng.randf() * 0.6
-		var p := global_position + Vector3(cos(a), 0, sin(a)) * 0.8
-		if main and main.has_method("spawn_resource_drop"):
-			main.spawn_resource_drop("moss_leaf", 1, p, null)
+	# feuilles : directement dans l'inventaire (taux 100 % × CHANCE ; au-delà, des feuilles en plus)
+	var k := Prog.roll_drops(Prog.drop_rate(1.0))
+	if _by and _by.has_method("add_resource") and k > 0:
+		var got: int = _by.add_resource("moss_leaf", LEAVES_ON_DEATH * k)
+		if got > 0 and _by.get("hud") and _by.hud:
+			_by.hud.loot_toast("moss_leaf", got)
 	# petit nuage de feuilles, puis la créature disparaît
 	var burst := CPUParticles3D.new()
 	burst.one_shot = true

@@ -5,6 +5,13 @@ extends Node3D
 ##  - bouleau lunaire  -> écorce lunaire   (écorce argentée qui pèle, sève turquoise)
 ##  - rocher de braise -> minerai de braise (veines orange luisantes)
 ##  - buisson d'aurore -> fleur d'aurore    (grosses fleurs roses et dorées)
+##  - pin à résine     -> résine d'ambre    (pin de la forêt + coulures d'ambre luisantes)
+##  - champignons      -> champignon luminescent (cercle de champignons bleu nuit piquetés de lumière)
+##  - buisson à baies  -> baies de crépuscule (buisson de la forêt + grappes violettes)
+##  - rocher de quartz -> quartz lunaire    (rocher de la forêt + prismes laiteux bleutés)
+## Les quatre derniers sont construits en code (modèles de nature.gd + formes simples). Ce qui se cueille
+## (ambre, chapeaux, baies, prismes) disparaît une fois récolté.
+## Taux d'obtention (AD.HARVEST, « drop ») × CHANCE ; au-delà de 100 % : sûr + chance d'un de plus.
 ## Tant qu'il est récoltable : petites lueurs qui montent et une lumière douce. On s'approche,
 ## la touche d'action s'affiche (E / X) ; récolté, il s'éteint (et le buisson se referme) jusqu'à
 ## ce que le délai de repousse soit écoulé (main.harvested : clé de l'élément -> heure de repousse,
@@ -12,6 +19,8 @@ extends Node3D
 
 const AD = preload("res://scripts/adventure_data.gd")
 const Mats = preload("res://scripts/mats.gd")
+const Nature = preload("res://scripts/nature.gd")
+const Prog = preload("res://scripts/progression.gd")
 const KINDS := {
 	"bark": {"model": "res://assets/props/moon_birch.glb", "res": "bark", "reach": 3.2, "light": Color(0.4, 1.0, 0.9),
 		"verb": "PRÉLEVER DE L'ÉCORCE", "rot": true},
@@ -19,7 +28,19 @@ const KINDS := {
 		"verb": "EXTRAIRE DU MINERAI", "rot": true},
 	"flower": {"model": "res://assets/props/dawn_bush.glb", "res": "flower", "reach": 2.4, "light": Color(1.0, 0.6, 0.75),
 		"verb": "CUEILLIR DES FLEURS", "rot": true},
+	"resin": {"model": "", "res": "resin", "reach": 3.0, "light": Color(1.0, 0.7, 0.25), "verb": "RÉCOLTER LA RÉSINE"},
+	"mushroom": {"model": "", "res": "mushroom", "reach": 2.4, "light": Color(0.35, 0.6, 1.0), "verb": "CUEILLIR DES CHAMPIGNONS"},
+	"berry": {"model": "", "res": "berry", "reach": 2.6, "light": Color(0.75, 0.4, 1.0), "verb": "CUEILLIR DES BAIES"},
+	"quartz": {"model": "", "res": "quartz", "reach": 2.9, "light": Color(0.6, 0.8, 1.0), "verb": "EXTRAIRE DU QUARTZ"},
 }
+
+
+## Réglages du classeur (AD.HARVEST) pour un élément.
+static func hdef(k: String) -> Dictionary:
+	for h in AD.HARVEST:
+		if h["id"] == k:
+			return h
+	return {}
 
 var stream
 var kind := "bark"
@@ -31,6 +52,7 @@ var spent_mats := {}      # maillage -> matériau « éteint »
 var sparkle: CPUParticles3D
 var glow: OmniLight3D
 var ready_now := true
+var pick_nodes: Array[Node3D] = []   # ce qui se cueille (caché une fois récolté)
 
 
 func _ready() -> void:
@@ -39,7 +61,11 @@ func _ready() -> void:
 	add_to_group("harvest")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(key)
-	if ResourceLoader.exists(d["model"]):
+	if d["model"] == "":
+		model = _build_model(kind, rng)
+		model.rotation.y = rng.randf() * TAU
+		add_child(model)
+	elif ResourceLoader.exists(d["model"]):
 		model = (load(d["model"]) as PackedScene).instantiate() as Node3D
 		Mats.fix_glb_textures(model, d["model"])
 		model.rotation.y = rng.randf() * TAU
@@ -49,13 +75,13 @@ func _ready() -> void:
 			meshes.append(mi)
 			(mi as MeshInstance3D).visibility_range_end = 220.0
 	# collisions (arbre : tronc ; rocher : sa forme ; buisson : on le traverse)
-	if kind != "flower":
+	if kind in ["bark", "ore", "resin", "quartz"]:
 		var body := StaticBody3D.new()
 		body.collision_layer = 1
 		body.collision_mask = 0
 		add_child(body)
 		var cs := CollisionShape3D.new()
-		if kind == "bark":
+		if kind == "bark" or kind == "resin":
 			var cap := CylinderShape3D.new()
 			cap.radius = 0.6
 			cap.height = 6.0
@@ -141,21 +167,23 @@ func _process(delta: float) -> void:
 func harvest(by: Node3D) -> void:
 	if not ready_now:
 		return
-	var res: String = KINDS[kind]["res"]
-	var lo := int(AD.V["harvest.%s.min" % kind])
-	var hi := int(AD.V["harvest.%s.max" % kind])
-	var n := randi_range(lo, hi)
-	var got: int = by.add_resource(res, n) if by.has_method("add_resource") else 0
+	var h := hdef(kind)
+	var res: String = h.get("item", KINDS[kind]["res"])
+	var n := Prog.roll_drops(Prog.drop_rate(float(h.get("drop", 1.0))))
+	var got: int = by.add_resource(res, n) if n > 0 and by.has_method("add_resource") else 0
 	var main = _main()
 	if main:
-		main.harvested[key] = Time.get_unix_time_from_system() + float(AD.V["harvest.%s.regrow" % kind])
+		main.harvested[key] = Time.get_unix_time_from_system() + float(h.get("regrow", 600.0))
 	_set_ready(false)
 	if by.get("hud") and by.hud:
 		if got > 0:
 			by.hud.loot_toast(res, got, "RÉCOLTE")
-		else:
+		elif n > 0:
 			by.hud.flash_message("Sac plein")
-	Sfx.play_3d("equip" if kind == "flower" else "hit", global_position, -4.0, 1.5 if kind == "flower" else 0.9)
+		else:
+			by.hud.flash_message("Rien cette fois...")
+	var soft := kind in ["flower", "mushroom", "berry"]
+	Sfx.play_3d("equip" if soft else "hit", global_position, -4.0, 1.5 if soft else 0.9)
 	# petit nuage de particules
 	var burst := CPUParticles3D.new()
 	burst.one_shot = true
@@ -169,7 +197,7 @@ func harvest(by: Node3D) -> void:
 	burst.initial_velocity_max = 3.0
 	burst.gravity = Vector3(0, -4.0, 0)
 	burst.mesh = sparkle.mesh
-	burst.position = Vector3(0, 1.0, 0) if kind != "bark" else Vector3(0, 1.4, 0)
+	burst.position = Vector3(0, 1.4, 0) if kind in ["bark", "resin"] else Vector3(0, 0.8, 0)
 	add_child(burst)
 	get_tree().create_timer(1.5).timeout.connect(burst.queue_free)
 
@@ -178,6 +206,8 @@ func _set_ready(r: bool, first := false) -> void:
 	ready_now = r
 	glow.visible = r
 	sparkle.emitting = r
+	for pn in pick_nodes:
+		pn.visible = r
 	for mi in meshes:
 		if r:
 			mi.material_override = null
@@ -198,3 +228,133 @@ func _set_ready(r: bool, first := false) -> void:
 			model.scale.y = model.scale.x * k
 		else:
 			create_tween().tween_property(model, "scale:y", model.scale.x * k, 0.4)
+
+
+# ------------------------------------------------------------------ modèles construits en code
+
+static func _emissive(c: Color, e: float, rough := 0.4) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = e
+	return m
+
+
+func _mesh(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, rot := Vector3.ZERO, sc := Vector3.ONE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation = rot
+	mi.scale = sc
+	mi.visibility_range_end = 220.0
+	parent.add_child(mi)
+	return mi
+
+
+func _build_model(k: String, rng: RandomNumberGenerator) -> Node3D:
+	var root := Node3D.new()
+	var pick := Node3D.new()      # partie cueillie
+	match k:
+		"resin":
+			var pines := Nature.pines()
+			var tree := MeshInstance3D.new()
+			tree.mesh = pines[rng.randi() % pines.size()]
+			tree.visibility_range_end = 400.0
+			root.add_child(tree)
+			var amber := _emissive(Color(1.0, 0.62, 0.15), 1.6, 0.15)
+			amber.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			amber.albedo_color.a = 0.85
+			var drop := SphereMesh.new()
+			drop.radius = 0.13
+			drop.height = 0.42
+			for i in 9:
+				var a := TAU * i / 9.0 + rng.randf_range(-0.3, 0.3)
+				var y := rng.randf_range(0.8, 2.2)
+				_mesh(pick, drop, amber, Vector3(cos(a) * 0.36, y, sin(a) * 0.36), Vector3(0, 0, 0), Vector3.ONE * rng.randf_range(0.9, 1.5))
+		"mushroom":
+			var stem_m := StandardMaterial3D.new()
+			stem_m.albedo_color = Color(0.85, 0.85, 0.78)
+			stem_m.roughness = 0.8
+			var cap_m := _emissive(Color(0.06, 0.1, 0.32), 0.5, 0.5)
+			var dot_m := _emissive(Color(0.55, 0.95, 1.0), 5.0)
+			var stem := CylinderMesh.new()
+			stem.top_radius = 0.05
+			stem.bottom_radius = 0.07
+			stem.height = 1.0
+			var cap := SphereMesh.new()
+			cap.radius = 0.22
+			cap.height = 0.22
+			cap.is_hemisphere = true
+			var dot := SphereMesh.new()
+			dot.radius = 0.035
+			dot.height = 0.05
+			var n := rng.randi_range(6, 9)
+			for i in n:
+				var a := TAU * i / n + rng.randf_range(-0.3, 0.3)
+				var rr := rng.randf_range(0.5, 0.9) if i > 1 else rng.randf_range(0.0, 0.25)
+				var h := rng.randf_range(0.18, 0.42) * (1.4 if i < 2 else 1.0)
+				var base := Vector3(cos(a) * rr, 0, sin(a) * rr)
+				_mesh(root, stem, stem_m, base + Vector3(0, h * 0.5, 0), Vector3.ZERO, Vector3(1, h, 1))
+				var cs := rng.randf_range(0.7, 1.2) * (1.4 if i < 2 else 1.0)
+				var capn := Node3D.new()
+				capn.position = base + Vector3(0, h, 0)
+				pick.add_child(capn)
+				_mesh(capn, cap, cap_m, Vector3.ZERO, Vector3.ZERO, Vector3(cs, cs * 0.75, cs))
+				for j in 6:
+					var b := rng.randf() * TAU
+					var rd := rng.randf_range(0.05, 0.16)
+					var yy := sqrt(maxf(0.0, 0.22 * 0.22 - rd * rd)) * 0.75 + 0.005
+					_mesh(capn, dot, dot_m, Vector3(cos(b) * rd * cs, yy * cs, sin(b) * rd * cs))
+		"berry":
+			var bush := MeshInstance3D.new()
+			bush.mesh = Nature.bush(false)
+			bush.visibility_range_end = 220.0
+			root.add_child(bush)
+			var bb := bush.mesh.get_aabb()
+			var berry_m := _emissive(Color(0.45, 0.15, 0.7), 0.9, 0.3)
+			var br := maxf(bb.size.x, bb.size.z) * 0.028
+			var berry := SphereMesh.new()
+			berry.radius = br
+			berry.height = br * 2.0
+			for g in 9:
+				var a := rng.randf() * TAU
+				var el := rng.randf_range(0.15, 1.1)
+				var c := bb.get_center() + Vector3(cos(a) * cos(el) * bb.size.x * 0.45, sin(el) * bb.size.y * 0.42, sin(a) * cos(el) * bb.size.z * 0.45)
+				for i in 5:
+					_mesh(pick, berry, berry_m, c + Vector3(rng.randf_range(-1.4, 1.4), rng.randf_range(-1.6, 0.8), rng.randf_range(-1.4, 1.4)) * br)
+		"quartz":
+			var rock := MeshInstance3D.new()
+			rock.mesh = Nature.rock(rng.randi_range(1, 5))
+			rock.visibility_range_end = 300.0
+			var rb := rock.mesh.get_aabb()
+			var ks := 1.7 / maxf(maxf(rb.size.x, rb.size.z), rb.size.y * 0.8)
+			rock.scale = Vector3.ONE * ks
+			root.add_child(rock)
+			var top := rb.end.y * ks
+			var q_m := _emissive(Color(0.6, 0.78, 1.0), 2.2, 0.1)
+			q_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			q_m.albedo_color.a = 0.8
+			var prism := CylinderMesh.new()
+			prism.radial_segments = 6
+			prism.top_radius = 0.03
+			prism.bottom_radius = 0.16
+			prism.height = 1.0
+			for i in rng.randi_range(6, 9):
+				var a := rng.randf() * TAU
+				var rr := rng.randf_range(0.0, 0.5)
+				var tilt := Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5))
+				var sc := rng.randf_range(0.6, 1.4)
+				_mesh(pick, prism, q_m, Vector3(cos(a) * rr, top * 0.85 + 0.25 * sc, sin(a) * rr), tilt, Vector3.ONE * sc)
+	root.add_child(pick)
+	pick_nodes.append(pick)
+	if k == "berry":
+		root.scale = Vector3.ONE * 2.4     # au-dessus des hautes herbes
+	elif k == "quartz":
+		root.scale = Vector3.ONE * 1.3
+	elif k == "resin":
+		# halo doré autour des coulures, visible de loin
+		Nature.glow_halo(pick, Color(1.0, 0.65, 0.2), 1.6, Vector3(0, 1.5, 0))
+	return root

@@ -153,8 +153,13 @@ func _give_loot(by: Node3D) -> void:
 	if by == null or not by.has_method("add_resource"):
 		return
 	for e in AD.LOOT.get("bramble", []):
-		if randf() < float(e["chance"]) * Prog.loot_mult():   # CHANCE (points de caractéristiques)
-			var n: int = by.add_resource(e["item"], randi_range(int(e["min"]), int(e["max"])))
+		# taux × CHANCE ; au-delà de 100 % : obtention sûre + chance d'une de plus (Prog.roll_drops)
+		var k := Prog.roll_drops(Prog.drop_rate(float(e["chance"])))
+		var q := 0
+		for j in k:
+			q += randi_range(int(e["min"]), int(e["max"]))
+		if q > 0:
+			var n: int = by.add_resource(e["item"], q)
 			if n > 0 and by.hud:
 				by.hud.loot_toast(e["item"], n)
 

@@ -618,21 +618,31 @@ ws = sheet("Créations & ressources", "CRÉATIONS ET RESSOURCES", "Inventaire de
 r = section(ws, 4, "Effets")
 ws.column_dimensions["A"].width = 40
 r = params(ws, r, [("Potion de soin : PV rendus", 10, "PV", "Sans dépasser le maximum. Le texte {soin} des descriptions est remplacé par cette valeur.", "items.potion_heal.heal")])
-r = section(ws, r, "Récolte dans la forêt (touche d'action près d'un élément particulier)")
-r = params(ws, r, [
-    ("Bouleau lunaire : chance par zone de 128 m", 0.55, "%", "En forêt, loin de l'eau et des chemins. Pas tous les arbres : seulement ces arbres argentés.", "harvest.bark.chance"),
-    ("Bouleau lunaire : écorces par récolte (min)", 1, "", "", "harvest.bark.min"),
-    ("Bouleau lunaire : écorces par récolte (max)", 2, "", "", "harvest.bark.max"),
-    ("Bouleau lunaire : repousse", 600, "s", "Temps réel (10 min), sauvegardé.", "harvest.bark.regrow"),
-    ("Rocher de braise : chance par zone", 0.4, "%", "Plutôt sur les pentes et en hauteur.", "harvest.ore.chance"),
-    ("Rocher de braise : minerais par récolte (min)", 1, "", "", "harvest.ore.min"),
-    ("Rocher de braise : minerais par récolte (max)", 2, "", "", "harvest.ore.max"),
-    ("Rocher de braise : repousse", 900, "s", "", "harvest.ore.regrow"),
-    ("Buisson d'aurore : chance par zone", 0.6, "%", "Plaines et bords de l'eau.", "harvest.flower.chance"),
-    ("Buisson d'aurore : fleurs par récolte (min)", 2, "", "", "harvest.flower.min"),
-    ("Buisson d'aurore : fleurs par récolte (max)", 3, "", "", "harvest.flower.max"),
-    ("Buisson d'aurore : repousse", 480, "s", "", "harvest.flower.regrow"),
-])
+r = section(ws, r, "Récolte dans la forêt (lue par le jeu) : touche d'action près d'un élément particulier")
+table_mark(ws, r, "harvest")
+header(ws, r, ["Identifiant", "Élément", "Ressource obtenue", "Chance par zone de 128 m", "Taux d'obtention", "Repousse (s)", "Où le trouver", "Famille"])
+HARVEST = [
+    ("bark", "BOULEAU LUNAIRE", "ÉCORCE LUNAIRE", 0.55, 1.0, 600, "En forêt, au sec, loin des chemins.", "arbre"),
+    ("ore", "ROCHER DE BRAISE", "MINERAI DE BRAISE", 0.40, 0.4, 900, "Pentes et hauteurs.", "rocher"),
+    ("flower", "BUISSON D'AURORE", "FLEUR D'AURORE", 0.60, 0.7, 480, "Plaines et bords de l'eau.", "fleur"),
+    ("resin", "PIN À RÉSINE", "RÉSINE D'AMBRE", 0.40, 1.0, 720, "Forêt, pentes douces.", "arbre"),
+    ("mushroom", "CERCLE DE CHAMPIGNONS", "CHAMPIGNON LUMINESCENT", 0.45, 0.7, 540, "Sous-bois humides, près de l'eau.", "fleur"),
+    ("berry", "BUISSON À BAIES", "BAIES DE CRÉPUSCULE", 0.50, 0.7, 480, "Lisières et plaines.", "fleur"),
+    ("quartz", "ROCHER DE QUARTZ", "QUARTZ LUNAIRE", 0.30, 0.4, 1200, "Hauteurs et montagnes.", "rocher"),
+]
+for i_, row_v in enumerate(HARVEST):
+    rr = r + 1 + i_
+    for c_, v in enumerate(row_v):
+        fmt = "0%" if c_ in (3, 4) else None
+        put(ws, rr, c_ + 1, v, GREY if c_ in (0, 7) else BLUE, fmt, align=Alignment(horizontal="center") if c_ in (3, 4, 5) else None)
+r += len(HARVEST) + 2
+for t in ["Taux d'obtention : chance d'obtenir la ressource à chaque récolte, multipliée par la CHANCE (points d'eau).",
+          "Au-delà de 100 % : obtention sûre + chance d'une de plus (110 % = 1 sûre + 10 % d'une 2e ; 300 % = 3).",
+          "Récolte ratée : l'élément repousse quand même (comme une récolte réussie).",
+          "Famille (arbre / fleur / rocher) : pour l'onglet RESSOURCES de l'inventaire."]:
+    ws.cell(row=r, column=1, value=t).font = NOTE
+    r += 1
+r += 1
 r = section(ws, r, "Ressources et objets (lus par le jeu)")
 table_mark(ws, r, "items")
 header(ws, r, ["Nom affiché", "Description", "Comment l'obtenir", "Utilisable", "Identifiant"])
@@ -644,6 +654,14 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
           "Rocher de braise (veines orange luisantes).", "non", "ore"),
          ("FLEUR D'AURORE", "Une grosse fleur en clochette, rose et or, qui garde un peu de la lumière du matin.",
           "Buisson d'aurore (grosses fleurs roses et dorées).", "non", "flower"),
+         ("RÉSINE D'AMBRE", "Une goutte de résine dorée, durcie, qui sent le pin chaud. Une minuscule lueur y est prise.",
+          "Pin à résine (coulures d'ambre luisantes sur le tronc).", "non", "resin"),
+         ("CHAMPIGNON LUMINESCENT", "Un petit champignon au chapeau bleu nuit, piqueté de points qui brillent comme des étoiles.",
+          "Cercle de champignons (sous-bois humides).", "non", "mushroom"),
+         ("BAIES DE CRÉPUSCULE", "Une grappe de baies violettes, couvertes d'une pruine argentée. Sucrées, un peu acides.",
+          "Buisson à baies (lisières et plaines).", "non", "berry"),
+         ("QUARTZ LUNAIRE", "Un prisme de quartz laiteux qui capte la lumière de la lune et la rend en reflets bleus.",
+          "Rocher de quartz (hauteurs).", "non", "quartz"),
          ("POTION DE SOIN", "Restaure {soin} PV, sans dépasser le maximum.", "Création à la sphère.", "oui", "potion_heal"),
          ("BALLES EN BOIS", "Taillées dans l'écorce lunaire, encore parcourues de sève : elles frappent plus fort que les balles ordinaires. Maintiens R / X pour les choisir.",
           "Création à la sphère (1 écorce lunaire = 10 balles).", "non", "wood_bullet")]

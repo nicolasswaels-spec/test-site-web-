@@ -124,6 +124,14 @@ for r in need("loot"):
     mid = str(r[6]).strip()
     loot.setdefault(mid, []).append({"item": item_id(r[1], f"Butin {r[0]}"), "chance": num(r[2], f"Butin {r[1]} chance"),
                                      "min": int(num(r[3], "min")), "max": int(num(r[4], "max")), "rare": str(r[5]).strip() == "rare"})
+harvest = []
+for r in need("harvest"):
+    hid = str(r[0]).strip()
+    res = item_id(r[2], f"Récolte {r[1]}")
+    items[res]["harvest"] = True
+    harvest.append({"id": hid, "name": str(r[1]).strip(), "item": res, "chance": num(r[3], f"Récolte {r[1]} chance"),
+                    "drop": num(r[4], f"Récolte {r[1]} taux"), "regrow": num(r[5], f"Récolte {r[1]} repousse"),
+                    "where": str(r[6] or ""), "family": str(r[7] or "").strip()})
 chests = []
 for r in need("chests"):
     chests.append({"id": str(r[6]).strip(), "name": str(r[0]).strip(), "chance": num(r[1], f"Coffre {r[0]} chance"),
@@ -201,6 +209,9 @@ txt = ["extends RefCounted",
        "",
        "## Améliorations du pistolet usé (une entrée par niveau).",
        "const WEAPON_UPGRADES := " + gd(upgrades),
+       "",
+       "## Récolte : éléments de la forêt (chance par zone, taux d'obtention, repousse).",
+       "const HARVEST := " + gd(harvest),
        "",
        "## Coffres de la forêt : raretés (chance, expérience, contenu).",
        "const CHESTS := " + gd(chests),

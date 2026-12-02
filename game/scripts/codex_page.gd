@@ -1,0 +1,289 @@
+extends HBoxContainer
+## Inventaire de l'aventure : onglets BESTIAIRE et RESSOURCES (même mise en page : liste à gauche, fiche à droite).
+##  - BESTIAIRE : créatures présentes (CORROMPU / NATIF), niveaux, PV min / max, butin avec le taux
+##    d'obtention réel (taux du classeur × CHANCE, points d'eau).
+##  - RESSOURCES : éléments récoltables de la forêt (AD.HARVEST), ressource obtenue, taux réel, repousse, lieu.
+## Au-delà de 100 % : obtention sûre + chance d'une de plus (Prog.roll_drops).
+
+const AD = preload("res://scripts/adventure_data.gd")
+const Prog = preload("res://scripts/progression.gd")
+const UI = preload("res://scripts/ui.gd")
+const Items = preload("res://scripts/items.gd")
+
+## Créatures présentes dans la forêt (les autres viendront avec leurs zones).
+const BEASTS := [
+	{"id": "bramble", "corrupt": true, "desc": "Un amas de ronces noires animé par la corruption. Il lance des rochers, griffe et bondit sur sa proie. Plus on s'éloigne de la stèle, plus il est fort.",
+		"where": "Forêt dense, loin de l'eau, à plus de %d m de la stèle."},
+	{"id": "moss", "corrupt": false, "desc": "Une boule de mousse tiède et curieuse. Caressé, il offre une feuille et suit le voyageur un moment. Le tuer coûte de la réputation.",
+		"where": "Plaines et berges ; bien plus nombreux près de la stèle."},
+	{"id": "fawn", "corrupt": false, "desc": "Un faon pâle aux bois couverts de petits champignons lumineux. Craintif : il fuit qui court vers lui ou le bruit d'un tir.",
+		"where": "Rare ; plus souvent au bord de l'eau, loin de la stèle."},
+]
+const FAMILY := {"arbre": "ARBRE", "fleur": "PLANTE", "rocher": "ROCHER"}
+
+var mode := "beasts"          # « beasts » ou « res »
+var p
+var list_box: VBoxContainer
+var entries: Array = []       # ids dans l'ordre de la liste
+var buttons := {}
+var sel := ""
+# fiche
+var d_img: TextureRect
+var d_name: Label
+var d_tag: Label
+var d_desc: Label
+var d_stats: Label
+var d_drops: VBoxContainer
+var d_note: Label
+
+
+func _init(m := "beasts") -> void:
+	mode = m
+	add_theme_constant_override("separation", 22)
+	alignment = BoxContainer.ALIGNMENT_CENTER
+	# ------------------------------------------------ liste
+	var lp := PanelContainer.new()
+	var lst := UI.box(Color(0.06, 0.05, 0.14, 0.85), 14, 10.0, 10.0)
+	lst.border_color = Color(1.0, 0.8, 0.42, 0.3)
+	lst.set_border_width_all(2)
+	lp.add_theme_stylebox_override("panel", lst)
+	lp.custom_minimum_size = Vector2(360, 600)
+	add_child(lp)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	lp.add_child(sc)
+	list_box = VBoxContainer.new()
+	list_box.add_theme_constant_override("separation", 6)
+	list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(list_box)
+	# ------------------------------------------------ fiche
+	var dp := PanelContainer.new()
+	var dst := UI.box(Color(0.06, 0.05, 0.14, 0.9), 14, 22.0, 16.0)
+	dst.border_color = Color(1.0, 0.8, 0.42, 0.4)
+	dst.set_border_width_all(2)
+	dp.add_theme_stylebox_override("panel", dst)
+	dp.custom_minimum_size = Vector2(780, 600)
+	add_child(dp)
+	var dh := HBoxContainer.new()
+	dh.add_theme_constant_override("separation", 22)
+	dp.add_child(dh)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 8)
+	dh.add_child(left)
+	var ib := PanelContainer.new()
+	var ist := UI.box(Color(0.03, 0.03, 0.08, 0.9), 14, 8.0, 8.0)
+	ist.border_color = Color(0.3, 0.9, 0.85, 0.35)
+	ist.set_border_width_all(2)
+	ib.add_theme_stylebox_override("panel", ist)
+	left.add_child(ib)
+	d_img = TextureRect.new()
+	d_img.custom_minimum_size = Vector2(250, 250)
+	d_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	d_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ib.add_child(d_img)
+	d_stats = _lbl(left, 16, Color(0.85, 0.88, 0.95))
+	d_stats.custom_minimum_size = Vector2(250, 0)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 8)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dh.add_child(right)
+	d_name = Label.new()
+	UI.style_title(d_name, 32)
+	right.add_child(d_name)
+	d_tag = _lbl(right, 17, Color.WHITE)
+	d_desc = _lbl(right, 16, Color(0.8, 0.83, 0.9))
+	var t := _lbl(right, 19, Color(1.0, 0.85, 0.5))
+	t.text = "BUTIN" if mode == "beasts" else "RÉCOLTE"
+	d_drops = VBoxContainer.new()
+	d_drops.add_theme_constant_override("separation", 6)
+	right.add_child(d_drops)
+	var sp := Control.new()
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(sp)
+	d_note = _lbl(right, 13, Color(0.6, 0.66, 0.78))
+	_build_list()
+
+
+func _lbl(parent: Control, sz: int, c: Color) -> Label:
+	var l := Label.new()
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_color_override("font_color", c)
+	parent.add_child(l)
+	return l
+
+
+func _build_list() -> void:
+	entries.clear()
+	if mode == "beasts":
+		for b in BEASTS:
+			entries.append(b["id"])
+	else:
+		for h in AD.HARVEST:
+			entries.append(h["id"])
+	for id in entries:
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_ALL
+		b.custom_minimum_size = Vector2(330, 78)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", 17)
+		var ic := TextureRect.new()
+		ic.texture = load(_image(id))
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.position = Vector2(6, 4)
+		ic.size = Vector2(70, 70)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(ic)
+		b.text = "            " + _title(id)
+		var tag := Label.new()
+		tag.text = _tag(id)[0]
+		tag.add_theme_font_size_override("font_size", 12)
+		tag.add_theme_color_override("font_color", (_tag(id)[1] as Color).lightened(0.2))
+		tag.add_theme_constant_override("outline_size", 6)
+		tag.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.1))
+		tag.position = Vector2(92, 50)
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(tag)
+		var sid: String = id
+		b.pressed.connect(func(): select(sid))
+		b.focus_entered.connect(func(): select(sid))
+		list_box.add_child(b)
+		buttons[id] = b
+
+
+func _beast(id: String) -> Dictionary:
+	for b in BEASTS:
+		if b["id"] == id:
+			return b
+	return {}
+
+
+func _harv(id: String) -> Dictionary:
+	for h in AD.HARVEST:
+		if h["id"] == id:
+			return h
+	return {}
+
+
+func _title(id: String) -> String:
+	if mode == "beasts":
+		return String(AD.V["%s.name" % id])
+	return String(_harv(id)["name"])
+
+
+func _image(id: String) -> String:
+	return "res://assets/ui/bestiary/%s.png" % id if mode == "beasts" else "res://assets/ui/res/node_%s.png" % id
+
+
+func _tag(id: String) -> Array:
+	if mode == "beasts":
+		return ["CORROMPU", Color(1.0, 0.4, 0.35)] if _beast(id)["corrupt"] else ["NATIF", Color(0.5, 1.0, 0.65)]
+	return [FAMILY.get(_harv(id)["family"], "RESSOURCE"), Color(0.6, 0.85, 1.0)]
+
+
+func open(player) -> void:
+	p = player
+	if sel == "" and not entries.is_empty():
+		sel = entries[0]
+	select(sel)
+
+
+func focus_first() -> void:
+	if buttons.has(sel):
+		(buttons[sel] as Control).call_deferred("grab_focus")
+
+
+static func pct(x: float) -> String:
+	var v := x * 100.0
+	return ("%d %%" % int(round(v))) if absf(v - round(v)) < 0.05 else ("%.1f %%" % v).replace(".", ",")
+
+
+## Ligne de butin : icône, nom, quantité, taux du classeur -> taux réel (avec CHANCE).
+func _drop_row(item: String, base: float, qty: String, note := "") -> void:
+	var it: Dictionary = Items.LIST.get(item, {})
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override("separation", 10)
+	d_drops.add_child(r)
+	var ic := TextureRect.new()
+	ic.texture = load(it.get("icon", "")) if it.has("icon") else null
+	ic.custom_minimum_size = Vector2(52, 52)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.add_child(ic)
+	var c := VBoxContainer.new()
+	c.add_theme_constant_override("separation", 0)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.add_child(c)
+	var rare: bool = it.get("rare", false)
+	var nm := _lbl(c, 17, Color(1.0, 0.85, 0.4) if rare else Color(1, 0.96, 0.88))
+	nm.text = "%s%s" % [it.get("name", item), "   (rare)" if rare else ""]
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	var sub := _lbl(c, 13, Color(0.65, 0.7, 0.82))
+	sub.text = qty + (("  ·  " + note) if note != "" else "")
+	var real := Prog.drop_rate(base)
+	var rc := VBoxContainer.new()
+	rc.add_theme_constant_override("separation", 0)
+	rc.custom_minimum_size = Vector2(150, 0)
+	rc.alignment = BoxContainer.ALIGNMENT_CENTER
+	r.add_child(rc)
+	var rate := Label.new()
+	rate.add_theme_font_size_override("font_size", 24)
+	rate.add_theme_color_override("font_color", Color(0.55, 1.0, 0.7) if real > base + 0.0001 else Color(0.92, 0.94, 1.0))
+	rate.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	rate.text = pct(real)
+	rc.add_child(rate)
+	var bl := Label.new()
+	bl.add_theme_font_size_override("font_size", 13)
+	bl.add_theme_color_override("font_color", Color(0.6, 0.65, 0.75))
+	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	bl.text = ("de base : %s" % pct(base)) if real > base + 0.0001 else "taux d'obtention"
+	rc.add_child(bl)
+
+
+func select(id: String) -> void:
+	if id == "" or not entries.has(id):
+		return
+	sel = id
+	for k in buttons:
+		(buttons[k] as Control).modulate = Color(1.25, 1.2, 1.0) if k == id else Color.WHITE
+	d_img.texture = load(_image(id))
+	d_name.text = _title(id)
+	var tg := _tag(id)
+	d_tag.text = tg[0]
+	d_tag.add_theme_color_override("font_color", tg[1])
+	for c in d_drops.get_children():
+		c.queue_free()
+	var luck := Prog.loot_mult() - 1.0
+	if mode == "beasts":
+		var b := _beast(id)
+		d_desc.text = String(b["desc"]) + "\n" + (String(b["where"]) % int(AD.V["bramble.safe_r"]) if id == "bramble" else String(b["where"]))
+		match id:
+			"bramble":
+				var hp_min := INF
+				var hp_max := 0.0
+				for lv in AD.BRAMBLE_LEVELS:
+					hp_min = minf(hp_min, float(lv["hp"]))
+					hp_max = maxf(hp_max, float(lv["hp"]))
+				d_stats.text = "Niveaux : 1 à %d\nPV : %d à %d" % [AD.BRAMBLE_MAX_LEVEL, int(hp_min), int(hp_max)]
+				for e in AD.LOOT.get("bramble", []):
+					var q := "×%d" % int(e["min"]) if int(e["min"]) == int(e["max"]) else "×%d à %d" % [int(e["min"]), int(e["max"])]
+					_drop_row(e["item"], float(e["chance"]), q + " par obtention")
+			"moss":
+				d_stats.text = "Niveau : —\nPV : %d" % int(AD.V["moss.hp"])
+				_drop_row("moss_leaf", 1.0, "×%d" % int(AD.V["moss.leaves_death"]), "s'il est tué (−réputation)")
+				var it: Dictionary = Items.LIST["moss_leaf"]
+				var r := _lbl(d_drops, 14, Color(0.7, 0.85, 0.75))
+				r.text = "Caresse : ×%d %s à chaque chat (taux fixe)." % [int(AD.V["moss.leaves_pet"]), String(it["name"]).to_lower()]
+			"fawn":
+				d_stats.text = "Niveau : —\nPV : %d" % int(AD.V["fawn.hp"])
+				var r := _lbl(d_drops, 15, Color(0.7, 0.72, 0.82))
+				r.text = "Aucun butin pour l'instant."
+	else:
+		var h := _harv(id)
+		d_desc.text = String(Items.LIST.get(h["item"], {}).get("desc", "")) + "\nOù : " + String(h["where"])
+		var rg := int(h["regrow"])
+		d_stats.text = "Repousse : %s\nPrésence : %s des zones" % [("%d min" % (rg / 60)) if rg >= 60 else ("%d s" % rg), pct(float(h["chance"]))]
+		_drop_row(h["item"], float(h["drop"]), "×1 par obtention, à chaque récolte")
+	d_note.text = ("CHANCE (eau) : +%s au butin.  " % pct(luck) if luck > 0.0 else "Sans point en CHANCE (eau).  ") + \
+		"Au-delà de 100 % : une obtention sûre + la chance d'une de plus (150 % = 1 sûre + 50 % d'une 2e)."

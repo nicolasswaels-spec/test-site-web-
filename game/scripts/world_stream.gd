@@ -552,8 +552,9 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 func _spawn_harvest(root: Node3D, k: Vector2i) -> void:
 	var r := _rng(k, 21)
 	var center := Vector3((k.x + 0.5) * CHUNK, 0, (k.y + 0.5) * CHUNK)
-	for kind in ["bark", "ore", "flower"]:
-		if r.randf() >= float(AD.V["harvest.%s.chance" % kind]):
+	for hd in AD.HARVEST:
+		var kind: String = hd["id"]
+		if not HarvestScript.KINDS.has(kind) or r.randf() >= float(hd["chance"]):
 			continue
 		var n := 1 if kind != "flower" or r.randf() > 0.25 else 2
 		for j in n:
@@ -579,6 +580,20 @@ func _spawn_harvest(root: Node3D, k: Vector2i) -> void:
 						if sl > 0.35:
 							continue
 						sc = -absf(gy - (WATER_Y + 1.2)) * 0.3 - sl
+					"resin":
+						if gy < WATER_Y + 1.5 or sl > 0.5:
+							continue
+						sc = 0.5 + 0.5 * cos(q.x * 0.012 - 0.7) * sin(q.z * 0.01 + 2.1) + sl * 0.4
+					"mushroom":
+						if sl > 0.4:
+							continue
+						sc = -absf(gy - (WATER_Y + 2.0)) * 0.25 + 0.3 * sin(q.x * 0.05) * cos(q.z * 0.05)
+					"berry":
+						if sl > 0.3:
+							continue
+						sc = -sl * 2.0 - absf(gy - (WATER_Y + 5.0)) * 0.05
+					"quartz":
+						sc = clampf(gy, 0.0, 60.0) * 0.06 + sl
 				if sc > bs:
 					bs = sc
 					best = q

@@ -31,7 +31,10 @@ const QtyPicker = preload("res://scripts/qty_picker.gd")
 var slot_ids: Array[String] = []   # objet de chaque case remplie (repéré par la quête)
 const Items = preload("res://scripts/items.gd")
 const CharacterPage = preload("res://scripts/character_page.gd")
-const TABS := ["OBJETS", "PERSONNAGE"]
+const CodexPage = preload("res://scripts/codex_page.gd")
+const TABS := ["OBJETS", "PERSONNAGE", "BESTIAIRE", "RESSOURCES"]
+var beast_page
+var res_page
 var tab_btns: Array[Button] = []
 var obj_page: VBoxContainer
 var char_page
@@ -68,7 +71,7 @@ func _ready() -> void:
 		var tb := Button.new()
 		tb.text = TABS[i]
 		tb.toggle_mode = true
-		tb.custom_minimum_size = Vector2(230, 46)
+		tb.custom_minimum_size = Vector2(210, 46)
 		tb.add_theme_font_size_override("font_size", 20)
 		tb.focus_mode = Control.FOCUS_NONE
 		var k := i
@@ -81,6 +84,12 @@ func _ready() -> void:
 	char_page = CharacterPage.new()
 	char_page.visible = false
 	col.add_child(char_page)
+	beast_page = CodexPage.new("beasts")
+	beast_page.visible = false
+	col.add_child(beast_page)
+	res_page = CodexPage.new("res")
+	res_page.visible = false
+	col.add_child(res_page)
 
 	# --- le pistolet en gros plan
 	var frame := PanelContainer.new()
@@ -373,10 +382,21 @@ func _show_page(k: int) -> void:
 		tab_btns[i].modulate = Color.WHITE if i == k else Color(0.55, 0.55, 0.65)
 	obj_page.visible = k == 0
 	char_page.visible = k == 1
-	if k == 1:
+	beast_page.visible = k == 2
+	res_page.visible = k == 3
+	if k != 0:
 		selected = ""
 		_refresh()
-		char_page.refresh()
-		char_page.focus_first()
-	elif slot_ids.size() > 0 and slots[0].get_child_count() > 0:
-		(slots[0].get_child(0) as Control).call_deferred("grab_focus")
+	match k:
+		1:
+			char_page.refresh()
+			char_page.focus_first()
+		2:
+			beast_page.open(p)
+			beast_page.focus_first()
+		3:
+			res_page.open(p)
+			res_page.focus_first()
+		_:
+			if slot_ids.size() > 0 and slots[0].get_child_count() > 0:
+				(slots[0].get_child(0) as Control).call_deferred("grab_focus")

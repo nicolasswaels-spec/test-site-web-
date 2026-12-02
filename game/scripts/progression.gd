@@ -273,6 +273,19 @@ static func loot_mult() -> float:
 	return 1.0 + stat_bonus("water")
 
 
+## Taux d'obtention réel (avec la CHANCE) : peut dépasser 1 (100 %).
+static func drop_rate(base: float) -> float:
+	return base * loot_mult()
+
+
+## Nombre d'obtentions pour un taux (ex. 1,10 = 1 sûr + 10 % d'un 2e ; 3,0 = 3 sûrs).
+static func roll_drops(rate: float) -> int:
+	var n := int(floor(rate))
+	if randf() < rate - n:
+		n += 1
+	return n
+
+
 # ------------------------------------------------------------------ améliorations d'armes
 ## Settings.weapon_upg : branche -> niveau atteint.
 

@@ -28,7 +28,10 @@ static func _build() -> Dictionary:
 	var d := BASE.duplicate(true)
 	for id in AD.ITEMS:
 		var it: Dictionary = AD.ITEMS[id]
-		if it.get("loot", false) and not d.has(id):
+		if it.get("harvest", false) and not d.has(id):   # nouvelles récoltes (pin à résine...) : assets/ui/res/<id>.png
+			d[id] = {"prop": "", "name": it["name"], "icon": "res://assets/ui/res/%s.png" % id, "desc": it["desc"],
+				"how": it["how"], "use": false}
+		elif it.get("loot", false) and not d.has(id):
 			d[id] = {"prop": "", "name": it["name"], "icon": "res://assets/ui/loot/%s.png" % id, "desc": it["desc"],
 				"how": it["how"], "use": false, "rare": it.get("rare", false)}
 	return d

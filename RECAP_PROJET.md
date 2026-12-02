@@ -287,6 +287,21 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   (2-4 écorces, +20 XP), LÉGENDAIRE 5 % (1-2 potions, coffre doré, +30 XP). Quantité × CHANCE (eau). Ouvert : couvercle,
   rayon de lumière, disparaît ; revient après chest.respawn (1 h, main.harvested, enregistré).
 
+- Taux d'obtention (Prog.drop_rate / roll_drops) : taux du classeur × CHANCE (eau) ; au-delà de 100 % = obtention sûre
+  + chance d'une de plus (110 % : 1 + 10 % d'une 2e ; 300 % : 3). Appliqué au butin des Ronceux, aux feuilles d'un chat
+  mousse tué (directement dans l'inventaire désormais) et à la récolte.
+- Récolte : tableau « harvest » (onglet Créations & ressources, AD.HARVEST : chance par zone, taux d'obtention, repousse,
+  lieu, famille). Arbres 100 %, plantes 70 %, rochers 40 % ; ×1 par obtention (les anciennes quantités min / max sont
+  supprimées) ; récolte ratée = « Rien cette fois... », l'élément repousse quand même.
+- 4 nouvelles récoltes (harvest_node.gd, modèles construits en code sur les arbres / buissons / rochers de nature.gd) :
+  pin à résine -> résine d'ambre, cercle de champignons -> champignon luminescent, buisson à baies -> baies de
+  crépuscule, rocher de quartz -> quartz lunaire. Icônes OpenArt dans assets/ui/res/<id>.png (objets « harvest » de
+  items.gd, comptés dans player.loot). Pas encore utilisées dans des recettes.
+- Inventaire : onglets BESTIAIRE et RESSOURCES (`scripts/codex_page.gd`) : liste + fiche (portrait rendu depuis le modèle 3D :
+  assets/ui/bestiary/<créature>.png, assets/ui/res/node_<élément>.png). Bestiaire : CORROMPU / NATIF, niveaux, PV
+  min-max, butin avec le taux réel (et le taux de base si la CHANCE l'augmente). Ressources : ressource obtenue, taux
+  réel, repousse, présence, lieu.
+
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 
 - 1. Chat mousse givré : resource:Q6QLKptGIHKXhudt9e4P
