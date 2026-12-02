@@ -1,8 +1,9 @@
 """Prépare un décor Meshy du monde ouvert (colonne, arche, menhir, tour, tente, lutrin...) :
 pied posé en z = 0 et centré, mis à la hauteur voulue, textures réduites, et texture d'émission
 tirée des runes turquoise de la texture (elles brillent doucement dans le jeu).
-Usage : python3 finalize_prop.py <entrée.glb> <sortie.glb> <hauteur_m> [taille_texture] [force_émission] [rune|rouge]
-(« rouge » : ce sont les parties rouges vives — la sphère corrompue — qui brillent, en rouge.)
+Usage : python3 finalize_prop.py <entrée.glb> <sortie.glb> <hauteur_m> [taille_texture] [force_émission] [rune|rouge|orange|fleur]
+(« rouge » : parties rouges vives (sphère corrompue) ; « orange » : veines de minerai ;
+« fleur » : parties claires roses / dorées, qui brillent de leur propre couleur.)
 Puis : python3 tools/clean_glb_jpeg.py <sortie.glb>  (Godot 4.7 refuse certains en-têtes JPEG)."""
 import sys
 import bpy
@@ -50,6 +51,10 @@ for o in meshes:
         # runes turquoise : vert et bleu nettement au-dessus du rouge, saturées et claires
         if mode == "rouge":
             rune = ((r > g * 1.8 + 0.1) & (r > b * 1.3 + 0.05) & (sat > 0.5) & (r > 0.4)).astype(np.float32)
+        elif mode == "orange":
+            rune = ((r > g * 1.25 + 0.05) & (g > b * 1.3) & (sat > 0.5) & (r > 0.6)).astype(np.float32)
+        elif mode == "fleur":
+            rune = ((mxc > 0.6) & (r >= g * 0.95) & (r > b * 1.05) & (sat > 0.2)).astype(np.float32)
         else:
             rune = ((g > r * 1.5 + 0.08) & (b > r * 1.4 + 0.08) & (sat > 0.45) & (mxc > 0.35)).astype(np.float32)
         m = Image.fromarray((rune * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))
@@ -57,10 +62,14 @@ for o in meshes:
         share = float((rune > 0.3).mean())
         if share > 0.0005:
             em = np.zeros((h, w, 4), np.float32)
-            col = (1.0, 0.12, 0.1) if mode == "rouge" else (0.25, 0.92, 0.86)
-            em[..., 0] = rune * col[0]
-            em[..., 1] = rune * col[1]
-            em[..., 2] = rune * col[2]
+            col = {"rouge": (1.0, 0.12, 0.1), "orange": (1.0, 0.5, 0.12)}.get(mode, (0.25, 0.92, 0.86))
+            if mode == "fleur":   # les fleurs brillent de leur propre couleur
+                for c in range(3):
+                    em[..., c] = rune * px[..., c]
+            else:
+                em[..., 0] = rune * col[0]
+                em[..., 1] = rune * col[1]
+                em[..., 2] = rune * col[2]
             em[..., 3] = 1.0
             ei = bpy.data.images.new(mat.name + "_emission", w, h)
             ei.pixels[:] = em.ravel()

@@ -206,6 +206,18 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   réputation + XP de son niveau (tableau des niveaux) ; chat mousse tué -> -1 réputation, +1 de perte tous les 15 tués.
   Plafonds « pour l'instant » : rep.rank_cap (1 = INCONNU, réputation bloquée à 100) et player.level_cap (XP bloquée à 100).
   Barre d'expérience stylisée en bas au centre (`scripts/xp_bar.gd`), XP_LEVELS dans le classeur (Personnage).
+- Mort dans l'aventure : -rep.death_loss (20 %) de la réputation totale du rang en cours (progression.death_penalty).
+- Récolte (`scripts/harvest_node.gd`, posés par world_stream._spawn_harvest) : bouleau lunaire -> écorce lunaire,
+  rocher de braise -> minerai de braise, buisson d'aurore -> fleur d'aurore (modèles Meshy moon_birch / ember_rock /
+  dawn_bush, icônes assets/ui/bark|ore|flower.png). Réglages harvest.<kind>.chance/min/max/regrow (classeur,
+  « Créations & ressources »). Récolté : éteint jusqu'à la repousse (main.harvested, temps réel, sauvegardé).
+- Bandeau « touche d'action » (hud.set_action) : touche dessinée E / X (selon GameInput.last_kind) + action, pour le livre,
+  la sphère, les chats mousse et la récolte.
+- Inventaire de l'aventure : clic sur un objet -> fiche (grande icône, quantité, description, provenance ; potion :
+  effet + nombre à boire d'un coup). Échap / B revient à la grille (world_inventory.back).
+- Quantités : `scripts/qty_picker.gd` (− / nombre / + / MAX, molette) remplace les SpinBox (création, menu TEST).
+- Manette : stick gauche dans les menus = un pas par poussée puis répétition (hud._stick_nav en jeu,
+  `scripts/stick_nav.gd` au menu principal) ; les axes du stick sont retirés des actions ui_*.
 - Repère (`scripts/waypoint.gd`, main.waypoint, sauvegardé) : clic / A sur la grande carte (curseur au stick), clic droit / X
   pour l'enlever ; épingle bleue sur la mini-carte, chemin lumineux bleu + colonne de lumière, disparaît à 6 m.
   La mini-carte n'affiche plus les lieux découverts (seulement la stèle et le repère).

@@ -11,7 +11,8 @@ var p
 var list: VBoxContainer
 var picker: HBoxContainer
 var picker_l: Label
-var spin: SpinBox
+var spin   # qty_picker.gd
+const QtyPicker = preload("res://scripts/qty_picker.gd")
 var result_l: Label
 var current := ""
 
@@ -67,11 +68,7 @@ func _ready() -> void:
 	picker_l = Label.new()
 	picker_l.add_theme_font_size_override("font_size", 18)
 	picker.add_child(picker_l)
-	spin = SpinBox.new()
-	spin.min_value = 1
-	spin.max_value = 9999
-	spin.value = 10
-	spin.custom_minimum_size = Vector2(140, 44)
+	spin = QtyPicker.new(1, 9999, 10, false, true)
 	picker.add_child(spin)
 	var add := Button.new()
 	add.text = "AJOUTER"
@@ -97,7 +94,7 @@ func _pick(id: String) -> void:
 	picker.visible = true
 	picker_l.text = Items.LIST[id]["name"] + " :"
 	result_l.text = "Tu en as %d." % Items.count(p, id)
-	spin.get_line_edit().call_deferred("grab_focus")
+	spin.plus_b.call_deferred("grab_focus")
 
 
 func _add() -> void:

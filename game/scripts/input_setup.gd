@@ -76,8 +76,12 @@ func _ready() -> void:
 	_button("ui_down", JOY_BUTTON_DPAD_DOWN)
 	_button("ui_left", JOY_BUTTON_DPAD_LEFT)
 	_button("ui_right", JOY_BUTTON_DPAD_RIGHT)
-	_axis("ui_up", JOY_AXIS_LEFT_Y, -1.0)
-	_axis("ui_down", JOY_AXIS_LEFT_Y, 1.0)
+	# stick gauche : géré par stick_nav.gd (menus natifs) et hud.gd _stick_nav (menus en jeu),
+	# un pas par poussée — les évènements bruts du stick arrivaient en rafale
+	for a in ["ui_up", "ui_down", "ui_left", "ui_right"]:
+		for e in InputMap.action_get_events(a):
+			if e is InputEventJoypadMotion:
+				InputMap.action_erase_event(a, e)
 	for a in ["move_left", "move_right", "move_forward", "move_back"]:
 		InputMap.action_set_deadzone(a, 0.2)
 	for a in ["look_left", "look_right", "look_up", "look_down"]:
@@ -99,9 +103,11 @@ func _ready() -> void:
 	_button("nav_right", JOY_BUTTON_DPAD_RIGHT)
 	_axis("nav_up", JOY_AXIS_LEFT_Y, -1.0)
 	_axis("nav_down", JOY_AXIS_LEFT_Y, 1.0)
+	_axis("nav_left", JOY_AXIS_LEFT_X, -1.0)
+	_axis("nav_right", JOY_AXIS_LEFT_X, 1.0)
 	_button("nav_accept", JOY_BUTTON_A)
 	_button("nav_back", JOY_BUTTON_B)
-	for a in ["nav_up", "nav_down"]:
+	for a in ["nav_up", "nav_down", "nav_left", "nav_right"]:
 		InputMap.action_set_deadzone(a, 0.6)
 
 	# Copie de référence de toutes les actions du jeu (pour les dupliquer par joueur)

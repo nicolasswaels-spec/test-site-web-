@@ -36,3 +36,8 @@ func show_end(title: String, sub: String) -> void:
 func confirm(title: String, text: String, on_yes: Callable) -> void:
 	if not huds.is_empty():
 		huds[0].confirm(title, text, on_yes)
+
+
+## Bandeau « touche d'action » (aventure).
+func set_action(text: String, key: String) -> void:
+	for h in huds: h.set_action(text, key)

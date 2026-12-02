@@ -41,7 +41,8 @@ var craft_icon: TextureRect
 var craft_name: Label
 var craft_desc: Label
 var craft_cost: Label
-var craft_spin: SpinBox
+var craft_spin   # qty_picker.gd (sélecteur − / + / MAX, souris et manette)
+const QtyPicker = preload("res://scripts/qty_picker.gd")
 var craft_make: Button
 var craft_msg: Label
 var recipe: Dictionary = {}
@@ -297,11 +298,7 @@ func _build_craft(col: VBoxContainer) -> void:
 	var ql := _label("Quantité :", 18, Color(0.78, 0.82, 0.9), false)
 	ql.autowrap_mode = TextServer.AUTOWRAP_OFF
 	qrow.add_child(ql)
-	craft_spin = SpinBox.new()
-	craft_spin.min_value = 1
-	craft_spin.max_value = 99
-	craft_spin.value = 1
-	craft_spin.custom_minimum_size = Vector2(120, 42)
+	craft_spin = QtyPicker.new(1, 99, 1)
 	craft_spin.value_changed.connect(func(_v): _update_recipe())
 	qrow.add_child(craft_spin)
 	craft_make = _button("FABRIQUER", 22, true)
@@ -352,6 +349,7 @@ func _update_recipe() -> void:
 	craft_icon.texture = load(it["icon"])
 	craft_name.text = it["name"]
 	craft_desc.text = it["desc"] + "\nTu en as : %d" % Items.count(p, recipe["id"])
+	craft_spin.set_range(1, maxi(1, Items.max_craft(p, recipe)))
 	var n := int(craft_spin.value)
 	var parts: Array[String] = []
 	for k in recipe["cost"]:

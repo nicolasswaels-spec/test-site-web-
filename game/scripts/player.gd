@@ -146,6 +146,9 @@ var magic_clouds := 0
 var bones := 0
 var moss_leaves := 0      # monde ouvert : feuilles de chat mousse (caresses, ou butin)
 var potions := 0          # monde ouvert : potions de soin (création à la sphère)
+var bark_pieces := 0      # monde ouvert : écorce lunaire (bouleaux lunaires)
+var ore_pieces := 0       # monde ouvert : minerai de braise (rochers de braise)
+var dawn_flowers := 0     # monde ouvert : fleurs d'aurore (buissons d'aurore)
 var move_lock := false    # immobilisé (ex. pendant une caresse)
 const AD = preload("res://scripts/adventure_data.gd")   # classeur de l'aventure
 const EXPLORE_MAX_HP: float = AD.V["player.max_hp"]     # aventure : PV max (au lieu de 100)
@@ -157,7 +160,7 @@ var bone_piles := 0
 ## Type de ressource -> propriété du joueur
 const RES_PROPS := {"wood": "wood", "stone": "stone", "coins": "coins", "magic_wood": "magic_wood", "magic_stone": "magic_stone",
 	"cloud": "clouds", "magic_cloud": "magic_clouds", "bone": "bones", "big_bone": "big_bones", "arrow_bone": "arrow_bones", "bone_pile": "bone_piles",
-	"moss_leaf": "moss_leaves", "potion_heal": "potions"}
+	"moss_leaf": "moss_leaves", "potion_heal": "potions", "bark": "bark_pieces", "ore": "ore_pieces", "flower": "dawn_flowers"}
 var first_coin := true
 var build_mat := 0   # 0 bois, 1 pierre, 2 bois magique, 3 pierre magique, 4 nuage
 var build_target = null

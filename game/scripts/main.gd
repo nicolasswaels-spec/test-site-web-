@@ -33,6 +33,7 @@ var ground_mat: Material
 var book: Node3D                 # livre posé devant la stèle (monde ouvert)
 var discovered := {}             # lieux déjà annoncés
 var waypoint = null              # aventure : repère posé sur la carte (Vector3) ou null
+var harvested := {}              # aventure : élément récolté (harvest_node.gd key) -> heure de repousse (temps réel)
 var waypoint_node: Node = null
 var petting := {}                # joueur -> {c : chat mousse, t : temps écoulé}
 const AD = preload("res://scripts/adventure_data.gd")   # classeur de l'aventure
@@ -1282,6 +1283,7 @@ func _process(delta: float) -> void:
 	var near_book := false
 	var near_pet := false
 	var petting_now := false
+	var near_harvest: Node3D = null
 	for p in players:
 		if p.dead:
 			continue
@@ -1320,13 +1322,27 @@ func _process(delta: float) -> void:
 					if dd < pdist:
 						pdist = dd
 						pet = c
-				if pet:
+				# élément récoltable (bouleau lunaire, rocher de braise, buisson d'aurore)
+				var hv: Node3D = null
+				var hbest := INF
+				for h in get_tree().get_nodes_in_group("harvest"):
+					if not h.ready_now:
+						continue
+					var hd := Vector2(h.global_position.x - p.global_position.x, h.global_position.z - p.global_position.z).length()
+					if hd < h.reach() and hd < hbest:
+						hbest = hd
+						hv = h
+				if pet and (hv == null or pdist <= hbest):
 					near_pet = true
 					if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
 						petting[p] = {"c": pet, "t": 0.0}
 						pet.start_petting(p)
 						p.move_lock = true
 						p.velocity = Vector3.ZERO
+				elif hv:
+					near_harvest = hv
+					if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
+						hv.harvest(p)
 		if p.hud:
 			var stp = petting.get(p)
 			p.hud.set_progress(stp["t"] / PET_TIME if stp != null else -1.0)
@@ -1345,14 +1361,19 @@ func _process(delta: float) -> void:
 				if pl.global_position.y < gyv - 1.0:
 					pl.global_position.y = gyv + 0.5
 					pl.velocity = Vector3.ZERO
+			# touche d'action dessinée (E au clavier, X à la manette) + ce qu'elle fait
+			var act := ""
 			if near_book:
-				prompt = "[E / X] LIRE LE LIVRE"
+				act = "LIRE LE LIVRE"
 			elif near_orb:
-				prompt = "[E / X] SPHÈRE"
+				act = "SPHÈRE"
 			elif petting_now:
 				prompt = "CARESSE..."
 			elif near_pet:
-				prompt = "[E / X] CARESSER LE CHAT MOUSSE"
+				act = "CARESSER LE CHAT MOUSSE"
+			elif near_harvest:
+				act = near_harvest.verb()
+			hud.set_action(act, "X" if GameInput.last_kind == "pad" else "E")
 			_check_discoveries()
 			autosave_t += delta
 			if autosave_t >= SaveGame.AUTOSAVE:
@@ -2788,7 +2809,9 @@ func _on_player_died(p) -> void:
 		if petting.has(p):
 			petting.erase(p)
 			p.move_lock = false
-		p.hud.show_center("TU T'ES EFFONDRÉ", "La stèle te ramène à elle...", 3.0)
+		# mort : on perd une part de la réputation du rang en cours (classeur, onglet Réputation)
+		var lost: int = load("res://scripts/progression.gd").death_penalty()
+		p.hud.show_center("TU T'ES EFFONDRÉ", "La stèle te ramène à elle..." + ("   −%d réputation" % lost if lost > 0 else ""), 3.0)
 		return
 	if p.lives > 0:
 		p.can_revive = true

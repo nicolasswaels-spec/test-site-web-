@@ -423,6 +423,7 @@ r += len(REP) + 3
 r = section(ws, r, "Limite actuelle (lue par le jeu)")
 r = params(ws, r, [
     ("Rang maximum pour l'instant", 1, "rang", "1 = INCONNU : la réputation plafonne à celle du rang suivant (100) sans le débloquer.", "rep.rank_cap"),
+    ("Perte à la mort", 0.2, "%", "Part de la réputation TOTALE du rang en cours (INCONNU : 20 % de 100 = 20), même si l'on en a moins ; jamais sous 0.", "rep.death_loss"),
 ])
 r = section(ws, r, "Gagner de la réputation")
 header(ws, r, ["Action", "Réputation", "Notes"])
@@ -439,6 +440,9 @@ header(ws, r, ["Action", "Réputation", "Notes"])
 put(ws, r + 1, 1, "Tuer un chat mousse")
 put(ws, r + 1, 2, "-1, -2, -3...", align=Alignment(horizontal="center"))
 put(ws, r + 1, 3, "Onglet Créatures pacifiques : -1 de plus tous les 15 tués.", NOTE)
+put(ws, r + 3, 1, "Mourir")
+put(ws, r + 3, 2, "-20 %", align=Alignment(horizontal="center"))
+put(ws, r + 3, 3, "De la réputation totale du rang : voir « Perte à la mort » ci-dessus.", NOTE)
 put(ws, r + 2, 1, "Tuer un faon lunaire")
 put(ws, r + 2, 2, None, fill=TODO_FILL)
 put(ws, r + 2, 3, "Proposition", NOTE)
@@ -449,11 +453,32 @@ ws = sheet("Créations & ressources", "CRÉATIONS ET RESSOURCES", "Inventaire de
 r = section(ws, 4, "Effets")
 ws.column_dimensions["A"].width = 40
 r = params(ws, r, [("Potion de soin : PV rendus", 10, "PV", "Sans dépasser le maximum. Le texte {soin} des descriptions est remplacé par cette valeur.", "items.potion_heal.heal")])
+r = section(ws, r, "Récolte dans la forêt (touche d'action près d'un élément particulier)")
+r = params(ws, r, [
+    ("Bouleau lunaire : chance par zone de 128 m", 0.55, "%", "En forêt, loin de l'eau et des chemins. Pas tous les arbres : seulement ces arbres argentés.", "harvest.bark.chance"),
+    ("Bouleau lunaire : écorces par récolte (min)", 1, "", "", "harvest.bark.min"),
+    ("Bouleau lunaire : écorces par récolte (max)", 2, "", "", "harvest.bark.max"),
+    ("Bouleau lunaire : repousse", 600, "s", "Temps réel (10 min), sauvegardé.", "harvest.bark.regrow"),
+    ("Rocher de braise : chance par zone", 0.4, "%", "Plutôt sur les pentes et en hauteur.", "harvest.ore.chance"),
+    ("Rocher de braise : minerais par récolte (min)", 1, "", "", "harvest.ore.min"),
+    ("Rocher de braise : minerais par récolte (max)", 2, "", "", "harvest.ore.max"),
+    ("Rocher de braise : repousse", 900, "s", "", "harvest.ore.regrow"),
+    ("Buisson d'aurore : chance par zone", 0.6, "%", "Plaines et bords de l'eau.", "harvest.flower.chance"),
+    ("Buisson d'aurore : fleurs par récolte (min)", 2, "", "", "harvest.flower.min"),
+    ("Buisson d'aurore : fleurs par récolte (max)", 3, "", "", "harvest.flower.max"),
+    ("Buisson d'aurore : repousse", 480, "s", "", "harvest.flower.regrow"),
+])
 r = section(ws, r, "Ressources et objets (lus par le jeu)")
 table_mark(ws, r, "items")
 header(ws, r, ["Nom affiché", "Description", "Comment l'obtenir", "Utilisable", "Identifiant"])
 ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. Duveteuse et tiède, elle brille un peu dans le noir.",
           "Caresser un chat mousse (1) ou le tuer (3).", "non", "moss_leaf"),
+         ("ÉCORCE LUNAIRE", "Une lanière d'écorce argentée, souple, parcourue d'un fil de sève turquoise qui ne sèche jamais.",
+          "Bouleau lunaire (arbre argenté qui pèle, sève turquoise).", "non", "bark"),
+         ("MINERAI DE BRAISE", "Un éclat de roche bleutée veiné d'orange : il reste tiède, comme une braise qui dort.",
+          "Rocher de braise (veines orange luisantes).", "non", "ore"),
+         ("FLEUR D'AURORE", "Une grosse fleur en clochette, rose et or, qui garde un peu de la lumière du matin.",
+          "Buisson d'aurore (grosses fleurs roses et dorées).", "non", "flower"),
          ("POTION DE SOIN", "Restaure {soin} PV, sans dépasser le maximum.", "Création à la sphère.", "oui", "potion_heal")]
 for i, (n, desc, how, use, ident) in enumerate(ITEMS):
     row = r + 1 + i

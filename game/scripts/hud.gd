@@ -587,7 +587,41 @@ func _overlay(title: String, sub: String, buttons: Array, callbacks: Array) -> C
 
 # ------------------------------------------------------------------ API utilisée par le jeu
 
+var _stick_dir := Vector2.ZERO
+var _stick_t := 0.0
+
+## Navigation des menus au stick gauche : un pas quand on pousse, puis répétition si on maintient
+## (les évènements bruts du stick arrivent en rafale : on ne s'en sert pas directement).
+func _stick_nav(delta: float) -> void:
+	if player == null or player.pad == -1 or not menu_open() or (map_panel != null and map_panel.visible):
+		_stick_dir = Vector2.ZERO
+		return
+	var dev: int = player.pad
+	if dev == -2:
+		var pads := Input.get_connected_joypads()
+		if pads.is_empty():
+			return
+		dev = pads[0]
+	var v := Vector2(Input.get_joy_axis(dev, JOY_AXIS_LEFT_X), Input.get_joy_axis(dev, JOY_AXIS_LEFT_Y))
+	var d := Vector2.ZERO
+	if v.length() > 0.55:
+		d = Vector2(signf(v.x), 0) if absf(v.x) > absf(v.y) else Vector2(0, signf(v.y))
+	if d == Vector2.ZERO:
+		_stick_dir = Vector2.ZERO
+		return
+	if d != _stick_dir:
+		_stick_dir = d
+		_stick_t = 0.38
+		_nav_dir(d)
+		return
+	_stick_t -= delta
+	if _stick_t <= 0.0:
+		_stick_t = 0.13
+		_nav_dir(d)
+
+
 func _process(delta: float) -> void:
+	_stick_nav(delta)
 	# écran scindé : bandeau du haut resserré pour ne pas passer sous la mini-carte
 	var w := get_viewport().get_visible_rect().size.x
 	if (w < 1300.0) != narrow:
@@ -796,6 +830,63 @@ func set_progress(ratio: float) -> void:
 		progress_bar.value = clampf(ratio, 0.0, 1.0)
 
 
+## Bandeau « touche d'action » (aventure) : touche dessinée + action ; "" le cache.
+func set_action(text: String, key: String) -> void:
+	if action_box == null:
+		_build_action_box()
+	action_box.visible = text != "" and not menu_open()
+	if text != "":
+		action_text.text = text
+		action_key.text = key
+
+
+var action_box: Control
+var action_key: Label
+var action_text: Label
+
+func _build_action_box() -> void:
+	action_box = PanelContainer.new()
+	action_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.05, 0.04, 0.1, 0.72)
+	st.border_color = Color(1.0, 0.8, 0.42, 0.55)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(22)
+	st.content_margin_left = 8
+	st.content_margin_right = 18
+	st.content_margin_top = 6
+	st.content_margin_bottom = 6
+	action_box.add_theme_stylebox_override("panel", st)
+	_place(action_box, 0.5, 0.6, 0.5, 0.6, -200, 0, 200, 48)
+	action_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	prompt_label.get_parent().add_child(action_box)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	action_box.add_child(hb)
+	action_key = Label.new()
+	action_key.custom_minimum_size = Vector2(38, 38)
+	action_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	action_key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	action_key.add_theme_font_size_override("font_size", 22)
+	action_key.add_theme_color_override("font_color", Color(0.1, 0.07, 0.04))
+	var ks := StyleBoxFlat.new()
+	ks.bg_color = Color(1.0, 0.85, 0.45)
+	ks.border_color = Color(0.55, 0.38, 0.15)
+	ks.set_border_width_all(2)
+	ks.border_width_bottom = 5
+	ks.set_corner_radius_all(19)
+	action_key.add_theme_stylebox_override("normal", ks)
+	hb.add_child(action_key)
+	action_text = Label.new()
+	action_text.add_theme_font_size_override("font_size", 20)
+	action_text.add_theme_color_override("font_color", Color(1, 0.96, 0.88))
+	action_text.add_theme_constant_override("outline_size", 5)
+	action_text.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	hb.add_child(action_text)
+	action_box.visible = false
+
+
 func set_prompt(text: String) -> void:
 	prompt_label.text = text
 
@@ -905,6 +996,9 @@ func handle_input(ev: InputEvent) -> bool:
 			x.next_page(-1)
 			return true
 	elif inventory_panel.visible:
+		# fiche d'un objet ouverte (inventaire de l'aventure) : Échap / B revient à la grille
+		if (_act(ev, "nav_back") or _act(ev, "pause")) and inventory_panel.has_method("back") and inventory_panel.back():
+			return true
 		if _act(ev, "nav_back") or _act(ev, "pause") or _act(ev, "inventory"):
 			close_inventory()
 			return true
@@ -926,7 +1020,9 @@ func handle_input(ev: InputEvent) -> bool:
 		if _act(ev, "pause") or _act(ev, "nav_back"):
 			set_paused(false)
 			return true
-	# navigation dans le menu ouvert
+	# navigation dans le menu ouvert (le stick est lu dans _stick_nav)
+	if ev is InputEventJoypadMotion:
+		return true
 	if _act(ev, "nav_up"):
 		_nav_dir(Vector2.UP)
 		return true

@@ -66,7 +66,7 @@ name_to_id = {}
 heal = V.get("items.potion_heal.heal", 10)
 for r in need("items"):
     ident = str(r[4]).strip()
-    items[ident] = {"name": str(r[0]).strip(), "desc": str(r[1] or "").replace("{soin}", "%g" % heal)}
+    items[ident] = {"name": str(r[0]).strip(), "desc": str(r[1] or "").replace("{soin}", "%g" % heal), "how": str(r[2] or "")}
     name_to_id[str(r[0]).strip().upper()] = ident
 
 

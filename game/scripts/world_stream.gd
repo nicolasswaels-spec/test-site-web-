@@ -15,6 +15,7 @@ const FawnScript = preload("res://scripts/creature_fawn.gd")
 const BrambleScript = preload("res://scripts/creature_bramble.gd")
 const AD = preload("res://scripts/adventure_data.gd")
 const CreatureLevel = preload("res://scripts/creature_level.gd")
+const HarvestScript = preload("res://scripts/harvest_node.gd")
 # apparitions : classeur de l'aventure (onglets « Monstres » et « Créatures pacifiques »)
 const BRAMBLE_CHANCE: float = AD.V["bramble.spawn_chance"]   # Ronceux : chance par morceau (forêt dense, loin de l'eau)
 const BRAMBLE_COUNT := Vector2i(int(AD.V["bramble.count_min"]), int(AD.V["bramble.count_max"]))   # nombre par morceau
@@ -457,6 +458,7 @@ func _build_chunk(k: Vector2i) -> Node3D:
 			mi.scale = Vector3.ONE * r.randf_range(0.8, 1.4)
 			root.add_child(mi)
 	_spawn_creatures(root, k)
+	_spawn_harvest(root, k)
 	# lieux remarquables de ce morceau
 	for poi in Pois.LIST:
 		var pp: Vector3 = poi["pos"]
@@ -540,6 +542,46 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 				else center + Vector3(r.randf_range(-50, 50), 0, r.randf_range(-50, 50))
 			if ground_y(p.x, p.z) > WATER_Y + 0.4:
 				_add_creature(root, FawnScript, p)
+
+
+## Éléments récoltables (harvest_node.gd) : quelques-uns seulement, au dessin particulier.
+##  - bouleau lunaire : en forêt, au sec ;  - rocher de braise : pentes et hauteurs ;
+##  - buisson d'aurore : bords de l'eau et plaines.
+func _spawn_harvest(root: Node3D, k: Vector2i) -> void:
+	var r := _rng(k, 21)
+	var center := Vector3((k.x + 0.5) * CHUNK, 0, (k.y + 0.5) * CHUNK)
+	for kind in ["bark", "ore", "flower"]:
+		if r.randf() >= float(AD.V["harvest.%s.chance" % kind]):
+			continue
+		var n := 1 if kind != "flower" or r.randf() > 0.25 else 2
+		for j in n:
+			var best := Vector3.ZERO
+			var bs := -INF
+			for t in 12:
+				var q := center + Vector3(r.randf_range(-58, 58), 0, r.randf_range(-58, 58))
+				var gy := ground_y(q.x, q.z)
+				var sl := ground_slope(q.x, q.z)
+				if gy < WATER_Y + 0.5 or Pois.blocks(q) or on_path(q, 3.0) or sl > 0.75:
+					continue
+				if Vector2(q.x - clear_center.x, q.z - clear_center.z).length() < CLEAR_R + 6.0:
+					continue
+				var sc := 0.0
+				match kind:
+					"bark":
+						if gy < WATER_Y + 1.5 or sl > 0.45:
+							continue
+						sc = 0.5 + 0.5 * sin(q.x * 0.011 + 1.3) * cos(q.z * 0.013 - 0.4) + 0.35 * sin(q.x * 0.031 + q.z * 0.027)
+					"ore":
+						sc = sl * 2.0 + clampf(gy, 0.0, 40.0) * 0.03
+					"flower":
+						if sl > 0.35:
+							continue
+						sc = -absf(gy - (WATER_Y + 1.2)) * 0.3 - sl
+				if sc > bs:
+					bs = sc
+					best = q
+			if bs > -INF:
+				_add_creature(root, HarvestScript, best, {"kind": kind})
 
 
 func _add_creature(root: Node3D, script: GDScript, p: Vector3, props := {}) -> void:

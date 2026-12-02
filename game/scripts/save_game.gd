@@ -7,6 +7,7 @@ extends RefCounted
 ## Le monde lui-même n'a pas besoin d'être sauvegardé : il est toujours généré à l'identique.
 
 const PATH := "user://aventure.cfg"
+const Items = preload("res://scripts/items.gd")
 const VERSION := 1
 const AUTOSAVE := 20.0
 
@@ -27,8 +28,9 @@ static func save(main) -> void:
 	cf.set_value("joueur", "pitch", p.head.rotation.x)
 	cf.set_value("joueur", "pv", p.hp)
 	cf.set_value("joueur", "vies", p.lives)
-	cf.set_value("ressources", "moss_leaves", p.moss_leaves)
-	cf.set_value("ressources", "potions", p.potions)
+	for id in Items.LIST:   # toutes les ressources de l'aventure
+		cf.set_value("ressources", Items.LIST[id]["prop"], p.get(Items.LIST[id]["prop"]))
+	cf.set_value("progression", "recoltes", main.harvested)
 	cf.set_value("progression", "reputation", Settings.reputation)
 	cf.set_value("progression", "xp", Settings.xp)
 	cf.set_value("progression", "chats_mousse_tues", Settings.moss_kills)
@@ -65,8 +67,10 @@ static func apply(main) -> bool:
 	p.head.rotation.x = d.get("joueur/pitch", 0.0)
 	p.hp = d.get("joueur/pv", p.hp)
 	p.lives = d.get("joueur/vies", p.lives)
-	p.moss_leaves = d.get("ressources/moss_leaves", 0)
-	p.potions = d.get("ressources/potions", 0)
+	for id in Items.LIST:
+		var prop: String = Items.LIST[id]["prop"]
+		p.set(prop, d.get("ressources/" + prop, 0))
+	main.harvested = d.get("progression/recoltes", {})
 	Settings.reputation = d.get("progression/reputation", 0)
 	Settings.xp = d.get("progression/xp", 0)
 	Settings.moss_kills = d.get("progression/chats_mousse_tues", 0)

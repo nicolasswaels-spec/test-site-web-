@@ -58,6 +58,7 @@ func _ready() -> void:
 	get_tree().paused = false
 	get_viewport().disable_3d = false
 	GameInput.set_builtin_ui_nav(true)
+	add_child(preload("res://scripts/stick_nav.gd").new())   # stick gauche : un bouton par poussée
 	Music.play("menu")
 	GameInput.setup_player(0, true, -2)
 	Settings.coop = false

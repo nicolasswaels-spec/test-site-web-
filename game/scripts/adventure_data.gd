@@ -72,7 +72,20 @@ const V := {
 	"quest.leaves_goal": 10.0,
 	"quest.potions_goal": 2.0,
 	"rep.rank_cap": 1.0,
+	"rep.death_loss": 0.2,
 	"items.potion_heal.heal": 10.0,
+	"harvest.bark.chance": 0.55,
+	"harvest.bark.min": 1.0,
+	"harvest.bark.max": 2.0,
+	"harvest.bark.regrow": 600.0,
+	"harvest.ore.chance": 0.4,
+	"harvest.ore.min": 1.0,
+	"harvest.ore.max": 2.0,
+	"harvest.ore.regrow": 900.0,
+	"harvest.flower.chance": 0.6,
+	"harvest.flower.min": 2.0,
+	"harvest.flower.max": 3.0,
+	"harvest.flower.regrow": 480.0,
 }
 
 ## Ronceux : un élément par niveau (1 à N).
@@ -167,10 +180,27 @@ const ITEMS := {
 	"moss_leaf": {
 		"name": "FEUILLE DE CHAT MOUSSE",
 		"desc": "Offerte par un chat mousse qu'on caresse. Duveteuse et tiède, elle brille un peu dans le noir.",
+		"how": "Caresser un chat mousse (1) ou le tuer (3).",
+	},
+	"bark": {
+		"name": "ÉCORCE LUNAIRE",
+		"desc": "Une lanière d'écorce argentée, souple, parcourue d'un fil de sève turquoise qui ne sèche jamais.",
+		"how": "Bouleau lunaire (arbre argenté qui pèle, sève turquoise).",
+	},
+	"ore": {
+		"name": "MINERAI DE BRAISE",
+		"desc": "Un éclat de roche bleutée veiné d'orange : il reste tiède, comme une braise qui dort.",
+		"how": "Rocher de braise (veines orange luisantes).",
+	},
+	"flower": {
+		"name": "FLEUR D'AURORE",
+		"desc": "Une grosse fleur en clochette, rose et or, qui garde un peu de la lumière du matin.",
+		"how": "Buisson d'aurore (grosses fleurs roses et dorées).",
 	},
 	"potion_heal": {
 		"name": "POTION DE SOIN",
 		"desc": "Restaure 10 PV, sans dépasser le maximum.",
+		"how": "Création à la sphère.",
 	},
 }
 

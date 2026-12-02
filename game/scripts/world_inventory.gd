@@ -1,6 +1,8 @@
 extends ColorRect
-## Inventaire du monde ouvert (provisoire) : « INVENTAIRE », le pistolet usé en grand (3D, il tourne
-## lentement), et une grille de cases encore vides. Même interface que inventory_ui.gd
+## Inventaire du monde ouvert : « INVENTAIRE », le pistolet usé en grand (3D, il tourne lentement),
+## une grille de cases ; un clic (ou A) sur un objet ouvre sa FICHE en grand : grande icône, nom,
+## quantité, description, provenance ; pour un objet utilisable (potion) : effet, nombre à utiliser
+## d'un coup (sélecteur − / + / MAX) et bouton UTILISER. RETOUR (ou Échap / B) revient à la grille. Même interface que inventory_ui.gd
 ## (open(), next_page(), visible) pour que hud.gd puisse l'utiliser à sa place.
 
 const UI = preload("res://scripts/ui.gd")
@@ -13,7 +15,19 @@ var view
 var slots: Array[PanelContainer] = []
 var items_l: Label
 var use_b: Button
-var selected := ""           # objet sélectionné (clic sur une case)
+var selected := ""           # objet dont la fiche est ouverte ("" : grille)
+var grid_box: Control
+var detail: Control
+var d_icon: TextureRect
+var d_name: Label
+var d_count: Label
+var d_desc: Label
+var d_how: Label
+var d_use_row: Control
+var d_effect: Label
+var qty
+var back_b: Button
+const QtyPicker = preload("res://scripts/qty_picker.gd")
 var slot_ids: Array[String] = []   # objet de chaque case remplie (repéré par la quête)
 const Items = preload("res://scripts/items.gd")
 
@@ -43,7 +57,7 @@ func _ready() -> void:
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", UI.box(Color(0.06, 0.05, 0.14, 0.75), 18, 10.0, 10.0))
 	col.add_child(frame)
-	view = PistolView.new(Vector2(900, 290))
+	view = PistolView.new(Vector2(900, 230))
 	frame.add_child(view)
 
 	var name_l := Label.new()
@@ -64,9 +78,15 @@ func _ready() -> void:
 	grid.columns = COLS
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
-	var gc := CenterContainer.new()
-	gc.add_child(grid)
+	var gc := VBoxContainer.new()
+	gc.alignment = BoxContainer.ALIGNMENT_CENTER
+	gc.custom_minimum_size = Vector2(900, 300)
+	gc.add_theme_constant_override("separation", 12)
+	var gcc := CenterContainer.new()
+	gcc.add_child(grid)
+	gc.add_child(gcc)
 	col.add_child(gc)
+	grid_box = gc
 	for i in COLS * ROWS:
 		var s := PanelContainer.new()
 		s.custom_minimum_size = Vector2(76, 76)
@@ -76,29 +96,73 @@ func _ready() -> void:
 		s.add_theme_stylebox_override("panel", st)
 		grid.add_child(s)
 		slots.append(s)
-
-	# fiche de l'objet sélectionné + bouton UTILISER
-	var info := HBoxContainer.new()
-	info.alignment = BoxContainer.ALIGNMENT_CENTER
-	info.add_theme_constant_override("separation", 20)
-	col.add_child(info)
 	items_l = Label.new()
 	items_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	items_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	items_l.custom_minimum_size = Vector2(760, 0)
 	items_l.add_theme_font_size_override("font_size", 17)
 	items_l.add_theme_color_override("font_color", Color(0.75, 0.85, 0.8))
-	info.add_child(items_l)
+	gc.add_child(items_l)
+
+	# --- fiche d'un objet (remplace la grille)
+	var dp := PanelContainer.new()
+	dp.custom_minimum_size = Vector2(900, 300)
+	var dst := UI.box(Color(0.07, 0.06, 0.15, 0.92), 14, 22.0, 16.0)
+	dst.border_color = Color(1.0, 0.8, 0.42, 0.45)
+	dst.set_border_width_all(2)
+	dp.add_theme_stylebox_override("panel", dst)
+	col.add_child(dp)
+	detail = dp
+	var dh := HBoxContainer.new()
+	dh.add_theme_constant_override("separation", 26)
+	dp.add_child(dh)
+	var ib := PanelContainer.new()
+	var ist := UI.box(Color(0.03, 0.03, 0.08, 0.9), 14, 10.0, 10.0)
+	ist.border_color = Color(0.3, 0.9, 0.85, 0.35)
+	ist.set_border_width_all(2)
+	ib.add_theme_stylebox_override("panel", ist)
+	dh.add_child(ib)
+	d_icon = TextureRect.new()
+	d_icon.custom_minimum_size = Vector2(240, 240)
+	d_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	d_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ib.add_child(d_icon)
+	var dv := VBoxContainer.new()
+	dv.add_theme_constant_override("separation", 8)
+	dv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dh.add_child(dv)
+	d_name = Label.new()
+	UI.style_title(d_name, 34)
+	dv.add_child(d_name)
+	d_count = _lbl(dv, 20, Color(1.0, 0.9, 0.6))
+	d_desc = _lbl(dv, 18, Color(0.82, 0.85, 0.92))
+	d_how = _lbl(dv, 16, Color(0.6, 0.85, 0.8))
+	d_effect = _lbl(dv, 18, Color(0.6, 1.0, 0.7))
+	var sp := Control.new()
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	dv.add_child(sp)
+	var urow := HBoxContainer.new()
+	urow.add_theme_constant_override("separation", 14)
+	dv.add_child(urow)
+	d_use_row = urow
+	qty = QtyPicker.new(1, 1, 1)
+	qty.value_changed.connect(func(_v): _refresh_use())
+	urow.add_child(qty)
 	use_b = Button.new()
 	use_b.text = "UTILISER"
-	use_b.custom_minimum_size = Vector2(150, 44)
-	use_b.add_theme_font_size_override("font_size", 18)
+	use_b.custom_minimum_size = Vector2(190, 48)
+	use_b.add_theme_font_size_override("font_size", 20)
 	use_b.pressed.connect(_use)
-	use_b.visible = false
-	info.add_child(use_b)
+	urow.add_child(use_b)
+	back_b = Button.new()
+	back_b.text = "RETOUR"
+	back_b.custom_minimum_size = Vector2(150, 44)
+	back_b.add_theme_font_size_override("font_size", 18)
+	back_b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	back_b.pressed.connect(func(): back())
+	dv.add_child(back_b)
+	detail.visible = false
 
 	var hint := Label.new()
-	hint.text = "I / Échap / Select : fermer"
+	hint.text = "Clic / A : fiche de l'objet · I / Échap / Select : fermer"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 16)
 	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
@@ -108,8 +172,11 @@ func _ready() -> void:
 func open(player) -> void:
 	p = player
 	visible = true
+	selected = ""
 	view.reset_pose()
 	_refresh()
+	if slot_ids.size() > 0 and slots[0].get_child_count() > 0:
+		(slots[0].get_child(0) as Control).call_deferred("grab_focus")
 
 
 ## Remplit les cases avec les objets possédés (icône + quantité). Clic sur une case : sa fiche.
@@ -158,21 +225,80 @@ func _refresh() -> void:
 		b.add_child(q)
 		if id == selected:
 			sl.modulate = Color(1.3, 1.25, 1.0)
-	if not owned.has(selected):
-		selected = owned[0] if not owned.is_empty() else ""
-		if selected != "":
-			slots[0].modulate = Color(1.3, 1.25, 1.0)
-	if selected == "":
-		items_l.text = "Rien pour l'instant. Caresse les chats mousse de la forêt..."
-		use_b.visible = false
-		return
+	if owned.is_empty():
+		items_l.text = "Rien pour l'instant. Caresse les chats mousse, récolte dans la forêt..."
+	else:
+		items_l.text = "Choisis un objet pour voir sa fiche."
+	if selected != "" and not owned.has(selected):
+		selected = ""
+	grid_box.visible = selected == ""
+	detail.visible = selected != ""
+	if selected != "":
+		_fill_detail()
+
+
+func _lbl(parent: Control, sz: int, c: Color) -> Label:
+	var l := Label.new()
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(560, 0)
+	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_color_override("font_color", c)
+	parent.add_child(l)
+	return l
+
+
+## Remplit la fiche de l'objet ouvert.
+func _fill_detail() -> void:
 	var it: Dictionary = Items.LIST[selected]
-	var txt := "%s × %d — %s" % [it["name"], Items.count(p, selected), it["desc"]]
+	var n := Items.count(p, selected)
+	d_icon.texture = load(it["icon"])
+	d_name.text = it["name"]
+	d_count.text = "Tu en as : %d" % n
+	d_desc.text = it["desc"]
+	d_how.text = ("Provenance : " + it["how"]) if it.get("how", "") != "" else ""
+	d_how.visible = d_how.text != ""
+	d_use_row.visible = it["use"]
+	d_effect.visible = it["use"]
 	if it["use"]:
-		txt += "\nPV : %d / %d" % [int(ceil(p.hp)), int(p.max_hp())]
-	items_l.text = txt
-	use_b.visible = it["use"]
-	use_b.disabled = selected == "potion_heal" and p.hp >= p.max_hp()
+		qty.set_range(1, maxi(1, _max_use()))
+		_refresh_use()
+
+
+## Nombre d'exemplaires utiles d'un coup (potion : pas plus que ce qu'il faut pour être au maximum).
+func _max_use() -> int:
+	var n := Items.count(p, selected)
+	if selected == "potion_heal":
+		var missing: float = p.max_hp() - p.hp
+		return mini(n, int(ceil(missing / p.POTION_HEAL)))
+	return n
+
+
+func _refresh_use() -> void:
+	if selected == "" or not Items.LIST[selected]["use"]:
+		return
+	var k := int(qty.value)
+	if selected == "potion_heal":
+		var gain := minf(k * p.POTION_HEAL, p.max_hp() - p.hp)
+		d_effect.text = "Effet : +%d PV par potion · PV : %d / %d" % [int(p.POTION_HEAL), int(ceil(p.hp)), int(p.max_hp())]
+		if gain > 0.0:
+			d_effect.text += "  →  %d / %d" % [int(ceil(p.hp + gain)), int(p.max_hp())]
+		else:
+			d_effect.text += "  (déjà au maximum)"
+	use_b.text = "UTILISER ×%d" % k
+	use_b.disabled = _max_use() <= 0
+
+
+## Retour de la fiche à la grille. Vrai si une fiche était ouverte (Échap / B ne ferme pas l'inventaire).
+func back() -> bool:
+	if selected == "":
+		return false
+	var was := selected
+	selected = ""
+	_refresh()
+	var sl := slot_of(was)
+	if sl and sl.get_child_count() > 0:
+		(sl.get_child(0) as Control).call_deferred("grab_focus")
+	return true
 
 
 ## Case d'un objet (pour la mettre en surbrillance), ou null.
@@ -184,13 +310,25 @@ func slot_of(id: String) -> Control:
 func _select(id: String) -> void:
 	selected = id
 	_refresh()
+	(use_b if Items.LIST[id]["use"] and not use_b.disabled else back_b).call_deferred("grab_focus")
 
 
 func _use() -> void:
-	if selected == "potion_heal" and p.use_potion():
-		if p.hud:
-			p.hud.flash_message("+%d PV" % int(p.POTION_HEAL))
+	if selected == "potion_heal":
+		var before: float = p.hp
+		var used := 0
+		for i in int(qty.value):
+			if not p.use_potion():
+				break
+			used += 1
+		if used > 0 and p.hud:
+			p.hud.flash_message("%d potion%s bue%s · +%d PV" % [used, "s" if used > 1 else "", "s" if used > 1 else "", int(round(p.hp - before))])
+	qty.value = 1
 	_refresh()
+	if selected != "" and not use_b.disabled:
+		use_b.call_deferred("grab_focus")
+	elif selected != "":
+		back_b.call_deferred("grab_focus")
 
 
 func next_page(_dir: int) -> void:

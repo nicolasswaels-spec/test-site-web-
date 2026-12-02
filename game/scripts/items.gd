@@ -5,16 +5,22 @@ extends RefCounted
 const AD = preload("res://scripts/adventure_data.gd")   # noms, descriptions, recettes : onglet « Créations & ressources »
 const LIST := {
 	"moss_leaf": {"prop": "moss_leaves", "name": AD.ITEMS["moss_leaf"]["name"], "icon": "res://assets/ui/moss_leaf.png",
-		"desc": AD.ITEMS["moss_leaf"]["desc"], "use": false},
+		"desc": AD.ITEMS["moss_leaf"]["desc"], "how": AD.ITEMS["moss_leaf"]["how"], "use": false},
+	"bark": {"prop": "bark_pieces", "name": AD.ITEMS["bark"]["name"], "icon": "res://assets/ui/bark.png",
+		"desc": AD.ITEMS["bark"]["desc"], "how": AD.ITEMS["bark"]["how"], "use": false},
+	"ore": {"prop": "ore_pieces", "name": AD.ITEMS["ore"]["name"], "icon": "res://assets/ui/ore.png",
+		"desc": AD.ITEMS["ore"]["desc"], "how": AD.ITEMS["ore"]["how"], "use": false},
+	"flower": {"prop": "dawn_flowers", "name": AD.ITEMS["flower"]["name"], "icon": "res://assets/ui/flower.png",
+		"desc": AD.ITEMS["flower"]["desc"], "how": AD.ITEMS["flower"]["how"], "use": false},
 	"potion_heal": {"prop": "potions", "name": AD.ITEMS["potion_heal"]["name"], "icon": "res://assets/ui/potion_heal.png",
-		"desc": AD.ITEMS["potion_heal"]["desc"], "use": true},
+		"desc": AD.ITEMS["potion_heal"]["desc"], "how": AD.ITEMS["potion_heal"]["how"], "use": true},
 }
 
 ## Recettes de création (menu CRÉATION de la sphère) : objet créé, coût.
 const RECIPES: Array = AD.RECIPES
 
 ## Objets proposés dans le menu TEST (pause).
-const TEST_ITEMS := ["moss_leaf"]
+const TEST_ITEMS := ["moss_leaf", "bark", "ore", "flower", "potion_heal"]
 
 
 static func count(p, id: String) -> int:
