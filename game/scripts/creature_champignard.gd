@@ -78,7 +78,9 @@ var cloud_cd := 4.0
 var spore_cd := 2.0
 var lunge_from := Vector3.ZERO
 var lunge_to := Vector3.ZERO
-var bury := 1.0              # 1 = à moitié enterré, 0 = debout
+var bury := 1.0
+var hunting := false     # poursuit un chat mousse (pas un joueur)
+var hunt_check := 0.0              # 1 = à moitié enterré, 0 = debout
 
 
 func _ready() -> void:
@@ -250,8 +252,16 @@ func _process(delta: float) -> void:
 	match state:
 		"dormant":
 			bury = 1.0
+			hunt_check -= delta
 			if pl and pd < WAKE_R:
 				_alert(pl)
+			elif hunt_check <= 0.0:
+				hunt_check = 0.5
+				var prey := _find_prey()
+				if prey and prey.global_position.distance_to(global_position) < WAKE_R:
+					foe = prey
+					hunting = true
+					_wake()
 		"wake":
 			bury = clampf(t / 0.55, 0.0, 1.0)
 			anim = "hop"
@@ -259,8 +269,17 @@ func _process(delta: float) -> void:
 				bury = 0.0
 				state = "chase" if foe else "idle"
 		"idle", "wander":
+			hunt_check -= delta
 			if pl and pd < AGGRO_R:
+				hunting = false
 				_alert(pl)
+			elif hunt_check <= 0.0:
+				hunt_check = 0.5
+				var prey := _find_prey()
+				if prey:
+					foe = prey
+					hunting = true
+					state = "chase"
 			elif state == "idle":
 				if t <= 0.0:
 					state = "wander"
@@ -285,14 +304,20 @@ func _process(delta: float) -> void:
 				t = 15.0
 				group["alert"] = false
 				return
+			if hunting and pl and pd < AGGRO_R:
+				hunting = false
+				foe = pl
+				_alert(pl)
+				fd = pd
 			_face(foe.global_position, delta, 7.0)
-			if _try_ring(fd):
+			if not hunting and _try_ring(fd):
 				return
-			if cloud_cd <= 0.0 and fd < CLOUD_R * size + 1.5 and rng.randf() < 0.02:
+			# contre un chat : coup de chapeau seulement
+			if not hunting and cloud_cd <= 0.0 and fd < CLOUD_R * size + 1.5 and rng.randf() < 0.02:
 				state = "cloud_charge"
 				t = 0.8
 				cloud_cd = CLOUD_CD + rng.randf_range(0.0, 4.0)
-			elif spore_cd <= 0.0 and fd > SPORE_MIN and fd < SPORE_MAX and rng.randf() < 0.015:
+			elif not hunting and spore_cd <= 0.0 and fd > SPORE_MIN and fd < SPORE_MAX and rng.randf() < 0.015:
 				state = "spore"
 				t = 0.9
 				hit_done = false
@@ -330,7 +355,7 @@ func _process(delta: float) -> void:
 				global_position.z = np.z
 			if not hit_done and k > 0.5 and _foe_ok() and foe.global_position.distance_to(global_position) < BONK_RANGE * maxf(size, 0.7) + 0.5:
 				hit_done = true
-				foe.take_damage(BONK_DMG * dmg_k)
+				_hurt(BONK_DMG * dmg_k)
 				Sfx.play_3d("hit", global_position, -4.0, 1.3 / sqrt(size))
 			if t <= 0.0:
 				state = "recover"
@@ -422,6 +447,7 @@ func _animate(anim: String, delta: float) -> void:
 
 func _foe_ok() -> bool:
 	if foe == null or not is_instance_valid(foe) or foe.dead:
+		hunting = false
 		state = "wander"
 		_pick_wander()
 		return false
@@ -531,6 +557,30 @@ func _try_ring(fd: float) -> bool:
 		m.speed = 0.0
 	Sfx.play_3d("equip", ring.global_position, 0.0, 0.35)
 	return true
+
+
+# ------------------------------------------------------------------ chasse aux chats mousse
+## Un chat mousse à portée (monsters.hunt_r), s'il n'y a pas de joueur à attaquer.
+func _find_prey() -> Node3D:
+	var best: Node3D = null
+	var bd: float = float(AD.V["monsters.hunt_r"])
+	for c in get_tree().get_nodes_in_group("moss_cat"):
+		if is_instance_valid(c) and not c.dead:
+			var d: float = (c as Node3D).global_position.distance_to(global_position)
+			if d < bd:
+				bd = d
+				best = c
+	return best
+
+
+## Dégâts à la cible : le joueur (take_damage) ou un chat mousse (shot).
+func _hurt(amount: float) -> void:
+	if foe == null or not is_instance_valid(foe):
+		return
+	if foe.has_method("take_damage"):
+		foe.take_damage(amount)
+	elif foe.has_method("shot"):
+		foe.shot(self, amount)
 
 
 # ------------------------------------------------------------------ projectiles et effets

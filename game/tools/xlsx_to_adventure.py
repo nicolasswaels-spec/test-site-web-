@@ -135,7 +135,11 @@ for r in need("harvest"):
 zones = []
 for r in need("zones"):
     pts = []
-    for part in str(r[2]).split(";"):
+    if r[2] in (None, "") and r[6] not in (None, ""):
+        import math
+        cx, cz, rad = num(r[3], "centre x"), num(r[4], "centre z"), num(r[6], "rayon du cercle")
+        pts = [[round(cx + rad * math.cos(2 * math.pi * i / 48), 1), round(cz + rad * math.sin(2 * math.pi * i / 48), 1)] for i in range(48)]
+    for part in str(r[2] or "").split(";"):
         part = part.strip()
         if part:
             x, z = part.split(",")

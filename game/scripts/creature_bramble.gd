@@ -56,6 +56,8 @@ var leap_from := Vector3.ZERO
 var leap_to := Vector3.ZERO
 var glow: OmniLight3D
 var cur_anim := ""
+var hunting := false     # poursuit un chat mousse (pas un joueur)
+var hunt_check := 0.0
 
 
 func _ready() -> void:
@@ -203,11 +205,18 @@ func _process(delta: float) -> void:
 	var want := 0.0
 	match state:
 		"wander", "idle":
+			hunt_check -= delta
 			if pl and pd < AGGRO_R:
 				foe = pl
+				hunting = false
 				state = "chase"
 				Sfx.play_3d("equip", global_position, -4.0, 0.5)
+			elif hunt_check <= 0.0 and _find_prey() != null:
+				foe = _find_prey()
+				hunting = true
+				state = "chase"
 			elif state == "idle":
+				hunt_check = hunt_check if hunt_check > 0.0 else 0.5
 				_play("Idle")
 				if t <= 0.0:
 					state = "wander"
@@ -231,11 +240,16 @@ func _process(delta: float) -> void:
 				target = home
 				t = 15.0
 				return
+			# en chasse : le joueur qui approche redevient la cible
+			if hunting and pl and pd < AGGRO_R:
+				foe = pl
+				hunting = false
+				fd = pd
 			_face(foe.global_position, delta, 7.0)
-			# choix de l'attaque
-			if leap_cd <= 0.0 and fd > 4.0 and fd < 11.0 and rng.randf() < 0.35:
+			# choix de l'attaque (contre un chat : la griffe seulement)
+			if not hunting and leap_cd <= 0.0 and fd > 4.0 and fd < 11.0 and rng.randf() < 0.35:
 				_start_leap()
-			elif fd > ROCK_MIN and fd < ROCK_MAX and rng.randf() < 0.012:
+			elif not hunting and fd > ROCK_MIN and fd < ROCK_MAX and rng.randf() < 0.012:
 				state = "throw"
 				t = 1.6
 				hit_done = false
@@ -254,7 +268,7 @@ func _process(delta: float) -> void:
 				if not hit_done and t < 0.5:
 					hit_done = true
 					if foe.global_position.distance_to(global_position) < CLAW_RANGE:
-						foe.take_damage(CLAW_DMG * dmg_k)
+						_hurt(CLAW_DMG * dmg_k)
 			if t <= 0.0:
 				# griffe donnée : il repart en courant avant de revenir
 				state = "retreat"
@@ -312,6 +326,7 @@ func _process(delta: float) -> void:
 
 func _foe_ok() -> bool:
 	if foe == null or not is_instance_valid(foe) or foe.dead:
+		hunting = false
 		state = "wander"
 		_pick_wander()
 		return false
@@ -383,6 +398,30 @@ func _throw_rock() -> void:
 	rock.vel = Vector3((to.x - from.x) / ft, (to.y - from.y + 0.5 * 9.8 * ft * ft) / ft, (to.z - from.z) / ft)
 	stream.add_child(rock)
 	rock.global_position = from
+
+
+# ------------------------------------------------------------------ chasse aux chats mousse
+## Un chat mousse à portée (monsters.hunt_r), s'il n'y a pas de joueur à attaquer.
+func _find_prey() -> Node3D:
+	var best: Node3D = null
+	var bd: float = float(AD.V["monsters.hunt_r"])
+	for c in get_tree().get_nodes_in_group("moss_cat"):
+		if is_instance_valid(c) and not c.dead:
+			var d: float = (c as Node3D).global_position.distance_to(global_position)
+			if d < bd:
+				bd = d
+				best = c
+	return best
+
+
+## Dégâts à la cible : le joueur (take_damage) ou un chat mousse (shot).
+func _hurt(amount: float) -> void:
+	if foe == null or not is_instance_valid(foe):
+		return
+	if foe.has_method("take_damage"):
+		foe.take_damage(amount)
+	elif foe.has_method("shot"):
+		foe.shot(self, amount)
 
 
 class Rock extends Node3D:

@@ -331,6 +331,15 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   réputation (main._revive_with_potion). L'encadré en bas à gauche affiche « RÉSURRECTION ×N » si on en a. Pas encore
   obtenable (menu TEST). Inventaire : le pistolet en gros plan se masque quand une fiche est ouverte.
 
+- Ronceux de retour dans la zone aux champignons, deux fois moins souvent (bramble.reduced_zone / reduced_mult 0,5) :
+  le Ronceux est le monstre de base, partout (sauf la Prairie des chats).
+- Chasse aux chats mousse : Ronceux et champignards (même endormis, s'il passe tout près) attaquent un chat mousse à
+  moins de monsters.hunt_r (14 m) quand aucun joueur n'est à portée ; le joueur redevient prioritaire s'il approche.
+  Contre un chat : griffe / coup de chapeau seulement. Le chat attaqué s'enfuit en bondissant ; tué par un monstre :
+  pas de perte de réputation, pas de feuilles. Groupe « moss_cat ».
+- Zone « PRAIRIE DES CHATS » (cat_meadow) : cercle de 280 m autour de la stèle (zones : contour vide + colonne
+  « Cercle : rayon »), titre peint assets/ui/zones/cat_meadow.png ; le titre de zone n'apparaît qu'après l'intro.
+
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 
 - 1. Chat mousse givré : resource:Q6QLKptGIHKXhudt9e4P

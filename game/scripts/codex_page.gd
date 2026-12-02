@@ -13,11 +13,11 @@ const Items = preload("res://scripts/items.gd")
 ## Créatures présentes dans la forêt (les autres viendront avec leurs zones).
 const BEASTS := [
 	{"id": "bramble", "corrupt": true, "desc": "Un amas de ronces noires animé par la corruption. Il lance des rochers, griffe et bondit sur sa proie. Plus on s'éloigne de la stèle, plus il est fort.",
-		"where": "Forêt dense, loin de l'eau, à plus de %d m de la stèle ; jamais au hasard dans la zone aux champignons."},
+		"where": "Forêt dense, loin de l'eau, à plus de %d m de la stèle ; deux fois moins nombreux dans la zone aux champignons. Il s'attaque aussi aux chats mousse."},
 	{"id": "champi", "corrupt": true, "desc": "Un champignon corrompu sur pattes de racines, toujours en bande. Au repos, à moitié enterré, on le prend pour un champignon. Coup de chapeau, spores lancées, nuage toxique... et en groupe, la ronde mycélienne : un anneau qui grandit sous vos pieds et explose, d'autant plus fort qu'ils sont nombreux.",
 		"where": "Zone aux champignons uniquement. Petits et vifs à l'entrée de la zone, énormes près du sanctuaire de la Sphère Rouge (niveau 20)."},
 	{"id": "moss", "corrupt": false, "desc": "Une boule de mousse tiède et curieuse. Caressé, il offre une feuille et suit le voyageur un moment. Le tuer coûte de la réputation.",
-		"where": "Plaines et berges ; bien plus nombreux près de la stèle."},
+		"where": "Partout, surtout dans la Prairie des chats autour de la stèle. Ronceux et champignards le chassent : s'il est attaqué, il s'enfuit en bondissant."},
 	{"id": "fawn", "corrupt": false, "desc": "Un faon pâle aux bois couverts de petits champignons lumineux. Craintif : il fuit qui court vers lui ou le bruit d'un tir.",
 		"where": "Rare ; plus souvent au bord de l'eau, loin de la stèle."},
 ]

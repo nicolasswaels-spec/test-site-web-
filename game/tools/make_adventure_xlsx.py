@@ -320,7 +320,9 @@ r = params(ws, r, [
     ("Jamais à plus de (de la stèle)", 99999, "m", "Pour limiter le Ronceux à un anneau autour de la stèle (99999 = partout).", "bramble.max_dist"),
     ("Densité de forêt minimale", 0.55, "", "0 = n'importe où, 1 = cœur des forêts les plus denses seulement.", "bramble.min_density"),
     ("Hauteur minimale au-dessus de l'eau", 3, "m", "Le tient loin des berges.", "bramble.water_margin"),
-    ("Zone évitée", "mushroom_zone", "", "Pas de Ronceux au hasard dans cette zone (domaine des champignards). Les 4 gardiens du sanctuaire restent.", "bramble.avoid_zone"),
+    ("Zone où il est plus rare", "mushroom_zone", "", "Domaine des champignards : moins de Ronceux (voir ci-dessous). Vide = aucune.", "bramble.reduced_zone"),
+    ("… chance d'apparition multipliée par", 0.5, "×", "0,5 = deux fois moins de Ronceux dans cette zone.", "bramble.reduced_mult"),
+    ("Chasse aux chats mousse : rayon", 14, "m", "Ronceux et champignards attaquent un chat mousse qui passe à cette distance (le joueur reste prioritaire).", "monsters.hunt_r"),
 ])
 r = section(ws, r, "Niveaux du Ronceux")
 table_mark(ws, r, "bramble_levels")
@@ -574,7 +576,16 @@ ws = sheet("Zones", "ZONES DE LA CARTE", "Zones dessinées sur la carte (polygon
            [22, 30, 90, 12, 12, 14, 4, 4, 4, 4, 4, 22])
 r = section(ws, 4, "Zones (lues par le jeu)")
 table_mark(ws, r, "zones")
-header(ws, r, ["Identifiant", "Nom affiché", "Contour (x,z ; x,z ; ...)", "Sommet x", "Sommet z", "Rayon du sommet"])
+header(ws, r, ["Identifiant", "Nom affiché", "Contour (x,z ; x,z ; ...)", "Sommet x", "Sommet z", "Rayon du sommet", "Cercle : rayon"])
+put(ws, r, 13, None)
+r += 1
+put(ws, r, 1, "cat_meadow", GREY)
+put(ws, r, 2, "PRAIRIE DES CHATS", BLUE)
+put(ws, r, 3, "", BLUE)
+put(ws, r, 4, 2, BLUE, align=Alignment(horizontal="center"))
+put(ws, r, 5, 2, BLUE, align=Alignment(horizontal="center"))
+put(ws, r, 6, 0, BLUE, align=Alignment(horizontal="center"))
+put(ws, r, 7, 280, BLUE, align=Alignment(horizontal="center"))
 put(ws, r + 1, 1, "mushroom_zone", GREY)
 put(ws, r + 1, 2, "ZONE AUX CHAMPIGNONS", BLUE)
 put(ws, r + 1, 3, "347,-65; 250,-79; 135,-195; 176,-373; 117,-472; 79,-626; 85,-799; 172,-989; 250,-1079; 373,-1138; 559,-1156; 589,-1136; 789,-1128; 825,-1089; 840,-1011; 977,-1001; 1135,-1124; 1234,-1166; 1270,-1118; 1367,-1089; 1401,-1054; 1427,-1022; 1413,-896; 1362,-767; 1060,-570; 992,-444; 821,-302; 721,-146; 563,-154", BLUE).alignment = WRAP
@@ -584,7 +595,8 @@ put(ws, r + 1, 6, 40, BLUE, align=Alignment(horizontal="center"))
 ws.row_dimensions[r + 1].height = 60
 for i_, t_ in enumerate(["Contour : tracé sur la carte (concepts/carte_reperes.png) puis converti en points ; pour une nouvelle zone, envoyer la carte annotée.",
                          "Sommet : là où les monstres de la zone ont leur niveau maximum (ici le sanctuaire de la Sphère Rouge) ; rayon du sommet : niveau max garanti.",
-                         "En entrant dans une zone, son nom s'affiche en grand puis reste en haut à gauche de l'écran."]):
+                         "En entrant dans une zone, son nom s'affiche en grand puis reste en haut à gauche de l'écran.",
+                         "Cercle : contour vide + rayon = cercle autour du sommet (Prairie des chats : autour de la stèle, même rayon que la zone sans Ronceux, onglet Monstres)."]):
     ws.cell(row=r + 3 + i_, column=1, value=t_).font = NOTE
 
 # ================================================================== Coffres

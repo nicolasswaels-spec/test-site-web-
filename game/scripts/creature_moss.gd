@@ -31,6 +31,7 @@ var home := Vector3.ZERO
 var rng := RandomNumberGenerator.new()
 var body: Node3D    # modèle (rebondit, s'écrase)
 var state := "idle"
+var flee_t := 0.0          # fuite (attaqué par un monstre) : bonds plus rapides
 var t := 0.0         # temps restant dans l'état
 var target := Vector3.ZERO
 var phase := 0.0
@@ -50,6 +51,7 @@ func _ready() -> void:
 		queue_free()   # modèle pas encore présent
 		return
 	add_to_group("creature_pet")
+	add_to_group("moss_cat")   # proies des Ronceux et champignards
 	rng.seed = hash(home)
 	size_k = rng.randf_range(1.4, 1.9)   # ~0,8 à 1 m : visible au-dessus des hautes herbes
 	body = Node3D.new()
@@ -140,12 +142,29 @@ func pet(by: Node3D) -> void:
 func shot(_by: Node3D, dmg := 20.0) -> void:
 	if dead:
 		return
+	var by_player: bool = _by != null and _by.has_method("add_resource")
 	hp -= dmg
 	if hp > 0.0:
 		Sfx.play_3d("hit", global_position, -8.0, 1.6)
+		if not by_player and _by:   # attaqué par un monstre : il s'enfuit en bondissant
+			state = "hop"
+			target = global_position + (global_position - _by.global_position).normalized() * 12.0
+			t = 5.0
+			flee_t = 5.0
 		return
 	hp = 0.0
 	dead = true
+	remove_from_group("moss_cat")
+	if not by_player:
+		# tué par un monstre : pas de réputation perdue, pas de feuilles pour personne
+		remove_from_group("creature_pet")
+		hit_body.queue_free()
+		Sfx.play_3d("hit", global_position, -4.0, 1.4)
+		var tw0 := create_tween()
+		tw0.tween_property(body, "scale", Vector3(1.3, 0.05, 1.3) * size_k, 0.25)
+		tw0.tween_interval(1.0)
+		tw0.tween_callback(queue_free)
+		return
 	# tuer un chat mousse coûte de la réputation (de plus en plus : progression.gd)
 	var loss := Prog.moss_killed()
 	if loss > 0 and _by and _by.get("hud") and _by.hud:
@@ -196,6 +215,7 @@ func _process(delta: float) -> void:
 	phase += delta
 	t -= delta
 	follow_t = maxf(follow_t - delta, 0.0)
+	flee_t = maxf(flee_t - delta, 0.0)
 	var moving := false
 	var squash := 0.0
 	match state:
@@ -226,7 +246,7 @@ func _process(delta: float) -> void:
 				t = rng.randf_range(1.0, 5.0) if follow_t <= 0.0 else 0.6
 			else:
 				var dir := to.normalized()
-				var step := dir * HOP_SPEED * delta * (1.4 if follow_t > 0.0 else 1.0)
+				var step := dir * HOP_SPEED * delta * (2.4 if flee_t > 0.0 else (1.4 if follow_t > 0.0 else 1.0))
 				var np := global_position + step
 				if _ground(np) < stream.WATER_Y + 0.25:
 					state = "idle"

@@ -519,7 +519,10 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 				_add_creature(root, MossScript, p)
 	# Ronceux : au cœur des forêts denses, loin de l'eau et de la stèle
 	var c_dist := Vector2(center.x - clear_center.x, center.z - clear_center.z).length()
-	if c_dist > BRAMBLE_SAFE_R and c_dist < BRAMBLE_MAX_DIST and r.randf() < BRAMBLE_CHANCE:
+	var b_chance := BRAMBLE_CHANCE
+	if String(AD.V.get("bramble.reduced_zone", "")) != "" and Zones.contains(AD.V["bramble.reduced_zone"], center.x, center.z):
+		b_chance *= float(AD.V["bramble.reduced_mult"])   # zone aux champignons : moins de Ronceux
+	if c_dist > BRAMBLE_SAFE_R and c_dist < BRAMBLE_MAX_DIST and r.randf() < b_chance:
 		var n_b := r.randi_range(BRAMBLE_COUNT.x, BRAMBLE_COUNT.y)
 		for i in n_b:
 			var best := Vector3.ZERO
@@ -533,8 +536,7 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 				if dens > best_d:
 					best_d = dens
 					best = q
-			if best_d > BRAMBLE_DENSITY and Vector2(best.x - clear_center.x, best.z - clear_center.z).length() > BRAMBLE_SAFE_R \
-					and not (String(AD.V.get("bramble.avoid_zone", "")) != "" and Zones.contains(AD.V["bramble.avoid_zone"], best.x, best.z)):
+			if best_d > BRAMBLE_DENSITY and Vector2(best.x - clear_center.x, best.z - clear_center.z).length() > BRAMBLE_SAFE_R:
 				# niveau 1 à 5 selon la distance à la stèle (tirage reproductible : même morceau, même niveau)
 				var dist := Vector2(best.x - clear_center.x, best.z - clear_center.z).length()
 				var lv := CreatureLevel.roll("bramble", dist, BrambleScript.MAX_LEVEL, r.randf())
