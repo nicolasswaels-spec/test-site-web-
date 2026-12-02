@@ -1,6 +1,7 @@
 extends RefCounted
 ## Sauvegarde de l'aventure (monde ouvert) dans user://aventure.cfg :
-## position et orientation du joueur, PV, vies, feuilles de chat mousse, réputation, lieux découverts.
+## position et orientation du joueur, PV, vies, feuilles de chat mousse, réputation, expérience,
+## chats mousse tués, repère de la carte, lieux découverts.
 ## Écrite automatiquement (toutes les AUTOSAVE s, en quittant vers le menu, en lançant la défense,
 ## à la fermeture du jeu) ; relue par « CONTINUER L'AVENTURE » dans le menu.
 ## Le monde lui-même n'a pas besoin d'être sauvegardé : il est toujours généré à l'identique.
@@ -29,6 +30,9 @@ static func save(main) -> void:
 	cf.set_value("ressources", "moss_leaves", p.moss_leaves)
 	cf.set_value("ressources", "potions", p.potions)
 	cf.set_value("progression", "reputation", Settings.reputation)
+	cf.set_value("progression", "xp", Settings.xp)
+	cf.set_value("progression", "chats_mousse_tues", Settings.moss_kills)
+	cf.set_value("progression", "repere", main.waypoint)
 	cf.set_value("progression", "lieux", main.discovered.keys())
 	if main.quest:
 		cf.set_value("quete", "etat", main.quest.to_dict())
@@ -64,6 +68,9 @@ static func apply(main) -> bool:
 	p.moss_leaves = d.get("ressources/moss_leaves", 0)
 	p.potions = d.get("ressources/potions", 0)
 	Settings.reputation = d.get("progression/reputation", 0)
+	Settings.xp = d.get("progression/xp", 0)
+	Settings.moss_kills = d.get("progression/chats_mousse_tues", 0)
+	main.waypoint = d.get("progression/repere", null)
 	for id in d.get("progression/lieux", []):
 		main.discovered[id] = true
 	if main.quest and d.has("quete/etat"):

@@ -202,7 +202,20 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   Sanglier-racine « à venir »), Créatures pacifiques (chat mousse 15 PV, faon lunaire 40 PV, apparition),
   Quêtes (objectifs du chapitre 1), Compétences (vierge), Réputation (rangs lus par le jeu, effets et gains à définir),
   Créations & ressources (noms, descriptions avec {soin}, recettes), Lieux (info : distance et niveau attendu).
-- Niveaux des monstres : `scripts/creature_level.gd` — attendu = 1 + 4 × (d − 350) / (1700 − 350) borné,
+- Progression (`scripts/progression.gd`, Settings.reputation / xp / moss_kills, sauvegardés) : Ronceux vaincu ->
+  réputation + XP de son niveau (tableau des niveaux) ; chat mousse tué -> -1 réputation, +1 de perte tous les 15 tués.
+  Plafonds « pour l'instant » : rep.rank_cap (1 = INCONNU, réputation bloquée à 100) et player.level_cap (XP bloquée à 100).
+  Barre d'expérience stylisée en bas au centre (`scripts/xp_bar.gd`), XP_LEVELS dans le classeur (Personnage).
+- Repère (`scripts/waypoint.gd`, main.waypoint, sauvegardé) : clic / A sur la grande carte (curseur au stick), clic droit / X
+  pour l'enlever ; épingle bleue sur la mini-carte, chemin lumineux bleu + colonne de lumière, disparaît à 6 m.
+  La mini-carte n'affiche plus les lieux découverts (seulement la stèle et le repère).
+- Grands lieux (Meshy, `assets/props`) : sanctuaire (temple + autel à la sphère rouge, 4 Ronceux), fort (palissades,
+  porte, cabane, tour, 2 Ronceux), moulin (roue qui tourne, étang creusé : clé « pond » de pois.gd), mine (1 Ronceux).
+  Clés de pois.gd : yaw, guards, base, pond. Collisions : `_mesh_solid` (convexe ou trimesh) — aussi pour les colonnes couchées.
+  `finalize_prop.py` accepte un 6e argument « rouge » (émission rouge).
+- Ronceux : modèle tourné de 180° (il regardait vers +Z). Faon lunaire : ×1,5, ne fuit qu'un joueur qui court (12 m)
+  ou un coup de feu (40 m).
+- Niveaux des monstres : `scripts/creature_level.gd` — attendu = 1 + 4 × (d − 350) / (1700 − 350) borné (clés <monstre>.lv_dist_min / lv_dist_max / lv_spread),
   poids gaussiens (dispersion 0,6) : à 350 m 80 % niv 1 / 20 % niv 2 ; à 1700 m et plus 80 % niv 5.
   Tiré dans `world_stream._spawn_creatures` avec l'aléa du morceau (même morceau = même niveau).
 - Visée (player `_update_aimed_enemy`) : corps avec meta « creature » -> `hud.set_creature(c)` : nom + NIV + PV,

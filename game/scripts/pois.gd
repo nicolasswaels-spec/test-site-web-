@@ -22,6 +22,12 @@ const LIST := [
 	{"id": "ruines_so", "kind": "ruines", "name": "LES RUINES DU SUD-OUEST", "sub": "Une arche runique, seule face aux collines.", "pos": Vector3(-1262, 0, 1458), "r": 20.0},
 	{"id": "tour_no", "kind": "tour", "name": "LA TOUR DU NORD-OUEST", "sub": "Une autre tour de guet, tout aussi déserte.", "pos": Vector3(-1380, 0, -1416), "r": 14.0},
 	{"id": "camp_se", "kind": "camp", "name": "LE CAMP DU SUD-EST", "sub": "Des tentes déchirées... par quoi ?", "pos": Vector3(1483, 0, 1496), "r": 14.0},
+	# grands lieux uniques (modèles Meshy) ; « yaw » : orientation (degrés), « guards » : Ronceux qui y rôdent,
+	# « base » : hauteur imposée du terre-plein, « pond » : étang creusé [x, z local, rayon]
+	{"id": "sanctuaire", "name": "LE SANCTUAIRE DE LA SPHÈRE ROUGE", "sub": "Une sphère rouge, fendue... les ronces viennent d'ici.", "pos": Vector3(921, 0, -528), "r": 21.0, "yaw": 200.0, "guards": 4},
+	{"id": "fort", "name": "LE FORT DES PIONNIERS", "sub": "Une palissade, une cabane, des tours : des gens vivaient ici.", "pos": Vector3(-1172, 0, 263), "r": 22.0, "yaw": 70.0, "guards": 2},
+	{"id": "moulin", "name": "LE MOULIN DE L'ÉTANG", "sub": "La roue tourne encore, mais plus personne ne moud de grain.", "pos": Vector3(648, 0, 948), "r": 15.0, "yaw": 45.0, "base": -0.9, "pond": Vector3(-1.2, 9.5, 8.0)},
+	{"id": "mine", "name": "LA MINE EFFONDRÉE", "sub": "Les rails s'enfoncent dans la roche... un éboulement bloque tout.", "pos": Vector3(1386, 0, -339), "r": 11.0, "yaw": 45.0, "guards": 1},
 	{"id": "lac_o", "kind": "lac", "lake": Vector3(-1350, 0, -300), "name": "LE LAC DE L'OUEST", "sub": "Un ponton oublié au bord d'un lac sombre.", "pos": Vector3(-1258, 0, -300), "r": 26.0},
 ]
 
@@ -50,8 +56,12 @@ static func build(poi: Dictionary, stream) -> Node3D:
 	body.collision_mask = 0
 	root.add_child(body)
 	# hauteur du sol sous un point local (les éléments épousent le relief)
+	var yaw := deg_to_rad(poi.get("yaw", 0.0))
+	root.rotation.y = yaw
+	# hauteur du sol sous un point local, dans le repère tourné du lieu
 	var gy := func(lx: float, lz: float) -> float:
-		return stream.height_at(c.x + lx, c.z + lz) - base_h
+		var w := Vector3(lx, 0, lz).rotated(Vector3.UP, yaw)
+		return stream.height_at(c.x + w.x, c.z + w.z) - base_h
 	match kind_of(poi):
 		"lac":
 			_dock(root, body, stream, c, base_h, poi.get("lake", Vector3(260, 0, -180)))
@@ -63,6 +73,14 @@ static func build(poi: Dictionary, stream) -> Node3D:
 			_circle(root, body, gy)
 		"camp":
 			_camp(root, body, gy)
+		"sanctuaire":
+			_sanctuary(root, body, gy)
+		"fort":
+			_fort(root, body, gy)
+		"moulin":
+			_mill(root, body, gy)
+		"mine":
+			_mine(root, body, gy)
 		"arbre":
 			var mi := MeshInstance3D.new()
 			mi.mesh = Nature.dead_tree(2)
@@ -85,6 +103,22 @@ static func _prop(parent: Node3D, name: String, pos: Vector3, rot_y_deg := 0.0, 
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).visibility_range_end = 420.0
 	return inst
+
+
+## Collision qui épouse un décor Meshy : enveloppe convexe de chacun de ses maillages
+## (même repère que root, où le corps est posé à l'origine).
+static func _mesh_solid(body: StaticBody3D, root: Node3D, inst: Node3D, concave := false) -> void:
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var xf := Transform3D()
+		var n: Node = mi
+		while n != root and n is Node3D:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		var cs := CollisionShape3D.new()
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		cs.shape = mesh.create_trimesh_shape() if concave else mesh.create_convex_shape(true, true)
+		cs.transform = xf
+		body.add_child(cs)
 
 
 static func _solid(body: StaticBody3D, pos: Vector3, size: Vector3, rot_y := 0.0) -> void:
@@ -156,8 +190,8 @@ static func _ruins(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
 		p.y = gy.call(p.x, p.z)
 		if i == 2 or i == 6:
 			# colonne tombée, couchée dans l'herbe
-			_prop(root, "column", p + Vector3(0, 0.75, 0), rad_to_deg(a) + 90.0, 0.9, Vector3(0, 0, 88))
-			_solid(body, p + Vector3(0, 0.7, 0), Vector3(4.0, 1.4, 1.6), -a)
+			var col := _prop(root, "column", p + Vector3(0, 0.75, 0), rad_to_deg(a) + 90.0, 0.9, Vector3(0, 0, 88))
+			_mesh_solid(body, root, col)   # collision épousant la colonne couchée (on peut marcher dessus)
 			continue
 		var k := rng.randf_range(0.8, 1.35)
 		_prop(root, "column", p - Vector3(0, 0.1, 0), rng.randf_range(0, 360), k)
@@ -237,3 +271,127 @@ static func _camp(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
 	Mats.box(root, Vector3(0.8, 0.7, 0.8), crate, Vector3(-0.6, gy.call(-0.6, -4.3) + 0.35, -4.3), Vector3(0, -10, 0))
 	Mats.cylinder(root, 0.4, 0.4, 1.0, wood, Vector3(1.2, gy.call(1.2, -3.8) + 0.5, -3.8))
 	_solid(body, Vector3(-1.1, gy.call(-1.1, -4.1) + 0.4, -4.1), Vector3(2.0, 0.8, 1.0))
+
+
+## Point d'un lieu (repère local tourné) -> monde.
+static func local_to_world(poi: Dictionary, l: Vector3) -> Vector3:
+	return poi["pos"] + l.rotated(Vector3.UP, deg_to_rad(poi.get("yaw", 0.0)))
+
+
+## Tourne sur lui-même (roue du moulin).
+class Spinner extends Node3D:
+	var speed := 0.35
+	func _process(delta: float) -> void:
+		rotate_object_local(Vector3.FORWARD, speed * delta)
+
+
+## Sanctuaire : grand temple en ruine sur trois gradins, sous son dôme brisé un autel portant
+## la sphère rouge fendue (celle qui corrompt les Ronceux), lueur rouge. On monte les marches.
+static func _sanctuary(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
+	var t := _prop(root, "temple", Vector3(0, -0.25, 0), 0.0, 1.0)
+	_mesh_solid(body, root, t, true)
+	var top := 4.55   # dessus du terre-plein du temple (sous le dôme)
+	var alt := _prop(root, "altar_red", Vector3(0, top, 0), 20.0, 1.1)
+	_mesh_solid(body, root, alt)
+	var li := OmniLight3D.new()
+	li.light_color = Color(1.0, 0.15, 0.1)
+	li.light_energy = 3.0
+	li.omni_range = 14.0
+	li.position = Vector3(0, top + 2.2, 0)
+	root.add_child(li)
+	# blocs tombés autour
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var stone := _stone_mat()
+	for i in 9:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(12.5, 17.0)
+		var p := Vector3(cos(a) * r, 0, sin(a) * r)
+		if p.z > 8.0 and absf(p.x) < 5.0:
+			continue   # pas devant l'escalier
+		var sz := Vector3(rng.randf_range(0.8, 1.8), rng.randf_range(0.5, 1.1), rng.randf_range(0.8, 1.6))
+		p.y = gy.call(p.x, p.z) + sz.y * 0.4
+		Mats.box(root, sz, stone, p, Vector3(rng.randf_range(-12, 12), rng.randf() * 360.0, rng.randf_range(-12, 12)))
+		_solid(body, p, sz * 0.9)
+	for i in 3:
+		var a := 0.6 + i * 1.9
+		var p := Vector3(cos(a) * 14.0, 0, sin(a) * 14.0)
+		var col := _prop(root, "column", p + Vector3(0, gy.call(p.x, p.z) + 0.75, 0), rad_to_deg(a) + 90.0, 0.9, Vector3(0, 0, 88))
+		_mesh_solid(body, root, col)
+
+
+## Fort des pionniers : enceinte de palissades (3 par côté), porte à deux tours, cabane,
+## tour de guet dans un angle, caisses et tonneaux.
+static func _fort(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
+	const L := 8.18
+	var half := L * 1.5
+	# porte (côté +Z)
+	var g := _prop(root, "fort_gate", Vector3(0, gy.call(0.0, half) - 0.15, half), 0.0, 1.0)
+	_mesh_solid(body, root, g, true)
+	for sx in [-1.0, 1.0]:
+		var x: float = sx * (5.1 + L * 0.5)
+		_palisade(root, body, gy, Vector3(x, 0, half), 0.0)
+	for i in [-1, 0, 1]:
+		_palisade(root, body, gy, Vector3(i * L, 0, -half), 180.0)
+		_palisade(root, body, gy, Vector3(-half, 0, i * L), 90.0)
+		_palisade(root, body, gy, Vector3(half, 0, i * L), -90.0)
+	var cab := _prop(root, "cabin", Vector3(-4.5, gy.call(-4.5, -6.0) - 0.1, -6.0), 15.0, 1.0)
+	_solid(body, Vector3(-4.5, gy.call(-4.5, -6.0) + 2.2, -6.5), Vector3(5.6, 4.4, 4.8), deg_to_rad(15.0))
+	_prop(root, "tower", Vector3(7.2, gy.call(7.2, -7.2) - 0.2, -7.2), -20.0, 0.9)
+	for sx in [-1.7, 1.7]:
+		for sz in [-2.5, 2.5]:
+			_solid(body, Vector3(7.2, 4.0, -7.2) + Vector3(sx, 0, sz).rotated(Vector3.UP, deg_to_rad(-20.0)), Vector3(0.6, 8.0, 0.6), deg_to_rad(-20.0))
+	var crate := _wood_mat(Color(0.42, 0.30, 0.18))
+	for t in [[Vector3(5.0, 0, 3.0), 10.0, 1.0], [Vector3(5.9, 0, 3.6), -25.0, 0.8], [Vector3(5.3, 0, 4.4), 40.0, 0.7]]:
+		var p: Vector3 = t[0]
+		var k: float = t[2]
+		Mats.box(root, Vector3.ONE * k, crate, p + Vector3(0, gy.call(p.x, p.z) + k * 0.5, 0), Vector3(0, t[1], 0))
+		_solid(body, p + Vector3(0, gy.call(p.x, p.z) + k * 0.5, 0), Vector3.ONE * k, deg_to_rad(t[1]))
+	var wood := _wood_mat()
+	for p in [Vector3(-1.0, 0, -2.0), Vector3(-0.2, 0, -2.6)]:
+		Mats.cylinder(root, 0.4, 0.4, 1.0, wood, p + Vector3(0, gy.call(p.x, p.z) + 0.5, 0))
+		_solid(body, p + Vector3(0, gy.call(p.x, p.z) + 0.5, 0), Vector3(0.8, 1.0, 0.8))
+
+
+static func _palisade(root: Node3D, body: StaticBody3D, gy: Callable, p: Vector3, rot: float) -> void:
+	p.y = minf(gy.call(p.x, p.z), minf(gy.call(p.x + 4.0, p.z), gy.call(p.x - 4.0, p.z))) - 0.3
+	_prop(root, "palisade", p, rot, 1.0)
+	_solid(body, p + Vector3(0, 2.4, 0), Vector3(8.2, 4.8, 0.9).rotated(Vector3.UP, 0.0), deg_to_rad(rot))
+
+
+## Moulin : maison sur le terre-plein, étang creusé devant (world_stream « pond »),
+## grande roue qui tourne en trempant dans l'eau.
+static func _mill(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
+	var m := _prop(root, "mill", Vector3(0, -0.15, 0), 0.0, 1.0)
+	_mesh_solid(body, root, m, true)
+	var wheel := Spinner.new()
+	wheel.position = Vector3(-1.2, 1.6, 4.5)
+	root.add_child(wheel)
+	_prop(wheel, "mill_wheel", Vector3(0, -3.0, 0), 0.0, 1.0)
+	var wood := _wood_mat()
+	Mats.cylinder(root, 0.22, 0.22, 1.6, wood, Vector3(-1.2, 1.6, 3.8), Vector3(90, 0, 0))   # axe
+
+
+## Mine effondrée : entrée dans la roche adossée à la colline, rails qui en sortent, wagonnet,
+## lanternes.
+static func _mine(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
+	var m := _prop(root, "mine", Vector3(0, -1.5, -5.0), 0.0, 1.4)
+	_mesh_solid(body, root, m, true)
+	var iron := Mats.col(Color(0.22, 0.2, 0.22), 0.6)
+	var wood := _wood_mat(Color(0.35, 0.24, 0.15))
+	for i in 9:
+		var z := 2.2 + i * 1.1
+		Mats.box(root, Vector3(1.6, 0.12, 0.3), wood, Vector3(0, gy.call(0.0, z) + 0.06, z))
+	for sx in [-0.55, 0.55]:
+		Mats.box(root, Vector3(0.08, 0.1, 10.0), iron, Vector3(sx, gy.call(0.0, 6.6) + 0.17, 6.6))
+	var cart := _prop(root, "mine_cart", Vector3(0, gy.call(0.0, 8.0) + 0.15, 8.0), 90.0, 1.0)
+	_solid(body, Vector3(0, gy.call(0.0, 8.0) + 0.9, 8.0), Vector3(1.4, 1.7, 2.0))
+	for sx in [-3.2, 3.2]:
+		var li := OmniLight3D.new()
+		li.light_color = Color(1.0, 0.7, 0.35)
+		li.light_energy = 1.6
+		li.omni_range = 7.0
+		li.position = Vector3(sx, gy.call(sx, 1.5) + 2.6, 1.5)
+		root.add_child(li)
+		Mats.sphere(root, 0.16, Mats.col(Color(1.0, 0.75, 0.4), 0.3, 3.0), li.position, 6)
+		Mats.cylinder(root, 0.08, 0.08, 2.6, wood, Vector3(sx, gy.call(sx, 1.5) + 1.3, 1.5))

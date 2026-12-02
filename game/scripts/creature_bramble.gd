@@ -11,6 +11,7 @@ extends Node3D
 const MODEL := "res://assets/creatures/bramble.glb"
 const Mats = preload("res://scripts/mats.gd")
 const AD = preload("res://scripts/adventure_data.gd")
+const Prog = preload("res://scripts/progression.gd")
 # valeurs du niveau 1 : classeur de l'aventure, onglet « Monstres » (multipliées par le niveau)
 const AGGRO_R: float = AD.V["bramble.aggro_r"]
 const LEASH_R: float = AD.V["bramble.leash_r"]   # trop loin de son territoire : il abandonne
@@ -71,6 +72,7 @@ func _ready() -> void:
 	model = (load(MODEL) as PackedScene).instantiate() as Node3D
 	Mats.fix_glb_textures(model, MODEL)
 	model.scale = Vector3.ONE * SCALE * float(lv["scale"])   # ~1,5 m au niveau 1 : lisible au-dessus des hautes herbes
+	model.rotation.y = PI   # le modèle Meshy regarde vers +Z : on le tourne vers l'avant (-Z), face au joueur
 	add_child(model)
 	var found := model.find_children("*", "AnimationPlayer", true, false)
 	if found.size() > 0:
@@ -134,7 +136,7 @@ func shot(_by: Node3D, dmg := 20.0) -> void:
 		return
 	hp -= dmg
 	if hp <= 0.0:
-		_die()
+		_die(_by)
 		return
 	if state in ["wander", "idle"]:
 		state = "chase"   # on l'a provoqué
@@ -145,8 +147,19 @@ func shot(_by: Node3D, dmg := 20.0) -> void:
 		state = "stagger"
 
 
-func _die() -> void:
+## Vaincu : réputation et expérience de son niveau (classeur, onglet Monstres) pour le joueur.
+func _die(by: Node3D = null) -> void:
 	dead = true
+	var lv: Dictionary = AD.BRAMBLE_LEVELS[level - 1]
+	var rep := Prog.add_rep(int(lv["rep"]))
+	var xp := Prog.add_xp(int(lv["xp"]))
+	if by and by.get("hud") and by.hud:
+		var parts: Array[String] = []
+		if rep > 0:
+			parts.append("+%d réputation" % rep)
+		if xp > 0:
+			parts.append("+%d XP" % xp)
+		by.hud.flash_message("%s vaincu%s" % [display_name, ("  ·  " + "  ·  ".join(parts)) if not parts.is_empty() else ""])
 	glow.light_energy = 0.0
 	for c in get_children():
 		if c is StaticBody3D:

@@ -14,3 +14,5 @@ var test_mode := false
 var world_mode := false
 var load_save := false       # « CONTINUER L'AVENTURE » : reprendre la sauvegarde
 var reputation := 0          # monde ouvert : réputation auprès des sphères (règles de gain à définir)
+var xp := 0                  # monde ouvert : expérience du personnage (progression.gd)
+var moss_kills := 0          # monde ouvert : chats mousse tués (pertes de réputation croissantes)

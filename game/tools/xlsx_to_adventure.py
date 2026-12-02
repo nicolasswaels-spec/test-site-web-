@@ -53,11 +53,13 @@ levels = []
 for row in need("bramble_levels"):
     lv = int(num(row[0], "Monstres, niveau"))
     levels.append({"level": lv, "hp": num(row[1], f"Ronceux niv {lv} PV"), "dmg": num(row[2], f"Ronceux niv {lv} × dégâts"),
-                   "speed": num(row[3], f"Ronceux niv {lv} × vitesse"), "scale": num(row[4], f"Ronceux niv {lv} × taille")})
+                   "speed": num(row[3], f"Ronceux niv {lv} × vitesse"), "scale": num(row[4], f"Ronceux niv {lv} × taille"),
+                   "rep": int(num(row[5], f"Ronceux niv {lv} réputation")), "xp": int(num(row[6], f"Ronceux niv {lv} expérience"))})
 if [l["level"] for l in levels] != list(range(1, len(levels) + 1)):
     raise SystemExit("Monstres : les niveaux du Ronceux doivent aller de 1 à N sans trou")
 
 rep = [[str(r[0]).strip(), int(num(r[1], f"Réputation {r[0]}"))] for r in need("reputation")]
+xp_levels = [int(num(r[1], f"Expérience niveau {r[0]}")) for r in need("xp_levels")]
 
 items = {}
 name_to_id = {}
@@ -116,6 +118,9 @@ txt = ["extends RefCounted",
        "## Ronceux : un élément par niveau (1 à N).",
        "const BRAMBLE_LEVELS := " + gd(levels),
        "const BRAMBLE_MAX_LEVEL := %d" % len(levels),
+       "",
+       "## Expérience pour passer au niveau suivant (index 0 = du niveau 1 au 2).",
+       "const XP_LEVELS := " + gd(xp_levels),
        "",
        "## Rangs de réputation : [nom, réputation requise].",
        "const REPUTATION := " + gd(rep),

@@ -32,6 +32,8 @@ var stream: Node3D
 var ground_mat: Material
 var book: Node3D                 # livre posé devant la stèle (monde ouvert)
 var discovered := {}             # lieux déjà annoncés
+var waypoint = null              # aventure : repère posé sur la carte (Vector3) ou null
+var waypoint_node: Node = null
 var petting := {}                # joueur -> {c : chat mousse, t : temps écoulé}
 const AD = preload("res://scripts/adventure_data.gd")   # classeur de l'aventure
 const PET_TIME: float = AD.V["player.pet_time"]            # durée d'une caresse (s)
@@ -506,6 +508,10 @@ func _start_world() -> void:
 		h.orb_bar.get_parent().visible = false   # pas de barre de vie de sphère en exploration
 	refresh_mouse()
 	Music.play_region("game", "")
+	waypoint_node = load("res://scripts/waypoint.gd").new()
+	waypoint_node.main = self
+	waypoint_node.p = players[0]
+	add_child(waypoint_node)
 	quest = QuestScript.new()
 	quest.main = self
 	if Settings.load_save and SaveGame.apply(self):

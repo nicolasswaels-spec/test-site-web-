@@ -275,11 +275,15 @@ func _build_ui() -> void:
 			Settings.world_mode = true
 			Settings.load_save = false
 			Settings.reputation = 0
+			Settings.xp = 0
+			Settings.moss_kills = 0
 			_on_start())
 	else:
 		first_button = _menu_button(col, "COMMENCER L'AVENTURE", true, func():
 			Settings.world_mode = true
 			Settings.reputation = 0
+			Settings.xp = 0
+			Settings.moss_kills = 0
 			_on_start())
 	_menu_button(col, "DÉFENSE DES SPHÈRES", false, func(): _on_start())
 	_menu_button(col, "JOUER À DEUX", false, func():

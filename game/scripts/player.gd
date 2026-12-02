@@ -1336,7 +1336,10 @@ func _start_reload() -> void:
 	Sfx.play("reload", -2.0)
 
 
+var last_shot_ms := -100000   # instant du dernier tir (le faon lunaire s'enfuit au bruit)
+
 func _shoot() -> void:
+	last_shot_ms = Time.get_ticks_msec()
 	ammo -= 1
 	var gs: Dictionary = GUNS[weapon]
 	fire_cd = gun_interval(weapon)

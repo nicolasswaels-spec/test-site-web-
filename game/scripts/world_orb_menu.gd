@@ -419,7 +419,7 @@ static func level_of(rep: int) -> int:
 	for i in LEVELS.size():
 		if rep >= LEVELS[i][1]:
 			lv = i
-	return lv
+	return mini(lv, int(AD.V["rep.rank_cap"]) - 1)   # rang maximum pour l'instant (classeur)
 
 
 func _refresh() -> void:
@@ -433,6 +433,8 @@ func _refresh() -> void:
 		rep_bar.max_value = b - a
 		rep_bar.value = rep - a
 		rep_txt.text = "%d / %d réputation · prochain niveau : %s" % [rep, b, LEVELS[lv + 1][0]]
+		if lv >= int(AD.V["rep.rank_cap"]) - 1 and rep >= b:
+			rep_txt.text = "%d / %d réputation · %s : bientôt disponible" % [rep, b, LEVELS[lv + 1][0]]
 	else:
 		rep_bar.max_value = 1
 		rep_bar.value = 1

@@ -17,10 +17,16 @@ const AD = preload("res://scripts/adventure_data.gd")
 const CreatureLevel = preload("res://scripts/creature_level.gd")
 # apparitions : classeur de l'aventure (onglets « Monstres » et « Créatures pacifiques »)
 const BRAMBLE_CHANCE: float = AD.V["bramble.spawn_chance"]   # Ronceux : chance par morceau (forêt dense, loin de l'eau)
-const BRAMBLE_DOUBLE: float = AD.V["bramble.double_chance"]  # chance d'en avoir deux
+const BRAMBLE_COUNT := Vector2i(int(AD.V["bramble.count_min"]), int(AD.V["bramble.count_max"]))   # nombre par morceau
 const BRAMBLE_SAFE_R: float = AD.V["bramble.safe_r"]          # jamais près de la stèle
+const BRAMBLE_MAX_DIST: float = AD.V["bramble.max_dist"]
+const BRAMBLE_DENSITY: float = AD.V["bramble.min_density"]    # forêt assez dense
+const BRAMBLE_WATER: float = AD.V["bramble.water_margin"]     # hauteur mini au-dessus de l'eau
 const MOSS_HOME_R: float = AD.V["moss.home_r"]                # près de la stèle : plus de chats mousse (de quoi faire des potions)
 const MOSS_PER_CHUNK := Vector2i(int(AD.V["moss.group_min"]), int(AD.V["moss.group_max"]))   # chats mousse par groupe
+const MOSS_SECOND: float = AD.V["moss.second_group"]          # chance d'un 2e groupe (hors abords de la stèle)
+const MOSS_HOME_GROUPS: int = int(AD.V["moss.home_groups"])   # abords de la stèle : groupes par morceau
+const MOSS_HOME_MIN: int = int(AD.V["moss.home_group_min"])   # abords de la stèle : chats par groupe (min)
 const MOSS_ALT_FULL: float = AD.V["moss.alt_full"]            # en dessous : tous les chats mousse prévus apparaissent
 const MOSS_ALT_MAX: float = AD.V["moss.alt_max"]              # au-dessus : presque plus aucun
 const FAWN_CHANCE: float = AD.V["fawn.chance"]                # faon lunaire, loin de l'eau
@@ -118,6 +124,13 @@ func height_at(x: float, z: float) -> float:
 		var r: float = poi["r"]
 		if d < r * 1.6:
 			h = lerpf(_poi_base(poi), h, smoothstep(r * 0.9, r * 1.6, d))
+		# étang creusé (moulin) : sous le niveau de l'eau, bords en pente douce
+		if poi.has("pond") and d < r * 2.0:
+			var pd: Vector3 = poi["pond"]
+			var pc := Vector3(pd.x, 0, pd.y).rotated(Vector3.UP, deg_to_rad(poi.get("yaw", 0.0)))
+			var dp := Vector2(x - c.x - pc.x, z - c.z - pc.z).length()
+			if dp < pd.z:
+				h = lerpf(WATER_Y - 1.0, h, smoothstep(pd.z * 0.55, pd.z, dp))
 	return h
 
 
@@ -125,7 +138,7 @@ var _poi_h := {}
 func _poi_base(poi: Dictionary) -> float:
 	if not _poi_h.has(poi["id"]):
 		var c: Vector3 = poi["pos"]
-		_poi_h[poi["id"]] = maxf(_raw_height(c.x, c.z), WATER_Y + 1.0)
+		_poi_h[poi["id"]] = poi["base"] if poi.has("base") else maxf(_raw_height(c.x, c.z), WATER_Y + 1.0)
 	return _poi_h[poi["id"]]
 
 
@@ -451,6 +464,15 @@ func _build_chunk(k: Vector2i) -> Node3D:
 			var node := Pois.build(poi, self)
 			node.position = Vector3(pp.x, height_at(pp.x, pp.z), pp.z) - root.position
 			root.add_child(node)
+			# Ronceux qui rôdent autour du lieu (niveau selon la distance, comme les autres)
+			var gr := _rng(k, 9)
+			for i in int(poi.get("guards", 0)):
+				var a := TAU * i / maxf(1.0, poi["guards"]) + gr.randf_range(-0.4, 0.4)
+				var q := pp + Vector3(cos(a), 0, sin(a)) * float(poi["r"]) * gr.randf_range(1.05, 1.5)
+				if ground_y(q.x, q.z) < WATER_Y + 0.5:
+					continue
+				var lv := CreatureLevel.roll("bramble", Vector2(q.x - clear_center.x, q.z - clear_center.z).length(), BrambleScript.MAX_LEVEL, gr.randf())
+				_add_creature(root, BrambleScript, q, {"level": lv})
 	return root
 
 
@@ -475,15 +497,14 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 			shores.append(q)
 	# chats mousse : 2 groupes au plus, chacun de MOSS_PER_CHUNK chats, acceptés selon l'altitude
 	var near_home := Vector2(center.x - clear_center.x, center.z - clear_center.z).length() < MOSS_HOME_R
-	for g in 3:
-		if g == 1 and r.randf() > (0.9 if near_home else 0.35):
-			break          # second groupe seulement de temps en temps (presque toujours près de la stèle)
-		if g == 2 and not (near_home and r.randf() < 0.5):
+	for g in (MOSS_HOME_GROUPS if near_home else 2):
+		# abords de la stèle : 1er groupe sûr, puis 95 %, 85 %, 75 %... ; ailleurs : 2e groupe de temps en temps
+		if g > 0 and r.randf() > ((1.05 - 0.1 * g) if near_home else MOSS_SECOND):
 			break
 		var group := center + Vector3(r.randf_range(-48, 48), 0, r.randf_range(-48, 48))
 		if not shores.is_empty() and r.randf() < 0.5:
 			group = shores[r.randi() % shores.size()]   # souvent près de l'eau
-		var n := r.randi_range(MOSS_PER_CHUNK.x, MOSS_PER_CHUNK.y)
+		var n := r.randi_range(maxi(MOSS_HOME_MIN, MOSS_PER_CHUNK.x) if near_home else MOSS_PER_CHUNK.x, MOSS_PER_CHUNK.y)
 		for i in n:
 			var p := group + Vector3(r.randf_range(-9, 9), 0, r.randf_range(-9, 9))
 			var gy := ground_y(p.x, p.z)
@@ -491,24 +512,25 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 			if gy > WATER_Y + 0.4 and r.randf() < keep and not Pois.blocks(p) and ground_slope(p.x, p.z) < 0.5:
 				_add_creature(root, MossScript, p)
 	# Ronceux : au cœur des forêts denses, loin de l'eau et de la stèle
-	if Vector2(center.x - clear_center.x, center.z - clear_center.z).length() > BRAMBLE_SAFE_R and r.randf() < BRAMBLE_CHANCE:
-		var n_b := 2 if r.randf() < BRAMBLE_DOUBLE else 1
+	var c_dist := Vector2(center.x - clear_center.x, center.z - clear_center.z).length()
+	if c_dist > BRAMBLE_SAFE_R and c_dist < BRAMBLE_MAX_DIST and r.randf() < BRAMBLE_CHANCE:
+		var n_b := r.randi_range(BRAMBLE_COUNT.x, BRAMBLE_COUNT.y)
 		for i in n_b:
 			var best := Vector3.ZERO
 			var best_d := -1.0
 			for tries in 10:
 				var q := center + Vector3(r.randf_range(-56, 56), 0, r.randf_range(-56, 56))
 				var gy := ground_y(q.x, q.z)
-				if gy < WATER_Y + 3.0 or ground_slope(q.x, q.z) > 0.5 or Pois.blocks(q) or on_path(q, 4.0):
+				if gy < WATER_Y + BRAMBLE_WATER or ground_slope(q.x, q.z) > 0.5 or Pois.blocks(q) or on_path(q, 4.0):
 					continue
 				var dens := 0.5 + 0.5 * sin(q.x * 0.011 + 1.3) * cos(q.z * 0.013 - 0.4) + 0.35 * sin(q.x * 0.031 + q.z * 0.027)
 				if dens > best_d:
 					best_d = dens
 					best = q
-			if best_d > 0.55:
+			if best_d > BRAMBLE_DENSITY and Vector2(best.x - clear_center.x, best.z - clear_center.z).length() > BRAMBLE_SAFE_R:
 				# niveau 1 à 5 selon la distance à la stèle (tirage reproductible : même morceau, même niveau)
 				var dist := Vector2(best.x - clear_center.x, best.z - clear_center.z).length()
-				var lv := CreatureLevel.roll(dist, BrambleScript.MAX_LEVEL, r.randf())
+				var lv := CreatureLevel.roll("bramble", dist, BrambleScript.MAX_LEVEL, r.randf())
 				_add_creature(root, BrambleScript, best, {"level": lv})
 	# faon lunaire
 	if Vector2(center.x - clear_center.x, center.z - clear_center.z).length() > FAWN_MIN_DIST:

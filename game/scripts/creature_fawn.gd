@@ -1,7 +1,7 @@
 extends Node3D
 ## Faon lunaire : créature rare et craintive du monde ouvert. Il broute, marche tranquillement ;
-## dès qu'un joueur s'approche (plus loin s'il court), il relève la tête puis s'enfuit au galop
-## et ne se calme qu'une fois hors de vue. Squelette : tools/blender/rig_quadruped.py
+## si on s'approche en marchant, il relève la tête mais se laisse approcher ; il s'enfuit au galop
+## seulement si on court près de lui ou si on tire (touché ou non), et ne se calme qu'une fois hors de vue. Squelette : tools/blender/rig_quadruped.py
 ## (os body, leg_fl, leg_fr, leg_bl, leg_br, neck) animé ici par programme.
 
 const MODEL := "res://assets/creatures/fawn.glb"
@@ -9,7 +9,9 @@ const Mats = preload("res://scripts/mats.gd")
 const AD = preload("res://scripts/adventure_data.gd")
 # classeur de l'aventure, onglet « Créatures pacifiques »
 const ALERT_R: float = AD.V["fawn.alert_r"]   # il relève la tête
-const FLEE_R: float = AD.V["fawn.flee_r"]     # il s'enfuit (×1,6 si le joueur court)
+const FLEE_R: float = AD.V["fawn.flee_r"]     # il s'enfuit si on court à moins de cette distance
+const SHOT_SCARE_R: float = AD.V["fawn.shot_scare_r"]   # un coup de feu à moins de cette distance le fait fuir
+const SIZE: float = AD.V["fawn.scale"]
 const WALK_SPEED := 1.1
 const RUN_SPEED: float = AD.V["fawn.run"]
 const SAFE_R: float = AD.V["fawn.safe_r"]     # il se calme au-delà
@@ -45,6 +47,7 @@ func _ready() -> void:
 	rng.seed = hash(home) + 7
 	var inst := (load(MODEL) as PackedScene).instantiate() as Node3D
 	Mats.fix_glb_textures(inst, MODEL)
+	inst.scale = Vector3.ONE * SIZE
 	add_child(inst)
 	var found := inst.find_children("*", "Skeleton3D", true, false)
 	if found.size() > 0:
@@ -139,11 +142,13 @@ func _process(delta: float) -> void:
 		return
 	t -= delta
 	var running_player: bool = pl != null and pl is CharacterBody3D and Vector2((pl as CharacterBody3D).velocity.x, (pl as CharacterBody3D).velocity.z).length() > 8.0
-	var flee_r := FLEE_R * (1.6 if running_player else 1.0)
+	# coup de feu récent tout près : il détale
+	var gunshot: bool = pl != null and pl.get("last_shot_ms") != null and Time.get_ticks_msec() - int(pl.last_shot_ms) < 300 and pd < SHOT_SCARE_R
+	var flee_r := FLEE_R if running_player else 0.0   # en marchant, on peut s'approcher tout contre lui
 	var want_speed := 0.0
 	match state:
 		"graze", "walk", "alert":
-			if pl and pd < flee_r:
+			if pl and (pd < flee_r or gunshot):
 				state = "flee"
 				threat = pl
 				t = rng.randf_range(5.0, 8.0)

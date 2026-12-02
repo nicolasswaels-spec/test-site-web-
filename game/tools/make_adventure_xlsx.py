@@ -174,7 +174,19 @@ for i, (a, b, c, d) in enumerate([("Vitesse de marche", 6.5, "m/s", "Onglet Pers
     put(ws, r + 1 + i, 3, c)
     put(ws, r + 1 + i, 4, d, NOTE)
 r += 4
-ws.cell(row=r, column=1, value="Niveau du personnage / expérience : à définir (voir l'onglet Compétences).").font = NOTE
+r = section(ws, r, "Niveau et expérience (barre en bas de l'écran)")
+r = params(ws, r, [
+    ("Niveau maximum pour l'instant", 1, "niv.", "L'expérience plafonne à celle du niveau suivant sans le débloquer.", "player.level_cap"),
+])
+table_mark(ws, r, "xp_levels")
+header(ws, r, ["Niveau", "Expérience pour passer au suivant", "", "Total depuis le niveau 1"])
+for i, need in enumerate([100, 250, 450, 700, 1000]):
+    row = r + 1 + i
+    put(ws, row, 1, i + 1, BLUE, align=Alignment(horizontal="center"))
+    put(ws, row, 2, need, BLUE, "#,##0", align=Alignment(horizontal="center"))
+    put(ws, row, 4, "=SUM($B$%d:B%d)" % (r + 1, row), BLACK, "#,##0", align=Alignment(horizontal="center"))
+r += 7
+ws.cell(row=r, column=1, value="Gains d'expérience : onglet Monstres (tableau des niveaux du Ronceux). Ce que donne un niveau : à définir (onglet Compétences).").font = NOTE
 
 # ================================================================== Armes
 ws = sheet("Armes", "ARMES DU PERSONNAGE", "Dans l'aventure, on ne porte que le pistolet usé (cristal éteint) pour l'instant.",
@@ -233,13 +245,17 @@ r = params(ws, r, [
 ])
 r = section(ws, r, "Apparition du Ronceux")
 r = params(ws, r, [
-    ("Chance par zone de 128 m", 0.45, "%", "Seulement en forêt dense, loin de l'eau, des chemins et des lieux.", "bramble.spawn_chance"),
-    ("Chance d'en avoir 2 au lieu d'1", 0.25, "%", "", "bramble.double_chance"),
+    ("Chance par zone de 128 m", 0.85, "%", "Seulement en forêt dense, loin de l'eau, des chemins et des lieux.", "bramble.spawn_chance"),
+    ("Nombre par zone : minimum", 1, "", "Tiré au hasard entre le minimum et le maximum.", "bramble.count_min"),
+    ("Nombre par zone : maximum", 3, "", "", "bramble.count_max"),
     ("Jamais à moins de (de la stèle)", 350, "m", "Zone sûre autour de la stèle.", "bramble.safe_r"),
+    ("Jamais à plus de (de la stèle)", 99999, "m", "Pour limiter le Ronceux à un anneau autour de la stèle (99999 = partout).", "bramble.max_dist"),
+    ("Densité de forêt minimale", 0.55, "", "0 = n'importe où, 1 = cœur des forêts les plus denses seulement.", "bramble.min_density"),
+    ("Hauteur minimale au-dessus de l'eau", 3, "m", "Le tient loin des berges.", "bramble.water_margin"),
 ])
 r = section(ws, r, "Niveaux du Ronceux")
 table_mark(ws, r, "bramble_levels")
-header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "× taille", "Griffe", "Caillou", "Bond", "Tirs de pistolet"])
+header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "× taille", "Réputation gagnée", "Expérience gagnée", "Griffe", "Caillou", "Bond", "Tirs de pistolet"])
 lv_first = r + 1
 LEVELS = [(1, 100, 1.0, 1.0, 1.0), (2, 160, 1.2, 1.04, 1.05), (3, 230, 1.4, 1.08, 1.1), (4, 310, 1.6, 1.12, 1.15), (5, 400, 1.8, 1.16, 1.2)]
 for i, (lv, hp, dm, sp, sc) in enumerate(LEVELS):
@@ -249,19 +265,21 @@ for i, (lv, hp, dm, sp, sc) in enumerate(LEVELS):
     put(ws, row, 3, dm, BLUE, '"×"0.00', align=Alignment(horizontal="center"))
     put(ws, row, 4, sp, BLUE, '"×"0.00', align=Alignment(horizontal="center"))
     put(ws, row, 5, sc, BLUE, '"×"0.00', align=Alignment(horizontal="center"))
-    put(ws, row, 6, "=ROUND(%s*C%d,1)" % (REF["bramble.claw_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
-    put(ws, row, 7, "=ROUND(%s*C%d,1)" % (REF["bramble.rock_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
-    put(ws, row, 8, "=ROUND(%s*C%d,1)" % (REF["bramble.leap_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
-    put(ws, row, 9, "=ROUNDUP(B%d/%s,0)" % (row, REF["weapon.pistol.damage"]), BLACK, "0", align=Alignment(horizontal="center"))
+    put(ws, row, 6, 5, BLUE, align=Alignment(horizontal="center"))
+    put(ws, row, 7, 5, BLUE, align=Alignment(horizontal="center"))
+    put(ws, row, 8, "=ROUND(%s*C%d,1)" % (REF["bramble.claw_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
+    put(ws, row, 9, "=ROUND(%s*C%d,1)" % (REF["bramble.rock_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
+    put(ws, row, 10, "=ROUND(%s*C%d,1)" % (REF["bramble.leap_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
+    put(ws, row, 11, "=ROUNDUP(B%d/%s,0)" % (row, REF["weapon.pistol.damage"]), BLACK, "0", align=Alignment(horizontal="center"))
 r = lv_first + len(LEVELS) + 1
-ws.cell(row=r, column=1, value="Colonnes noires : dégâts réels par niveau et nombre de balles de pistolet usé pour le tuer.").font = NOTE
+ws.cell(row=r, column=1, value="Réputation et expérience : gagnées quand on le bat. Colonnes noires : dégâts réels par niveau et balles de pistolet usé pour le tuer.").font = NOTE
 r += 2
 
-r = section(ws, r, "Niveau selon la distance à la stèle (tous les monstres)")
+r = section(ws, r, "Niveau du Ronceux selon la distance à la stèle (chaque monstre aura son propre réglage)")
 r = params(ws, r, [
-    ("Distance où l'on est « au niveau 1 »", 350, "m", "En deçà : niveau 1 très probable, niveau 5 quasi impossible.", "levels.dist_min"),
-    ("Distance où l'on est « au niveau 5 »", 1700, "m", "Au-delà (bords de la carte) : niveau 5 le plus probable.", "levels.dist_max"),
-    ("Dispersion", 0.6, "niv.", "Plus grand = plus de surprises (niveaux éloignés du niveau attendu).", "levels.spread"),
+    ("Distance où l'on est « au niveau 1 »", 350, "m", "En deçà : niveau 1 très probable, niveau 5 quasi impossible.", "bramble.lv_dist_min"),
+    ("Distance où l'on est « au niveau max »", 1700, "m", "Au-delà (bords de la carte) : niveau max le plus probable.", "bramble.lv_dist_max"),
+    ("Dispersion", 0.6, "niv.", "Plus grand = plus de surprises (niveaux éloignés du niveau attendu).", "bramble.lv_spread"),
 ])
 ws.cell(row=r - 1, column=1, value=("Calcul : niveau attendu = 1 + 4 × (distance − min) / (max − min), borné entre 1 et 5 ; "
                                     "chaque niveau a un poids exp(−(niveau − attendu)² / (2 × dispersion²)).")).font = NOTE
@@ -269,7 +287,7 @@ r += 1
 ws.cell(row=r, column=1, value="Aperçu : probabilité de chaque niveau selon la distance (calculé)").font = BOLD
 r += 1
 header(ws, r, ["Distance à la stèle (m)", "Niv. 1", "Niv. 2", "Niv. 3", "Niv. 4", "Niv. 5", "Niveau moyen", "Niveau attendu"])
-dmin, dmax, spread = REF["levels.dist_min"], REF["levels.dist_max"], REF["levels.spread"]
+dmin, dmax, spread = REF["bramble.lv_dist_min"], REF["bramble.lv_dist_max"], REF["bramble.lv_spread"]
 for i, dist in enumerate([350, 500, 650, 800, 1000, 1200, 1400, 1550, 1700, 2000]):
     row = r + 1 + i
     put(ws, row, 1, dist, BLUE, align=Alignment(horizontal="center"))
@@ -313,12 +331,17 @@ r = params(ws, r, [
     ("Vitesse (sautillements)", 1.7, "m/s", "", "moss.speed"),
     ("Rayon de promenade autour du nid", 14, "m", "", "moss.wander_r"),
     ("Temps pendant lequel il suit le joueur", 9, "s", "Après une caresse.", "moss.follow_time"),
+    ("Réputation perdue s'il est tué", 1, "", "Pour les premiers tués.", "moss.rep_loss"),
+    ("… +1 de perte tous les N tués", 15, "tués", "1 par chat mousse jusqu'au 15e, 2 du 16e au 30e, 3 ensuite...", "moss.rep_loss_step"),
 ])
 r = section(ws, r, "Apparition du chat mousse")
 r = params(ws, r, [
-    ("Chats par groupe : minimum", 1, "", "1 groupe par zone de 128 m, parfois 2 (3 près de la stèle).", "moss.group_min"),
+    ("Chats par groupe : minimum", 1, "", "1 groupe par zone de 128 m, parfois 2.", "moss.group_min"),
     ("Chats par groupe : maximum", 3, "", "", "moss.group_max"),
-    ("Rayon « près de la stèle »", 320, "m", "Là, plus de groupes : de quoi faire les premières potions.", "moss.home_r"),
+    ("Chance d'un 2e groupe", 0.35, "%", "Hors des abords de la stèle.", "moss.second_group"),
+    ("Rayon « près de la stèle »", 350, "m", "Zone sans Ronceux : bien plus de chats mousse (premières potions).", "moss.home_r"),
+    ("Près de la stèle : groupes par zone", 3, "", "Le 1er toujours, les suivants de moins en moins souvent.", "moss.home_groups"),
+    ("Près de la stèle : chats par groupe (min)", 2, "", "Maximum : celui du dessus.", "moss.home_group_min"),
     ("Altitude où tous apparaissent", 8, "m", "En dessous : plaines et berges.", "moss.alt_full"),
     ("Altitude où presque plus aucun", 40, "m", "Montagnes.", "moss.alt_max"),
 ])
@@ -326,8 +349,10 @@ r = section(ws, r, "Faon lunaire — rare et craintif, surtout près de l'eau")
 r = params(ws, r, [
     ("Nom affiché", "FAON LUNAIRE", "", "", "fawn.name"),
     ("PV", 40, "PV", "Touché : il s'enfuit au galop.", "fawn.hp"),
-    ("Distance d'alerte", 26, "m", "Il relève la tête.", "fawn.alert_r"),
-    ("Distance de fuite", 15, "m", "×1,6 si on court.", "fawn.flee_r"),
+    ("Taille", 1.5, "×", "Par rapport au modèle d'origine.", "fawn.scale"),
+    ("Distance d'alerte", 26, "m", "Il relève la tête mais reste : en marchant, on peut aller tout contre lui.", "fawn.alert_r"),
+    ("Distance de fuite si l'on court", 12, "m", "Il ne fuit jamais quelqu'un qui marche.", "fawn.flee_r"),
+    ("Fuit un coup de feu à moins de", 40, "m", "Même si le tir ne le touche pas.", "fawn.shot_scare_r"),
     ("Vitesse de fuite", 10, "m/s", "", "fawn.run"),
     ("Se calme au-delà de", 55, "m", "", "fawn.safe_r"),
 ])
@@ -395,19 +420,28 @@ for i, (n, need, eff) in enumerate(REP):
     put(ws, row, 2, need, BLUE, "#,##0", align=Alignment(horizontal="center"))
     put(ws, row, 3, eff, BLACK, fill=None if eff == "Départ." else TODO_FILL)
 r += len(REP) + 3
-r = section(ws, r, "Gagner de la réputation (à définir)")
+r = section(ws, r, "Limite actuelle (lue par le jeu)")
+r = params(ws, r, [
+    ("Rang maximum pour l'instant", 1, "rang", "1 = INCONNU : la réputation plafonne à celle du rang suivant (100) sans le débloquer.", "rep.rank_cap"),
+])
+r = section(ws, r, "Gagner de la réputation")
 header(ws, r, ["Action", "Réputation", "Notes"])
-for i, a in enumerate(["Caresser un chat mousse", "Découvrir un lieu", "Vaincre un Ronceux", "Terminer une étape de quête", "Offrande à la sphère"]):
+GAINS = [("Vaincre un Ronceux", "5", "Par niveau : onglet Monstres, tableau des niveaux.", None),
+         ("Caresser un chat mousse", None, "Proposition", TODO_FILL), ("Découvrir un lieu", None, "Proposition", TODO_FILL),
+         ("Terminer une étape de quête", None, "Proposition", TODO_FILL), ("Offrande à la sphère", None, "Proposition", TODO_FILL)]
+for i, (a, v, n, fill) in enumerate(GAINS):
     put(ws, r + 1 + i, 1, a)
-    put(ws, r + 1 + i, 2, None, fill=TODO_FILL)
-    put(ws, r + 1 + i, 3, "Proposition", NOTE)
-r += 8
-r = section(ws, r, "Perdre de la réputation (à définir)")
+    put(ws, r + 1 + i, 2, v, fill=fill, align=Alignment(horizontal="center"))
+    put(ws, r + 1 + i, 3, n, NOTE)
+r += len(GAINS) + 3
+r = section(ws, r, "Perdre de la réputation")
 header(ws, r, ["Action", "Réputation", "Notes"])
-for i, a in enumerate(["Tuer un chat mousse", "Tuer un faon lunaire"]):
-    put(ws, r + 1 + i, 1, a)
-    put(ws, r + 1 + i, 2, None, fill=TODO_FILL)
-    put(ws, r + 1 + i, 3, "Proposition", NOTE)
+put(ws, r + 1, 1, "Tuer un chat mousse")
+put(ws, r + 1, 2, "-1, -2, -3...", align=Alignment(horizontal="center"))
+put(ws, r + 1, 3, "Onglet Créatures pacifiques : -1 de plus tous les 15 tués.", NOTE)
+put(ws, r + 2, 1, "Tuer un faon lunaire")
+put(ws, r + 2, 2, None, fill=TODO_FILL)
+put(ws, r + 2, 3, "Proposition", NOTE)
 
 # ================================================================== Créations & ressources
 ws = sheet("Créations & ressources", "CRÉATIONS ET RESSOURCES", "Inventaire de l'aventure et menu CRÉATION de la sphère.",
@@ -460,7 +494,11 @@ POIS = [("LE LAC DU MIROIR", 185, -128, "Un vieux ponton s'avance sur l'eau calm
         ("LES RUINES DU SUD-OUEST", -1262, 1458, "Une arche runique, seule face aux collines."),
         ("LA TOUR DU NORD-OUEST", -1380, -1416, "Une autre tour de guet, tout aussi déserte."),
         ("LE CAMP DU SUD-EST", 1483, 1496, "Des tentes déchirées... par quoi ?"),
-        ("LE LAC DE L'OUEST", -1258, -300, "Un ponton oublié au bord d'un lac sombre.")]
+        ("LE LAC DE L'OUEST", -1258, -300, "Un ponton oublié au bord d'un lac sombre."),
+        ("LE SANCTUAIRE DE LA SPHÈRE ROUGE", 921, -528, "Grand temple en ruine, sphère rouge fendue sur l'autel ; 4 Ronceux rôdent autour."),
+        ("LE FORT DES PIONNIERS", -1172, 263, "Enceinte de palissades, porte à deux tours, cabane, tour de guet ; 2 Ronceux."),
+        ("LE MOULIN DE L'ÉTANG", 648, 948, "Moulin à eau, sa roue tourne dans un étang."),
+        ("LA MINE EFFONDRÉE", 1386, -339, "Entrée de mine adossée à la colline, rails, wagonnet ; 1 Ronceux.")]
 for i, (n, x, z, desc) in enumerate(POIS):
     row = 5 + i
     put(ws, row, 1, n, BOLD)
@@ -469,7 +507,7 @@ for i, (n, x, z, desc) in enumerate(POIS):
     put(ws, row, 4, "=ROUND(SQRT((B%d-2)^2+(C%d-2)^2),0)" % (row, row), BLACK, "#,##0", align=Alignment(horizontal="center"))
     put(ws, row, 5, "=ROUND(1+4*MIN(1,MAX(0,(D%d-%s)/(%s-%s))),1)" % (row, dmin, dmax, dmin), BLACK, "0.0", align=Alignment(horizontal="center"))
     put(ws, row, 6, desc, NOTE)
-ws.cell(row=21, column=1, value="La stèle est en (2, 2). Niveau attendu : voir l'onglet Monstres.").font = NOTE
+ws.cell(row=5 + len(POIS) + 1, column=1, value="La stèle est en (2, 2). Niveau attendu : voir l'onglet Monstres. Les grands lieux (en bas) ont des Ronceux attitrés.").font = NOTE
 
 for w in wb.worksheets:
     w.freeze_panes = None

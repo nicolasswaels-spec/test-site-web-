@@ -3,6 +3,8 @@ extends ColorRect
 ## relief (tools/bake_world_map.gd -> assets/ui/world_map.png), avec par-dessus : le joueur (flèche),
 ## la stèle, les lieux remarquables (dorés si découverts), la cible de la quête en cours, une échelle.
 ## Zoom : molette / LB RB (×1, ×2, ×4, centré sur le joueur).
+## Repère : clic gauche (ou A, avec le curseur au stick gauche) pose un repère, à nouveau dessus
+## ou clic droit (ou X) l'enlève. Il s'affiche ensuite sur la mini-carte avec un chemin lumineux (waypoint.gd).
 
 const UI = preload("res://scripts/ui.gd")
 const Pois = preload("res://scripts/pois.gd")
@@ -19,6 +21,13 @@ var zoom_l: Label
 
 class MapView extends Control:
 	const PoisL = preload("res://scripts/pois.gd")
+	const WaypointIcon = preload("res://scripts/waypoint.gd")
+	var last_center := Vector2.ZERO
+	var last_span := 3600.0
+	var cursor := Vector2(-1, -1)   # curseur manette (coordonnées de la vue) ; -1 : inactif
+	## point de la vue -> monde (x, z)
+	func v2w(v: Vector2) -> Vector2:
+		return (v / size - Vector2(0.5, 0.5)) * last_span + last_center
 	const ZOOMS_L := [1.0, 2.0, 4.0]
 	const WORLD_L := 3600.0
 	var ui
@@ -39,6 +48,8 @@ class MapView extends Control:
 		var cx := clampf(pp.x, -half + span * 0.5, half - span * 0.5) if zoom > 1.0 else 0.0
 		var cz := clampf(pp.z, -half + span * 0.5, half - span * 0.5) if zoom > 1.0 else 0.0
 		var center := Vector2(cx, cz)
+		last_center = center
+		last_span = span
 		# portion de la carte affichée
 		var u0 := (cx - span * 0.5 + half) / WORLD_L
 		var v0 := (cz - span * 0.5 + half) / WORLD_L
@@ -69,6 +80,17 @@ class MapView extends Control:
 			var at := w2v(q.x, q.z, center, span)
 			var r := 12.0 + 3.0 * sin(Time.get_ticks_msec() * 0.006)
 			draw_arc(at, r, 0, TAU, 32, Color(1.0, 0.85, 0.3), 3.0)
+		# repère du joueur
+		if ui.main and ui.main.get("waypoint") != null:
+			var wp: Vector3 = ui.main.waypoint
+			WaypointIcon.draw_icon(self, w2v(wp.x, wp.z, center, span), 1.6)
+		# curseur de la manette
+		if cursor.x >= 0.0:
+			draw_arc(cursor, 10.0, 0, TAU, 24, Color(1, 1, 1, 0.9), 2.0)
+			draw_line(cursor - Vector2(16, 0), cursor - Vector2(6, 0), Color.WHITE, 2.0)
+			draw_line(cursor + Vector2(6, 0), cursor + Vector2(16, 0), Color.WHITE, 2.0)
+			draw_line(cursor - Vector2(0, 16), cursor - Vector2(0, 6), Color.WHITE, 2.0)
+			draw_line(cursor + Vector2(0, 6), cursor + Vector2(0, 16), Color.WHITE, 2.0)
 		# joueur : flèche orientée
 		var me := w2v(pp.x, pp.z, center, span)
 		var yaw: float = ui.p.rotation.y
@@ -150,7 +172,42 @@ func open(player) -> void:
 
 
 func _update_zoom() -> void:
-	zoom_l.text = "Zoom ×%d (molette / LB RB) · M / ▲ / Échap : fermer" % int(ZOOMS[zoom_i])
+	zoom_l.text = "Clic / A : poser ou enlever un repère · clic droit / X : l'enlever · Zoom ×%d (molette / LB RB) · M / ▲ / Échap : fermer" % int(ZOOMS[zoom_i])
+
+
+## Pose un repère au point de la vue v (ou l'enlève si on clique dessus).
+func toggle_waypoint(v: Vector2) -> void:
+	if main == null:
+		return
+	var w: Vector2 = view.v2w(v)
+	var half := WORLD * 0.5 - 40.0
+	w = w.clamp(Vector2(-half, -half), Vector2(half, half))
+	if main.waypoint != null:
+		var old: Vector3 = main.waypoint
+		# clic sur le repère existant (à 14 px près) : on l'enlève
+		var px: float = Vector2(old.x - w.x, old.z - w.y).length() / view.last_span * view.size.x
+		if px < 14.0:
+			clear_waypoint()
+			return
+	main.waypoint = Vector3(w.x, 0.0, w.y)
+	Sfx.play("equip", -6.0, 1.4)
+
+
+func clear_waypoint() -> void:
+	if main and main.waypoint != null:
+		main.waypoint = null
+		Sfx.play("equip", -6.0, 0.8)
+
+
+func _process(delta: float) -> void:
+	if not visible or view == null:
+		return
+	# curseur au stick gauche
+	var st := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+	if st.length() > 0.2:
+		if view.cursor.x < 0.0:
+			view.cursor = view.size * 0.5
+		view.cursor = (view.cursor + st * 420.0 * delta).clamp(Vector2.ZERO, view.size)
 
 
 func next_page(dir: int) -> void:
@@ -159,6 +216,22 @@ func next_page(dir: int) -> void:
 
 
 func handle(ev: InputEvent) -> bool:
+	if ev is InputEventMouseButton and ev.pressed and (ev.button_index == MOUSE_BUTTON_LEFT or ev.button_index == MOUSE_BUTTON_RIGHT):
+		var v: Vector2 = view.get_global_transform_with_canvas().affine_inverse() * ev.position
+		if Rect2(Vector2.ZERO, view.size).has_point(v):
+			view.cursor = Vector2(-1, -1)
+			if ev.button_index == MOUSE_BUTTON_LEFT:
+				toggle_waypoint(v)
+			else:
+				clear_waypoint()
+			return true
+	if ev is InputEventJoypadButton and ev.pressed:
+		if ev.button_index == JOY_BUTTON_A:
+			toggle_waypoint(view.cursor if view.cursor.x >= 0.0 else view.size * 0.5)
+			return true
+		if ev.button_index == JOY_BUTTON_X:
+			clear_waypoint()
+			return true
 	if ev is InputEventMouseButton and ev.pressed:
 		if ev.button_index == MOUSE_BUTTON_WHEEL_UP:
 			next_page(1)

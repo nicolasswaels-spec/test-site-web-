@@ -11,6 +11,7 @@ extends Node3D
 const MODEL := "res://assets/creatures/moss.glb"
 const Mats = preload("res://scripts/mats.gd")
 const AD = preload("res://scripts/adventure_data.gd")
+const Prog = preload("res://scripts/progression.gd")
 # classeur de l'aventure, onglet « Créatures pacifiques »
 const WANDER_R: float = AD.V["moss.wander_r"]
 const HOP_SPEED: float = AD.V["moss.speed"]
@@ -146,6 +147,10 @@ func shot(_by: Node3D, dmg := 20.0) -> void:
 		return
 	hp = 0.0
 	dead = true
+	# tuer un chat mousse coûte de la réputation (de plus en plus : progression.gd)
+	var loss := Prog.moss_killed()
+	if loss > 0 and _by and _by.get("hud") and _by.hud:
+		_by.hud.flash_message("-%d réputation" % loss)
 	remove_from_group("creature_pet")
 	hit_body.queue_free()
 	Sfx.play_3d("hit", global_position, -4.0, 1.4)

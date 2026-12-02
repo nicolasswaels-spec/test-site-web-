@@ -70,7 +70,7 @@ class HitMarker extends Control:
 ## Mini-carte tournante : la flèche du joueur pointe toujours vers le haut, c'est la carte qui tourne
 ## (le « N » suit le nord). Squelettes en rouge, sphère défendue en vert.
 class Minimap extends Control:
-	const PoisL = preload("res://scripts/pois.gd")
+	const WaypointIcon = preload("res://scripts/waypoint.gd")
 	var main
 	var player
 	const SCALE := 1.5          # pixels par mètre
@@ -114,15 +114,12 @@ class Minimap extends Control:
 				var zp := _w2m(c, o, z.global_position)
 				if zp.distance_to(c) < r - 3:
 					draw_circle(zp, 5.0 if z.is_boss else 3.0, Color(1.0, 0.2, 0.15))
-		# monde ouvert : lieux découverts (losanges dorés, épinglés au bord)
-		if main.get("world"):
-			for poi in PoisL.LIST:
-				if main.discovered.has(poi["id"]):
-					var pp := _w2m(c, o, poi["pos"])
-					if pp.distance_to(c) > r - 8:
-						pp = c + (pp - c).normalized() * (r - 8)
-					var dm := PackedVector2Array([pp + Vector2(0, -6), pp + Vector2(4.5, 0), pp + Vector2(0, 6), pp + Vector2(-4.5, 0)])
-					draw_colored_polygon(dm, Color(1.0, 0.8, 0.35))
+		# monde ouvert : repère posé sur la grande carte (épingle dorée, épinglée au bord)
+		if main.get("world") and main.get("waypoint") != null:
+			var pp := _w2m(c, o, main.waypoint)
+			if pp.distance_to(c) > r - 9:
+				pp = c + (pp - c).normalized() * (r - 9)
+			WaypointIcon.draw_icon(self, pp, 1.0)
 		# sphère défendue (épinglée au bord si hors de portée)
 		var op := _w2m(c, o, main.objective_pos())
 		if op.distance_to(c) > r - 7:
@@ -157,6 +154,8 @@ var main
 var player          # joueur auquel appartient cette interface
 var minimap: Minimap
 var enemy_box: VBoxContainer
+const XpBar = preload("res://scripts/xp_bar.gd")
+var xp_bar: Control
 var enemy_name: Label
 var enemy_bar: ColorRect
 var enemy_bar_mat: ShaderMaterial
@@ -438,6 +437,12 @@ func _ready() -> void:
 	_place(minimap, 1.0, 0.0, 1.0, 0.0, -230, 14, -14, 230)
 	root.add_child(minimap)
 
+	# aventure : barre d'expérience stylisée, en bas au centre
+	xp_bar = XpBar.new()
+	_place(xp_bar, 0.5, 1.0, 0.5, 1.0, -300, -74, 300, -10)
+	root.add_child(xp_bar)
+	xp_bar.visible = false
+
 	# barre de vie de l'ennemi visé (au-dessus du viseur)
 	enemy_box = VBoxContainer.new()
 	enemy_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -701,6 +706,7 @@ func update_player(p) -> void:
 			(slots[i].get_child(0) as Label).text = "%d\n%s" % [i + 1, short[w] if w >= 0 else "—"]
 			slots[i].modulate.a = 1.0 if w >= 0 else 0.35
 		slots[i].visible = i == 0 or not p.explore   # exploration : seulement le pistolet
+	xp_bar.visible = p.explore
 	var mode := 0
 	match p.weapon:
 		0, 1, 4:

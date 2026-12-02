@@ -9,6 +9,7 @@ const V := {
 	"player.respawn_time": 4.0,
 	"player.respawn_hp": 1.0,
 	"player.pet_time": 2.0,
+	"player.level_cap": 1.0,
 	"weapon.pistol.name": "PISTOLET USÉ",
 	"weapon.pistol.damage": 20.0,
 	"weapon.pistol.interval": 0.3,
@@ -30,12 +31,16 @@ const V := {
 	"bramble.leap_dmg": 10.0,
 	"bramble.leap_radius": 2.6,
 	"bramble.leap_cd": 12.0,
-	"bramble.spawn_chance": 0.45,
-	"bramble.double_chance": 0.25,
+	"bramble.spawn_chance": 0.85,
+	"bramble.count_min": 1.0,
+	"bramble.count_max": 3.0,
 	"bramble.safe_r": 350.0,
-	"levels.dist_min": 350.0,
-	"levels.dist_max": 1700.0,
-	"levels.spread": 0.6,
+	"bramble.max_dist": 99999.0,
+	"bramble.min_density": 0.55,
+	"bramble.water_margin": 3.0,
+	"bramble.lv_dist_min": 350.0,
+	"bramble.lv_dist_max": 1700.0,
+	"bramble.lv_spread": 0.6,
 	"moss.name": "CHAT MOUSSE",
 	"moss.hp": 15.0,
 	"moss.leaves_pet": 1.0,
@@ -43,15 +48,22 @@ const V := {
 	"moss.speed": 1.7,
 	"moss.wander_r": 14.0,
 	"moss.follow_time": 9.0,
+	"moss.rep_loss": 1.0,
+	"moss.rep_loss_step": 15.0,
 	"moss.group_min": 1.0,
 	"moss.group_max": 3.0,
-	"moss.home_r": 320.0,
+	"moss.second_group": 0.35,
+	"moss.home_r": 350.0,
+	"moss.home_groups": 3.0,
+	"moss.home_group_min": 2.0,
 	"moss.alt_full": 8.0,
 	"moss.alt_max": 40.0,
 	"fawn.name": "FAON LUNAIRE",
 	"fawn.hp": 40.0,
+	"fawn.scale": 1.5,
 	"fawn.alert_r": 26.0,
-	"fawn.flee_r": 15.0,
+	"fawn.flee_r": 12.0,
+	"fawn.shot_scare_r": 40.0,
 	"fawn.run": 10.0,
 	"fawn.safe_r": 55.0,
 	"fawn.chance": 0.035,
@@ -59,6 +71,7 @@ const V := {
 	"fawn.min_dist": 150.0,
 	"quest.leaves_goal": 10.0,
 	"quest.potions_goal": 2.0,
+	"rep.rank_cap": 1.0,
 	"items.potion_heal.heal": 10.0,
 }
 
@@ -70,6 +83,8 @@ const BRAMBLE_LEVELS := [
 		"dmg": 1.0,
 		"speed": 1.0,
 		"scale": 1.0,
+		"rep": 5,
+		"xp": 5,
 	},
 	{
 		"level": 2,
@@ -77,6 +92,8 @@ const BRAMBLE_LEVELS := [
 		"dmg": 1.2,
 		"speed": 1.04,
 		"scale": 1.05,
+		"rep": 5,
+		"xp": 5,
 	},
 	{
 		"level": 3,
@@ -84,6 +101,8 @@ const BRAMBLE_LEVELS := [
 		"dmg": 1.4,
 		"speed": 1.08,
 		"scale": 1.1,
+		"rep": 5,
+		"xp": 5,
 	},
 	{
 		"level": 4,
@@ -91,6 +110,8 @@ const BRAMBLE_LEVELS := [
 		"dmg": 1.6,
 		"speed": 1.12,
 		"scale": 1.15,
+		"rep": 5,
+		"xp": 5,
 	},
 	{
 		"level": 5,
@@ -98,9 +119,20 @@ const BRAMBLE_LEVELS := [
 		"dmg": 1.8,
 		"speed": 1.16,
 		"scale": 1.2,
+		"rep": 5,
+		"xp": 5,
 	},
 ]
 const BRAMBLE_MAX_LEVEL := 5
+
+## Expérience pour passer au niveau suivant (index 0 = du niveau 1 au 2).
+const XP_LEVELS := [
+	100,
+	250,
+	450,
+	700,
+	1000,
+]
 
 ## Rangs de réputation : [nom, réputation requise].
 const REPUTATION := [
