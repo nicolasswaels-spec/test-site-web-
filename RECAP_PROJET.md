@@ -352,6 +352,11 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   personnage, effets de l'équipement dans le résumé ; fiche d'objet : panoplie, niveau, objectif, ÉQUIPER / RETIRER.
   Monstres : take_damage(montant, source) pour le renvoi. Faon : son butin (velours lunaire, bois de lune) est actif.
 
+- Équipements : tous fabricables à la sphère, avec seulement les ressources de leur monstre (ronces + cœur de ronce,
+  spores + cœur de mycélium, velours lunaire + bois de lune). Butin : chaque équipement 0,5 % sur son monstre
+  (Ronceux, champignard, faon), seulement s'il n'est pas déjà possédé ; notification « ÉQUIPEMENT ! ». Bestiaire :
+  ligne groupée des équipements (icônes, taux réel), butin du faon affiché.
+
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 
 - 1. Chat mousse givré : resource:Q6QLKptGIHKXhudt9e4P

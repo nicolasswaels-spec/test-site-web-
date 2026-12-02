@@ -976,7 +976,7 @@ func loot_toast(id: String, n: int, tag := "BUTIN") -> void:
 	if not Items.LIST.has(id):
 		return
 	var it: Dictionary = Items.LIST[id]
-	var rare: bool = it.get("rare", false)
+	var rare: bool = it.get("rare", false) or it.get("equip", false)
 	if loot_feed == null:
 		loot_feed = VBoxContainer.new()
 		loot_feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1015,7 +1015,7 @@ func loot_toast(id: String, n: int, tag := "BUTIN") -> void:
 	col.add_theme_constant_override("separation", 0)
 	hb.add_child(col)
 	var top := Label.new()
-	top.text = "OBJET RARE !" if rare else tag
+	top.text = ("ÉQUIPEMENT !" if it.get("equip", false) else "OBJET RARE !") if rare else tag
 	top.add_theme_font_size_override("font_size", 13)
 	top.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35) if rare else Color(0.6, 0.8, 0.85))
 	col.add_child(top)

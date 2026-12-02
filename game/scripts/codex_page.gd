@@ -227,6 +227,33 @@ func _show_map() -> void:
 	p.hud.show_on_map(p, {"zone": _zone_of(sel), "label": _title(sel), "color": col})
 
 
+## Ligne groupée des équipements que lâche une créature : icônes + taux réel de chacun.
+func _equip_row(monster: String) -> void:
+	var ids: Array = []
+	var base := 0.0
+	for e in AD.LOOT.get(monster, []):
+		if Items.LIST.get(e["item"], {}).get("equip", false):
+			ids.append(e["item"])
+			base = float(e["chance"])
+	if ids.is_empty():
+		return
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override("separation", 6)
+	d_drops.add_child(r)
+	var l := _lbl(r, 15, Color(1.0, 0.82, 0.45))
+	l.text = "ÉQUIPEMENTS  %s chacun" % pct(Prog.drop_rate(base))
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	for id in ids:
+		var ic := TextureRect.new()
+		ic.texture = load(Items.LIST[id]["icon"])
+		ic.custom_minimum_size = Vector2(40, 40)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.tooltip_text = Items.LIST[id]["name"] + ("  (possédé)" if p and Items.count(p, id) > 0 else "")
+		ic.modulate = Color(1, 1, 1, 0.45) if p and Items.count(p, id) > 0 else Color.WHITE
+		r.add_child(ic)
+
+
 static func pct(x: float) -> String:
 	var v := x * 100.0
 	return ("%d %%" % int(round(v))) if absf(v - round(v)) < 0.05 else ("%.1f %%" % v).replace(".", ",")
@@ -235,6 +262,8 @@ static func pct(x: float) -> String:
 ## Ligne de butin : icône, nom, quantité, taux du classeur -> taux réel (avec CHANCE).
 func _drop_row(item: String, base: float, qty: String, note := "") -> void:
 	var it: Dictionary = Items.LIST.get(item, {})
+	if it.get("equip", false):
+		return   # équipements : ligne groupée (_equip_row)
 	var r := HBoxContainer.new()
 	r.add_theme_constant_override("separation", 10)
 	d_drops.add_child(r)
@@ -306,6 +335,7 @@ func select(id: String) -> void:
 				for e in AD.LOOT.get("bramble", []):
 					var q := "×%d" % int(e["min"]) if int(e["min"]) == int(e["max"]) else "×%d à %d" % [int(e["min"]), int(e["max"])]
 					_drop_row(e["item"], float(e["chance"]), q + " par obtention")
+				_equip_row("bramble")
 			"champi":
 				var lo: Dictionary = AD.CHAMPI_LEVELS[0]
 				var hi: Dictionary = AD.CHAMPI_LEVELS[AD.CHAMPI_LEVELS.size() - 1]
@@ -314,6 +344,7 @@ func select(id: String) -> void:
 				for e in AD.LOOT.get("champignard", []):
 					var q := "×%d" % int(e["min"]) if int(e["min"]) == int(e["max"]) else "×%d à %d" % [int(e["min"]), int(e["max"])]
 					_drop_row(e["item"], float(e["chance"]), q + " par obtention")
+				_equip_row("champignard")
 			"moss":
 				d_stats.text = "Niveau : —\nPV : %d" % int(AD.V["moss.hp"])
 				_drop_row("moss_leaf", 1.0, "×%d" % int(AD.V["moss.leaves_death"]), "s'il est tué (−réputation)")
@@ -322,8 +353,9 @@ func select(id: String) -> void:
 				r.text = "Caresse : ×%d %s à chaque chat (taux fixe)." % [int(AD.V["moss.leaves_pet"]), String(it["name"]).to_lower()]
 			"fawn":
 				d_stats.text = "Niveau : —\nPV : %d" % int(AD.V["fawn.hp"])
-				var r := _lbl(d_drops, 15, Color(0.7, 0.72, 0.82))
-				r.text = "Aucun butin pour l'instant."
+				for e in AD.LOOT.get("fawn", []):
+					_drop_row(e["item"], float(e["chance"]), "×%d par obtention" % int(e["min"]), "s'il est tué")
+				_equip_row("fawn")
 	else:
 		var h := _harv(id)
 		d_desc.text = String(Items.LIST.get(h["item"], {}).get("desc", "")) + "\nOù : " + String(h["where"])

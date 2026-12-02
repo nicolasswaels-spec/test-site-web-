@@ -120,6 +120,8 @@ func shot(by: Node3D, dmg := 20.0) -> void:
 	if by and by.has_method("add_resource"):
 		var Prog = load("res://scripts/progression.gd")
 		for e in AD.LOOT.get("fawn", []):
+			if _is_owned_equip(by, e["item"]):
+				continue   # équipement déjà possédé : un seul exemplaire
 			var k: int = Prog.roll_drops(Prog.drop_rate(float(e["chance"])))
 			var q := 0
 			for j in k:
@@ -265,3 +267,9 @@ func _rot(n: String, axis_skel: Vector3, angle: float) -> void:
 		pg = skel.get_bone_global_pose(parent).basis.get_rotation_quaternion()
 	var local_axis := ((pg * rest).inverse() * axis_skel).normalized()
 	skel.set_bone_pose_rotation(b[0], rest * Quaternion(local_axis, angle))
+
+
+## Équipement déjà possédé (il ne tombe qu'une fois).
+func _is_owned_equip(by: Node, item: String) -> bool:
+	var It = load("res://scripts/items.gd")
+	return It.LIST.get(item, {}).get("equip", false) and It.count(by, item) > 0

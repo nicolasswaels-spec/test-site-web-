@@ -55,9 +55,9 @@ EQUIP = [
     ("eq_ronce_ring", "ANNEAU DE RONCE", "ronce", "ring", "flat_dmg", [1, 2, 3, 4, 5], "thorns", [1, 1, 2, 2, 3],
      "Une tige de ronce enroulée sur elle-même ; ses épines piquent qui s'approche trop.", ("RONCE", 6, "CŒUR DE RONCE", 1)),
     ("eq_ronce_belt", "CEINTURE TRESSÉE", "ronce", "belt", "thorns", [2, 3, 4, 5, 7], "", None,
-     "Des ronces tressées serré, fermées par un nœud d'épines encore chaud.", ("RONCE", 10, "ÉCORCE LUNAIRE", 3)),
+     "Des ronces tressées serré, fermées par un nœud d'épines encore chaud.", ("RONCE", 14, "CŒUR DE RONCE", 1)),
     ("eq_ronce_boots", "BOTTES ÉPINEUSES", "ronce", "boots", "thorns", [1, 2, 3, 4, 5], "flat_dmg", [1, 1, 2, 2, 3],
-     "Du cuir d'écorce hérissé d'épines rougies : on ne les frappe pas impunément.", ("RONCE", 8, "MINERAI DE BRAISE", 2)),
+     "Du cuir d'écorce hérissé d'épines rougies : on ne les frappe pas impunément.", ("RONCE", 10, "CŒUR DE RONCE", 1)),
     ("eq_ronce_cape", "CAPE DE RONCES NOIRES", "ronce", "cape", "flat_dmg", [1, 2, 2, 3, 4], "thorns", [1, 2, 3, 4, 5],
      "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.", ("RONCE", 12, "CŒUR DE RONCE", 1)),
     ("eq_myc_amulet", "AMULETTE DE SPORES", "myc", "amulet", "poison", [5, 7, 9, 11, 14], "pct_res", [1, 1, 2, 2, 3],
@@ -65,19 +65,19 @@ EQUIP = [
     ("eq_myc_ring", "ANNEAU MYCÉLIEN", "myc", "ring", "pct_res", [2, 3, 4, 5, 6], "flat_res", [0, 0, 1, 1, 1],
      "Une racine pâle cerclée de mycélium luisant.", ("SPORES DE CHAMPIGNARD", 6, "CŒUR DE MYCÉLIUM", 1)),
     ("eq_myc_belt", "CEINTURE DE RACINES", "myc", "belt", "flat_res", [1, 1, 2, 2, 3], "", None,
-     "Des racines tressées où poussent de petits champignons en console.", ("SPORES DE CHAMPIGNARD", 10, "CHAMPIGNON LUMINESCENT", 4)),
+     "Des racines tressées où poussent de petits champignons en console.", ("SPORES DE CHAMPIGNARD", 14, "CŒUR DE MYCÉLIUM", 1)),
     ("eq_myc_boots", "BOTTES DE CHAMPIGNARD", "myc", "boots", "flat_res", [1, 1, 1, 2, 2], "pct_res", [1, 2, 3, 4, 5],
-     "Des pieds de racine solides comme ceux d'un champignard.", ("SPORES DE CHAMPIGNARD", 8, "ÉCORCE LUNAIRE", 3)),
+     "Des pieds de racine solides comme ceux d'un champignard.", ("SPORES DE CHAMPIGNARD", 10, "CŒUR DE MYCÉLIUM", 1)),
     ("eq_myc_cape", "CAPE-CHAPEAU", "myc", "cape", "poison", [3, 4, 6, 8, 10], "pct_res", [2, 3, 4, 5, 6],
      "Un grand chapeau violet en guise de capuche, des lamelles pour manteau.", ("SPORES DE CHAMPIGNARD", 12, "CŒUR DE MYCÉLIUM", 1)),
     ("eq_faon_amulet", "AMULETTE DE BOIS DE LUNE", "faon", "amulet", "loot", [3, 4, 5, 7, 10], "hp", [2, 3, 4, 5, 6],
      "Un fragment de bois de faon et un croissant d'argent ; il guide vers les trésors.", ("VELOURS LUNAIRE", 2, "BOIS DE LUNE", 1)),
     ("eq_faon_ring", "ANNEAU DE VELOURS", "faon", "ring", "hp", [5, 7, 9, 12, 15], "", None,
-     "Du bois de faon poli, incrusté de velours lilas.", ("VELOURS LUNAIRE", 3, "QUARTZ LUNAIRE", 2)),
+     "Du bois de faon poli, incrusté de velours lilas.", ("VELOURS LUNAIRE", 3, "BOIS DE LUNE", 1)),
     ("eq_faon_belt", "CEINTURE DE VELOURS", "faon", "belt", "hp", [6, 8, 10, 13, 16], "", None,
-     "Un velours lilas tacheté de blanc, boucle en croissant de lune.", ("VELOURS LUNAIRE", 3, "BAIES DE CRÉPUSCULE", 3)),
+     "Un velours lilas tacheté de blanc, boucle en croissant de lune.", ("VELOURS LUNAIRE", 4, "BOIS DE LUNE", 1)),
     ("eq_faon_boots", "BOTTES DU FAON", "faon", "boots", "hp", [3, 4, 5, 7, 9], "loot", [2, 3, 4, 5, 6],
-     "Légères comme des sabots de faon : on court vers ce qui brille.", ("VELOURS LUNAIRE", 2, "RÉSINE D'AMBRE", 3)),
+     "Légères comme des sabots de faon : on court vers ce qui brille.", ("VELOURS LUNAIRE", 3, "BOIS DE LUNE", 1)),
     ("eq_faon_cape", "CAPE DE VELOURS LUNAIRE", "faon", "cape", "hp", [4, 6, 8, 10, 12], "loot", [2, 3, 4, 6, 8],
      "Un velours lunaire, et deux petits bois sur la capuche.", ("VELOURS LUNAIRE", 4, "BOIS DE LUNE", 1)),
 ]
@@ -445,7 +445,20 @@ for mname, mid, lst_ in LOOT_ROWS:
         put(ws, row, 6, kind, fill=SUB_FILL if kind == "rare" else None)
         put(ws, row, 7, mid, GREY)
         i += 1
+EQ_MONSTER = {"ronce": ("RONCEUX", "bramble"), "myc": ("CHAMPIGNARD", "champignard"), "faon": ("FAON LUNAIRE", "fawn")}
+for (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in EQUIP:
+    row = r + 1 + i
+    put(ws, row, 1, EQ_MONSTER[pn][0], BOLD)
+    put(ws, row, 2, n_, BLUE)
+    put(ws, row, 3, 0.005, BLUE, "0.0%", align=Alignment(horizontal="center"))
+    put(ws, row, 4, 1, BLUE, align=Alignment(horizontal="center"))
+    put(ws, row, 5, 1, BLUE, align=Alignment(horizontal="center"))
+    put(ws, row, 6, "équipement", fill=SUB_FILL)
+    put(ws, row, 7, EQ_MONSTER[pn][1], GREY)
+    i += 1
 r += i + 2
+ws.cell(row=r, column=1, value="Équipements : 0,5 % chacun sur leur monstre, seulement si on ne l'a pas déjà (un seul exemplaire).").font = NOTE
+r += 1
 ws.cell(row=r, column=1, value="Chaque ligne est tirée indépendamment (on peut avoir la commune ET la rare). Seul le Ronceux est en jeu ; les autres créatures (y compris les gentilles) sont prêtes pour plus tard.").font = NOTE
 r += 2
 r = section(ws, r, "CHAMPIGNARD (zone aux champignons) : toujours en groupe")

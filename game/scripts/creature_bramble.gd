@@ -155,6 +155,8 @@ func _give_loot(by: Node3D) -> void:
 	if by == null or not by.has_method("add_resource"):
 		return
 	for e in AD.LOOT.get("bramble", []):
+		if _is_owned_equip(by, e["item"]):
+			continue   # équipement déjà possédé : un seul exemplaire
 		# taux × CHANCE ; au-delà de 100 % : obtention sûre + chance d'une de plus (Prog.roll_drops)
 		var k := Prog.roll_drops(Prog.drop_rate(float(e["chance"])))
 		var q := 0
@@ -458,3 +460,9 @@ class Rock extends Node3D:
 			return
 		if life <= 0.0 or global_position.y < stream.ground_y(global_position.x, global_position.z):
 			queue_free()
+
+
+## Équipement déjà possédé (il ne tombe qu'une fois).
+func _is_owned_equip(by: Node, item: String) -> bool:
+	var It = load("res://scripts/items.gd")
+	return It.LIST.get(item, {}).get("equip", false) and It.count(by, item) > 0

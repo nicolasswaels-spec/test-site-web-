@@ -199,6 +199,8 @@ func _give_loot(by: Node3D) -> void:
 	if by == null or not by.has_method("add_resource"):
 		return
 	for e in AD.LOOT.get("champignard", []):
+		if _is_owned_equip(by, e["item"]):
+			continue   # équipement déjà possédé : un seul exemplaire
 		var k := Prog.roll_drops(Prog.drop_rate(float(e["chance"])))
 		var q := 0
 		for j in k:
@@ -793,3 +795,9 @@ class Ring extends Node3D:
 			m.state = "recover"
 			m.t = 1.0
 		queue_free()
+
+
+## Équipement déjà possédé (il ne tombe qu'une fois).
+func _is_owned_equip(by: Node, item: String) -> bool:
+	var It = load("res://scripts/items.gd")
+	return It.LIST.get(item, {}).get("equip", false) and It.count(by, item) > 0
