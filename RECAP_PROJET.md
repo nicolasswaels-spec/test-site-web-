@@ -357,6 +357,11 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   (Ronceux, champignard, faon), seulement s'il n'est pas déjà possédé ; notification « ÉQUIPEMENT ! ». Bestiaire :
   ligne groupée des équipements (icônes, taux réel), butin du faon affiché.
 
+- Faon lunaire caressable (comme le chat mousse, groupe creature_pet, pet_verb / pet_reach lus par main.gd) : on
+  s'approche en marchant, caresse unique -> velours lunaire (fawn.pet_velvet) + fawn.pet_antler (10 %) de bois de
+  lune. Panoplie du Faon : recettes légères (amulette 1 velours + 1 bois de lune, seul objet avec la ressource rare ;
+  les autres 2 à 3 velours), caractéristiques et bonus de panoplie bien plus forts (vie ×2-3, butin ×2,5).
+
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 
 - 1. Chat mousse givré : resource:Q6QLKptGIHKXhudt9e4P

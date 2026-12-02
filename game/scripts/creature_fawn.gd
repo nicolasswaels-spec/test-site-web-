@@ -38,6 +38,10 @@ var gait := 0.0             # phase de la foulée
 var speed := 0.0
 var neck_pitch := 0.0       # >0 : tête baissée (brouter)
 var threat: Node3D = null
+var petted := false         # caressé une fois (comme le chat mousse)
+var petter: Node3D = null
+var pet_reach := 3.0        # distance de caresse (main.gd)
+var pet_verb := "CARESSER LE FAON LUNAIRE"
 
 
 func _ready() -> void:
@@ -45,6 +49,7 @@ func _ready() -> void:
 		queue_free()   # modèle pas encore présent
 		return
 	rng.seed = hash(home) + 7
+	add_to_group("creature_pet")   # caressable : on s'approche en marchant (en courant, il fuit)
 	var inst := (load(MODEL) as PackedScene).instantiate() as Node3D
 	Mats.fix_glb_textures(inst, MODEL)
 	inst.scale = Vector3.ONE * SIZE
@@ -160,6 +165,15 @@ func _process(delta: float) -> void:
 	var gunshot: bool = pl != null and pl.get("last_shot_ms") != null and Time.get_ticks_msec() - int(pl.last_shot_ms) < 300 and pd < SHOT_SCARE_R
 	var flee_r := FLEE_R if running_player else 0.0   # en marchant, on peut s'approcher tout contre lui
 	var want_speed := 0.0
+	if state == "petting":
+		speed = 0.0
+		if is_instance_valid(petter):
+			_face(petter.global_position, delta, 4.0)
+		neck_pitch = lerpf(neck_pitch, 0.35, delta * 3.0)
+		global_position.y = _ground(global_position)
+		rotation.y = yaw
+		_animate()
+		return
 	match state:
 		"graze", "walk", "alert":
 			if pl and (pd < flee_r or gunshot):
@@ -273,3 +287,41 @@ func _rot(n: String, axis_skel: Vector3, angle: float) -> void:
 func _is_owned_equip(by: Node, item: String) -> bool:
 	var It = load("res://scripts/items.gd")
 	return It.LIST.get(item, {}).get("equip", false) and It.count(by, item) > 0
+
+
+# ------------------------------------------------------------------ caresse (comme le chat mousse, en plus rare)
+func start_petting(by: Node3D) -> void:
+	petter = by
+	state = "petting"
+
+
+func cancel_petting() -> void:
+	petter = null
+	if state == "petting":
+		state = "graze"
+		t = 1.0
+
+
+## Caresse terminée : velours lunaire (fawn.pet_velvet), parfois un bois de lune (fawn.pet_antler) ; une seule fois.
+func pet(by: Node3D) -> void:
+	if dead or petted:
+		return
+	petted = true
+	petter = null
+	remove_from_group("creature_pet")
+	var Prog = load("res://scripts/progression.gd")
+	if by and by.has_method("add_resource"):
+		var k: int = Prog.roll_drops(Prog.drop_rate(1.0))
+		var nv: int = by.add_resource("moon_velvet", int(AD.V["fawn.pet_velvet"]) * k)
+		if nv > 0 and by.get("hud"):
+			by.hud.loot_toast("moon_velvet", nv, "CARESSE")
+		var ka: int = Prog.roll_drops(Prog.drop_rate(float(AD.V["fawn.pet_antler"])))
+		if ka > 0:
+			var na: int = by.add_resource("moon_antler", ka)
+			if na > 0 and by.get("hud"):
+				by.hud.loot_toast("moon_antler", na, "CARESSE")
+	Sfx.play("equip", -4.0, 1.3)
+	# il repart tranquillement
+	state = "walk"
+	_pick_target(6.0, 14.0)
+	t = 10.0

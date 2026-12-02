@@ -1282,6 +1282,7 @@ func _process(delta: float) -> void:
 	var near_orb := false
 	var near_book := false
 	var near_pet := false
+	var near_pet_node: Node3D = null
 	var petting_now := false
 	var near_harvest: Node3D = null
 	for p in players:
@@ -1320,10 +1321,10 @@ func _process(delta: float) -> void:
 						p.move_lock = false
 			else:
 				var pet: Node3D = null
-				var pdist := 2.4
+				var pdist := 3.0
 				for c in get_tree().get_nodes_in_group("creature_pet"):
 					var dd: float = (c as Node3D).global_position.distance_to(p.global_position)
-					if dd < pdist:
+					if dd < float(c.get("pet_reach") if c.get("pet_reach") != null else 2.4) and dd < pdist:
 						pdist = dd
 						pet = c
 				# élément récoltable (bouleau lunaire, rocher de braise, buisson d'aurore)
@@ -1339,6 +1340,7 @@ func _process(delta: float) -> void:
 				p.near_interact = pet != null or hv != null
 				if pet and (hv == null or pdist <= hbest):
 					near_pet = true
+					near_pet_node = pet
 					if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
 						petting[p] = {"c": pet, "t": 0.0}
 						pet.start_petting(p)
@@ -1375,7 +1377,7 @@ func _process(delta: float) -> void:
 			elif petting_now:
 				prompt = "CARESSE..."
 			elif near_pet:
-				act = "CARESSER LE CHAT MOUSSE"
+				act = String(near_pet_node.get("pet_verb")) if near_pet_node and near_pet_node.get("pet_verb") != null else "CARESSER LE CHAT MOUSSE"
 			elif near_harvest:
 				act = near_harvest.verb()
 			hud.set_action(act, "X" if GameInput.last_kind == "pad" else "E")

@@ -47,7 +47,7 @@ EQ_STATS = [("flat_dmg", "DOMMAGES FIXES", "pt", "Ajoutés à chaque tir qui tou
             ("loot", "BUTIN", "%", "Ajouté aux chances d'obtention (comme la CHANCE).")]
 EQ_SETS = [("ronce", "PANOPLIE DE LA RONCE NOIRE", "flat_dmg", 0.6, "thorns", 1.0, "kill_bramble", "Ronceux vaincus"),
            ("myc", "PANOPLIE DU MYCÉLIUM", "pct_res", 0.5, "poison", 1.0, "kill_champi", "Champignards vaincus"),
-           ("faon", "PANOPLIE DU FAON LUNAIRE", "hp", 2.0, "loot", 1.0, "harvest", "Récoltes réussies")]
+           ("faon", "PANOPLIE DU FAON LUNAIRE", "hp", 5.0, "loot", 2.5, "harvest", "Récoltes réussies")]
 # id, nom, panoplie, emplacement, carac 1, valeurs 1-5, carac 2, valeurs 1-5, description, recette (ing1, q1, ing2, q2)
 EQUIP = [
     ("eq_ronce_amulet", "AMULETTE D'ÉPINES", "ronce", "amulet", "flat_dmg", [2, 3, 4, 5, 7], "", None,
@@ -70,16 +70,16 @@ EQUIP = [
      "Des pieds de racine solides comme ceux d'un champignard.", ("SPORES DE CHAMPIGNARD", 10, "CŒUR DE MYCÉLIUM", 1)),
     ("eq_myc_cape", "CAPE-CHAPEAU", "myc", "cape", "poison", [3, 4, 6, 8, 10], "pct_res", [2, 3, 4, 5, 6],
      "Un grand chapeau violet en guise de capuche, des lamelles pour manteau.", ("SPORES DE CHAMPIGNARD", 12, "CŒUR DE MYCÉLIUM", 1)),
-    ("eq_faon_amulet", "AMULETTE DE BOIS DE LUNE", "faon", "amulet", "loot", [3, 4, 5, 7, 10], "hp", [2, 3, 4, 5, 6],
-     "Un fragment de bois de faon et un croissant d'argent ; il guide vers les trésors.", ("VELOURS LUNAIRE", 2, "BOIS DE LUNE", 1)),
-    ("eq_faon_ring", "ANNEAU DE VELOURS", "faon", "ring", "hp", [5, 7, 9, 12, 15], "", None,
-     "Du bois de faon poli, incrusté de velours lilas.", ("VELOURS LUNAIRE", 3, "BOIS DE LUNE", 1)),
-    ("eq_faon_belt", "CEINTURE DE VELOURS", "faon", "belt", "hp", [6, 8, 10, 13, 16], "", None,
-     "Un velours lilas tacheté de blanc, boucle en croissant de lune.", ("VELOURS LUNAIRE", 4, "BOIS DE LUNE", 1)),
-    ("eq_faon_boots", "BOTTES DU FAON", "faon", "boots", "hp", [3, 4, 5, 7, 9], "loot", [2, 3, 4, 5, 6],
-     "Légères comme des sabots de faon : on court vers ce qui brille.", ("VELOURS LUNAIRE", 3, "BOIS DE LUNE", 1)),
-    ("eq_faon_cape", "CAPE DE VELOURS LUNAIRE", "faon", "cape", "hp", [4, 6, 8, 10, 12], "loot", [2, 3, 4, 6, 8],
-     "Un velours lunaire, et deux petits bois sur la capuche.", ("VELOURS LUNAIRE", 4, "BOIS DE LUNE", 1)),
+    ("eq_faon_amulet", "AMULETTE DE BOIS DE LUNE", "faon", "amulet", "loot", [8, 11, 14, 18, 24], "hp", [5, 7, 9, 12, 15],
+     "Un fragment de bois de faon et un croissant d'argent ; il guide vers les trésors.", ("VELOURS LUNAIRE", 1, "BOIS DE LUNE", 1)),
+    ("eq_faon_ring", "ANNEAU DE VELOURS", "faon", "ring", "hp", [14, 19, 25, 32, 40], "loot", [3, 4, 5, 6, 8],
+     "Du bois de faon poli, incrusté de velours lilas.", ("VELOURS LUNAIRE", 2, "", None)),
+    ("eq_faon_belt", "CEINTURE DE VELOURS", "faon", "belt", "hp", [16, 22, 28, 36, 45], "", None,
+     "Un velours lilas tacheté de blanc, boucle en croissant de lune.", ("VELOURS LUNAIRE", 2, "", None)),
+    ("eq_faon_boots", "BOTTES DU FAON", "faon", "boots", "hp", [8, 11, 14, 18, 24], "loot", [5, 7, 9, 12, 15],
+     "Légères comme des sabots de faon : on court vers ce qui brille.", ("VELOURS LUNAIRE", 2, "", None)),
+    ("eq_faon_cape", "CAPE DE VELOURS LUNAIRE", "faon", "cape", "hp", [12, 16, 21, 27, 34], "loot", [5, 7, 10, 13, 18],
+     "Un velours lunaire, et deux petits bois sur la capuche.", ("VELOURS LUNAIRE", 3, "", None)),
 ]
 EQ_THRESH = {"ronce": [20, 60, 150, 300], "myc": [30, 90, 200, 400], "faon": [20, 60, 150, 300]}
 SLOT_NAMES = {"amulet": "Amulette", "ring": "Anneau", "belt": "Ceinture", "boots": "Bottes", "cape": "Cape"}
@@ -574,6 +574,8 @@ r = params(ws, r, [
     ("Chance par zone (sans berge)", 0.035, "%", "", "fawn.chance"),
     ("Chance par zone (avec berges)", 0.075, "%", "Il préfère l'eau.", "fawn.chance_shore"),
     ("Jamais à moins de (de la stèle)", 150, "m", "", "fawn.min_dist"),
+    ("Caresse : velours lunaire", 1, "", "Comme le chat mousse : on s'approche en marchant et on le caresse (une fois par faon).", "fawn.pet_velvet"),
+    ("Caresse : chance d'un bois de lune", 0.10, "%", "En plus du velours (ressource rare).", "fawn.pet_antler"),
 ])
 ws.cell(row=r, column=1, value="Butin du faon lunaire : à définir (il ne laisse rien pour l'instant).").font = NOTE
 ws.cell(row=r, column=1).fill = TODO_FILL

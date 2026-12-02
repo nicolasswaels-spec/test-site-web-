@@ -18,7 +18,7 @@ const BEASTS := [
 		"where": "Zone aux champignons uniquement. Petits et vifs à l'entrée de la zone, énormes près du sanctuaire de la Sphère Rouge (niveau 20)."},
 	{"id": "moss", "corrupt": false, "desc": "Une boule de mousse tiède et curieuse. Caressé, il offre une feuille et suit le voyageur un moment. Le tuer coûte de la réputation.",
 		"where": "Partout, surtout dans la Prairie des chats autour de la stèle. Ronceux et champignards le chassent : s'il est attaqué, il s'enfuit en bondissant."},
-	{"id": "fawn", "corrupt": false, "desc": "Un faon pâle aux bois couverts de petits champignons lumineux. Craintif : il fuit qui court vers lui ou le bruit d'un tir.",
+	{"id": "fawn", "corrupt": false, "desc": "Un faon pâle aux bois couverts de petits champignons lumineux. Craintif : il fuit qui court vers lui ou le bruit d'un tir. En s'approchant en marchant, on peut le caresser (une fois par faon).",
 		"where": "Rare ; plus souvent au bord de l'eau, loin de la stèle."},
 ]
 const FAMILY := {"arbre": "ARBRE", "fleur": "PLANTE", "rocher": "ROCHER"}
@@ -353,6 +353,8 @@ func select(id: String) -> void:
 				r.text = "Caresse : ×%d %s à chaque chat (taux fixe)." % [int(AD.V["moss.leaves_pet"]), String(it["name"]).to_lower()]
 			"fawn":
 				d_stats.text = "Niveau : —\nPV : %d" % int(AD.V["fawn.hp"])
+				var rc := _lbl(d_drops, 14, Color(0.7, 0.85, 0.75))
+				rc.text = "Caresse : ×%d velours lunaire, et %s de chance d'un bois de lune." % [int(AD.V["fawn.pet_velvet"]), pct(Prog.drop_rate(float(AD.V["fawn.pet_antler"])))]
 				for e in AD.LOOT.get("fawn", []):
 					_drop_row(e["item"], float(e["chance"]), "×%d par obtention" % int(e["min"]), "s'il est tué")
 				_equip_row("fawn")
