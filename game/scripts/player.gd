@@ -1478,15 +1478,20 @@ func _shoot() -> void:
 		if c and c.has_meta("creature"):
 			# créature du monde ouvert (chat mousse) : touchée
 			# coup critique (PRÉCISION) : dégâts × stats.crit_mult
+			# tir dans la tête (haut du corps) : dégâts × stats.head_mult, cumulable avec le critique
 			var dmg := gun_damage(weapon) + ammo_bonus()
 			var crit := explore and randf() < Prog.crit_chance()
+			var head := explore and _creature_head(c, r.position)
 			if crit:
 				dmg *= float(AD.V["stats.crit_mult"])
-				if hud:
-					hud.crit_popup()
-			c.get_meta("creature").shot(self, dmg)
+			if head:
+				dmg *= float(AD.V["stats.head_mult"])
+			var cr = c.get_meta("creature")
+			var was_dead: bool = cr.get("dead") == true
+			cr.shot(self, dmg)
 			if hud:
-				hud.hitmarker(false)
+				hud.hitmarker(head, not was_dead and cr.get("dead") == true)
+				hud.damage_number(r.position, dmg, "crit" if crit else ("head" if head else "normal"))
 			main.spawn_impact(end, r.normal, Color(0.4, 0.85, 0.4), 8, 0.8)
 		elif c and c.is_in_group("zombie"):
 			var is_head: bool = r.position.y > c.global_position.y + c.head_height
@@ -1956,6 +1961,15 @@ func unlock_skill(id: String) -> bool:
 			lives += 1
 	Sfx.play("build", 0.0, 1.4)
 	return true
+
+
+## Point touché dans le haut du corps d'une créature (28 % supérieurs de sa forme de collision) ?
+func _creature_head(body: Node, pos: Vector3) -> bool:
+	for cs in body.get_children():
+		if cs is CollisionShape3D and (cs as CollisionShape3D).shape:
+			var bb: AABB = (cs as CollisionShape3D).global_transform * (cs as CollisionShape3D).shape.get_debug_mesh().get_aabb()
+			return pos.y > bb.end.y - bb.size.y * 0.28
+	return false
 
 
 func max_hp() -> float:

@@ -38,3 +38,9 @@ for n, (fx, fz) in marks.items():
     print(n, tuple(round(v, 3) for v in e.location))
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_image_format="JPEG", export_image_quality=90)
+
+# Godot 4.7 refuse les JPEG de Blender avec balises de métadonnées (modèles tout blancs) : on les retire
+# de tout le dossier assets après chaque export.
+import subprocess as _sp, os as _os
+_here = _os.path.dirname(_os.path.abspath(__file__))
+_sp.run(["python3", _os.path.join(_here, "..", "clean_glb_jpeg.py"), _os.path.join(_here, "..", "..", "assets")])

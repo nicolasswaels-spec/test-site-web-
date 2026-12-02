@@ -16,6 +16,7 @@ const BrambleScript = preload("res://scripts/creature_bramble.gd")
 const AD = preload("res://scripts/adventure_data.gd")
 const CreatureLevel = preload("res://scripts/creature_level.gd")
 const HarvestScript = preload("res://scripts/harvest_node.gd")
+const ChestScript = preload("res://scripts/world_chest.gd")
 # apparitions : classeur de l'aventure (onglets « Monstres » et « Créatures pacifiques »)
 const BRAMBLE_CHANCE: float = AD.V["bramble.spawn_chance"]   # Ronceux : chance par morceau (forêt dense, loin de l'eau)
 const BRAMBLE_COUNT := Vector2i(int(AD.V["bramble.count_min"]), int(AD.V["bramble.count_max"]))   # nombre par morceau
@@ -459,6 +460,7 @@ func _build_chunk(k: Vector2i) -> Node3D:
 			root.add_child(mi)
 	_spawn_creatures(root, k)
 	_spawn_harvest(root, k)
+	_spawn_chest(root, k)
 	# lieux remarquables de ce morceau
 	for poi in Pois.LIST:
 		var pp: Vector3 = poi["pos"]
@@ -582,6 +584,24 @@ func _spawn_harvest(root: Node3D, k: Vector2i) -> void:
 					best = q
 			if bs > -INF:
 				_add_creature(root, HarvestScript, best, {"kind": kind})
+
+
+## Coffres (world_chest.gd) : rares (chest.chance par morceau), au sec, hors chemins et clairière de la stèle.
+func _spawn_chest(root: Node3D, k: Vector2i) -> void:
+	var r := _rng(k, 37)
+	if r.randf() >= float(AD.V["chest.chance"]):
+		return
+	var rarity := ChestScript.pick_rarity(r.randf())
+	var center := Vector3((k.x + 0.5) * CHUNK, 0, (k.y + 0.5) * CHUNK)
+	for t in 16:
+		var q := center + Vector3(r.randf_range(-56, 56), 0, r.randf_range(-56, 56))
+		var gy := ground_y(q.x, q.z)
+		if gy < WATER_Y + 0.8 or Pois.blocks(q) or on_path(q, 3.0) or ground_slope(q.x, q.z) > 0.4:
+			continue
+		if Vector2(q.x - clear_center.x, q.z - clear_center.z).length() < CLEAR_R + 10.0:
+			continue
+		_add_creature(root, ChestScript, q, {"rarity": rarity})
+		return
 
 
 func _add_creature(root: Node3D, script: GDScript, p: Vector3, props := {}) -> void:

@@ -133,8 +133,7 @@ func pet(by: Node3D) -> void:
 	if by.has_method("add_resource"):
 		var n: int = by.add_resource("moss_leaf", LEAVES_ON_PET)
 		if n > 0 and by.hud:
-			by.hud.flash_message("+%d feuille%s de chat mousse" % [n, "s" if n > 1 else ""])
-			Sfx.play("coin", -4.0, 1.2)
+			by.hud.loot_toast("moss_leaf", n, "CARESSE")
 
 
 ## Touchée par un tir : à 0 PV, la créature meurt et laisse ses feuilles au sol.

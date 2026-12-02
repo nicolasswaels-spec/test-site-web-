@@ -258,6 +258,7 @@ r = params(ws, r, [
     ("Points de caractéristiques par niveau gagné", 5, "points", "Comme les points de caractéristiques de Dofus.", "stats.points_per_level"),
     ("Chance de coup critique de base", 0.05, "%", "Avant les points en AIR.", "stats.crit_base"),
     ("Multiplicateur de dégâts d'un coup critique", 1.5, "×", "", "stats.crit_mult"),
+    ("Multiplicateur de dégâts d'un tir dans la tête", 1.5, "×", "Créatures de l'aventure (haut du corps). Cumulable avec le critique.", "stats.head_mult"),
 ])
 r = section(ws, r, "Les quatre éléments (lus par le jeu)")
 table_mark(ws, r, "stats")
@@ -315,7 +316,7 @@ r = params(ws, r, [
     ("Chance par zone de 128 m", 0.85, "%", "Seulement en forêt dense, loin de l'eau, des chemins et des lieux.", "bramble.spawn_chance"),
     ("Nombre par zone : minimum", 1, "", "Tiré au hasard entre le minimum et le maximum.", "bramble.count_min"),
     ("Nombre par zone : maximum", 3, "", "", "bramble.count_max"),
-    ("Jamais à moins de (de la stèle)", 350, "m", "Zone sûre autour de la stèle.", "bramble.safe_r"),
+    ("Jamais à moins de (de la stèle)", 280, "m", "Zone sûre autour de la stèle.", "bramble.safe_r"),
     ("Jamais à plus de (de la stèle)", 99999, "m", "Pour limiter le Ronceux à un anneau autour de la stèle (99999 = partout).", "bramble.max_dist"),
     ("Densité de forêt minimale", 0.55, "", "0 = n'importe où, 1 = cœur des forêts les plus denses seulement.", "bramble.min_density"),
     ("Hauteur minimale au-dessus de l'eau", 3, "m", "Le tient loin des berges.", "bramble.water_margin"),
@@ -433,10 +434,10 @@ r = section(ws, r, "Apparition du chat mousse")
 r = params(ws, r, [
     ("Chats par groupe : minimum", 1, "", "1 groupe par zone de 128 m, parfois 2.", "moss.group_min"),
     ("Chats par groupe : maximum", 3, "", "", "moss.group_max"),
-    ("Chance d'un 2e groupe", 0.35, "%", "Hors des abords de la stèle.", "moss.second_group"),
+    ("Chance d'un 2e groupe", 0.28, "%", "Hors des abords de la stèle.", "moss.second_group"),
     ("Rayon « près de la stèle »", 350, "m", "Zone sans Ronceux : bien plus de chats mousse (premières potions).", "moss.home_r"),
     ("Près de la stèle : groupes par zone", 3, "", "Le 1er toujours, les suivants de moins en moins souvent.", "moss.home_groups"),
-    ("Près de la stèle : chats par groupe (min)", 2, "", "Maximum : celui du dessus.", "moss.home_group_min"),
+    ("Près de la stèle : chats par groupe (min)", 1, "", "Maximum : celui du dessus.", "moss.home_group_min"),
     ("Altitude où tous apparaissent", 8, "m", "En dessous : plaines et berges.", "moss.alt_full"),
     ("Altitude où presque plus aucun", 40, "m", "Montagnes.", "moss.alt_max"),
 ])
@@ -512,6 +513,32 @@ put(ws, r + 1, 5, 5, BLUE, align=Alignment(horizontal="center"))
 put(ws, r + 1, 6, 50, BLUE, align=Alignment(horizontal="center"))
 ws.cell(row=r + 3, column=1, value="Débloqué par la quête (étape 6). La réputation des défis n'est jamais perdue : au-delà du maximum du rang, elle est gardée en réserve et versée au passage au rang suivant.").font = NOTE
 ws.cell(row=r + 4, column=1, value="Types d'objectif possibles pour l'instant : kill_bramble (Ronceux vaincus depuis le début du défi).").font = NOTE
+
+# ================================================================== Coffres
+ws = sheet("Coffres", "COFFRES DE LA FORÊT", "Coffres posés au hasard sur la carte (aventure). On les ouvre avec E / X ; ils reviennent après un long délai.",
+           [30, 12, 12, 40, 30, 4, 4, 4, 4, 4, 4, 22])
+r = section(ws, 4, "Apparition")
+r = params(ws, r, [
+    ("Chance d'un coffre par zone de 128 m", 0.05, "%", "Rare : environ 1 zone sur 20 (une quarantaine sur la carte). Jamais dans la clairière de la stèle ni sur l'eau.", "chest.chance"),
+    ("Délai avant qu'un coffre ouvert revienne", 3600, "s", "Temps réel (enregistré).", "chest.respawn"),
+    ("Distance pour l'ouvrir", 2.6, "m", "", "chest.reach"),
+])
+r = section(ws, r, "Raretés et contenu (lus par le jeu)")
+table_mark(ws, r, "chests")
+header(ws, r, ["Rareté", "Chance", "Expérience", "Objet", "Quantité min", "Quantité max", "Identifiant"])
+for i, (n, ch, xp, it, lo, hi, ident) in enumerate([
+        ("COMMUN", 0.70, 10, "FEUILLE DE CHAT MOUSSE", 4, 8, "common"),
+        ("RARE", 0.25, 20, "ÉCORCE LUNAIRE", 2, 4, "rare"),
+        ("LÉGENDAIRE", 0.05, 30, "POTION DE SOIN", 1, 2, "legendary")]):
+    rr = r + 1 + i
+    put(ws, rr, 1, n, BLUE)
+    put(ws, rr, 2, ch, BLUE, "0%", align=Alignment(horizontal="center"))
+    put(ws, rr, 3, xp, BLUE, align=Alignment(horizontal="center"))
+    put(ws, rr, 4, it, BLUE)
+    put(ws, rr, 5, lo, BLUE, align=Alignment(horizontal="center"))
+    put(ws, rr, 6, hi, BLUE, align=Alignment(horizontal="center"))
+    put(ws, rr, 7, ident, GREY)
+ws.cell(row=r + 5, column=1, value="La somme des chances doit faire 100 %. La rareté est tirée une fois pour chaque emplacement (même coffre à chaque partie).").font = NOTE
 
 # ================================================================== Compétences
 ws = sheet("Compétences", "COMPÉTENCES DU PERSONNAGE", "Page prête à remplir : rien n'est encore en jeu.",

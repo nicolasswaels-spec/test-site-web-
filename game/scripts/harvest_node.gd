@@ -150,10 +150,11 @@ func harvest(by: Node3D) -> void:
 	if main:
 		main.harvested[key] = Time.get_unix_time_from_system() + float(AD.V["harvest.%s.regrow" % kind])
 	_set_ready(false)
-	var Items = load("res://scripts/items.gd")
-	var item: Dictionary = Items.LIST[res]
 	if by.get("hud") and by.hud:
-		by.hud.flash_message(("+%d %s" % [got, String(item["name"]).to_lower()]) if got > 0 else "Sac plein")
+		if got > 0:
+			by.hud.loot_toast(res, got, "RÉCOLTE")
+		else:
+			by.hud.flash_message("Sac plein")
 	Sfx.play_3d("equip" if kind == "flower" else "hit", global_position, -4.0, 1.5 if kind == "flower" else 0.9)
 	# petit nuage de particules
 	var burst := CPUParticles3D.new()

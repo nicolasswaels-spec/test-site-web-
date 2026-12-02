@@ -124,6 +124,13 @@ for r in need("loot"):
     mid = str(r[6]).strip()
     loot.setdefault(mid, []).append({"item": item_id(r[1], f"Butin {r[0]}"), "chance": num(r[2], f"Butin {r[1]} chance"),
                                      "min": int(num(r[3], "min")), "max": int(num(r[4], "max")), "rare": str(r[5]).strip() == "rare"})
+chests = []
+for r in need("chests"):
+    chests.append({"id": str(r[6]).strip(), "name": str(r[0]).strip(), "chance": num(r[1], f"Coffre {r[0]} chance"),
+                   "xp": int(num(r[2], f"Coffre {r[0]} expérience")), "item": item_id(r[3], f"Coffre {r[0]}"),
+                   "min": int(num(r[4], "min")), "max": int(num(r[5], "max"))})
+if abs(sum(c["chance"] for c in chests) - 1.0) > 0.001:
+    raise SystemExit("Coffres : la somme des chances doit faire 100 %")
 challenges = []
 for r in need("challenges"):
     challenges.append({"id": str(r[0]).strip(), "name": str(r[1]).strip(), "desc": str(r[2] or ""), "type": str(r[3]).strip(),
@@ -194,6 +201,9 @@ txt = ["extends RefCounted",
        "",
        "## Améliorations du pistolet usé (une entrée par niveau).",
        "const WEAPON_UPGRADES := " + gd(upgrades),
+       "",
+       "## Coffres de la forêt : raretés (chance, expérience, contenu).",
+       "const CHESTS := " + gd(chests),
        "",
        "## Défis de la sphère.",
        "const CHALLENGES := " + gd(challenges),

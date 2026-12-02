@@ -271,6 +271,22 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   BOTTES) avec choix de l'objet ; répartition des points en attente (+ / −), aperçu des effets, VALIDER (confirmation,
   définitif) / ANNULER. Les boîtes de confirmation recopient l'écran juste avant (BackBufferCopy) pour garder le menu visible dessous.
 
+- Récolte, caresse et coffres : notification à droite (hud.loot_toast(id, n, étiquette) : RÉCOLTE / CARESSE /
+  COFFRE …), nom + « ×N » si plus d'un ; plus de message au centre.
+- Modèles blancs (Godot 4.7) : les nouveaux modèles (bouleau lunaire, rocher de braise, buisson d'aurore, lieux)
+  avaient à nouveau des JPEG à balises ; tools/clean_glb_jpeg.py relancé, et désormais appelé automatiquement à la fin
+  de finalize_prop.py / finalize_volcanic.py / finalize_meshy_weapon.py.
+- Tirs sur les créatures : hit marker refait (plus grand, contour sombre ; doré = tête, rouge = coup fatal) et chiffres
+  de dégâts peints (OpenArt, assets/ui/dmg/<normal|head|crit>_<0-9>.png ; hud.DamageNumbers) qui partent du point
+  touché. Tir dans la tête = 28 % supérieurs de la forme de collision, dégâts × stats.head_mult (1,5), cumulable
+  avec le critique.
+- Apparitions : chats mousse un peu moins nombreux (moss.second_group 0,28, moss.home_group_min 1), Ronceux plus
+  proches de la stèle (bramble.safe_r 280 m).
+- Coffres de la forêt (`scripts/world_chest.gd`, onglet « Coffres » du classeur, AD.CHESTS) : 5 % par zone de 128 m
+  (une quarantaine sur la carte), rareté tirée par emplacement : COMMUN 70 % (4-8 feuilles, +10 XP), RARE 25 %
+  (2-4 écorces, +20 XP), LÉGENDAIRE 5 % (1-2 potions, coffre doré, +30 XP). Quantité × CHANCE (eau). Ouvert : couvercle,
+  rayon de lumière, disparaît ; revient après chest.respawn (1 h, main.harvested, enregistré).
+
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 
 - 1. Chat mousse givré : resource:Q6QLKptGIHKXhudt9e4P

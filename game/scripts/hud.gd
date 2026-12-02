@@ -52,8 +52,11 @@ class Crosshair extends Control:
 
 
 class HitMarker extends Control:
+	## Croix de touche : blanche, dorée (tête), rouge et plus grande (coup qui tue). Petit « pop » à l'impact.
+	const DUR := 0.32
 	var t := 0.0
 	var head := false
+	var kill := false
 	func _process(delta: float) -> void:
 		if t > 0.0:
 			t -= delta
@@ -61,10 +64,80 @@ class HitMarker extends Control:
 	func _draw() -> void:
 		if t <= 0.0:
 			return
+		var k := t / DUR                       # 1 -> 0
 		var c := size * 0.5
-		var col := Color(1, 0.85, 0.1, t / 0.2) if head else Color(1, 1, 1, t / 0.2)
+		var col := Color(1.0, 0.25, 0.2) if kill else (Color(1.0, 0.82, 0.2) if head else Color(1, 1, 1))
+		col.a = clampf(k * 1.6, 0.0, 1.0)
+		var pop := 1.0 + 0.35 * maxf(k - 0.6, 0.0) / 0.4   # légèrement plus grand au début
+		var r0 := (9.0 if not kill else 11.0) * pop
+		var r1 := (21.0 if not kill else 27.0) * pop
+		var w := 3.5 if not kill else 4.5
 		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-			draw_line(c + d * 7.0, c + d * 15.0, col, 3.0)
+			var dn: Vector2 = d.normalized()
+			draw_line(c + dn * r0, c + dn * r1, Color(0, 0, 0, col.a * 0.7), w + 3.0)
+			draw_line(c + dn * r0, c + dn * r1, col, w)
+
+
+## Chiffres de dégâts (aventure) : partent du point touché, montent et s'effacent. Trois jeux de chiffres
+## peints (OpenArt, assets/ui/dmg/<style>_<chiffre>.png) : normal (blanc), head (doré), crit (rouge).
+class DamageNumbers extends Control:
+	const DIR := "res://assets/ui/dmg/"
+	const LIFE := 0.9
+	const SIZES := {"normal": 34.0, "head": 42.0, "crit": 50.0}
+	var cam_of: Callable          # renvoie la caméra du joueur
+	var items: Array = []         # {pos, n, style, t, dx}
+	var tex := {}
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for st in SIZES:
+			var arr: Array = []
+			for d in 10:
+				var pth := DIR + "%s_%d.png" % [st, d]
+				arr.append(load(pth) if ResourceLoader.exists(pth) else null)
+			tex[st] = arr
+	func add(pos: Vector3, value: float, style: String) -> void:
+		items.append({"pos": pos, "n": maxi(1, int(round(value))), "style": style, "t": 0.0, "dx": randf_range(-18.0, 18.0)})
+		while items.size() > 14:
+			items.pop_front()
+	func _process(delta: float) -> void:
+		if items.is_empty():
+			return
+		for it in items:
+			it["t"] += delta
+		items = items.filter(func(it): return it["t"] < LIFE)
+		queue_redraw()
+	func _draw() -> void:
+		var cam: Camera3D = cam_of.call() if cam_of.is_valid() else null
+		if cam == null:
+			return
+		for it in items:
+			var p: Vector3 = it["pos"]
+			if cam.is_position_behind(p):
+				continue
+			var sp := cam.unproject_position(p)
+			var t: float = it["t"]
+			var k := t / LIFE
+			var st: String = it["style"]
+			# pop au départ (plus marqué pour le critique), montée, fondu sur la fin
+			var pop := 1.0 + (0.6 if st == "crit" else 0.35) * maxf(0.0, 1.0 - t / 0.12)
+			var h: float = SIZES[st] * pop
+			var a := 1.0 - clampf((k - 0.65) / 0.35, 0.0, 1.0)
+			sp += Vector2(it["dx"] * k, -60.0 * k - 20.0)
+			var digits := str(it["n"])
+			var arr: Array = tex[st]
+			var widths: Array[float] = []
+			var total := 0.0
+			for ch in digits:
+				var tx: Texture2D = arr[int(ch)]
+				var w := (h * tx.get_width() / tx.get_height()) if tx else h * 0.6
+				widths.append(w)
+				total += w * 0.86
+			var x := sp.x - total * 0.5
+			for i in digits.length():
+				var tx: Texture2D = arr[int(digits[i])]
+				if tx:
+					draw_texture_rect(tx, Rect2(Vector2(x, sp.y - h * 0.5), Vector2(widths[i], h)), false, Color(1, 1, 1, a))
+				x += widths[i] * 0.86
 
 
 ## Mini-carte tournante : la flèche du joueur pointe toujours vers le haut, c'est la carte qui tourne
@@ -176,6 +249,7 @@ var inv_weapons: VBoxContainer
 var inv_player
 var crosshair: Crosshair
 var hit: HitMarker
+var dmg_numbers: DamageNumbers
 var vignette_mat: ShaderMaterial
 var vignette_strength := 0.0
 var wave_title: Label
@@ -285,6 +359,11 @@ func _ready() -> void:
 	hit = HitMarker.new()
 	_full(hit)
 	root.add_child(hit)
+	if Settings.world_mode:
+		dmg_numbers = DamageNumbers.new()
+		dmg_numbers.cam_of = func(): return player.cam if player and is_instance_valid(player) else null
+		_full(dmg_numbers)
+		root.add_child(dmg_numbers)
 
 	# --- haut : vague + sphère
 	var top := VBoxContainer.new()
@@ -882,7 +961,7 @@ func set_progress(ratio: float) -> void:
 ## Butin reçu (aventure) : notification à droite (icône, nom, quantité) ; rare : cadre doré.
 var loot_feed: VBoxContainer
 
-func loot_toast(id: String, n: int) -> void:
+func loot_toast(id: String, n: int, tag := "BUTIN") -> void:
 	var Items = load("res://scripts/items.gd")
 	if not Items.LIST.has(id):
 		return
@@ -926,12 +1005,12 @@ func loot_toast(id: String, n: int) -> void:
 	col.add_theme_constant_override("separation", 0)
 	hb.add_child(col)
 	var top := Label.new()
-	top.text = "OBJET RARE !" if rare else "BUTIN"
+	top.text = "OBJET RARE !" if rare else tag
 	top.add_theme_font_size_override("font_size", 13)
 	top.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35) if rare else Color(0.6, 0.8, 0.85))
 	col.add_child(top)
 	var nm := Label.new()
-	nm.text = "+%d  %s" % [n, it["name"]]
+	nm.text = String(it["name"]) + ("  ×%d" % n if n > 1 else "")
 	nm.add_theme_font_size_override("font_size", 19)
 	nm.add_theme_color_override("font_color", Color(1, 0.95, 0.85))
 	nm.add_theme_constant_override("outline_size", 4)
@@ -1082,10 +1161,17 @@ func show_center(title: String, sub: String, duration := 2.5) -> void:
 	center_tween.tween_property(center_box, "modulate:a", 0.0, 0.5)
 
 
-func hitmarker(head: bool) -> void:
-	hit.t = 0.2
+func hitmarker(head: bool, kill := false) -> void:
+	hit.t = HitMarker.DUR
 	hit.head = head
+	hit.kill = kill
 	hit.queue_redraw()
+
+
+## Chiffre de dégâts au point touché (style : normal / head / crit).
+func damage_number(pos: Vector3, value: float, style := "normal") -> void:
+	if dmg_numbers:
+		dmg_numbers.add(pos, value, style)
 
 
 static func load_icon(kind: String) -> Texture2D:

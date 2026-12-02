@@ -19,6 +19,7 @@ const V := {
 	"stats.points_per_level": 5.0,
 	"stats.crit_base": 0.05,
 	"stats.crit_mult": 1.5,
+	"stats.head_mult": 1.5,
 	"bramble.name": "RONCEUX",
 	"bramble.aggro_r": 24.0,
 	"bramble.leash_r": 55.0,
@@ -37,7 +38,7 @@ const V := {
 	"bramble.spawn_chance": 0.85,
 	"bramble.count_min": 1.0,
 	"bramble.count_max": 3.0,
-	"bramble.safe_r": 350.0,
+	"bramble.safe_r": 280.0,
 	"bramble.max_dist": 99999.0,
 	"bramble.min_density": 0.55,
 	"bramble.water_margin": 3.0,
@@ -55,10 +56,10 @@ const V := {
 	"moss.rep_loss_step": 15.0,
 	"moss.group_min": 1.0,
 	"moss.group_max": 3.0,
-	"moss.second_group": 0.35,
+	"moss.second_group": 0.28,
 	"moss.home_r": 350.0,
 	"moss.home_groups": 3.0,
-	"moss.home_group_min": 2.0,
+	"moss.home_group_min": 1.0,
 	"moss.alt_full": 8.0,
 	"moss.alt_max": 40.0,
 	"fawn.name": "FAON LUNAIRE",
@@ -76,6 +77,9 @@ const V := {
 	"quest.potions_goal": 2.0,
 	"quest.bark_goal": 1.0,
 	"quest.prep_reward": 10.0,
+	"chest.chance": 0.05,
+	"chest.respawn": 3600.0,
+	"chest.reach": 2.6,
 	"rep.rank_cap": 2.0,
 	"rep.death_loss": 0.2,
 	"items.potion_heal.heal": 10.0,
@@ -1144,6 +1148,37 @@ const WEAPON_UPGRADES := [
 		"cost": {
 			"bramble_heart": 1,
 		},
+	},
+]
+
+## Coffres de la forêt : raretés (chance, expérience, contenu).
+const CHESTS := [
+	{
+		"id": "common",
+		"name": "COMMUN",
+		"chance": 0.7,
+		"xp": 10,
+		"item": "moss_leaf",
+		"min": 4,
+		"max": 8,
+	},
+	{
+		"id": "rare",
+		"name": "RARE",
+		"chance": 0.25,
+		"xp": 20,
+		"item": "bark",
+		"min": 2,
+		"max": 4,
+	},
+	{
+		"id": "legendary",
+		"name": "LÉGENDAIRE",
+		"chance": 0.05,
+		"xp": 30,
+		"item": "potion_heal",
+		"min": 1,
+		"max": 2,
 	},
 ]
 
