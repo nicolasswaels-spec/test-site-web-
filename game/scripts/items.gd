@@ -38,10 +38,6 @@ const LIST := {
 ## Recettes de création (menu CRÉATION de la sphère) : objet créé, coût.
 const RECIPES: Array = AD.RECIPES
 
-## Objets proposés dans le menu TEST (pause).
-const TEST_ITEMS := ["moss_leaf", "bark", "ore", "flower", "potion_heal", "wood_bullet",
-	"bramble_thorn", "bramble_heart", "spores", "mycelium_heart", "bark_fang", "amber_eye", "knotted_root", "ancestral_tusk"]
-
 
 static func count(p, id: String) -> int:
 	if p == null:
