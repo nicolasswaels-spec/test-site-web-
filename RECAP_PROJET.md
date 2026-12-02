@@ -255,6 +255,32 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   barre rouge si `c.hostile`, bleue sinon (sans niveau). Chaque créature expose display_name, hostile, level,
   hp, max_hp, dead. Faon : boîte de collision calculée sur le modèle ; touché il fuit, à 0 PV il s'effondre (pas de butin).
 
+
+### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
+
+- 1. Chat mousse givré : resource:Q6QLKptGIHKXhudt9e4P
+- 2. Chat mousse d'automne : resource:jsCeC73Q0jEDKLafuT7G
+- 3. Cerf lunaire (faon adulte) : resource:BHItbdJEfEC1LEJ0bIB7
+- 4. Luciole-lanterne : resource:NQiPIJLgmNMw7dimhmSY
+- 5. Escargot-champignon : resource:QemUOnoph2DuuhaHSW3J
+- 6. Hérisson-glands : resource:jwu4ty4Ssrrv6ncTTc5y
+- 7. Lièvre-feuille : resource:LUU9xVzeXrx2kpzeEBf0
+- 8. Grenouille-nénuphar : resource:6E1g8kAe3CGKjGS1LL0p
+- 9. Hibou-écorce : resource:7i5b7wuEy0jDMgFKGbta
+- 10. Loutre-feuille : resource:BPZLUoRz9Xxu6DeXXslj
+- 11. Ronceux ancien : resource:V5H2sGsWTgD5n5rPMPdv
+- 12. Ronceux archer : resource:r3Xq5dwwcpJLyKiZmbu8
+- 13. Sanglier-racine alpha : resource:MZuZMcpSoB9Uk36KEv0B
+- 14. Champignard toxique : resource:BJ0xZMcUWA2CYePilrrC
+- 15. Araignée-racine : resource:ozTWFgX4yzA5YOcFkgXZ
+- 16. Corbeau d'ombre : resource:rttkL1iicq8Knn1r8m9c
+- 17. Golem runique corrompu : resource:CkAjfvHW3Fm8F9gxBzgn
+- 18. Feu follet malin : resource:SQ3W8s48iFSdOY3tgu0b
+- 19. Mante-épine : resource:mPlseE1UaTaV9zskSGGs
+- 20. Crapaud des tourbières : resource:5tdnDatdxqWIwMi6JKJk
+
+(1-10 gentilles, 11-20 méchantes ; à modéliser sur Meshy une fois validées. Le 16 contient un texte parasite à régénérer.)
+
 ## Conventions et méthode de travail
 
 - Interface et commentaires en français.
