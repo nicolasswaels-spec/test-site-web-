@@ -386,14 +386,22 @@ ws.column_dimensions["A"].width = 46
 r = params(ws, r, [
     ("Feuilles de chat mousse à récolter (étape 2)", 10, "feuilles", "", "quest.leaves_goal"),
     ("Potions à créer (étape 3)", 2, "potions", "", "quest.potions_goal"),
+    ("Écorces lunaires à avoir (étape 4, préparation au combat)", 1, "écorces", "Le bouleau lunaire le plus proche est indiqué.", "quest.bark_goal"),
+    ("Réputation gagnée à la fin de la préparation au combat", 10, "", "", "quest.prep_reward"),
 ])
 r = section(ws, r, "Déroulé du chapitre 1")
 header(ws, r, ["Étape", "Objectif", "Quantité", "Aide à l'écran", "Récompense"])
 STEPS = [(1, "Lire le livre devant la stèle", "", "Chemin lumineux + repère jusqu'au livre.", "À définir"),
          (2, "Récupérer des feuilles de chat mousse", "=" + REF["quest.leaves_goal"], "Compteur ; le chat mousse le plus proche est marqué jusqu'à la 1re feuille.", "À définir"),
          (3, "Créer des potions de soin à la sphère", "=" + REF["quest.potions_goal"], "Boutons mis en évidence dans le menu de la sphère.", "À définir"),
-         (4, "Boire une potion", 1, "Touche de l'inventaire, potion et bouton UTILISER mis en évidence.", "À définir"),
-         (5, "Étape à venir", "", "", "")]
+         ("3 bis", "Boire une potion", 1, "Touche de l'inventaire, potion et bouton UTILISER mis en évidence.", "À définir"),
+         (4, "Préparation au combat : 1. récolter de l'écorce lunaire", "=" + REF["quest.bark_goal"], "Le bouleau lunaire récoltable le plus proche est indiqué.", ""),
+         ("", "2. fabriquer des balles en bois (recette débloquée ici)", 1, "Sphère indiquée, puis CRÉATION, BALLES EN BOIS, FABRIQUER mis en évidence.", ""),
+         ("", "3. choisir les balles en bois", "", "Explication : maintenir R / X, choisir, relâcher.", "=" + REF["quest.prep_reward"] + "&\" réputation\""),
+         (5, "Chasser : vaincre une créature agressive", 1, "Rien n'est indiqué : il faut explorer.", "XP + réputation du Ronceux"),
+         (6, "Un défi pour de la réputation : « À bas les Ronceux »", 5, "Compteur ; puis la sphère est indiquée, onglet DÉFIS, bouton VALIDER.", "Défi (onglet Défis)"),
+         (7, "Une réputation grandissante : passer au rang suivant", "", "Sphère indiquée, OFFRANDE : dons puis passage de rang.", "Rang VOYAGEUR"),
+         (8, "Étape à venir", "", "", "")]
 for i, (n, obj, q, aid, rew) in enumerate(STEPS):
     row = r + 1 + i
     put(ws, row, 1, n, align=Alignment(horizontal="center"))
@@ -408,6 +416,21 @@ for i in range(4):
     put(ws, r + 1 + i, 1, i + 2, align=Alignment(horizontal="center"))
     for c in range(2, 6):
         put(ws, r + 1 + i, c, None, fill=TODO_FILL)
+
+# ================================================================== Défis
+ws = sheet("Défis", "DÉFIS DE LA SPHÈRE", "Onglet DÉFIS du menu de la sphère. Une fois l'objectif atteint, revenir à la sphère pour VALIDER.",
+           [26, 36, 44, 18, 12, 14, 4, 4, 4, 4, 4, 22])
+r = section(ws, 4, "Défis (lus par le jeu)")
+table_mark(ws, r, "challenges")
+header(ws, r, ["Identifiant", "Nom", "Description", "Type d'objectif", "Objectif", "Réputation"])
+put(ws, r + 1, 1, "a_bas_ronceux", GREY)
+put(ws, r + 1, 2, "À BAS LES RONCEUX", BLUE)
+put(ws, r + 1, 3, "Tuer 5 Ronceux.", BLUE)
+put(ws, r + 1, 4, "kill_bramble", GREY)
+put(ws, r + 1, 5, 5, BLUE, align=Alignment(horizontal="center"))
+put(ws, r + 1, 6, 50, BLUE, align=Alignment(horizontal="center"))
+ws.cell(row=r + 3, column=1, value="Débloqué par la quête (étape 6). La réputation des défis n'est jamais perdue : au-delà du maximum du rang, elle est gardée en réserve et versée au passage au rang suivant.").font = NOTE
+ws.cell(row=r + 4, column=1, value="Types d'objectif possibles pour l'instant : kill_bramble (Ronceux vaincus depuis le début du défi).").font = NOTE
 
 # ================================================================== Compétences
 ws = sheet("Compétences", "COMPÉTENCES DU PERSONNAGE", "Page prête à remplir : rien n'est encore en jeu.",
@@ -436,14 +459,33 @@ for i, (n, need, eff) in enumerate(REP):
 r += len(REP) + 3
 r = section(ws, r, "Limite actuelle (lue par le jeu)")
 r = params(ws, r, [
-    ("Rang maximum pour l'instant", 1, "rang", "1 = INCONNU : la réputation plafonne à celle du rang suivant (100) sans le débloquer.", "rep.rank_cap"),
+    ("Rang maximum pour l'instant", 2, "rang", "2 = VOYAGEUR. Pour passer au rang suivant : réputation au maximum PUIS offrande de passage (ci-dessous).", "rep.rank_cap"),
     ("Perte à la mort", 0.2, "%", "Part de la réputation TOTALE du rang en cours (INCONNU : 20 % de 100 = 20), même si l'on en a moins ; jamais sous 0.", "rep.death_loss"),
 ])
+r = section(ws, r, "Offrande à la sphère : dons (lus par le jeu)")
+table_mark(ws, r, "donations")
+header(ws, r, ["Objet donné", "Réputation par unité", "Notes"])
+for i, (n, v) in enumerate([("FEUILLE DE CHAT MOUSSE", 1), ("ÉCORCE LUNAIRE", 2), ("POTION DE SOIN", 10)]):
+    put(ws, r + 1 + i, 1, n, BLUE)
+    put(ws, r + 1 + i, 2, v, BLUE, align=Alignment(horizontal="center"))
+    put(ws, r + 1 + i, 3, "Les dons ne dépassent pas le maximum du rang." if i == 0 else "", NOTE)
+r += 5
+r = section(ws, r, "Offrande à la sphère : passage de rang (lu par le jeu)")
+table_mark(ws, r, "rankups")
+header(ws, r, ["Rang atteint", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2", "Ingrédient 3", "Quantité 3"])
+for i, row_v in enumerate([("VOYAGEUR", "FEUILLE DE CHAT MOUSSE", 10, "ÉCORCE LUNAIRE", 3, "MINERAI DE BRAISE", 1)]):
+    for c, v in enumerate(row_v):
+        put(ws, r + 1 + i, c + 1, v, BLUE, align=Alignment(horizontal="center") if isinstance(v, int) else None)
+r += 3
+ws.cell(row=r, column=1, value="Possible seulement quand la réputation est au maximum du rang. La réserve des défis (au-delà du maximum) est versée au passage.").font = NOTE
+r += 2
 r = section(ws, r, "Gagner de la réputation")
 header(ws, r, ["Action", "Réputation", "Notes"])
 GAINS = [("Vaincre un Ronceux", "5", "Par niveau : onglet Monstres, tableau des niveaux.", None),
+         ("Réussir un défi", "voir Défis", "Au-delà du maximum, mis en réserve pour le rang suivant.", None),
+         ("Don à la sphère", "voir ci-dessus", "", None),
          ("Caresser un chat mousse", None, "Proposition", TODO_FILL), ("Découvrir un lieu", None, "Proposition", TODO_FILL),
-         ("Terminer une étape de quête", None, "Proposition", TODO_FILL), ("Offrande à la sphère", None, "Proposition", TODO_FILL)]
+         ("Terminer une étape de quête", None, "Proposition (préparation au combat : onglet Quêtes)", TODO_FILL)]
 for i, (a, v, n, fill) in enumerate(GAINS):
     put(ws, r + 1 + i, 1, a)
     put(ws, r + 1 + i, 2, v, fill=fill, align=Alignment(horizontal="center"))
@@ -508,8 +550,9 @@ ws.cell(row=r, column=1, value="Ajouter une ressource demande aussi une icône e
 r += 2
 r = section(ws, r, "Recettes de la sphère (lues par le jeu)")
 table_mark(ws, r, "recipes")
-header(ws, r, ["Objet créé", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2", "Quantité produite"])
+header(ws, r, ["Objet créé", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2", "Quantité produite", "Débloquée par"])
 for i, (res, i1, q1, n_out) in enumerate([("POTION DE SOIN", "FEUILLE DE CHAT MOUSSE", 5, 1), ("BALLES EN BOIS", "ÉCORCE LUNAIRE", 1, 10)]):
+    put(ws, r + 1 + i, 7, "quête : préparation au combat" if i == 1 else "", BLUE)
     put(ws, r + 1 + i, 1, res, BLUE)
     put(ws, r + 1 + i, 2, i1, BLUE)
     put(ws, r + 1 + i, 3, q1, BLUE, align=Alignment(horizontal="center"))

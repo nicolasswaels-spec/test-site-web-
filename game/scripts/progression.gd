@@ -2,8 +2,12 @@ extends RefCounted
 ## Progression du personnage dans l'aventure : réputation (Settings.reputation), expérience
 ## (Settings.xp) et chats mousse tués (Settings.moss_kills). Règles : classeur de l'aventure
 ## (onglets Personnage, Réputation, Monstres, Créatures pacifiques).
-##  - réputation plafonnée au seuil du rang suivant le « rang maximum pour l'instant » (rep.rank_cap) :
-##    avec 1, on plafonne à 100 et on reste INCONNU ;
+##  - rang de réputation explicite (Settings.rep_rank, index dans AD.REPUTATION) : la réputation est
+##    bornée entre le seuil du rang actuel et celui du rang suivant ; pour passer au rang suivant il faut
+##    être au maximum PUIS faire l'offrande de passage à la sphère (AD.RANKUPS) ; rep.rank_cap = rang
+##    maximum atteignable pour l'instant ;
+##  - réserve (Settings.rep_reserve) : la réputation des défis au-delà du maximum est gardée et versée
+##    au passage au rang suivant (les autres gains, eux, sont perdus au-delà du maximum) ;
 ##  - expérience plafonnée de même au niveau max actuel (player.level_cap) ;
 ##  - chat mousse tué : -moss.rep_loss, puis -1 de plus tous les moss.rep_loss_step tués ;
 ##  - mort : -rep.death_loss (20 %) de la réputation TOTALE du rang en cours (INCONNU 0 -> 100 : -20,
@@ -12,18 +16,74 @@ extends RefCounted
 const AD = preload("res://scripts/adventure_data.gd")
 
 
+## Rang actuel (index dans AD.REPUTATION).
+static func rank() -> int:
+	return clampi(Settings.rep_rank, 0, AD.REPUTATION.size() - 1)
+
+
+## Réputation minimale (seuil du rang actuel) et maximale (seuil du rang suivant).
+static func rep_min() -> int:
+	return int(AD.REPUTATION[rank()][1])
+
+
 static func rep_max() -> int:
-	var cap := int(AD.V["rep.rank_cap"])
-	if cap < AD.REPUTATION.size():
-		return int(AD.REPUTATION[cap][1])
+	var r := rank()
+	if r + 1 < AD.REPUTATION.size():
+		return int(AD.REPUTATION[r + 1][1])
 	return 1 << 30
 
 
-## Ajoute (ou retire) de la réputation, bornée entre 0 et le plafond. Renvoie la variation réelle.
+## Ajoute (ou retire) de la réputation, bornée au rang actuel. Renvoie la variation réelle.
 static func add_rep(n: int) -> int:
 	var before: int = Settings.reputation
-	Settings.reputation = clampi(before + n, 0, rep_max())
+	Settings.reputation = clampi(before + n, rep_min(), rep_max())
 	return Settings.reputation - before
+
+
+## Gain de défi : ce qui dépasse le maximum est mis en réserve. Renvoie [ajouté, mis en réserve].
+static func add_rep_reserve(n: int) -> Array:
+	var added := add_rep(n)
+	var kept := maxi(0, n - added)
+	Settings.rep_reserve += kept
+	return [added, kept]
+
+
+## Nom du rang suivant ("" si aucun ou s'il n'est pas encore atteignable).
+static func next_rank_name() -> String:
+	var r := rank()
+	if r + 1 >= AD.REPUTATION.size() or r + 1 >= int(AD.V["rep.rank_cap"]):
+		return ""
+	return AD.REPUTATION[r + 1][0]
+
+
+## Réputation au maximum du rang : le passage est proposé à la sphère.
+static func rank_full() -> bool:
+	return Settings.reputation >= rep_max()
+
+
+## Coût du passage au rang suivant ({} si aucun).
+static func rankup_cost() -> Dictionary:
+	var n := next_rank_name()
+	return AD.RANKUPS.get(n, {}) if n != "" else {}
+
+
+## Offrande de passage : paie le coût, rang suivant, puis verse la réserve des défis.
+static func rank_up(p) -> bool:
+	var cost := rankup_cost()
+	if cost.is_empty() or not rank_full():
+		return false
+	var Items = load("res://scripts/items.gd")
+	for k in cost:
+		if Items.count(p, k) < int(cost[k]):
+			return false
+	for k in cost:
+		Items.add(p, k, -int(cost[k]))
+	Settings.rep_rank = rank() + 1
+	var r: int = Settings.rep_reserve
+	Settings.rep_reserve = 0
+	var got := add_rep(r)
+	Settings.rep_reserve = r - got
+	return true
 
 
 static func xp_max() -> int:
@@ -62,15 +122,6 @@ static func moss_killed() -> int:
 	return -add_rep(-loss)
 
 
-## Rang de réputation atteint (index dans AD.REPUTATION), plafonné au rang maximum actuel.
-static func rank() -> int:
-	var lv := 0
-	for i in AD.REPUTATION.size():
-		if Settings.reputation >= int(AD.REPUTATION[i][1]):
-			lv = i
-	return mini(lv, int(AD.V["rep.rank_cap"]) - 1)
-
-
 ## Mort : retire rep.death_loss × (réputation totale du rang en cours). Renvoie la perte réelle.
 static func death_penalty() -> int:
 	var r := rank()
@@ -78,3 +129,55 @@ static func death_penalty() -> int:
 	var b: int = AD.REPUTATION[r + 1][1] if r + 1 < AD.REPUTATION.size() else a * 2
 	var loss := int(round((b - a) * float(AD.V["rep.death_loss"])))
 	return -add_rep(-loss)
+
+
+# ------------------------------------------------------------------ défis (onglet DÉFIS de la sphère)
+## Settings.challenges : id -> {"state": "active" | "claimed", "start": compteur au début}.
+
+static func challenge_def(id: String) -> Dictionary:
+	for c in AD.CHALLENGES:
+		if c["id"] == id:
+			return c
+	return {}
+
+
+## Rend un défi disponible (il commence maintenant).
+static func unlock_challenge(id: String) -> void:
+	if not Settings.challenges.has(id):
+		Settings.challenges[id] = {"state": "active", "start": _counter(challenge_def(id).get("type", ""))}
+
+
+static func _counter(kind: String) -> int:
+	match kind:
+		"kill_bramble":
+			return Settings.bramble_kills
+	return 0
+
+
+## Avancement d'un défi : [fait, objectif].
+static func challenge_progress(id: String) -> Array:
+	var d := challenge_def(id)
+	var st: Dictionary = Settings.challenges.get(id, {})
+	if d.is_empty() or st.is_empty():
+		return [0, 1]
+	var goal := int(d["goal"])
+	if st["state"] == "claimed":
+		return [goal, goal]
+	return [mini(goal, _counter(d["type"]) - int(st["start"])), goal]
+
+
+static func challenge_done(id: String) -> bool:
+	var pr := challenge_progress(id)
+	return pr[0] >= pr[1]
+
+
+static func challenge_claimed(id: String) -> bool:
+	return Settings.challenges.get(id, {}).get("state", "") == "claimed"
+
+
+## VALIDER : récompense (réserve au-delà du maximum). Renvoie [ajouté, mis en réserve] ou [].
+static func claim_challenge(id: String) -> Array:
+	if not Settings.challenges.has(id) or challenge_claimed(id) or not challenge_done(id):
+		return []
+	Settings.challenges[id]["state"] = "claimed"
+	return add_rep_reserve(int(challenge_def(id)["rep"]))

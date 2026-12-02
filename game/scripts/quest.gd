@@ -5,7 +5,13 @@ extends Node
 ##            est indiqué jusqu'à la première feuille).
 ##  Étape 3 : confectionner des potions de vie (2) à la stèle, puis en boire une depuis l'inventaire,
 ##            avec les boutons à utiliser mis en surbrillance.
-##  Étape 4 : « Étape à venir ».
+##  Étape 4 : préparation au combat — 1. récolter de l'écorce lunaire (bouleau le plus proche indiqué),
+##            2. fabriquer des balles en bois à la sphère (recette débloquée ici, boutons en surbrillance),
+##            3. choisir les balles en bois (roue : maintenir R / X) ; récompense : réputation.
+##  Étape 5 : vaincre une créature agressive (rien n'est indiqué : il faut explorer).
+##  Étape 6 : défi « À bas les Ronceux » (5 Ronceux), puis le valider à la sphère (onglet DÉFIS).
+##  Étape 7 : réputation au maximum puis passage au rang suivant (OFFRANDE : dons, passage de rang).
+##  Étape 8 : « Étape à venir ».
 ## Pendant les étapes 1 à 3 : un chemin lumineux au sol relie le joueur à la cible, et un losange
 ## flotte au-dessus d'elle. Progression sauvegardée (save_game.gd).
 
@@ -18,6 +24,10 @@ const CHAPTER_NAME := "Une stèle, une forêt"
 const AD = preload("res://scripts/adventure_data.gd")   # classeur de l'aventure, onglet Quêtes
 const LEAVES_GOAL: int = int(AD.V["quest.leaves_goal"])
 const POTIONS_GOAL: int = int(AD.V["quest.potions_goal"])
+const BARK_GOAL: int = int(AD.V["quest.bark_goal"])
+const PREP_REWARD: int = int(AD.V["quest.prep_reward"])
+const CHALLENGE := "a_bas_ronceux"
+const Prog = preload("res://scripts/progression.gd")
 const PATH_STEP := 1.4          # écart entre deux lumières du chemin (m)
 const PATH_MAX := 110           # nombre max de lumières
 
@@ -29,6 +39,9 @@ var leaves := 0                 # étape 2 : feuilles récupérées pendant l'é
 var first_leaf := false
 var crafted := 0                # étape 3 : potions confectionnées pendant l'étape
 var intro_done := false
+var sub := 0                    # sous-étape (étape 4)
+var kills_start := 0            # étape 5 : Ronceux vaincus au début de l'étape
+var _target_tree: Node3D = null
 
 var _last_leaves := 0
 var _last_potions := 0
@@ -290,6 +303,122 @@ func _process(delta: float) -> void:
 					hl = [inv.use_b]
 			else:
 				guide_hint = "Appuie sur %s pour ouvrir l'inventaire" % ("I" if p.kbm else "Select")
+		4:
+			var om = hud.world_orb_panel
+			var in_orb: bool = om != null and om.visible
+			match sub:
+				0:
+					if p.bark_pieces >= BARK_GOAL:
+						sub = 1
+						Settings.unlocks["wood_bullet"] = true
+						hud.flash_message("Recette débloquée : BALLES EN BOIS")
+						Sfx.play("coin", -2.0, 1.4)
+						_refresh_text()
+					elif in_orb:
+						var g := _orb_leave(om)
+						guide_hint = g[0]
+						hl = g[1]
+					else:
+						_retarget_t -= delta
+						if _retarget_t <= 0.0 or not is_instance_valid(_target_tree) or not _target_tree.ready_now:
+							_retarget_t = 1.0
+							_target_tree = _nearest_tree()
+						if is_instance_valid(_target_tree):
+							target = _target_tree.global_position + Vector3(0, 8.5, 0)
+						else:
+							guide_hint = "Cherche un bouleau lunaire (arbre argenté) dans la forêt"
+				1:
+					if p.wood_bullets > 0 or p.mag_type == "wood":
+						sub = 2
+						_refresh_text()
+					elif in_orb:
+						if om.main_view.visible:
+							guide_hint = "Ouvre CRÉATION"
+							hl = [om.craft_btn]
+						elif om.offer_view.visible:
+							guide_hint = "Reviens en arrière"
+							hl = [om.offer_back_btn]
+						elif om.recipe.is_empty() or om.recipe["id"] != "wood_bullet":
+							guide_hint = "Choisis les BALLES EN BOIS"
+							hl = [om.recipe_button("wood_bullet")]
+						else:
+							guide_hint = "Puis FABRIQUER (1 écorce lunaire = 10 balles)"
+							hl = [om.craft_make]
+					else:
+						target = main.orb.global_position + Vector3(0, 3.4, 0)
+				2:
+					if p.ammo_type == "wood":
+						var got := Prog.add_rep(PREP_REWARD)
+						_next()
+						hud.flash_message("Préparation terminée !  +%d réputation" % got)
+					elif in_orb:
+						var g := _orb_leave(om)
+						guide_hint = g[0]
+						hl = g[1]
+					elif hud.ammo_wheel_open():
+						guide_hint = "Vise les BALLES EN BOIS et relâche"
+					else:
+						guide_hint = "Maintiens %s pour ouvrir la roue des munitions" % ("R" if p.kbm and GameInput.last_kind != "pad" else "X")
+		5:
+			if Settings.bramble_kills > kills_start:
+				_next()
+		6:
+			var om = hud.world_orb_panel
+			if Prog.challenge_claimed(CHALLENGE):
+				_next()
+			elif Prog.challenge_done(CHALLENGE):
+				if om != null and om.visible:
+					if om.offer_view.visible:
+						guide_hint = "Reviens en arrière"
+						hl = [om.offer_back_btn]
+					elif om.craft_view.visible:
+						guide_hint = "Reviens en arrière"
+						hl = [om.craft_back_btn]
+					elif om.tab != 1:
+						guide_hint = "Ouvre l'onglet DÉFIS"
+						hl = [om.tab_challenges]
+					else:
+						guide_hint = "Clique sur VALIDER"
+						hl = [om.chal_btns.get(CHALLENGE)]
+				else:
+					target = main.orb.global_position + Vector3(0, 3.4, 0)
+					guide_hint = "Défi réussi : retourne à la sphère pour le valider"
+			var pr := Prog.challenge_progress(CHALLENGE)
+			if tr_step and not tr_step.text.contains("%d / %d" % [pr[0], pr[1]]):
+				_refresh_text()
+		7:
+			var om = hud.world_orb_panel
+			if Settings.rep_rank >= 1:
+				_next()
+			elif om != null and om.visible:
+				if om.craft_view.visible:
+					guide_hint = "Reviens en arrière"
+					hl = [om.craft_back_btn]
+				elif om.main_view.visible:
+					guide_hint = "Ouvre OFFRANDE"
+					hl = [om.offer_btn]
+				elif Prog.rank_full():
+					if om.rankup_btn != null and not om.rankup_btn.disabled:
+						guide_hint = "Passe au rang supérieur"
+						hl = [om.rankup_btn]
+					else:
+						guide_hint = "Il te manque des ressources pour l'offrande de passage"
+				else:
+					guide_hint = "Fais des dons pour remplir ta réputation (%d / %d)" % [Settings.reputation, Prog.rep_max()]
+					for id in om.donate_btns:
+						if not om.donate_btns[id].disabled:
+							hl = [om.donate_btns[id]]
+							break
+			else:
+				target = main.orb.global_position + Vector3(0, 3.4, 0)
+			if tr_step and _last_rep != Settings.reputation:
+				_refresh_text()
+	_last_rep = Settings.reputation
+	if step >= 4:
+		_txt_t -= delta
+		if _txt_t <= 0.0:
+			_txt_t = 0.5
+			_refresh_text()
 	_last_leaves = p.moss_leaves
 	_last_potions = p.potions
 	_update_path(target)
@@ -297,8 +426,45 @@ func _process(delta: float) -> void:
 
 
 
+var _last_rep := -1
+var _txt_t := 0.0
+
+
+## Dans le menu de la sphère alors qu'il n'y a rien à y faire : en sortir.
+func _orb_leave(om) -> Array:
+	if om.craft_view.visible:
+		return ["Reviens en arrière", [om.craft_back_btn]]
+	if om.offer_view.visible:
+		return ["Reviens en arrière", [om.offer_back_btn]]
+	return ["Quitte la stèle", [om.close_btn]]
+
+
+func _nearest_tree() -> Node3D:
+	var best: Node3D = null
+	var bd := INF
+	for h in get_tree().get_nodes_in_group("harvest"):
+		if h.kind != "bark" or not h.ready_now:
+			continue
+		var d: float = (h as Node3D).global_position.distance_to(p.global_position)
+		if d < bd:
+			bd = d
+			best = h
+	return best
+
+
+## Début d'une étape (une seule fois).
+func _enter_step() -> void:
+	match step:
+		5:
+			kills_start = Settings.bramble_kills
+		6:
+			Prog.unlock_challenge(CHALLENGE)
+
+
 func _next() -> void:
 	step += 1
+	sub = 0
+	_enter_step()
 	_book_was_open = false
 	_target_moss = null
 	leaves = 0
@@ -322,6 +488,21 @@ func _refresh_text() -> void:
 			tr_step.text = "Étape 2 : récupérer des feuilles auprès des chats mousse   %d / %d" % [leaves, LEAVES_GOAL]
 		3:
 			tr_step.text = "Étape 3 : confectionner des potions de vie afin de récupérer votre santé   %d / %d" % [mini(crafted, POTIONS_GOAL), POTIONS_GOAL]
+		4:
+			var lines := ["Étape 4 : préparation au combat",
+				"%s 1. Récolter de l'écorce lunaire   %d / %d" % ["✔" if sub > 0 else "▸", mini(p.bark_pieces, BARK_GOAL) if sub == 0 else BARK_GOAL, BARK_GOAL],
+				"%s 2. Fabriquer des munitions en bois à la sphère" % ("✔" if sub > 1 else ("▸" if sub == 1 else "·")),
+				"%s 3. Choisir les munitions en bois" % ("▸" if sub == 2 else "·")]
+			tr_step.text = "\n".join(lines)
+		5:
+			tr_step.text = "Étape 5 : explore les environs, trouve des créatures agressives et terrasse-les pour gagner de l'expérience et de la réputation"
+		6:
+			var pr := Prog.challenge_progress(CHALLENGE)
+			tr_step.text = "Étape 6 : un défi pour de la réputation\nLa sphère te met au défi : « À bas les Ronceux »   %d / %d" % [pr[0], pr[1]]
+			if pr[0] >= pr[1]:
+				tr_step.text += "\nRetourne à la sphère pour valider le défi"
+		7:
+			tr_step.text = "Étape 7 : une réputation grandissante\nRemplis ta réputation (%d / %d) puis fais l'offrande de passage à la sphère" % [Settings.reputation, Prog.rep_max()]
 		_:
 			tr_step.text = "Étape à venir"
 
@@ -404,11 +585,13 @@ func _update_hint(text: String, controls: Array) -> void:
 # ------------------------------------------------------------------ sauvegarde
 
 func to_dict() -> Dictionary:
-	return {"step": step, "leaves": leaves, "first_leaf": first_leaf, "crafted": crafted, "intro": intro_done or step > 1}
+	return {"step": step, "sub": sub, "kills_start": kills_start, "leaves": leaves, "first_leaf": first_leaf, "crafted": crafted, "intro": intro_done or step > 1}
 
 
 func from_dict(d: Dictionary) -> void:
 	step = int(d.get("step", 1))
+	sub = int(d.get("sub", 0))
+	kills_start = int(d.get("kills_start", Settings.bramble_kills))
 	leaves = int(d.get("leaves", 0))
 	first_leaf = bool(d.get("first_leaf", false))
 	crafted = int(d.get("crafted", 0))

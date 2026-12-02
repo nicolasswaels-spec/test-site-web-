@@ -218,6 +218,14 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
 - Quantités : `scripts/qty_picker.gd` (− / nombre / + / MAX, molette) remplace les SpinBox (création, menu TEST).
 - Manette : stick gauche dans les menus = un pas par poussée puis répétition (hud._stick_nav en jeu,
   `scripts/stick_nav.gd` au menu principal) ; les axes du stick sont retirés des actions ui_*.
+- Quête, chapitre 1 (quest.gd) : 4 préparation au combat (sous-étapes : écorce -> débloque la recette des balles en bois
+  [Settings.unlocks], fabrication guidée, choix dans la roue ; +quest.prep_reward réputation), 5 vaincre une créature
+  agressive (Settings.bramble_kills), 6 défi « À bas les Ronceux » puis VALIDER à la sphère, 7 passage de rang par
+  offrande, 8 à venir.
+- Réputation à rang explicite (Settings.rep_rank) : bornée entre le seuil du rang et celui du suivant ; passage par
+  l'OFFRANDE (AD.RANKUPS, quand la réputation est au maximum) ; rep.rank_cap = rang max atteignable (2 = VOYAGEUR).
+  Gains de défis au-delà du maximum gardés dans Settings.rep_reserve, versés au passage. Dons : AD.DONATIONS
+  (sans dépasser le maximum). Défis : AD.CHALLENGES, état dans Settings.challenges (progression.gd), onglet DÉFIS.
 - Munitions (aventure) : AD.AMMO (onglet Armes, « Munitions » : dégâts en plus, objet consommé). R / X court = recharger,
   maintenu (WHEEL_HOLD 0,28 s) = roue `scripts/ammo_wheel.gd` (6 emplacements, fond assets/ui/ammo_wheel.png, choix au
   stick ou à la souris, relâcher pour choisir). player : ammo_type (choisie), mag_type (dans le chargeur), _fill_mag

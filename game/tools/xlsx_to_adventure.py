@@ -85,7 +85,25 @@ for r in need("recipes"):
         if r[c] not in (None, ""):
             cost[item_id(r[c], f"Recette {r[0]}")] = int(num(r[c + 1], f"Recette {r[0]} quantité"))
     out_n = int(num(r[5], f"Recette {r[0]} quantité produite")) if r[5] not in (None, "") else 1
-    recipes.append({"id": res, "cost": cost, "qty": out_n})
+    rec = {"id": res, "cost": cost, "qty": out_n}
+    if r[6] not in (None, ""):
+        rec["unlock"] = res    # débloquée par la quête (Settings.unlocks)
+    recipes.append(rec)
+
+donations = {}
+for r in need("donations"):
+    donations[item_id(r[0], "Don")] = int(num(r[1], f"Don {r[0]}"))
+rankups = {}
+for r in need("rankups"):
+    cost = {}
+    for c in (1, 3, 5):
+        if r[c] not in (None, ""):
+            cost[item_id(r[c], f"Passage {r[0]}")] = int(num(r[c + 1], f"Passage {r[0]} quantité"))
+    rankups[str(r[0]).strip()] = cost
+challenges = []
+for r in need("challenges"):
+    challenges.append({"id": str(r[0]).strip(), "name": str(r[1]).strip(), "desc": str(r[2] or ""), "type": str(r[3]).strip(),
+                       "goal": int(num(r[4], f"Défi {r[0]}")), "rep": int(num(r[5], f"Défi {r[0]} réputation"))})
 
 ammo = []
 for r in need("ammo"):
@@ -133,6 +151,15 @@ txt = ["extends RefCounted",
        "",
        "## Ressources et objets : nom et description affichés.",
        "const ITEMS := " + gd(items),
+       "",
+       "## Offrande : réputation par objet donné.",
+       "const DONATIONS := " + gd(donations),
+       "",
+       "## Offrande : passage au rang (nom du rang atteint -> coût).",
+       "const RANKUPS := " + gd(rankups),
+       "",
+       "## Défis de la sphère.",
+       "const CHALLENGES := " + gd(challenges),
        "",
        "## Munitions (roue de sélection), dans l'ordre des emplacements.",
        "const AMMO := " + gd(ammo),

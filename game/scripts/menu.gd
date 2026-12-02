@@ -278,6 +278,11 @@ func _build_ui() -> void:
 			Settings.reputation = 0
 			Settings.xp = 0
 			Settings.moss_kills = 0
+			Settings.rep_rank = 0
+			Settings.rep_reserve = 0
+			Settings.bramble_kills = 0
+			Settings.challenges = {}
+			Settings.unlocks = {}
 			_on_start())
 	else:
 		first_button = _menu_button(col, "COMMENCER L'AVENTURE", true, func():
@@ -285,6 +290,11 @@ func _build_ui() -> void:
 			Settings.reputation = 0
 			Settings.xp = 0
 			Settings.moss_kills = 0
+			Settings.rep_rank = 0
+			Settings.rep_reserve = 0
+			Settings.bramble_kills = 0
+			Settings.challenges = {}
+			Settings.unlocks = {}
 			_on_start())
 	_menu_button(col, "DÉFENSE DES SPHÈRES", false, func(): _on_start())
 	_menu_button(col, "JOUER À DEUX", false, func():

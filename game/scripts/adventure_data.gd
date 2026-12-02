@@ -71,7 +71,9 @@ const V := {
 	"fawn.min_dist": 150.0,
 	"quest.leaves_goal": 10.0,
 	"quest.potions_goal": 2.0,
-	"rep.rank_cap": 1.0,
+	"quest.bark_goal": 1.0,
+	"quest.prep_reward": 10.0,
+	"rep.rank_cap": 2.0,
 	"rep.death_loss": 0.2,
 	"items.potion_heal.heal": 10.0,
 	"harvest.bark.chance": 0.55,
@@ -209,6 +211,34 @@ const ITEMS := {
 	},
 }
 
+## Offrande : réputation par objet donné.
+const DONATIONS := {
+	"moss_leaf": 1,
+	"bark": 2,
+	"potion_heal": 10,
+}
+
+## Offrande : passage au rang (nom du rang atteint -> coût).
+const RANKUPS := {
+	"VOYAGEUR": {
+		"moss_leaf": 10,
+		"bark": 3,
+		"ore": 1,
+	},
+}
+
+## Défis de la sphère.
+const CHALLENGES := [
+	{
+		"id": "a_bas_ronceux",
+		"name": "À BAS LES RONCEUX",
+		"desc": "Tuer 5 Ronceux.",
+		"type": "kill_bramble",
+		"goal": 5,
+		"rep": 50,
+	},
+]
+
 ## Munitions (roue de sélection), dans l'ordre des emplacements.
 const AMMO := [
 	{
@@ -242,5 +272,6 @@ const RECIPES := [
 			"bark": 1,
 		},
 		"qty": 10,
+		"unlock": "wood_bullet",
 	},
 ]

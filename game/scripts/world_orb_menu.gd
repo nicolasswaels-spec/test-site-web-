@@ -19,6 +19,7 @@ const RUNE_DIM := Color(0.25, 0.92, 0.86, 0.35)
 ## Niveaux de réputation (provisoires) : nom, réputation nécessaire.
 const AD = preload("res://scripts/adventure_data.gd")
 const LEVELS: Array = AD.REPUTATION   # classeur de l'aventure, onglet Réputation
+const Prog = preload("res://scripts/progression.gd")
 
 var p
 var view
@@ -51,6 +52,16 @@ var craft_btn: Button
 var close_btn: Button
 var craft_back_btn: Button
 var offer_back_btn: Button
+var offer_btn: Button
+var donate_btns := {}          # objet -> bouton DONNER
+var donate_qty := {}           # objet -> sélecteur de quantité
+var donate_have := {}          # objet -> texte « tu en as »
+var rank_box: VBoxContainer    # passage de rang
+var rankup_btn: Button = null
+var offer_msg: Label
+var chal_box: VBoxContainer    # cartes des défis (onglet DÉFIS)
+var chal_btns := {}            # défi -> bouton VALIDER
+var chal_msg := ""
 
 
 ## Panneau de pierre avec un liseré de runes turquoise qui pulse.
@@ -195,12 +206,19 @@ func _ready() -> void:
 	tab_body.add_theme_font_size_override("normal_font_size", 19)
 	tab_body.add_theme_font_size_override("italics_font_size", 19)
 	tab_body.add_theme_color_override("default_color", Color(0.78, 0.82, 0.9))
-	body.add_child(tab_body)
+	var bcol := VBoxContainer.new()
+	bcol.add_theme_constant_override("separation", 8)
+	body.add_child(bcol)
+	bcol.add_child(tab_body)
+	chal_box = VBoxContainer.new()
+	chal_box.add_theme_constant_override("separation", 8)
+	bcol.add_child(chal_box)
 
 	var acts := HBoxContainer.new()
 	acts.add_theme_constant_override("separation", 8)
 	right.add_child(acts)
 	var offer_b := _button("OFFRANDE", 20)
+	offer_btn = offer_b
 	offer_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	offer_b.pressed.connect(func(): _show_view(offer_view))
 	acts.add_child(offer_b)
@@ -220,27 +238,155 @@ func _ready() -> void:
 	right.add_child(close)
 
 
-## OFFRANDE : vide pour l'instant (« À venir »).
+## OFFRANDE : à gauche les DONS (objets contre de la réputation, sans dépasser le maximum du rang) ;
+## à droite le PASSAGE DE RANG (proposé quand la réputation est au maximum : offrande d'objets).
 func _build_offer(col: VBoxContainer) -> void:
 	offer_view = VBoxContainer.new()
 	offer_view.visible = false
 	offer_view.custom_minimum_size = Vector2(1100, 470)
-	offer_view.add_theme_constant_override("separation", 20)
+	offer_view.add_theme_constant_override("separation", 14)
 	col.add_child(offer_view)
 	offer_view.add_child(_label("OFFRANDE", 34, Color(1.0, 0.85, 0.5), true))
-	var box := PanelContainer.new()
-	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_theme_stylebox_override("panel", _inset())
-	offer_view.add_child(box)
-	var cc := CenterContainer.new()
-	box.add_child(cc)
-	var soon := _label("À venir", 30, Color(0.6, 0.7, 0.8), true)
-	soon.autowrap_mode = TextServer.AUTOWRAP_OFF
-	cc.add_child(soon)
+	var row := HBoxContainer.new()
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 20)
+	offer_view.add_child(row)
+	# --- dons
+	var lp := PanelContainer.new()
+	lp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lp.add_theme_stylebox_override("panel", _inset())
+	row.add_child(lp)
+	var lcol := VBoxContainer.new()
+	lcol.add_theme_constant_override("separation", 10)
+	lp.add_child(lcol)
+	lcol.add_child(_label("DONS", 24, RUNE, false))
+	lcol.add_child(_label("Offre des ressources à la sphère pour gagner de la réputation.", 16, Color(0.65, 0.7, 0.8), false))
+	for id in AD.DONATIONS:
+		var it: Dictionary = Items.LIST[id]
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 10)
+		lcol.add_child(r)
+		var ic := TextureRect.new()
+		ic.texture = load(it["icon"])
+		ic.custom_minimum_size = Vector2(54, 54)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		r.add_child(ic)
+		var tcol := VBoxContainer.new()
+		tcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(tcol)
+		var nl := _label("%s  ·  +%d réputation" % [it["name"], int(AD.DONATIONS[id])], 17, Color(1.0, 0.88, 0.6), false)
+		nl.autowrap_mode = TextServer.AUTOWRAP_OFF
+		tcol.add_child(nl)
+		var hl := _label("", 15, Color(0.65, 0.7, 0.8), false)
+		tcol.add_child(hl)
+		donate_have[id] = hl
+		var q = QtyPicker.new(1, 1, 1)
+		q.max_b.custom_minimum_size = Vector2(60, 40)
+		q.value_changed.connect(func(_v): _refresh_offer())
+		r.add_child(q)
+		donate_qty[id] = q
+		var b := _button("DONNER", 17)
+		b.custom_minimum_size = Vector2(110, 44)
+		b.pressed.connect(func(): _donate(id))
+		r.add_child(b)
+		donate_btns[id] = b
+	# --- passage de rang
+	var rp := PanelContainer.new()
+	rp.custom_minimum_size = Vector2(420, 0)
+	rp.add_theme_stylebox_override("panel", _inset())
+	row.add_child(rp)
+	rank_box = VBoxContainer.new()
+	rank_box.add_theme_constant_override("separation", 10)
+	rp.add_child(rank_box)
+	offer_msg = _label("", 17, Color(0.6, 1.0, 0.7), true)
+	offer_view.add_child(offer_msg)
 	var back := _button("RETOUR", 20)
 	offer_back_btn = back
 	back.pressed.connect(func(): _show_view(main_view))
 	offer_view.add_child(back)
+
+
+func _refresh_offer() -> void:
+	var full := Prog.rank_full()
+	for id in AD.DONATIONS:
+		var n := Items.count(p, id)
+		var per := int(AD.DONATIONS[id])
+		var room := maxi(0, Prog.rep_max() - Settings.reputation)
+		var useful := mini(n, int(ceil(float(room) / per)))   # pas de don perdu au-delà du maximum
+		(donate_qty[id]).set_range(1, maxi(1, useful))
+		var k := int(donate_qty[id].value)
+		(donate_have[id] as Label).text = "Tu en as %d" % n
+		var b: Button = donate_btns[id]
+		b.disabled = useful <= 0
+		b.text = "DONNER" if useful > 0 else ("MAXIMUM" if full else "DONNER")
+		if useful > 0:
+			b.text = "DONNER ×%d" % k
+	# passage de rang
+	for c in rank_box.get_children():
+		rank_box.remove_child(c)
+		c.queue_free()
+	rankup_btn = null
+	rank_box.add_child(_label("PASSAGE DE RANG", 24, RUNE, false))
+	var nxt := Prog.next_rank_name()
+	if nxt == "":
+		rank_box.add_child(_label("Rang maximum pour l'instant.", 18, Color(0.7, 0.75, 0.85), true))
+		return
+	if not full:
+		rank_box.add_child(_label("Remplis ta réputation (%d / %d) pour passer au rang %s." % [Settings.reputation, Prog.rep_max(), nxt],
+			18, Color(0.7, 0.75, 0.85), true))
+		return
+	rank_box.add_child(_label("Ta réputation est au maximum. Offre à la sphère :", 17, Color(0.8, 0.85, 0.92), true))
+	var cost := Prog.rankup_cost()
+	var ok := true
+	for k in cost:
+		var it: Dictionary = Items.LIST[k]
+		var have := Items.count(p, k)
+		var need := int(cost[k])
+		ok = ok and have >= need
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 10)
+		rank_box.add_child(r)
+		var ic := TextureRect.new()
+		ic.texture = load(it["icon"])
+		ic.custom_minimum_size = Vector2(44, 44)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		r.add_child(ic)
+		var l := _label("%d × %s   (%d / %d)" % [need, String(it["name"]).to_lower(), mini(have, need), need], 17,
+			Color(0.6, 1.0, 0.7) if have >= need else Color(1.0, 0.6, 0.5), false)
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		r.add_child(l)
+	rankup_btn = _button("PASSER AU RANG %s" % nxt, 20, true)
+	rankup_btn.custom_minimum_size = Vector2(0, 58)
+	rankup_btn.disabled = not ok
+	rankup_btn.pressed.connect(_rank_up)
+	rank_box.add_child(rankup_btn)
+
+
+func _donate(id: String) -> void:
+	var k := int(donate_qty[id].value)
+	if Items.count(p, id) < k:
+		return
+	Items.add(p, id, -k)
+	var got := Prog.add_rep(k * int(AD.DONATIONS[id]))
+	offer_msg.text = "+%d réputation · merci pour ton offrande" % got
+	Sfx.play("coin", -2.0, 0.9)
+	donate_qty[id].value = 1
+	_refresh_offer()
+	_refresh()
+
+
+func _rank_up() -> void:
+	var nxt := Prog.next_rank_name()
+	if Prog.rank_up(p):
+		offer_msg.text = "Tu es désormais %s !" % nxt
+		Sfx.play("coin", 0.0, 1.3)
+		if p.hud:
+			p.hud.show_center(nxt, "Nouveau rang de réputation", 3.0)
+	_refresh_offer()
+	_refresh()
+	offer_back_btn.call_deferred("grab_focus")
 
 
 ## CRÉATION : liste des objets à gauche ; clic : grande fiche à droite (description, coût,
@@ -271,6 +417,7 @@ func _build_craft(col: VBoxContainer) -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size = Vector2(0, 62)
 		b.pressed.connect(func(): _pick_recipe(r))
+		b.set_meta("recipe", r)
 		craft_list.add_child(b)
 	var rp := PanelContainer.new()
 	rp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -324,11 +471,25 @@ func _show_view(v: Control) -> void:
 	elif v == craft_view:
 		recipe = {}
 		craft_msg.text = ""
+		# recettes débloquées par la quête : absentes avant
+		for b in craft_list.get_children():
+			var r: Dictionary = b.get_meta("recipe")
+			b.visible = not r.has("unlock") or Settings.unlocks.has(r["unlock"])
 		_update_recipe()
 		if craft_list.get_child_count() > 0:
 			(craft_list.get_child(0) as Button).call_deferred("grab_focus")
 	else:
-		(offer_view.get_child(offer_view.get_child_count() - 1) as Button).call_deferred("grab_focus")
+		offer_msg.text = ""
+		_refresh_offer()
+		offer_back_btn.call_deferred("grab_focus")
+
+
+## Bouton d'une recette de la liste CRÉATION (surbrillance par la quête).
+func recipe_button(id: String) -> Button:
+	for b in craft_list.get_children():
+		if (b.get_meta("recipe") as Dictionary)["id"] == id:
+			return b
+	return null
 
 
 func _pick_recipe(r: Dictionary) -> void:
@@ -413,12 +574,8 @@ func _button(t: String, size: int, primary := false) -> Button:
 
 
 ## Niveau de réputation atteint (index dans LEVELS).
-static func level_of(rep: int) -> int:
-	var lv := 0
-	for i in LEVELS.size():
-		if rep >= LEVELS[i][1]:
-			lv = i
-	return mini(lv, int(AD.V["rep.rank_cap"]) - 1)   # rang maximum pour l'instant (classeur)
+static func level_of(_rep: int) -> int:
+	return Prog.rank()   # rang explicite (passage par offrande)
 
 
 func _refresh() -> void:
@@ -432,8 +589,11 @@ func _refresh() -> void:
 		rep_bar.max_value = b - a
 		rep_bar.value = rep - a
 		rep_txt.text = "%d / %d réputation · prochain niveau : %s" % [rep, b, LEVELS[lv + 1][0]]
-		if lv >= int(AD.V["rep.rank_cap"]) - 1 and rep >= b:
-			rep_txt.text = "%d / %d réputation · %s : bientôt disponible" % [rep, b, LEVELS[lv + 1][0]]
+		if rep >= b:
+			if Prog.next_rank_name() != "":
+				rep_txt.text = "%d / %d réputation · OFFRANDE : passer au rang %s" % [rep, b, LEVELS[lv + 1][0]]
+			else:
+				rep_txt.text = "%d / %d réputation · %s : bientôt disponible" % [rep, b, LEVELS[lv + 1][0]]
 	else:
 		rep_bar.max_value = 1
 		rep_bar.value = 1
@@ -456,10 +616,72 @@ func _set_tab(t: int) -> void:
 	tab_challenges.button_pressed = t == 1
 	tab_quests.modulate = Color.WHITE if t == 0 else Color(1, 1, 1, 0.55)
 	tab_challenges.modulate = Color.WHITE if t == 1 else Color(1, 1, 1, 0.55)
+	for c in chal_box.get_children():
+		chal_box.remove_child(c)
+		c.queue_free()
+	chal_btns.clear()
 	if t == 0:
-		tab_body.text = "[i]Aucune quête pour l'instant.[/i]\n\nLes sphères te confieront bientôt des missions dans la forêt : retrouver des objets, explorer des lieux oubliés, aider ceux que tu croiseras."
+		var q = p.main.quest if p and p.get("main") else null
+		var qt: String = q.tr_step.text if q and q.tr_step else ""
+		tab_body.text = ("[color=#ffd98a]Chapitre 1 · Une stèle, une forêt[/color]\n" + qt) if qt != "" else "[i]Aucune quête pour l'instant.[/i]"
+		return
+	var any := false
+	for d in AD.CHALLENGES:
+		if Settings.challenges.has(d["id"]):
+			any = true
+			chal_box.add_child(_challenge_card(d))
+	tab_body.text = "La sphère te met au défi. Une fois l'objectif atteint, reviens ici pour VALIDER." if any \
+		else "[i]Aucun défi pour l'instant.[/i]"
+	if chal_msg != "":
+		chal_box.add_child(_label(chal_msg, 17, Color(0.6, 1.0, 0.7), true))
+
+
+func _challenge_card(d: Dictionary) -> Control:
+	var pc := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.05, 0.07, 0.1, 0.9)
+	st.border_color = RUNE_DIM
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(4)
+	st.set_content_margin_all(10)
+	pc.add_theme_stylebox_override("panel", st)
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override("separation", 12)
+	pc.add_child(r)
+	var c := VBoxContainer.new()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.add_child(c)
+	var nm := _label(d["name"], 20, Color(1.0, 0.85, 0.5), false)
+	nm.autowrap_mode = TextServer.AUTOWRAP_OFF
+	c.add_child(nm)
+	var pr := Prog.challenge_progress(d["id"])
+	c.add_child(_label("%s   %d / %d   ·   +%d réputation" % [d["desc"], pr[0], pr[1], int(d["rep"])], 16, Color(0.75, 0.8, 0.9), false))
+	if Prog.challenge_claimed(d["id"]):
+		var ok := _label("RÉUSSI ✔", 18, Color(0.6, 1.0, 0.7), false)
+		ok.autowrap_mode = TextServer.AUTOWRAP_OFF
+		r.add_child(ok)
 	else:
-		tab_body.text = "[i]Aucun défi pour l'instant.[/i]\n\nLes défis te demanderont de tenir la défense dans des conditions particulières, contre de la réputation et des récompenses."
+		var b := _button("VALIDER", 18, true)
+		b.custom_minimum_size = Vector2(130, 48)
+		b.disabled = not Prog.challenge_done(d["id"])
+		var id: String = d["id"]
+		b.pressed.connect(func(): _claim(id))
+		r.add_child(b)
+		chal_btns[id] = b
+	return pc
+
+
+func _claim(id: String) -> void:
+	var res := Prog.claim_challenge(id)
+	if res.is_empty():
+		return
+	chal_msg = "Défi réussi : +%d réputation" % (res[0] + res[1])
+	if res[1] > 0:
+		chal_msg += " (%d gardés en réserve pour le rang suivant)" % res[1]
+	Sfx.play("coin", 0.0, 1.2)
+	_refresh()
+	chal_msg = ""
+	close_btn.call_deferred("grab_focus")
 
 
 func open(player) -> void:

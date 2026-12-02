@@ -151,6 +151,7 @@ func shot(_by: Node3D, dmg := 20.0) -> void:
 func _die(by: Node3D = null) -> void:
 	dead = true
 	var lv: Dictionary = AD.BRAMBLE_LEVELS[level - 1]
+	Settings.bramble_kills += 1   # quête, défis
 	var rep := Prog.add_rep(int(lv["rep"]))
 	var xp := Prog.add_xp(int(lv["xp"]))
 	if by and by.get("hud") and by.hud:
