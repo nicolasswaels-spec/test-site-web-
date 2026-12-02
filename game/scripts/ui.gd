@@ -146,6 +146,59 @@ static func make_theme() -> Theme:
 	return t
 
 
+## Thème « boutons peints » (OpenArt : bois sombre sculpté, liseré doré, gemmes turquoise) pour les menus de
+## l'aventure : assets/ui/inv/btn9.png (normal), btn9_hi.png (survol / sélection, lueur turquoise).
+## À poser sur la racine d'un menu (theme = UI.painted_theme()) : seuls les boutons changent.
+static var _painted: Theme
+
+static func painted_button(hi := false) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = load("res://assets/ui/inv/btn9_hi.png" if hi else "res://assets/ui/inv/btn9.png")
+	sb.texture_margin_left = 34 + (13 if hi else 0)
+	sb.texture_margin_right = 34 + (14 if hi else 0)
+	sb.texture_margin_top = 24 + (4 if hi else 0)
+	sb.texture_margin_bottom = 24 + (3 if hi else 0)
+	if hi:   # la lueur dépasse : même place que le bouton normal
+		sb.expand_margin_left = 13
+		sb.expand_margin_right = 14
+		sb.expand_margin_top = 4
+		sb.expand_margin_bottom = 3
+	sb.content_margin_left = 30
+	sb.content_margin_right = 30
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	return sb
+
+
+static func painted_theme() -> Theme:
+	if _painted:
+		return _painted
+	var t := Theme.new()
+	var normal := painted_button(false)
+	var hi := painted_button(true)
+	var pressed := painted_button(false)
+	pressed.modulate_color = Color(0.8, 0.8, 0.85)
+	var disabled := painted_button(false)
+	disabled.modulate_color = Color(0.55, 0.55, 0.62, 0.75)
+	t.set_stylebox("normal", "Button", normal)
+	t.set_stylebox("hover", "Button", hi)
+	t.set_stylebox("pressed", "Button", pressed)
+	t.set_stylebox("hover_pressed", "Button", hi)
+	t.set_stylebox("disabled", "Button", disabled)
+	t.set_stylebox("focus", "Button", hi)
+	t.set_font("font", "Button", title_font())
+	t.set_color("font_color", "Button", Color(1.0, 0.86, 0.52))
+	t.set_color("font_hover_color", "Button", Color(1.0, 0.96, 0.82))
+	t.set_color("font_focus_color", "Button", Color(1.0, 0.96, 0.82))
+	t.set_color("font_pressed_color", "Button", Color(0.95, 0.8, 0.45))
+	t.set_color("font_hover_pressed_color", "Button", Color(1.0, 0.96, 0.82))
+	t.set_color("font_disabled_color", "Button", Color(0.65, 0.6, 0.55, 0.7))
+	t.set_color("font_outline_color", "Button", Color(0.08, 0.04, 0.02, 0.9))
+	t.set_constant("outline_size", "Button", 5)
+	_painted = t
+	return t
+
+
 ## Fond de fenêtre : la scène floutée et assombrie (à mettre sur un ColorRect plein écran).
 static func blur_material(tint := Color(0.05, 0.03, 0.13, 0.55)) -> ShaderMaterial:
 	if _blur == null:

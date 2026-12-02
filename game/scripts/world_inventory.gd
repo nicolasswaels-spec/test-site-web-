@@ -33,6 +33,7 @@ const Items = preload("res://scripts/items.gd")
 const CharacterPage = preload("res://scripts/character_page.gd")
 const CodexPage = preload("res://scripts/codex_page.gd")
 const TABS := ["OBJETS", "PERSONNAGE", "BESTIAIRE", "RESSOURCES"]
+const TAB_IMG := ["obj", "perso", "beast", "res"]
 var beast_page
 var res_page
 var tab_btns: Array[Button] = []
@@ -55,11 +56,12 @@ func _ready() -> void:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	cc.add_child(col)
 
-	var title := Label.new()
-	title.text = "INVENTAIRE"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UI.style_title(title, 64)
-	title.add_theme_color_override("font_color", UI.YELLOW)
+	theme = UI.painted_theme()   # boutons peints (bois sculpté, liseré doré) au lieu des boutons jaunes
+	var title := TextureRect.new()   # titre peint (OpenArt)
+	title.texture = load("res://assets/ui/inv/title.png")
+	title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	title.custom_minimum_size = Vector2(460, 100)
 	col.add_child(title)
 
 	# --- onglets OBJETS / PERSONNAGE (LB / RB, ou clic)
@@ -68,12 +70,19 @@ func _ready() -> void:
 	tabs.add_theme_constant_override("separation", 12)
 	col.add_child(tabs)
 	for i in TABS.size():
-		var tb := Button.new()
-		tb.text = TABS[i]
+		var tb := Button.new()   # onglet peint (OpenArt) : assets/ui/inv/tab_<id>.png
 		tb.toggle_mode = true
-		tb.custom_minimum_size = Vector2(210, 46)
-		tb.add_theme_font_size_override("font_size", 20)
+		tb.flat = true
+		tb.tooltip_text = TABS[i]
+		tb.custom_minimum_size = Vector2(244, 60)
 		tb.focus_mode = Control.FOCUS_NONE
+		var tt := TextureRect.new()
+		tt.texture = load("res://assets/ui/inv/tab_%s.png" % TAB_IMG[i])
+		tt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tb.add_child(tt)
 		var k := i
 		tb.pressed.connect(func(): _show_page(k))
 		tabs.add_child(tb)
@@ -379,7 +388,10 @@ func _show_page(k: int) -> void:
 	page = k
 	for i in tab_btns.size():
 		tab_btns[i].button_pressed = i == k
-		tab_btns[i].modulate = Color.WHITE if i == k else Color(0.55, 0.55, 0.65)
+		# onglet actif : pleine lumière et un peu plus grand ; les autres assombris
+		tab_btns[i].modulate = Color(1.12, 1.1, 1.05) if i == k else Color(0.5, 0.5, 0.6)
+		tab_btns[i].pivot_offset = tab_btns[i].custom_minimum_size * 0.5
+		tab_btns[i].scale = Vector2.ONE * (1.06 if i == k else 0.96)
 	obj_page.visible = k == 0
 	char_page.visible = k == 1
 	beast_page.visible = k == 2

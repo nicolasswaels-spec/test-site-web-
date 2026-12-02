@@ -302,6 +302,12 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   min-max, butin avec le taux réel (et le taux de base si la CHANCE l'augmente). Ressources : ressource obtenue, taux
   réel, repousse, présence, lieu.
 
+- Inventaire habillé (OpenArt, même DA que le bandeau d'action et les cases : bois sombre sculpté, liseré doré, gemmes
+  turquoise) : titre peint assets/ui/inv/title.png, onglets illustrés tab_<obj|perso|beast|res>.png (actif : plein
+  éclat, autres assombris), boutons peints UI.painted_theme() (btn9.png / btn9_hi.png, StyleBoxTexture) posé sur la
+  racine de l'inventaire à la place des boutons jaunes ; petits boutons + / − : cadre carré slot_frame.png.
+  Portraits du bestiaire refaits de face.
+
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 
 - 1. Chat mousse givré : resource:Q6QLKptGIHKXhudt9e4P

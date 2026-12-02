@@ -53,6 +53,7 @@ func _init() -> void:
 	for s in SLOTS:
 		var b := Button.new()
 		b.flat = true
+		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())   # la case s'éclaire (modulate) à la place
 		b.focus_mode = Control.FOCUS_ALL
 		b.tooltip_text = s[1]
 		b.size = Vector2(SLOT, SLOT)
@@ -142,8 +143,8 @@ func _init() -> void:
 		nm.text = "%s  ·  %s" % [d["name"], String(d["element"]).to_upper()]
 		var bonus := _lbl(c, 15, Color(0.6, 1.0, 0.75))
 		var cost := _lbl(c, 13, Color(0.65, 0.7, 0.8))
-		var minus := _btn(r, "−")
-		var plus := _btn(r, "+")
+		var minus := _square_btn(r, "−")
+		var plus := _square_btn(r, "+")
 		minus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var id: String = d["id"]
@@ -158,12 +159,12 @@ func _init() -> void:
 	br.alignment = BoxContainer.ALIGNMENT_END
 	col.add_child(br)
 	cancel_b = _btn(br, "ANNULER")
-	cancel_b.custom_minimum_size = Vector2(150, 46)
+	cancel_b.custom_minimum_size = Vector2(170, 56)
 	cancel_b.pressed.connect(func():
 		pending.clear()
 		refresh())
 	validate_b = _btn(br, "VALIDER")
-	validate_b.custom_minimum_size = Vector2(170, 46)
+	validate_b.custom_minimum_size = Vector2(190, 56)
 	validate_b.pressed.connect(_ask_validate)
 
 
@@ -176,10 +177,34 @@ func _lbl(parent: Control, sz: int, c: Color) -> Label:
 	return l
 
 
+## Petit bouton carré (+ / −) : cadre sculpté des cases d'équipement (la plaque longue ne se réduit pas en carré).
+func _square_btn(parent: Control, t: String) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.custom_minimum_size = Vector2(56, 56)
+	b.add_theme_font_size_override("font_size", 26)
+	b.focus_mode = Control.FOCUS_ALL
+	for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+		var sb := StyleBoxTexture.new()
+		sb.texture = load(DIR + "slot_frame.png")
+		sb.set_texture_margin_all(0)   # cadre entier mis à l'échelle
+		sb.set_content_margin_all(4)
+		match st:
+			"hover", "focus", "hover_pressed":
+				sb.modulate_color = Color(1.35, 1.3, 1.1)
+			"pressed":
+				sb.modulate_color = Color(0.8, 0.8, 0.85)
+			"disabled":
+				sb.modulate_color = Color(0.5, 0.5, 0.58, 0.7)
+		b.add_theme_stylebox_override(st, sb)
+	parent.add_child(b)
+	return b
+
+
 func _btn(parent: Control, t: String) -> Button:
 	var b := Button.new()
 	b.text = t
-	b.custom_minimum_size = Vector2(54, 46)
+	b.custom_minimum_size = Vector2(76, 52)
 	b.add_theme_font_size_override("font_size", 20)
 	b.focus_mode = Control.FOCUS_ALL
 	parent.add_child(b)

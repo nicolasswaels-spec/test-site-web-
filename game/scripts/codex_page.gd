@@ -124,25 +124,34 @@ func _build_list() -> void:
 	for id in entries:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_ALL
-		b.custom_minimum_size = Vector2(330, 78)
+		b.custom_minimum_size = Vector2(330, 80)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_size_override("font_size", 17)
 		var ic := TextureRect.new()
 		ic.texture = load(_image(id))
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.position = Vector2(6, 4)
-		ic.size = Vector2(70, 70)
+		ic.position = Vector2(30, 6)
+		ic.size = Vector2(66, 66)
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(ic)
-		b.text = "            " + _title(id)
+		var nm := Label.new()   # nom (posé à la main : le portrait occupe la gauche de la plaque)
+		nm.text = _title(id)
+		nm.add_theme_font_override("font", UI.title_font())
+		nm.add_theme_font_size_override("font_size", 19)
+		nm.add_theme_color_override("font_color", Color(1.0, 0.88, 0.55))
+		nm.add_theme_constant_override("outline_size", 5)
+		nm.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02))
+		nm.position = Vector2(108, 14)
+		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(nm)
 		var tag := Label.new()
 		tag.text = _tag(id)[0]
 		tag.add_theme_font_size_override("font_size", 12)
 		tag.add_theme_color_override("font_color", (_tag(id)[1] as Color).lightened(0.2))
 		tag.add_theme_constant_override("outline_size", 6)
 		tag.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.1))
-		tag.position = Vector2(92, 50)
+		tag.position = Vector2(108, 48)
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(tag)
 		var sid: String = id
@@ -246,7 +255,11 @@ func select(id: String) -> void:
 		return
 	sel = id
 	for k in buttons:
-		(buttons[k] as Control).modulate = Color(1.25, 1.2, 1.0) if k == id else Color.WHITE
+		var bt: Button = buttons[k]
+		if k == id:   # entrée choisie : plaque à lueur turquoise
+			bt.add_theme_stylebox_override("normal", UI.painted_button(true))
+		else:
+			bt.remove_theme_stylebox_override("normal")
 	d_img.texture = load(_image(id))
 	d_name.text = _title(id)
 	var tg := _tag(id)
