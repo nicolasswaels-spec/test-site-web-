@@ -171,6 +171,8 @@ func _die(by: Node3D = null) -> void:
 	dead = true
 	var lv: Dictionary = AD.BRAMBLE_LEVELS[level - 1]
 	Settings.bramble_kills += 1   # quête, défis
+	if by and by.has_method("add_resource"):   # objectif des équipements portés (panoplie de la Ronce Noire)
+		load("res://scripts/equipment.gd").on_event("kill_bramble", by.get("hud"))
 	_give_loot(by)
 	var rep := Prog.add_rep(int(lv["rep"]))
 	var xp := Prog.add_xp(int(lv["xp"]))
@@ -358,7 +360,7 @@ func _land() -> void:
 	state = "retreat"
 	t = 1.5
 	if _foe_ok() and foe.global_position.distance_to(global_position) < LEAP_RADIUS:
-		foe.take_damage(LEAP_DMG * dmg_k)
+		foe.take_damage(LEAP_DMG * dmg_k, self)
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 0.2
@@ -393,6 +395,7 @@ func _throw_rock() -> void:
 	rock.stream = stream
 	rock.foe = foe
 	rock.dmg = ROCK_DMG * dmg_k
+	rock.src = self
 	var flat := Vector2(to.x - from.x, to.z - from.z).length()
 	var ft := maxf(flat / ROCK_SPEED, 0.35)
 	rock.vel = Vector3((to.x - from.x) / ft, (to.y - from.y + 0.5 * 9.8 * ft * ft) / ft, (to.z - from.z) / ft)
@@ -419,7 +422,7 @@ func _hurt(amount: float) -> void:
 	if foe == null or not is_instance_valid(foe):
 		return
 	if foe.has_method("take_damage"):
-		foe.take_damage(amount)
+		foe.take_damage(amount, self)
 	elif foe.has_method("shot"):
 		foe.shot(self, amount)
 
@@ -429,6 +432,7 @@ class Rock extends Node3D:
 	var foe: Node3D
 	var vel := Vector3.ZERO
 	var dmg := 5.0
+	var src: Node = null
 	var life := 4.0
 	func _ready() -> void:
 		var mi := MeshInstance3D.new()
@@ -449,7 +453,7 @@ class Rock extends Node3D:
 		global_position += vel * delta
 		rotate_x(delta * 9.0)
 		if is_instance_valid(foe) and not foe.dead and foe.global_position.distance_to(global_position - Vector3(0, 1.0, 0)) < 0.9:
-			foe.take_damage(dmg)
+			foe.take_damage(dmg, src)
 			queue_free()
 			return
 		if life <= 0.0 or global_position.y < stream.ground_y(global_position.x, global_position.z):

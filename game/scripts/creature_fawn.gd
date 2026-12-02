@@ -116,6 +116,18 @@ func shot(by: Node3D, dmg := 20.0) -> void:
 		return
 	hp = 0.0
 	dead = true
+	# butin (classeur : velours lunaire, bois de lune) pour le joueur qui l'a tué
+	if by and by.has_method("add_resource"):
+		var Prog = load("res://scripts/progression.gd")
+		for e in AD.LOOT.get("fawn", []):
+			var k: int = Prog.roll_drops(Prog.drop_rate(float(e["chance"])))
+			var q := 0
+			for j in k:
+				q += randi_range(int(e["min"]), int(e["max"]))
+			if q > 0:
+				var n: int = by.add_resource(e["item"], q)
+				if n > 0 and by.get("hud"):
+					by.hud.loot_toast(e["item"], n)
 	for c in get_children():
 		if c is StaticBody3D:
 			c.queue_free()

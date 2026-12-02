@@ -83,7 +83,8 @@ class HitMarker extends Control:
 class DamageNumbers extends Control:
 	const DIR := "res://assets/ui/dmg/"
 	const LIFE := 0.9
-	const SIZES := {"normal": 34.0, "head": 42.0, "crit": 50.0}
+	const SIZES := {"normal": 34.0, "head": 42.0, "crit": 50.0, "poison": 26.0}
+	const TINT := {"poison": Color(0.6, 1.0, 0.45)}   # poison : chiffres ordinaires teintés en vert
 	var cam_of: Callable          # renvoie la caméra du joueur
 	var items: Array = []         # {pos, n, style, t, dx}
 	var tex := {}
@@ -92,7 +93,7 @@ class DamageNumbers extends Control:
 		for st in SIZES:
 			var arr: Array = []
 			for d in 10:
-				var pth := DIR + "%s_%d.png" % [st, d]
+				var pth := DIR + "%s_%d.png" % [("normal" if st == "poison" else st), d]
 				arr.append(load(pth) if ResourceLoader.exists(pth) else null)
 			tex[st] = arr
 	func add(pos: Vector3, value: float, style: String) -> void:
@@ -136,7 +137,8 @@ class DamageNumbers extends Control:
 			for i in digits.length():
 				var tx: Texture2D = arr[int(digits[i])]
 				if tx:
-					draw_texture_rect(tx, Rect2(Vector2(x, sp.y - h * 0.5), Vector2(widths[i], h)), false, Color(1, 1, 1, a))
+					var tc: Color = TINT.get(st, Color.WHITE)
+					draw_texture_rect(tx, Rect2(Vector2(x, sp.y - h * 0.5), Vector2(widths[i], h)), false, Color(tc.r, tc.g, tc.b, a))
 				x += widths[i] * 0.86
 
 

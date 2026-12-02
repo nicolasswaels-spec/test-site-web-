@@ -30,7 +30,10 @@ static func _build() -> Dictionary:
 	var d := BASE.duplicate(true)
 	for id in AD.ITEMS:
 		var it: Dictionary = AD.ITEMS[id]
-		if it.get("harvest", false) and not d.has(id):   # nouvelles récoltes (pin à résine...) : assets/ui/res/<id>.png
+		if it.get("equip", false) and not d.has(id):   # équipements : assets/ui/equip/<id>.png (fiche : ÉQUIPER)
+			d[id] = {"prop": "", "name": it["name"], "icon": "res://assets/ui/equip/%s.png" % id, "desc": it["desc"],
+				"how": it["how"], "use": true, "equip": true}
+		elif it.get("harvest", false) and not d.has(id):   # nouvelles récoltes (pin à résine...) : assets/ui/res/<id>.png
 			d[id] = {"prop": "", "name": it["name"], "icon": "res://assets/ui/res/%s.png" % id, "desc": it["desc"],
 				"how": it["how"], "use": false}
 		elif it.get("loot", false) and not d.has(id):
@@ -61,6 +64,10 @@ static func add(p, id: String, n: int) -> void:
 ## Nombre maximal d'exemplaires qu'on peut fabriquer avec ce qu'on possède.
 static func max_craft(p, recipe: Dictionary) -> int:
 	var m := 9999
+	if LIST.get(recipe["id"], {}).get("equip", false):   # un seul exemplaire de chaque équipement
+		if count(p, recipe["id"]) > 0:
+			return 0
+		m = 1
 	for k in recipe["cost"]:
 		m = mini(m, count(p, k) / int(recipe["cost"][k]))
 	return m

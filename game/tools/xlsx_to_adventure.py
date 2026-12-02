@@ -154,6 +154,22 @@ for row in need("champi_levels"):
     champi_levels.append({"level": lv, "hp": num(row[1], f"Champignard niv {lv} PV"), "dmg": num(row[2], "× dégâts"),
                           "speed": num(row[3], "× vitesse"), "size": num(row[4], "taille"),
                           "rep": int(num(row[5], "réputation")), "xp": int(num(row[6], "expérience"))})
+equip_stats = [{"id": str(r[0]).strip(), "name": str(r[1]).strip(), "unit": str(r[2]).strip(), "desc": str(r[3] or "")} for r in need("equip_stats")]
+equip_sets = [{"id": str(r[0]).strip(), "name": str(r[1]).strip(), "stat1": str(r[2]).strip(), "per1": num(r[3], "par point"),
+               "stat2": str(r[4]).strip(), "per2": num(r[5], "par point"), "goal": str(r[6]).strip(), "goal_name": str(r[7] or "")} for r in need("equip_sets")]
+equipment = {}
+for r in need("equipment"):
+    eid = str(r[0]).strip()
+    if eid not in items:
+        raise SystemExit(f"Équipement {eid} : absent du tableau des ressources")
+    items[eid]["equip"] = True
+    equipment[eid] = {"name": str(r[1]).strip(), "set": str(r[2]).strip(), "slot": str(r[3]).strip(),
+                      "stat1": str(r[4] or "").strip(), "stat2": str(r[5] or "").strip(), "desc": str(r[7] or ""), "levels": []}
+for r in need("equip_levels"):
+    eid = str(r[0]).strip()
+    if eid not in equipment:
+        raise SystemExit(f"Niveau d'équipement : objet {eid} inconnu")
+    equipment[eid]["levels"].append({"v1": num(r[2], "carac 1"), "v2": num(r[3] or 0, "carac 2"), "next": int(num(r[4] or 0, "objectif"))})
 chests = []
 for r in need("chests"):
     chests.append({"id": str(r[6]).strip(), "name": str(r[0]).strip(), "chance": num(r[1], f"Coffre {r[0]} chance"),
@@ -240,6 +256,11 @@ txt = ["extends RefCounted",
        "",
        "## Champignard : un élément par niveau (1 à 20).",
        "const CHAMPI_LEVELS := " + gd(champi_levels),
+       "",
+       "## Équipements : caractéristiques, panoplies (bonus par point de panoplie), objets (niveaux 1 à 5).",
+       "const EQUIP_STATS := " + gd(equip_stats),
+       "const EQUIP_SETS := " + gd(equip_sets),
+       "const EQUIPMENT := " + gd(equipment),
        "",
        "## Coffres de la forêt : raretés (chance, expérience, contenu).",
        "const CHESTS := " + gd(chests),

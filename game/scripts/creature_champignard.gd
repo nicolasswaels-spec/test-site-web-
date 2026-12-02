@@ -213,6 +213,8 @@ func _die(by: Node3D = null) -> void:
 	dead = true
 	var lv: Dictionary = AD.CHAMPI_LEVELS[level - 1]
 	_give_loot(by)
+	if by and by.has_method("add_resource"):   # objectif des équipements portés (panoplie du Mycélium)
+		load("res://scripts/equipment.gd").on_event("kill_champi", by.get("hud"))
 	var rep := Prog.add_rep(int(lv["rep"]))
 	var xp := Prog.add_xp(int(lv["xp"]))
 	if by and by.get("hud") and by.hud:
@@ -508,6 +510,7 @@ func _throw_spore() -> void:
 	sp.stream = stream
 	sp.foe = foe
 	sp.dmg = SPORE_DMG * dmg_k
+	sp.src = self
 	sp.radius = 0.12 + 0.05 * size
 	var flat := Vector2(to.x - from.x, to.z - from.z).length()
 	var ft := maxf(flat / SPORE_SPEED, 0.35)
@@ -522,6 +525,7 @@ func _release_cloud() -> void:
 	c.stream = stream
 	c.foe = foe
 	c.dps = CLOUD_DPS * dmg_k
+	c.src = self
 	c.radius = CLOUD_R * maxf(size, 0.7)
 	c.life = CLOUD_TIME
 	stream.add_child(c)
@@ -578,7 +582,7 @@ func _hurt(amount: float) -> void:
 	if foe == null or not is_instance_valid(foe):
 		return
 	if foe.has_method("take_damage"):
-		foe.take_damage(amount)
+		foe.take_damage(amount, self)
 	elif foe.has_method("shot"):
 		foe.shot(self, amount)
 
@@ -590,6 +594,7 @@ class Spore extends Node3D:
 	var foe: Node3D
 	var vel := Vector3.ZERO
 	var dmg := 3.0
+	var src: Node = null
 	var radius := 0.15
 	var life := 4.0
 	func _ready() -> void:
@@ -615,7 +620,7 @@ class Spore extends Node3D:
 		vel.y -= 9.8 * delta
 		global_position += vel * delta
 		if is_instance_valid(foe) and not foe.dead and foe.global_position.distance_to(global_position - Vector3(0, 1.0, 0)) < 0.9:
-			foe.take_damage(dmg)
+			foe.take_damage(dmg, src)
 			queue_free()
 			return
 		if life <= 0.0 or global_position.y < stream.ground_y(global_position.x, global_position.z):
@@ -627,6 +632,7 @@ class Cloud extends Node3D:
 	var stream
 	var foe: Node3D
 	var dps := 2.0
+	var src: Node = null
 	var radius := 3.0
 	var life := 3.5
 	var tick := 0.0
@@ -665,7 +671,7 @@ class Cloud extends Node3D:
 		if tick <= 0.0:
 			tick = 0.5
 			if is_instance_valid(foe) and not foe.dead and Vector2(foe.global_position.x - global_position.x, foe.global_position.z - global_position.z).length() < radius:
-				foe.take_damage(dps * 0.5)
+				foe.take_damage(dps * 0.5, src if is_instance_valid(src) else null)
 
 
 ## Ronde mycélienne : anneau au sol qui grandit sous le joueur, filaments vers les participants, explosion.

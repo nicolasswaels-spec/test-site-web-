@@ -600,9 +600,14 @@ func _build_craft(col: VBoxContainer) -> void:
 	lp.custom_minimum_size = Vector2(360, 0)
 	lp.add_theme_stylebox_override("panel", _inset())
 	row.add_child(lp)
+	var csc := ScrollContainer.new()   # liste défilante (recettes d'équipements en plus)
+	csc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	csc.follow_focus = true
+	lp.add_child(csc)
 	craft_list = VBoxContainer.new()
 	craft_list.add_theme_constant_override("separation", 8)
-	lp.add_child(craft_list)
+	craft_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	csc.add_child(craft_list)
 	for r in Items.RECIPES:
 		var it: Dictionary = Items.LIST[r["id"]]
 		var b := _button("  " + it["name"], 19)
@@ -708,6 +713,13 @@ func _update_recipe() -> void:
 	craft_icon.texture = load(it["icon"])
 	craft_name.text = it["name"]
 	craft_desc.text = it["desc"] + "\nTu en as : %d" % Items.count(p, recipe["id"])
+	if it.get("equip", false):   # équipement : caractéristiques au niveau 1, panoplie, un seul exemplaire
+		var E = load("res://scripts/equipment.gd")
+		var d: Dictionary = E.def(recipe["id"])
+		var v: Array = E.values(recipe["id"], 1)
+		var st: String = E.fmt(d["stat1"], v[0]) + (("  ·  " + E.fmt(d["stat2"], v[1])) if d["stat2"] != "" and v[1] > 0.0 else "")
+		craft_desc.text = "%s\n%s · %s\nNiveau 1 : %s%s" % [it["desc"], "Panoplie " + E.set_short(d["set"]),
+			String(E.SLOT_NAMES.get(d["slot"], "")).capitalize(), st, "\nDÉJÀ POSSÉDÉ (un seul exemplaire)" if Items.count(p, recipe["id"]) > 0 else ""]
 	craft_spin.set_range(1, maxi(1, Items.max_craft(p, recipe)))
 	var n := int(craft_spin.value)
 	var parts: Array[String] = []

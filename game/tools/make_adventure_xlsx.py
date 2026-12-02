@@ -37,6 +37,53 @@ WRAP = Alignment(wrap_text=True, vertical="top")
 CENTER = Alignment(horizontal="center", vertical="center", wrap_text=True)
 TABLE_COL = 12   # colonne L : repères « table:… »
 
+# ------------------------------------------------------------------ équipements (panoplies)
+EQ_STATS = [("flat_dmg", "DOMMAGES FIXES", "pt", "Ajoutés à chaque tir qui touche (avant critique et tir dans la tête)."),
+            ("thorns", "RENVOI DE DOMMAGES", "pt", "Un monstre qui nous frappe subit ces dégâts."),
+            ("flat_res", "RÉSISTANCE FIXE", "pt", "Retirée de chaque coup reçu (3 dégâts − 1 = 2)."),
+            ("pct_res", "RÉSISTANCE", "%", "Part des dégâts reçus annulée (plafond : paramètre ci-dessous)."),
+            ("poison", "EMPOISONNEMENT", "%", "Part des dégâts d'un tir réinfligée en poison sur 3 s."),
+            ("hp", "VIE", "pt", "PV maximum en plus."),
+            ("loot", "BUTIN", "%", "Ajouté aux chances d'obtention (comme la CHANCE).")]
+EQ_SETS = [("ronce", "PANOPLIE DE LA RONCE NOIRE", "flat_dmg", 0.6, "thorns", 1.0, "kill_bramble", "Ronceux vaincus"),
+           ("myc", "PANOPLIE DU MYCÉLIUM", "pct_res", 0.5, "poison", 1.0, "kill_champi", "Champignards vaincus"),
+           ("faon", "PANOPLIE DU FAON LUNAIRE", "hp", 2.0, "loot", 1.0, "harvest", "Récoltes réussies")]
+# id, nom, panoplie, emplacement, carac 1, valeurs 1-5, carac 2, valeurs 1-5, description, recette (ing1, q1, ing2, q2)
+EQUIP = [
+    ("eq_ronce_amulet", "AMULETTE D'ÉPINES", "ronce", "amulet", "flat_dmg", [2, 3, 4, 5, 7], "", None,
+     "Un nœud de ronces noires serré autour d'un cœur d'épines qui rougeoie.", ("RONCE", 8, "CŒUR DE RONCE", 1)),
+    ("eq_ronce_ring", "ANNEAU DE RONCE", "ronce", "ring", "flat_dmg", [1, 2, 3, 4, 5], "thorns", [1, 1, 2, 2, 3],
+     "Une tige de ronce enroulée sur elle-même ; ses épines piquent qui s'approche trop.", ("RONCE", 6, "CŒUR DE RONCE", 1)),
+    ("eq_ronce_belt", "CEINTURE TRESSÉE", "ronce", "belt", "thorns", [2, 3, 4, 5, 7], "", None,
+     "Des ronces tressées serré, fermées par un nœud d'épines encore chaud.", ("RONCE", 10, "ÉCORCE LUNAIRE", 3)),
+    ("eq_ronce_boots", "BOTTES ÉPINEUSES", "ronce", "boots", "thorns", [1, 2, 3, 4, 5], "flat_dmg", [1, 1, 2, 2, 3],
+     "Du cuir d'écorce hérissé d'épines rougies : on ne les frappe pas impunément.", ("RONCE", 8, "MINERAI DE BRAISE", 2)),
+    ("eq_ronce_cape", "CAPE DE RONCES NOIRES", "ronce", "cape", "flat_dmg", [1, 2, 2, 3, 4], "thorns", [1, 2, 3, 4, 5],
+     "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.", ("RONCE", 12, "CŒUR DE RONCE", 1)),
+    ("eq_myc_amulet", "AMULETTE DE SPORES", "myc", "amulet", "poison", [5, 7, 9, 11, 14], "pct_res", [1, 1, 2, 2, 3],
+     "Un petit chapeau violet serti de racines ; il souffle des spores à chaque tir.", ("SPORES DE CHAMPIGNARD", 8, "CŒUR DE MYCÉLIUM", 1)),
+    ("eq_myc_ring", "ANNEAU MYCÉLIEN", "myc", "ring", "pct_res", [2, 3, 4, 5, 6], "flat_res", [0, 0, 1, 1, 1],
+     "Une racine pâle cerclée de mycélium luisant.", ("SPORES DE CHAMPIGNARD", 6, "CŒUR DE MYCÉLIUM", 1)),
+    ("eq_myc_belt", "CEINTURE DE RACINES", "myc", "belt", "flat_res", [1, 1, 2, 2, 3], "", None,
+     "Des racines tressées où poussent de petits champignons en console.", ("SPORES DE CHAMPIGNARD", 10, "CHAMPIGNON LUMINESCENT", 4)),
+    ("eq_myc_boots", "BOTTES DE CHAMPIGNARD", "myc", "boots", "flat_res", [1, 1, 1, 2, 2], "pct_res", [1, 2, 3, 4, 5],
+     "Des pieds de racine solides comme ceux d'un champignard.", ("SPORES DE CHAMPIGNARD", 8, "ÉCORCE LUNAIRE", 3)),
+    ("eq_myc_cape", "CAPE-CHAPEAU", "myc", "cape", "poison", [3, 4, 6, 8, 10], "pct_res", [2, 3, 4, 5, 6],
+     "Un grand chapeau violet en guise de capuche, des lamelles pour manteau.", ("SPORES DE CHAMPIGNARD", 12, "CŒUR DE MYCÉLIUM", 1)),
+    ("eq_faon_amulet", "AMULETTE DE BOIS DE LUNE", "faon", "amulet", "loot", [3, 4, 5, 7, 10], "hp", [2, 3, 4, 5, 6],
+     "Un fragment de bois de faon et un croissant d'argent ; il guide vers les trésors.", ("VELOURS LUNAIRE", 2, "BOIS DE LUNE", 1)),
+    ("eq_faon_ring", "ANNEAU DE VELOURS", "faon", "ring", "hp", [5, 7, 9, 12, 15], "", None,
+     "Du bois de faon poli, incrusté de velours lilas.", ("VELOURS LUNAIRE", 3, "QUARTZ LUNAIRE", 2)),
+    ("eq_faon_belt", "CEINTURE DE VELOURS", "faon", "belt", "hp", [6, 8, 10, 13, 16], "", None,
+     "Un velours lilas tacheté de blanc, boucle en croissant de lune.", ("VELOURS LUNAIRE", 3, "BAIES DE CRÉPUSCULE", 3)),
+    ("eq_faon_boots", "BOTTES DU FAON", "faon", "boots", "hp", [3, 4, 5, 7, 9], "loot", [2, 3, 4, 5, 6],
+     "Légères comme des sabots de faon : on court vers ce qui brille.", ("VELOURS LUNAIRE", 2, "RÉSINE D'AMBRE", 3)),
+    ("eq_faon_cape", "CAPE DE VELOURS LUNAIRE", "faon", "cape", "hp", [4, 6, 8, 10, 12], "loot", [2, 3, 4, 6, 8],
+     "Un velours lunaire, et deux petits bois sur la capuche.", ("VELOURS LUNAIRE", 4, "BOIS DE LUNE", 1)),
+]
+EQ_THRESH = {"ronce": [20, 60, 150, 300], "myc": [30, 90, 200, 400], "faon": [20, 60, 150, 300]}
+SLOT_NAMES = {"amulet": "Amulette", "ring": "Anneau", "belt": "Ceinture", "boots": "Bottes", "cape": "Cape"}
+
 wb = Workbook()
 REF = {}         # clé -> référence absolue de sa cellule (pour les formules)
 
@@ -571,6 +618,58 @@ put(ws, r + 1, 6, 50, BLUE, align=Alignment(horizontal="center"))
 ws.cell(row=r + 3, column=1, value="Débloqué par la quête (étape 6). La réputation des défis n'est jamais perdue : au-delà du maximum du rang, elle est gardée en réserve et versée au passage au rang suivant.").font = NOTE
 ws.cell(row=r + 4, column=1, value="Types d'objectif possibles pour l'instant : kill_bramble (Ronceux vaincus depuis le début du défi).").font = NOTE
 
+# ================================================================== Équipements
+ws = sheet("Équipements", "ÉQUIPEMENTS ET PANOPLIES", "Objets fabriqués à la sphère, portés dans l'inventaire (onglet PERSONNAGE). Chacun monte du niveau 1 au niveau 5 en remplissant son objectif pendant qu'il est porté.",
+           [26, 30, 16, 14, 16, 16, 18, 60, 4, 4, 4, 22])
+r = section(ws, 4, "Réglages")
+r = params(ws, r, [
+    ("Résistance (%) : plafond", 60, "%", "La résistance en pourcentage ne dépasse jamais cette valeur.", "equip.pct_res_cap"),
+    ("Empoisonnement : durée", 3, "s", "Les dégâts du poison sont répartis sur cette durée (un tic toutes les 0,5 s).", "equip.poison_time"),
+])
+r = section(ws, r, "Caractéristiques des équipements (lues par le jeu)")
+table_mark(ws, r, "equip_stats")
+header(ws, r, ["Identifiant", "Nom affiché", "Unité", "Effet"])
+for i, row_v in enumerate(EQ_STATS):
+    for c_, v in enumerate(row_v):
+        put(ws, r + 1 + i, c_ + 1, v, GREY if c_ in (0, 2) else BLUE)
+r += len(EQ_STATS) + 2
+r = section(ws, r, "Panoplies (lues par le jeu) : bonus = « par point » × (points de panoplie − 1), à partir de 2 points")
+table_mark(ws, r, "equip_sets")
+header(ws, r, ["Identifiant", "Nom", "Bonus 1", "Par point", "Bonus 2", "Par point", "Objectif des objets", "Objectif (texte)"])
+for i, row_v in enumerate(EQ_SETS):
+    for c_, v in enumerate(row_v):
+        put(ws, r + 1 + i, c_ + 1, v, GREY if c_ in (0, 2, 4, 6) else BLUE, "0.0#" if c_ in (3, 5) else None)
+r += len(EQ_SETS) + 2
+ws.cell(row=r, column=1, value=("Points de panoplie = somme des niveaux des objets portés de la panoplie (3 objets niveau 1 = 3 points ; "
+                                "1 objet niveau 3 = 3 points ; 1 niveau 3 + 2 niveau 1 = 5 points). Bonus entiers pour les points fixes "
+                                "(arrondi à l'inférieur), au dixième pour les %.")).font = NOTE
+r += 1
+ws.cell(row=r, column=1, value="Objectifs possibles : kill_bramble (Ronceux vaincus), kill_champi (Champignards vaincus), harvest (récoltes réussies). Ils ne comptent que si l'objet est porté.").font = NOTE
+r += 2
+r = section(ws, r, "Objets (lus par le jeu)")
+table_mark(ws, r, "equipment")
+header(ws, r, ["Identifiant", "Nom", "Panoplie", "Emplacement", "Carac 1", "Carac 2", "", "Description"])
+for i, (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in enumerate(EQUIP):
+    rr = r + 1 + i
+    for c_, v in enumerate([i_, n_, pn, sl, c1, c2, "", d_]):
+        put(ws, rr, c_ + 1, v, GREY if c_ in (0, 2, 3, 4, 5) else BLUE)
+r += len(EQUIP) + 2
+r = section(ws, r, "Niveaux des objets (lus par le jeu) : valeurs des caractéristiques et objectif pour passer au niveau suivant")
+table_mark(ws, r, "equip_levels")
+header(ws, r, ["Objet", "Niveau", "Carac 1", "Carac 2", "Pour le niveau suivant", "Nom (info)"])
+rr = r + 1
+for (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in EQUIP:
+    for lv in range(5):
+        put(ws, rr, 1, i_, GREY)
+        put(ws, rr, 2, lv + 1, BLUE, align=Alignment(horizontal="center"))
+        put(ws, rr, 3, v1[lv], BLUE, align=Alignment(horizontal="center"))
+        put(ws, rr, 4, v2[lv] if v2 else 0, BLUE, align=Alignment(horizontal="center"))
+        put(ws, rr, 5, EQ_THRESH[pn][lv] if lv < 4 else 0, BLUE, align=Alignment(horizontal="center"))
+        put(ws, rr, 6, n_ if lv == 0 else "", NOTE)
+        rr += 1
+r = rr + 1
+ws.cell(row=r, column=1, value="« Pour le niveau suivant » : nombre d'objectifs à remplir (objet porté) pour passer du niveau de la ligne au suivant ; 0 au niveau 5.").font = NOTE
+
 # ================================================================== Zones
 ws = sheet("Zones", "ZONES DE LA CARTE", "Zones dessinées sur la carte (polygones en mètres : x vers l'est, z vers le sud ; la stèle est en 0,0). Utilisées par les monstres et les récoltes (colonne / paramètre « Zone »).",
            [22, 30, 90, 12, 12, 14, 4, 4, 4, 4, 4, 22])
@@ -760,6 +859,7 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
 # butin des créatures (commun / rare) : 4 premiers monstres + tools/loot_defs.py
 ITEMS += [(n, d, "%s (%s)." % (mn, "rare" if rr else "commun"), "non", i) for (i, n, rr, mid, mn, d, en) in LOOT_DEFS]
 ITEMS += [(n, d, h, "non", i) for (n, d, h, i) in [('RONCE', 'Une bouture de ronce noire aux épines encore rougies. Souple et coriace.', 'Ronceux (commun).', 'bramble_thorn'), ('CŒUR DE RONCE', "Un cœur d'épines tressées, où bat encore une lueur rouge. Rare.", 'Ronceux (rare).', 'bramble_heart'), ('SPORES DE CHAMPIGNARD', 'Une petite bourse de spores luminescentes. Ne pas respirer.', 'Champignard (commun).', 'spores'), ('CŒUR DE MYCÉLIUM', 'Un noyau de filaments blancs où poussent de minuscules champignons lumineux. Rare.', 'Champignard (rare).', 'mycelium_heart'), ("CROC D'ÉCORCE", "Un croc de bois dur, aussi tranchant qu'une lame.", 'Loup-écorce (commun).', 'bark_fang'), ("ŒIL D'AMBRE", "Une gemme d'ambre en forme d'œil, tiède, qui semble encore regarder. Rare.", 'Loup-écorce (rare).', 'amber_eye'), ('RACINE NOUEUSE', 'Un morceau de racine épais et noueux, encore plein de terre.', 'Sanglier-racine (commun).', 'knotted_root'), ('DÉFENSE ANCESTRALE', 'Une défense de racine polie, veinée de sève dorée et gravée de runes. Rare.', 'Sanglier-racine (rare).', 'ancestral_tusk')]]
+ITEMS += [(n, d, "Création à la sphère (%s)." % [st[1] for st in EQ_SETS if st[0] == pn][0].lower(), "non", i) for (i, n, pn, sl, c1, v1, c2, v2, d, rec) in EQUIP]
 for i, (n, desc, how, use, ident) in enumerate(ITEMS):
     row = r + 1 + i
     put(ws, row, 1, n, BLUE)
@@ -781,7 +881,16 @@ for i, (res, i1, q1, n_out) in enumerate([("POTION DE SOIN", "FEUILLE DE CHAT MO
     put(ws, r + 1 + i, 4, None, BLUE)
     put(ws, r + 1 + i, 5, None, BLUE)
     put(ws, r + 1 + i, 6, n_out, BLUE, align=Alignment(horizontal="center"))
-r += 4
+for j, (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in enumerate(EQUIP):
+    rr = r + 3 + j
+    put(ws, rr, 1, n_, BLUE)
+    put(ws, rr, 2, rec[0], BLUE)
+    put(ws, rr, 3, rec[1], BLUE, align=Alignment(horizontal="center"))
+    put(ws, rr, 4, rec[2], BLUE)
+    put(ws, rr, 5, rec[3], BLUE, align=Alignment(horizontal="center"))
+    put(ws, rr, 6, 1, BLUE, align=Alignment(horizontal="center"))
+    put(ws, rr, 7, "", BLUE)
+r += 4 + len(EQUIP)
 ws.cell(row=r, column=1, value="Les noms doivent être ceux du tableau des ressources. Chats mousse à caresser pour une potion = quantité ÷ feuilles par caresse.").font = NOTE
 
 # ================================================================== Lieux

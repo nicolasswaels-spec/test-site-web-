@@ -178,6 +178,7 @@ func harvest(by: Node3D) -> void:
 	if by.get("hud") and by.hud:
 		if got > 0:
 			by.hud.loot_toast(res, got, "RÉCOLTE")
+			load("res://scripts/equipment.gd").on_event("harvest", by.hud)   # panoplie du Faon lunaire
 		elif n > 0:
 			by.hud.flash_message("Sac plein")
 		else:

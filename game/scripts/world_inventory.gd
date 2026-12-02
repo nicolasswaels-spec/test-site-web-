@@ -336,6 +336,27 @@ func _refresh_use() -> void:
 			d_effect.text += "  →  %d / %d" % [int(ceil(p.hp + gain)), int(p.max_hp())]
 		else:
 			d_effect.text += "  (déjà au maximum)"
+	if Items.LIST[selected].get("equip", false):
+		qty.visible = false
+		var E = load("res://scripts/equipment.gd")
+		var d: Dictionary = E.def(selected)
+		var lv: int = E.level(selected)
+		var v: Array = E.values(selected)
+		var sd: Dictionary = E.set_def(d["set"])
+		var lines: Array[String] = ["%s · %s · NIVEAU %d / %d" % ["Panoplie " + E.set_short(d["set"]), String(E.SLOT_NAMES.get(d["slot"], "")).capitalize(), lv, E.MAX_LEVEL]]
+		var st: String = E.fmt(d["stat1"], v[0])
+		if d["stat2"] != "" and v[1] > 0.0:
+			st += "  ·  " + E.fmt(d["stat2"], v[1])
+		lines.append(st)
+		var need: int = E.next_goal(selected)
+		if need > 0:
+			lines.append("Niveau suivant : %s %d / %d%s" % [String(sd["goal_name"]).to_lower(), E.progress(selected), need, "" if E.is_equipped(selected) else "  (ne progresse que porté)"])
+		else:
+			lines.append("Niveau maximum atteint.")
+		d_effect.text = "\n".join(lines)
+		use_b.text = "RETIRER" if E.is_equipped(selected) else "ÉQUIPER"
+		use_b.disabled = false
+		return
 	if selected == "potion_revive":
 		qty.visible = false
 		d_effect.text = ("ACTIVÉE : si tu tombes, une potion est consommée et tu revis sur place avec %d %% de ta vie." if Settings.revive_on
@@ -374,6 +395,15 @@ func _select(id: String) -> void:
 
 
 func _use() -> void:
+	if Items.LIST.get(selected, {}).get("equip", false):
+		var E = load("res://scripts/equipment.gd")
+		if E.is_equipped(selected):
+			E.unequip(E.def(selected)["slot"])
+		else:
+			E.equip(selected)
+		Sfx.play("equip", -4.0, 1.2)
+		_refresh_use()
+		return
 	if selected == "potion_revive":
 		Settings.revive_on = not Settings.revive_on
 		Sfx.play("equip", -4.0, 1.3)

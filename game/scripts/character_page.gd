@@ -17,7 +17,9 @@ const SLOTS := [  # id, nom, colonne (0 gauche / 1 droite), ligne, silhouette (c
 	["weapon1", "ARME 1", 0, 0, ""], ["weapon2", "ARME 2", 0, 1, "slot_weapon2"], ["amulet", "AMULETTE", 0, 2, "slot_amulet"],
 	["ring", "ANNEAU", 1, 0, "slot_ring"], ["belt", "CEINTURE", 1, 1, "slot_belt"], ["cape", "CAPE", 1, 2, "slot_cape"],
 	["boots", "BOTTES", 1, 3, "slot_boots"]]
-const SLOT := 100.0
+const SLOT := 90.0
+const Equip = preload("res://scripts/equipment.gd")
+const Items = preload("res://scripts/items.gd")
 
 var p
 var pending := {}          # élément -> points ajoutés en attente
@@ -25,6 +27,11 @@ var slot_info: Label
 var slot_btns := {}
 var pick_row: HBoxContainer
 var cur_slot := ""
+var cur_slot_name := ""
+var slot_icons := {}       # case -> TextureRect de l'objet
+var slot_lv := {}          # case -> Label du niveau de l'objet porté
+var set_l: Label           # BONUS PANOPLIE (sous le personnage)
+var equip_l: Label         # effets de l'équipement (résumé à droite)
 var head_l: Label
 var rows := {}             # élément -> {tiers, bonus, cost, plus, minus}
 var summary: Label
@@ -40,14 +47,14 @@ func _init() -> void:
 	left.add_theme_constant_override("separation", 8)
 	add_child(left)
 	var eq := Control.new()
-	eq.custom_minimum_size = Vector2(520, 520)
+	eq.custom_minimum_size = Vector2(520, 452)
 	left.add_child(eq)
 	var hero := TextureRect.new()
 	hero.texture = load(DIR + "hero.png")
 	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hero.position = Vector2(130, 0)
-	hero.size = Vector2(260, 520)
+	hero.position = Vector2(140, 0)
+	hero.size = Vector2(240, 452)
 	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	eq.add_child(hero)
 	for s in SLOTS:
@@ -57,7 +64,7 @@ func _init() -> void:
 		b.focus_mode = Control.FOCUS_ALL
 		b.tooltip_text = s[1]
 		b.size = Vector2(SLOT, SLOT)
-		b.position = Vector2(0.0 if s[2] == 0 else 520.0 - SLOT, 10.0 + s[3] * (SLOT + 26.0))
+		b.position = Vector2(0.0 if s[2] == 0 else 520.0 - SLOT, 4.0 + s[3] * (SLOT + 22.0))
 		var fr := TextureRect.new()
 		fr.texture = load(DIR + "slot_frame.png")
 		fr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -68,10 +75,10 @@ func _init() -> void:
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		ic.offset_left = 18
-		ic.offset_top = 18
-		ic.offset_right = -18
-		ic.offset_bottom = -18
+		ic.offset_left = 14
+		ic.offset_top = 14
+		ic.offset_right = -14
+		ic.offset_bottom = -14
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if s[4] != "":
 			ic.texture = load(DIR + s[4] + ".png")
@@ -79,6 +86,16 @@ func _init() -> void:
 		else:
 			ic.texture = load("res://assets/ui/w_pistol_worn.png")
 		b.add_child(ic)
+		slot_icons[s[0]] = ic
+		var lvl := Label.new()   # niveau de l'objet porté (coin)
+		lvl.add_theme_font_size_override("font_size", 13)
+		lvl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.5))
+		lvl.add_theme_constant_override("outline_size", 5)
+		lvl.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
+		lvl.position = Vector2(SLOT - 34, 6)
+		lvl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(lvl)
+		slot_lv[s[0]] = lvl
 		var lb := Label.new()
 		lb.text = s[1]
 		lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -99,12 +116,13 @@ func _init() -> void:
 	pst.border_color = Color(0.3, 0.9, 0.85, 0.35)
 	pst.set_border_width_all(2)
 	pk.add_theme_stylebox_override("panel", pst)
-	pk.custom_minimum_size = Vector2(520, 96)
+	pk.custom_minimum_size = Vector2(520, 150)
 	left.add_child(pk)
 	var pv := VBoxContainer.new()
 	pv.add_theme_constant_override("separation", 6)
 	pk.add_child(pv)
-	slot_info = _lbl(pv, 16, Color(0.8, 0.85, 0.9))
+	set_l = _lbl(pv, 14, Color(1.0, 0.85, 0.5))
+	slot_info = _lbl(pv, 15, Color(0.8, 0.85, 0.9))
 	slot_info.text = "Choisis une case pour voir ce qu'on peut y équiper."
 	pick_row = HBoxContainer.new()
 	pick_row.add_theme_constant_override("separation", 8)
@@ -154,6 +172,7 @@ func _init() -> void:
 	var sep := HSeparator.new()
 	col.add_child(sep)
 	summary = _lbl(col, 15, Color(0.8, 0.85, 0.95))
+	equip_l = _lbl(col, 14, Color(0.6, 1.0, 0.75))
 	var br := HBoxContainer.new()
 	br.add_theme_constant_override("separation", 10)
 	br.alignment = BoxContainer.ALIGNMENT_END
@@ -221,34 +240,103 @@ func focus_first() -> void:
 	(slot_btns["weapon1"] as Control).call_deferred("grab_focus")
 
 
-## Objets possibles pour une case : [nom, icône]. Pour l'instant, seul le pistolet usé existe.
+## Objets possibles pour une case : [id, nom, icône]. ARME 1 : le pistolet usé ; sinon, les équipements possédés.
 func _choices(id: String) -> Array:
 	if id == "weapon1":
-		return [["PISTOLET USÉ", "res://assets/ui/w_pistol_worn.png"]]
-	return []
+		return [["", "PISTOLET USÉ", "res://assets/ui/w_pistol_worn.png"]]
+	var out: Array = []
+	for iid in Items.LIST:
+		var it: Dictionary = Items.LIST[iid]
+		if it.get("equip", false) and Equip.def(iid).get("slot", "") == id and Items.count(p, iid) > 0:
+			out.append([iid, it["name"], it["icon"]])
+	return out
 
 
 func _slot(id: String, sname: String) -> void:
 	cur_slot = id
+	cur_slot_name = sname
 	for k in slot_btns:
 		(slot_btns[k] as Control).modulate = Color(1.3, 1.25, 1.0) if k == id else Color.WHITE
 	for c in pick_row.get_children():
 		c.queue_free()
 	var ch := _choices(id)
 	if ch.is_empty():
-		slot_info.text = "%s : aucun objet à équiper pour l'instant." % sname
+		slot_info.text = "%s : aucun objet à équiper. Les équipements se fabriquent à la sphère (CRÉATION)." % sname
 		return
 	slot_info.text = "%s : choisis l'objet à équiper." % sname
 	for o in ch:
+		var iid: String = o[0]
+		var worn: bool = iid == "" or Equip.equipped(id) == iid
 		var b := Button.new()
-		b.text = "  %s  ✓ équipé" % o[0]
-		b.icon = load(o[1])
+		b.text = " %s%s%s" % [o[1], ("  niv. %d" % Equip.level(iid)) if iid != "" else "", "  ✓" if worn else ""]
+		b.icon = load(o[2])
 		b.expand_icon = false
-		b.add_theme_constant_override("icon_max_width", 40)
-		b.custom_minimum_size = Vector2(0, 50)
-		b.add_theme_font_size_override("font_size", 17)
-		b.pressed.connect(func(): slot_info.text = "%s est déjà équipé." % o[0])
+		b.add_theme_constant_override("icon_max_width", 34)
+		b.custom_minimum_size = Vector2(0, 46)
+		b.add_theme_font_size_override("font_size", 14)
+		b.tooltip_text = _item_tip(iid)
+		if iid == "":
+			b.pressed.connect(func(): slot_info.text = "Le pistolet usé est déjà équipé.")
+		else:
+			b.pressed.connect(func():
+				if Equip.equipped(id) == iid:
+					Equip.unequip(id)
+				else:
+					Equip.equip(iid)
+				Sfx.play("equip", -4.0, 1.2)
+				refresh()
+				_slot(id, sname))
 		pick_row.add_child(b)
+	if Equip.equipped(id) != "":
+		slot_info.text += "  (re-choisir l'objet porté le retire)"
+
+
+## Bulle d'un équipement : caractéristiques à son niveau, objectif.
+func _item_tip(iid: String) -> String:
+	if iid == "":
+		return ""
+	var d := Equip.def(iid)
+	var v := Equip.values(iid)
+	var t: String = "%s (niv. %d)\n%s" % [d["name"], Equip.level(iid), Equip.fmt(d["stat1"], v[0])]
+	if d["stat2"] != "" and v[1] > 0.0:
+		t += "\n" + Equip.fmt(d["stat2"], v[1])
+	return t
+
+
+## Cases : icône de l'objet porté (sinon la silhouette), niveau ; BONUS PANOPLIE ; effets.
+func _refresh_equipment() -> void:
+	for sid in slot_icons:
+		if sid == "weapon1" or sid == "weapon2":
+			continue
+		var ic: TextureRect = slot_icons[sid]
+		var iid := Equip.equipped(sid)
+		if iid != "" and Items.LIST.has(iid):
+			ic.texture = load(Items.LIST[iid]["icon"])
+			ic.modulate = Color.WHITE
+			(slot_lv[sid] as Label).text = "N%d" % Equip.level(iid)
+		else:
+			for s in SLOTS:
+				if s[0] == sid:
+					ic.texture = load(DIR + s[4] + ".png")
+			ic.modulate = Color(1, 1, 1, 0.55)
+			(slot_lv[sid] as Label).text = ""
+	var pts := Equip.set_points()
+	var lines: Array[String] = []
+	for sid in pts:
+		var sd := Equip.set_def(sid)
+		var b := Equip.set_bonus(sid, pts[sid])
+		var parts: Array[String] = []
+		for k in b:
+			parts.append(Equip.fmt(k, b[k]))
+		lines.append("%s · %d point%s : %s" % [Equip.set_short(sid).to_upper(), pts[sid], "s" if pts[sid] > 1 else "",
+			", ".join(parts) if not parts.is_empty() else "bonus dès 2 points"])
+	set_l.text = ("BONUS PANOPLIE\n" + "\n".join(lines)) if not lines.is_empty() else "BONUS PANOPLIE : aucun équipement porté."
+	var eff: Array[String] = []
+	for sd in AD.EQUIP_STATS:
+		var v := Equip.stat(sd["id"])
+		if v > 0.0:
+			eff.append(Equip.fmt(sd["id"], v))
+	equip_l.text = ("Équipement : " + " · ".join(eff)) if not eff.is_empty() else "Équipement : aucun effet."
 
 
 ## Points en attente (tous éléments).
@@ -322,14 +410,15 @@ func refresh() -> void:
 		(r["plus"] as Button).disabled = free < c
 		(r["minus"] as Button).disabled = pend <= 0
 	# résumé (avec les points en attente)
-	var hp := float(AD.V["player.max_hp"]) + Prog.stat_tiers("fire", Settings.stat_points.get("fire", 0) + pending.get("fire", 0)) * float(Prog.stat_def("fire")["value"])
+	var hp := float(AD.V["player.max_hp"]) + Equip.stat("hp") + Prog.stat_tiers("fire", Settings.stat_points.get("fire", 0) + pending.get("fire", 0)) * float(Prog.stat_def("fire")["value"])
 	var dmg := 1.0 + Prog.stat_tiers("earth", Settings.stat_points.get("earth", 0) + pending.get("earth", 0)) * float(Prog.stat_def("earth")["value"])
 	var crit := float(AD.V["stats.crit_base"]) + Prog.stat_tiers("air", Settings.stat_points.get("air", 0) + pending.get("air", 0)) * float(Prog.stat_def("air")["value"])
-	var loot := 1.0 + Prog.stat_tiers("water", Settings.stat_points.get("water", 0) + pending.get("water", 0)) * float(Prog.stat_def("water")["value"])
+	var loot := 1.0 + Equip.stat("loot") / 100.0 + Prog.stat_tiers("water", Settings.stat_points.get("water", 0) + pending.get("water", 0)) * float(Prog.stat_def("water")["value"])
 	summary.text = "PV maximum : %d    ·    Dégâts : ×%.2f\nCoup critique : %d %% (dégâts ×%.1f)    ·    Butin : ×%.2f" % [
 		int(hp), dmg, int(round(crit * 100)), float(AD.V["stats.crit_mult"]), loot]
 	validate_b.disabled = _pending_total() <= 0
 	cancel_b.disabled = _pending_total() <= 0
+	_refresh_equipment()
 
 
 func _ask_validate() -> void:

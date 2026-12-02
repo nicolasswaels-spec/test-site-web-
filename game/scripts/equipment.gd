@@ -1,0 +1,171 @@
+extends RefCounted
+## Équipements de l'aventure (classeur, onglet « Équipements » : AD.EQUIPMENT, AD.EQUIP_SETS, AD.EQUIP_STATS).
+##  - Settings.equipped : emplacement (amulet, ring, belt, boots, cape) -> objet porté ;
+##  - Settings.equip_prog : objet -> {lv, n} (niveau 1 à 5, objectif rempli vers le niveau suivant) ;
+##  - stat(id) : somme des caractéristiques portées (niveau de chaque objet) + bonus des panoplies ;
+##  - points de panoplie = somme des niveaux des objets portés de la panoplie ; bonus = par point × (points − 1)
+##    à partir de 2 points (3 objets niv. 1 = 3 points = 1 objet niv. 3 ; niv. 3 + 2 × niv. 1 = 5 points) ;
+##  - on_event(objectif) : les objets portés dont la panoplie a cet objectif progressent (Ronceux vaincus,
+##    champignards vaincus, récoltes réussies) et montent de niveau.
+## Caractéristiques : flat_dmg (dommages fixes), thorns (renvoi), flat_res (résistance fixe), pct_res (%),
+## poison (% des dégâts réinfligés sur equip.poison_time s), hp (vie), loot (% de butin).
+
+const AD = preload("res://scripts/adventure_data.gd")
+const MAX_LEVEL := 5
+const SLOTS := ["amulet", "ring", "belt", "boots", "cape"]
+const SLOT_NAMES := {"amulet": "AMULETTE", "ring": "ANNEAU", "belt": "CEINTURE", "boots": "BOTTES", "cape": "CAPE",
+	"weapon1": "ARME 1", "weapon2": "ARME 2"}
+
+
+static func def(id: String) -> Dictionary:
+	return AD.EQUIPMENT.get(id, {})
+
+
+static func set_def(sid: String) -> Dictionary:
+	for s in AD.EQUIP_SETS:
+		if s["id"] == sid:
+			return s
+	return {}
+
+
+## Nom court d'une panoplie : « Ronce Noire », « Mycélium », « Faon Lunaire ».
+static func set_short(sid: String) -> String:
+	var n := String(set_def(sid).get("name", sid))
+	for pre in ["PANOPLIE DE LA ", "PANOPLIE DU ", "PANOPLIE DES ", "PANOPLIE DE ", "PANOPLIE "]:
+		if n.begins_with(pre):
+			n = n.substr(pre.length())
+			break
+	var words: Array[String] = []
+	for w in n.to_lower().split(" "):
+		words.append(w.substr(0, 1).to_upper() + w.substr(1))
+	return " ".join(words)
+
+
+static func stat_def(key: String) -> Dictionary:
+	for s in AD.EQUIP_STATS:
+		if s["id"] == key:
+			return s
+	return {}
+
+
+static func level(id: String) -> int:
+	return int(Settings.equip_prog.get(id, {}).get("lv", 1))
+
+
+static func progress(id: String) -> int:
+	return int(Settings.equip_prog.get(id, {}).get("n", 0))
+
+
+## Objectif pour passer au niveau suivant (0 : niveau max).
+static func next_goal(id: String) -> int:
+	var lv := level(id)
+	if lv >= MAX_LEVEL:
+		return 0
+	return int(def(id)["levels"][lv - 1]["next"])
+
+
+## Valeurs [carac 1, carac 2] d'un objet à un niveau.
+static func values(id: String, lv := -1) -> Array:
+	var d := def(id)
+	if d.is_empty():
+		return [0.0, 0.0]
+	var l: Dictionary = d["levels"][clampi((level(id) if lv < 0 else lv), 1, MAX_LEVEL) - 1]
+	return [float(l["v1"]), float(l["v2"])]
+
+
+static func equipped(slot: String) -> String:
+	return String(Settings.equipped.get(slot, ""))
+
+
+static func is_equipped(id: String) -> bool:
+	return Settings.equipped.values().has(id)
+
+
+static func equip(id: String) -> void:
+	var d := def(id)
+	if d.is_empty():
+		return
+	Settings.equipped[d["slot"]] = id
+	if not Settings.equip_prog.has(id):
+		Settings.equip_prog[id] = {"lv": 1, "n": 0}
+
+
+static func unequip(slot: String) -> void:
+	Settings.equipped.erase(slot)
+
+
+## Points de chaque panoplie portée : set -> somme des niveaux.
+static func set_points() -> Dictionary:
+	var pts := {}
+	for slot in Settings.equipped:
+		var id: String = Settings.equipped[slot]
+		var d := def(id)
+		if d.is_empty():
+			continue
+		pts[d["set"]] = int(pts.get(d["set"], 0)) + level(id)
+	return pts
+
+
+## Bonus d'une panoplie pour un nombre de points : {carac: valeur}.
+static func set_bonus(sid: String, points: int) -> Dictionary:
+	var s := set_def(sid)
+	if s.is_empty() or points < 2:
+		return {}
+	var k := points - 1
+	var out := {}
+	for i in [1, 2]:
+		var key: String = s["stat%d" % i]
+		var v: float = float(s["per%d" % i]) * k
+		v = floor(v) if stat_def(key).get("unit", "") == "pt" else snappedf(v, 0.1)
+		if v > 0.0:
+			out[key] = v
+	return out
+
+
+## Total d'une caractéristique : objets portés + bonus de panoplie.
+static func stat(key: String) -> float:
+	var total := 0.0
+	for slot in Settings.equipped:
+		var id: String = Settings.equipped[slot]
+		var d := def(id)
+		if d.is_empty():
+			continue
+		var v := values(id)
+		if d["stat1"] == key:
+			total += v[0]
+		if d["stat2"] == key:
+			total += v[1]
+	var pts := set_points()
+	for sid in pts:
+		total += float(set_bonus(sid, pts[sid]).get(key, 0.0))
+	if key == "pct_res":
+		total = minf(total, float(AD.V["equip.pct_res_cap"]))
+	return total
+
+
+## Texte d'une caractéristique : « +3 DOMMAGES FIXES », « +4 % RÉSISTANCE ».
+static func fmt(key: String, v: float) -> String:
+	var sd := stat_def(key)
+	var num := ("%d" % int(v)) if absf(v - round(v)) < 0.05 else String.num(v, 1)
+	return "+%s%s %s" % [num, " %" if sd.get("unit", "") == "%" else "", String(sd.get("name", key)).to_lower()]
+
+
+## Objectif rempli (ex. un Ronceux vaincu) : les objets portés concernés progressent.
+static func on_event(goal: String, hud = null) -> void:
+	for slot in Settings.equipped:
+		var id: String = Settings.equipped[slot]
+		var d := def(id)
+		if d.is_empty() or set_def(d["set"]).get("goal", "") != goal:
+			continue
+		var pr: Dictionary = Settings.equip_prog.get(id, {"lv": 1, "n": 0})
+		if int(pr["lv"]) >= MAX_LEVEL:
+			continue
+		pr["n"] = int(pr["n"]) + 1
+		var need := int(d["levels"][int(pr["lv"]) - 1]["next"])
+		if need > 0 and int(pr["n"]) >= need:
+			pr["lv"] = int(pr["lv"]) + 1
+			pr["n"] = 0
+			if hud:
+				hud.show_center("%s : NIVEAU %d !" % [d["name"], int(pr["lv"])], "Caractéristiques et bonus de panoplie augmentés", 3.0)
+			Sfx.play("coin", -2.0, 1.4)
+		Settings.equip_prog[id] = pr

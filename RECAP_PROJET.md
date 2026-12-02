@@ -340,6 +340,18 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
 - Zone « PRAIRIE DES CHATS » (cat_meadow) : cercle de 280 m autour de la stèle (zones : contour vide + colonne
   « Cercle : rayon »), titre peint assets/ui/zones/cat_meadow.png ; le titre de zone n'apparaît qu'après l'intro.
 
+- ÉQUIPEMENTS (`scripts/equipment.gd`, onglet « Équipements » du classeur : AD.EQUIP_STATS, EQUIP_SETS, EQUIPMENT) :
+  3 panoplies × 5 objets (amulette, anneau, ceinture, bottes, cape), icônes OpenArt assets/ui/equip/<id>.png,
+  fabriqués à la sphère (un seul exemplaire chacun ; recettes avec les ressources du monstre).
+  Ronce Noire : dommages fixes (ajoutés à chaque tir) et renvoi de dommages (l'attaquant les subit) ; Mycélium :
+  résistance % (plafond 60 %), résistance fixe, empoisonnement (% des dégâts réinfligés sur 3 s) ; Faon lunaire : vie,
+  % de butin. Niveaux 1 à 5 : chaque objet porté progresse avec l'objectif de sa panoplie (Ronceux vaincus,
+  champignards vaincus, récoltes réussies) ; Settings.equipped / equip_prog (sauvegardés).
+  Points de panoplie = somme des niveaux des objets portés de la panoplie ; bonus = par point × (points − 1) dès 2
+  points. Inventaire PERSONNAGE : cases d'équipement réelles (niveau N1-N5), choix de l'objet, BONUS PANOPLIE sous le
+  personnage, effets de l'équipement dans le résumé ; fiche d'objet : panoplie, niveau, objectif, ÉQUIPER / RETIRER.
+  Monstres : take_damage(montant, source) pour le renvoi. Faon : son butin (velours lunaire, bois de lune) est actif.
+
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 
 - 1. Chat mousse givré : resource:Q6QLKptGIHKXhudt9e4P

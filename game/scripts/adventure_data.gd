@@ -107,6 +107,8 @@ const V := {
 	"quest.potions_goal": 2.0,
 	"quest.bark_goal": 1.0,
 	"quest.prep_reward": 10.0,
+	"equip.pct_res_cap": 60.0,
+	"equip.poison_time": 3.0,
 	"chest.chance": 0.05,
 	"chest.respawn": 3600.0,
 	"chest.reach": 2.6,
@@ -639,6 +641,96 @@ const ITEMS := {
 		"how": "Sanglier-racine (rare).",
 		"loot": true,
 		"rare": true,
+	},
+	"eq_ronce_amulet": {
+		"name": "AMULETTE D'ÉPINES",
+		"desc": "Un nœud de ronces noires serré autour d'un cœur d'épines qui rougeoie.",
+		"how": "Création à la sphère (panoplie de la ronce noire).",
+		"equip": true,
+	},
+	"eq_ronce_ring": {
+		"name": "ANNEAU DE RONCE",
+		"desc": "Une tige de ronce enroulée sur elle-même ; ses épines piquent qui s'approche trop.",
+		"how": "Création à la sphère (panoplie de la ronce noire).",
+		"equip": true,
+	},
+	"eq_ronce_belt": {
+		"name": "CEINTURE TRESSÉE",
+		"desc": "Des ronces tressées serré, fermées par un nœud d'épines encore chaud.",
+		"how": "Création à la sphère (panoplie de la ronce noire).",
+		"equip": true,
+	},
+	"eq_ronce_boots": {
+		"name": "BOTTES ÉPINEUSES",
+		"desc": "Du cuir d'écorce hérissé d'épines rougies : on ne les frappe pas impunément.",
+		"how": "Création à la sphère (panoplie de la ronce noire).",
+		"equip": true,
+	},
+	"eq_ronce_cape": {
+		"name": "CAPE DE RONCES NOIRES",
+		"desc": "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.",
+		"how": "Création à la sphère (panoplie de la ronce noire).",
+		"equip": true,
+	},
+	"eq_myc_amulet": {
+		"name": "AMULETTE DE SPORES",
+		"desc": "Un petit chapeau violet serti de racines ; il souffle des spores à chaque tir.",
+		"how": "Création à la sphère (panoplie du mycélium).",
+		"equip": true,
+	},
+	"eq_myc_ring": {
+		"name": "ANNEAU MYCÉLIEN",
+		"desc": "Une racine pâle cerclée de mycélium luisant.",
+		"how": "Création à la sphère (panoplie du mycélium).",
+		"equip": true,
+	},
+	"eq_myc_belt": {
+		"name": "CEINTURE DE RACINES",
+		"desc": "Des racines tressées où poussent de petits champignons en console.",
+		"how": "Création à la sphère (panoplie du mycélium).",
+		"equip": true,
+	},
+	"eq_myc_boots": {
+		"name": "BOTTES DE CHAMPIGNARD",
+		"desc": "Des pieds de racine solides comme ceux d'un champignard.",
+		"how": "Création à la sphère (panoplie du mycélium).",
+		"equip": true,
+	},
+	"eq_myc_cape": {
+		"name": "CAPE-CHAPEAU",
+		"desc": "Un grand chapeau violet en guise de capuche, des lamelles pour manteau.",
+		"how": "Création à la sphère (panoplie du mycélium).",
+		"equip": true,
+	},
+	"eq_faon_amulet": {
+		"name": "AMULETTE DE BOIS DE LUNE",
+		"desc": "Un fragment de bois de faon et un croissant d'argent ; il guide vers les trésors.",
+		"how": "Création à la sphère (panoplie du faon lunaire).",
+		"equip": true,
+	},
+	"eq_faon_ring": {
+		"name": "ANNEAU DE VELOURS",
+		"desc": "Du bois de faon poli, incrusté de velours lilas.",
+		"how": "Création à la sphère (panoplie du faon lunaire).",
+		"equip": true,
+	},
+	"eq_faon_belt": {
+		"name": "CEINTURE DE VELOURS",
+		"desc": "Un velours lilas tacheté de blanc, boucle en croissant de lune.",
+		"how": "Création à la sphère (panoplie du faon lunaire).",
+		"equip": true,
+	},
+	"eq_faon_boots": {
+		"name": "BOTTES DU FAON",
+		"desc": "Légères comme des sabots de faon : on court vers ce qui brille.",
+		"how": "Création à la sphère (panoplie du faon lunaire).",
+		"equip": true,
+	},
+	"eq_faon_cape": {
+		"name": "CAPE DE VELOURS LUNAIRE",
+		"desc": "Un velours lunaire, et deux petits bois sur la capuche.",
+		"how": "Création à la sphère (panoplie du faon lunaire).",
+		"equip": true,
 	},
 }
 
@@ -1802,6 +1894,611 @@ const CHAMPI_LEVELS := [
 	},
 ]
 
+## Équipements : caractéristiques, panoplies (bonus par point de panoplie), objets (niveaux 1 à 5).
+const EQUIP_STATS := [
+	{
+		"id": "flat_dmg",
+		"name": "DOMMAGES FIXES",
+		"unit": "pt",
+		"desc": "Ajoutés à chaque tir qui touche (avant critique et tir dans la tête).",
+	},
+	{
+		"id": "thorns",
+		"name": "RENVOI DE DOMMAGES",
+		"unit": "pt",
+		"desc": "Un monstre qui nous frappe subit ces dégâts.",
+	},
+	{
+		"id": "flat_res",
+		"name": "RÉSISTANCE FIXE",
+		"unit": "pt",
+		"desc": "Retirée de chaque coup reçu (3 dégâts − 1 = 2).",
+	},
+	{
+		"id": "pct_res",
+		"name": "RÉSISTANCE",
+		"unit": "%",
+		"desc": "Part des dégâts reçus annulée (plafond : paramètre ci-dessous).",
+	},
+	{
+		"id": "poison",
+		"name": "EMPOISONNEMENT",
+		"unit": "%",
+		"desc": "Part des dégâts d'un tir réinfligée en poison sur 3 s.",
+	},
+	{
+		"id": "hp",
+		"name": "VIE",
+		"unit": "pt",
+		"desc": "PV maximum en plus.",
+	},
+	{
+		"id": "loot",
+		"name": "BUTIN",
+		"unit": "%",
+		"desc": "Ajouté aux chances d'obtention (comme la CHANCE).",
+	},
+]
+const EQUIP_SETS := [
+	{
+		"id": "ronce",
+		"name": "PANOPLIE DE LA RONCE NOIRE",
+		"stat1": "flat_dmg",
+		"per1": 0.6,
+		"stat2": "thorns",
+		"per2": 1.0,
+		"goal": "kill_bramble",
+		"goal_name": "Ronceux vaincus",
+	},
+	{
+		"id": "myc",
+		"name": "PANOPLIE DU MYCÉLIUM",
+		"stat1": "pct_res",
+		"per1": 0.5,
+		"stat2": "poison",
+		"per2": 1.0,
+		"goal": "kill_champi",
+		"goal_name": "Champignards vaincus",
+	},
+	{
+		"id": "faon",
+		"name": "PANOPLIE DU FAON LUNAIRE",
+		"stat1": "hp",
+		"per1": 2.0,
+		"stat2": "loot",
+		"per2": 1.0,
+		"goal": "harvest",
+		"goal_name": "Récoltes réussies",
+	},
+]
+const EQUIPMENT := {
+	"eq_ronce_amulet": {
+		"name": "AMULETTE D'ÉPINES",
+		"set": "ronce",
+		"slot": "amulet",
+		"stat1": "flat_dmg",
+		"stat2": "",
+		"desc": "Un nœud de ronces noires serré autour d'un cœur d'épines qui rougeoie.",
+		"levels": [
+			{
+				"v1": 2.0,
+				"v2": 0.0,
+				"next": 20,
+			},
+			{
+				"v1": 3.0,
+				"v2": 0.0,
+				"next": 60,
+			},
+			{
+				"v1": 4.0,
+				"v2": 0.0,
+				"next": 150,
+			},
+			{
+				"v1": 5.0,
+				"v2": 0.0,
+				"next": 300,
+			},
+			{
+				"v1": 7.0,
+				"v2": 0.0,
+				"next": 0,
+			},
+		],
+	},
+	"eq_ronce_ring": {
+		"name": "ANNEAU DE RONCE",
+		"set": "ronce",
+		"slot": "ring",
+		"stat1": "flat_dmg",
+		"stat2": "thorns",
+		"desc": "Une tige de ronce enroulée sur elle-même ; ses épines piquent qui s'approche trop.",
+		"levels": [
+			{
+				"v1": 1.0,
+				"v2": 1.0,
+				"next": 20,
+			},
+			{
+				"v1": 2.0,
+				"v2": 1.0,
+				"next": 60,
+			},
+			{
+				"v1": 3.0,
+				"v2": 2.0,
+				"next": 150,
+			},
+			{
+				"v1": 4.0,
+				"v2": 2.0,
+				"next": 300,
+			},
+			{
+				"v1": 5.0,
+				"v2": 3.0,
+				"next": 0,
+			},
+		],
+	},
+	"eq_ronce_belt": {
+		"name": "CEINTURE TRESSÉE",
+		"set": "ronce",
+		"slot": "belt",
+		"stat1": "thorns",
+		"stat2": "",
+		"desc": "Des ronces tressées serré, fermées par un nœud d'épines encore chaud.",
+		"levels": [
+			{
+				"v1": 2.0,
+				"v2": 0.0,
+				"next": 20,
+			},
+			{
+				"v1": 3.0,
+				"v2": 0.0,
+				"next": 60,
+			},
+			{
+				"v1": 4.0,
+				"v2": 0.0,
+				"next": 150,
+			},
+			{
+				"v1": 5.0,
+				"v2": 0.0,
+				"next": 300,
+			},
+			{
+				"v1": 7.0,
+				"v2": 0.0,
+				"next": 0,
+			},
+		],
+	},
+	"eq_ronce_boots": {
+		"name": "BOTTES ÉPINEUSES",
+		"set": "ronce",
+		"slot": "boots",
+		"stat1": "thorns",
+		"stat2": "flat_dmg",
+		"desc": "Du cuir d'écorce hérissé d'épines rougies : on ne les frappe pas impunément.",
+		"levels": [
+			{
+				"v1": 1.0,
+				"v2": 1.0,
+				"next": 20,
+			},
+			{
+				"v1": 2.0,
+				"v2": 1.0,
+				"next": 60,
+			},
+			{
+				"v1": 3.0,
+				"v2": 2.0,
+				"next": 150,
+			},
+			{
+				"v1": 4.0,
+				"v2": 2.0,
+				"next": 300,
+			},
+			{
+				"v1": 5.0,
+				"v2": 3.0,
+				"next": 0,
+			},
+		],
+	},
+	"eq_ronce_cape": {
+		"name": "CAPE DE RONCES NOIRES",
+		"set": "ronce",
+		"slot": "cape",
+		"stat1": "flat_dmg",
+		"stat2": "thorns",
+		"desc": "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.",
+		"levels": [
+			{
+				"v1": 1.0,
+				"v2": 1.0,
+				"next": 20,
+			},
+			{
+				"v1": 2.0,
+				"v2": 2.0,
+				"next": 60,
+			},
+			{
+				"v1": 2.0,
+				"v2": 3.0,
+				"next": 150,
+			},
+			{
+				"v1": 3.0,
+				"v2": 4.0,
+				"next": 300,
+			},
+			{
+				"v1": 4.0,
+				"v2": 5.0,
+				"next": 0,
+			},
+		],
+	},
+	"eq_myc_amulet": {
+		"name": "AMULETTE DE SPORES",
+		"set": "myc",
+		"slot": "amulet",
+		"stat1": "poison",
+		"stat2": "pct_res",
+		"desc": "Un petit chapeau violet serti de racines ; il souffle des spores à chaque tir.",
+		"levels": [
+			{
+				"v1": 5.0,
+				"v2": 1.0,
+				"next": 30,
+			},
+			{
+				"v1": 7.0,
+				"v2": 1.0,
+				"next": 90,
+			},
+			{
+				"v1": 9.0,
+				"v2": 2.0,
+				"next": 200,
+			},
+			{
+				"v1": 11.0,
+				"v2": 2.0,
+				"next": 400,
+			},
+			{
+				"v1": 14.0,
+				"v2": 3.0,
+				"next": 0,
+			},
+		],
+	},
+	"eq_myc_ring": {
+		"name": "ANNEAU MYCÉLIEN",
+		"set": "myc",
+		"slot": "ring",
+		"stat1": "pct_res",
+		"stat2": "flat_res",
+		"desc": "Une racine pâle cerclée de mycélium luisant.",
+		"levels": [
+			{
+				"v1": 2.0,
+				"v2": 0.0,
+				"next": 30,
+			},
+			{
+				"v1": 3.0,
+				"v2": 0.0,
+				"next": 90,
+			},
+			{
+				"v1": 4.0,
+				"v2": 1.0,
+				"next": 200,
+			},
+			{
+				"v1": 5.0,
+				"v2": 1.0,
+				"next": 400,
+			},
+			{
+				"v1": 6.0,
+				"v2": 1.0,
+				"next": 0,
+			},
+		],
+	},
+	"eq_myc_belt": {
+		"name": "CEINTURE DE RACINES",
+		"set": "myc",
+		"slot": "belt",
+		"stat1": "flat_res",
+		"stat2": "",
+		"desc": "Des racines tressées où poussent de petits champignons en console.",
+		"levels": [
+			{
+				"v1": 1.0,
+				"v2": 0.0,
+				"next": 30,
+			},
+			{
+				"v1": 1.0,
+				"v2": 0.0,
+				"next": 90,
+			},
+			{
+				"v1": 2.0,
+				"v2": 0.0,
+				"next": 200,
+			},
+			{
+				"v1": 2.0,
+				"v2": 0.0,
+				"next": 400,
+			},
+			{
+				"v1": 3.0,
+				"v2": 0.0,
+				"next": 0,
+			},
+		],
+	},
+	"eq_myc_boots": {
+		"name": "BOTTES DE CHAMPIGNARD",
+		"set": "myc",
+		"slot": "boots",
+		"stat1": "flat_res",
+		"stat2": "pct_res",
+		"desc": "Des pieds de racine solides comme ceux d'un champignard.",
+		"levels": [
+			{
+				"v1": 1.0,
+				"v2": 1.0,
+				"next": 30,
+			},
+			{
+				"v1": 1.0,
+				"v2": 2.0,
+				"next": 90,
+			},
+			{
+				"v1": 1.0,
+				"v2": 3.0,
+				"next": 200,
+			},
+			{
+				"v1": 2.0,
+				"v2": 4.0,
+				"next": 400,
+			},
+			{
+				"v1": 2.0,
+				"v2": 5.0,
+				"next": 0,
+			},
+		],
+	},
+	"eq_myc_cape": {
+		"name": "CAPE-CHAPEAU",
+		"set": "myc",
+		"slot": "cape",
+		"stat1": "poison",
+		"stat2": "pct_res",
+		"desc": "Un grand chapeau violet en guise de capuche, des lamelles pour manteau.",
+		"levels": [
+			{
+				"v1": 3.0,
+				"v2": 2.0,
+				"next": 30,
+			},
+			{
+				"v1": 4.0,
+				"v2": 3.0,
+				"next": 90,
+			},
+			{
+				"v1": 6.0,
+				"v2": 4.0,
+				"next": 200,
+			},
+			{
+				"v1": 8.0,
+				"v2": 5.0,
+				"next": 400,
+			},
+			{
+				"v1": 10.0,
+				"v2": 6.0,
+				"next": 0,
+			},
+		],
+	},
+	"eq_faon_amulet": {
+		"name": "AMULETTE DE BOIS DE LUNE",
+		"set": "faon",
+		"slot": "amulet",
+		"stat1": "loot",
+		"stat2": "hp",
+		"desc": "Un fragment de bois de faon et un croissant d'argent ; il guide vers les trésors.",
+		"levels": [
+			{
+				"v1": 3.0,
+				"v2": 2.0,
+				"next": 20,
+			},
+			{
+				"v1": 4.0,
+				"v2": 3.0,
+				"next": 60,
+			},
+			{
+				"v1": 5.0,
+				"v2": 4.0,
+				"next": 150,
+			},
+			{
+				"v1": 7.0,
+				"v2": 5.0,
+				"next": 300,
+			},
+			{
+				"v1": 10.0,
+				"v2": 6.0,
+				"next": 0,
+			},
+		],
+	},
+	"eq_faon_ring": {
+		"name": "ANNEAU DE VELOURS",
+		"set": "faon",
+		"slot": "ring",
+		"stat1": "hp",
+		"stat2": "",
+		"desc": "Du bois de faon poli, incrusté de velours lilas.",
+		"levels": [
+			{
+				"v1": 5.0,
+				"v2": 0.0,
+				"next": 20,
+			},
+			{
+				"v1": 7.0,
+				"v2": 0.0,
+				"next": 60,
+			},
+			{
+				"v1": 9.0,
+				"v2": 0.0,
+				"next": 150,
+			},
+			{
+				"v1": 12.0,
+				"v2": 0.0,
+				"next": 300,
+			},
+			{
+				"v1": 15.0,
+				"v2": 0.0,
+				"next": 0,
+			},
+		],
+	},
+	"eq_faon_belt": {
+		"name": "CEINTURE DE VELOURS",
+		"set": "faon",
+		"slot": "belt",
+		"stat1": "hp",
+		"stat2": "",
+		"desc": "Un velours lilas tacheté de blanc, boucle en croissant de lune.",
+		"levels": [
+			{
+				"v1": 6.0,
+				"v2": 0.0,
+				"next": 20,
+			},
+			{
+				"v1": 8.0,
+				"v2": 0.0,
+				"next": 60,
+			},
+			{
+				"v1": 10.0,
+				"v2": 0.0,
+				"next": 150,
+			},
+			{
+				"v1": 13.0,
+				"v2": 0.0,
+				"next": 300,
+			},
+			{
+				"v1": 16.0,
+				"v2": 0.0,
+				"next": 0,
+			},
+		],
+	},
+	"eq_faon_boots": {
+		"name": "BOTTES DU FAON",
+		"set": "faon",
+		"slot": "boots",
+		"stat1": "hp",
+		"stat2": "loot",
+		"desc": "Légères comme des sabots de faon : on court vers ce qui brille.",
+		"levels": [
+			{
+				"v1": 3.0,
+				"v2": 2.0,
+				"next": 20,
+			},
+			{
+				"v1": 4.0,
+				"v2": 3.0,
+				"next": 60,
+			},
+			{
+				"v1": 5.0,
+				"v2": 4.0,
+				"next": 150,
+			},
+			{
+				"v1": 7.0,
+				"v2": 5.0,
+				"next": 300,
+			},
+			{
+				"v1": 9.0,
+				"v2": 6.0,
+				"next": 0,
+			},
+		],
+	},
+	"eq_faon_cape": {
+		"name": "CAPE DE VELOURS LUNAIRE",
+		"set": "faon",
+		"slot": "cape",
+		"stat1": "hp",
+		"stat2": "loot",
+		"desc": "Un velours lunaire, et deux petits bois sur la capuche.",
+		"levels": [
+			{
+				"v1": 4.0,
+				"v2": 2.0,
+				"next": 20,
+			},
+			{
+				"v1": 6.0,
+				"v2": 3.0,
+				"next": 60,
+			},
+			{
+				"v1": 8.0,
+				"v2": 4.0,
+				"next": 150,
+			},
+			{
+				"v1": 10.0,
+				"v2": 6.0,
+				"next": 300,
+			},
+			{
+				"v1": 12.0,
+				"v2": 8.0,
+				"next": 0,
+			},
+		],
+	},
+}
+
 ## Coffres de la forêt : raretés (chance, expérience, contenu).
 const CHESTS := [
 	{
@@ -1879,5 +2576,125 @@ const RECIPES := [
 		},
 		"qty": 10,
 		"unlock": "wood_bullet",
+	},
+	{
+		"id": "eq_ronce_amulet",
+		"cost": {
+			"bramble_thorn": 8,
+			"bramble_heart": 1,
+		},
+		"qty": 1,
+	},
+	{
+		"id": "eq_ronce_ring",
+		"cost": {
+			"bramble_thorn": 6,
+			"bramble_heart": 1,
+		},
+		"qty": 1,
+	},
+	{
+		"id": "eq_ronce_belt",
+		"cost": {
+			"bramble_thorn": 10,
+			"bark": 3,
+		},
+		"qty": 1,
+	},
+	{
+		"id": "eq_ronce_boots",
+		"cost": {
+			"bramble_thorn": 8,
+			"ore": 2,
+		},
+		"qty": 1,
+	},
+	{
+		"id": "eq_ronce_cape",
+		"cost": {
+			"bramble_thorn": 12,
+			"bramble_heart": 1,
+		},
+		"qty": 1,
+	},
+	{
+		"id": "eq_myc_amulet",
+		"cost": {
+			"spores": 8,
+			"mycelium_heart": 1,
+		},
+		"qty": 1,
+	},
+	{
+		"id": "eq_myc_ring",
+		"cost": {
+			"spores": 6,
+			"mycelium_heart": 1,
+		},
+		"qty": 1,
+	},
+	{
+		"id": "eq_myc_belt",
+		"cost": {
+			"spores": 10,
+			"mushroom": 4,
+		},
+		"qty": 1,
+	},
+	{
+		"id": "eq_myc_boots",
+		"cost": {
+			"spores": 8,
+			"bark": 3,
+		},
+		"qty": 1,
+	},
+	{
+		"id": "eq_myc_cape",
+		"cost": {
+			"spores": 12,
+			"mycelium_heart": 1,
+		},
+		"qty": 1,
+	},
+	{
+		"id": "eq_faon_amulet",
+		"cost": {
+			"moon_velvet": 2,
+			"moon_antler": 1,
+		},
+		"qty": 1,
+	},
+	{
+		"id": "eq_faon_ring",
+		"cost": {
+			"moon_velvet": 3,
+			"quartz": 2,
+		},
+		"qty": 1,
+	},
+	{
+		"id": "eq_faon_belt",
+		"cost": {
+			"moon_velvet": 3,
+			"berry": 3,
+		},
+		"qty": 1,
+	},
+	{
+		"id": "eq_faon_boots",
+		"cost": {
+			"moon_velvet": 2,
+			"resin": 3,
+		},
+		"qty": 1,
+	},
+	{
+		"id": "eq_faon_cape",
+		"cost": {
+			"moon_velvet": 4,
+			"moon_antler": 1,
+		},
+		"qty": 1,
 	},
 ]

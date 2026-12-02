@@ -270,7 +270,8 @@ static func damage_mult() -> float:
 
 
 static func loot_mult() -> float:
-	return 1.0 + stat_bonus("water")
+	var Eq = load("res://scripts/equipment.gd")
+	return 1.0 + stat_bonus("water") + Eq.stat("loot") / 100.0   # CHANCE (eau) + équipement
 
 
 ## Taux d'obtention réel (avec la CHANCE) : peut dépasser 1 (100 %).

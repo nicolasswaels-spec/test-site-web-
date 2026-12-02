@@ -154,6 +154,7 @@ var loot := {}            # monde ouvert : butin des monstres (ronce, cœur de r
 var move_lock := false    # immobilisé (ex. pendant une caresse)
 const AD = preload("res://scripts/adventure_data.gd")   # classeur de l'aventure
 const Prog = preload("res://scripts/progression.gd")
+const Equip = preload("res://scripts/equipment.gd")
 const EXPLORE_MAX_HP: float = AD.V["player.max_hp"]     # aventure : PV max (au lieu de 100)
 const EXPLORE_START_HP: float = AD.V["player.start_hp"]
 const POTION_HEAL: float = AD.V["items.potion_heal.heal"]
@@ -1479,7 +1480,7 @@ func _shoot() -> void:
 			# créature du monde ouvert (chat mousse) : touchée
 			# coup critique (PRÉCISION) : dégâts × stats.crit_mult
 			# tir dans la tête (haut du corps) : dégâts × stats.head_mult, cumulable avec le critique
-			var dmg := gun_damage(weapon) + ammo_bonus()
+			var dmg := gun_damage(weapon) + ammo_bonus() + (Equip.stat("flat_dmg") if explore else 0.0)   # dommages fixes
 			var crit := explore and randf() < Prog.crit_chance()
 			var head := explore and _creature_head(c, r.position)
 			if crit:
@@ -1489,6 +1490,10 @@ func _shoot() -> void:
 			var cr = c.get_meta("creature")
 			var was_dead: bool = cr.get("dead") == true
 			cr.shot(self, dmg)
+			# empoisonnement (équipement) : une part des dégâts réinfligée sur la durée
+			var psn := Equip.stat("poison") if explore else 0.0
+			if psn > 0.0 and cr.get("dead") != true and cr.get("hostile") == true:
+				Poison.apply(cr, self, dmg * psn / 100.0, float(AD.V["equip.poison_time"]))
 			if hud:
 				hud.hitmarker(head, not was_dead and cr.get("dead") == true)
 				hud.damage_number(r.position, dmg, "crit" if crit else ("head" if head else "normal"))
@@ -1963,6 +1968,37 @@ func unlock_skill(id: String) -> bool:
 	return true
 
 
+## Empoisonnement (équipement) : dégâts répartis en tics toutes les 0,5 s sur la créature.
+class Poison extends Node:
+	var target: Node
+	var by: Node
+	var per_tick := 0.0
+	var ticks := 0
+	var t := 0.0
+	static func apply(cr: Node, src: Node, total: float, dur: float) -> void:
+		var pz := Poison.new()
+		pz.target = cr
+		pz.by = src
+		pz.ticks = maxi(1, int(round(dur / 0.5)))
+		pz.per_tick = total / pz.ticks
+		cr.add_child(pz)
+	func _process(delta: float) -> void:
+		t += delta
+		if t < 0.5:
+			return
+		t -= 0.5
+		if not is_instance_valid(target) or target.get("dead") == true:
+			queue_free()
+			return
+		target.shot(by, per_tick)
+		var h = by.get("hud") if is_instance_valid(by) else null
+		if h:
+			h.damage_number((target as Node3D).global_position + Vector3(randf_range(-0.3, 0.3), 1.2, 0), per_tick, "poison")
+		ticks -= 1
+		if ticks <= 0:
+			queue_free()
+
+
 ## Point touché dans le haut du corps d'une créature (28 % supérieurs de sa forme de collision) ?
 func _creature_head(body: Node, pos: Vector3) -> bool:
 	for cs in body.get_children():
@@ -1974,7 +2010,7 @@ func _creature_head(body: Node, pos: Vector3) -> bool:
 
 func max_hp() -> float:
 	if explore:
-		return EXPLORE_MAX_HP + Prog.stat_bonus("fire")   # + VITALITÉ (points de caractéristiques)
+		return EXPLORE_MAX_HP + Prog.stat_bonus("fire") + Equip.stat("hp")   # + VITALITÉ + équipement
 	return MAX_HP + (20.0 if has_skill("D1") else 0.0) + (30.0 if has_skill("D10") else 0.0)
 
 
@@ -2617,9 +2653,20 @@ func _do_upgrade(target, m: int, cost: int) -> void:
 
 # ------------------------------------------------------------------ santé
 
-func take_damage(amount: float) -> void:
+func take_damage(amount: float, src: Node = null) -> void:
 	if dead or invuln_t > 0.0:
 		return
+	if explore:
+		# équipement : résistance en %, puis résistance fixe ; renvoi de dommages à l'attaquant
+		amount *= 1.0 - Equip.stat("pct_res") / 100.0
+		amount = maxf(0.0, amount - Equip.stat("flat_res"))
+		var th := Equip.stat("thorns")
+		if th > 0.0 and src != null and is_instance_valid(src) and src.get("dead") != true and src.has_method("shot"):
+			src.shot(self, th)
+			if hud:
+				hud.damage_number((src as Node3D).global_position + Vector3(0, 1.0, 0), th, "normal")
+		if amount <= 0.0:
+			return
 	# esquive, défense apportée par l'arme en main, peau dure, bouclier
 	if has_skill("D6") and randf() < 0.10:
 		if hud:
