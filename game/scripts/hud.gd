@@ -906,56 +906,65 @@ func set_action(text: String, key: String) -> void:
 	if action_box == null:
 		_build_action_box()
 	action_box.visible = text != "" and not menu_open()
-	if text != "":
+	if text != "" and (action_text.text != text or action_key.text != key):
 		action_text.text = text
 		action_key.text = key
+		_fit_action_box()
 
 
 var action_box: Control
 var action_key: Label
 var action_text: Label
 
+const ACTION_BANNER := "res://assets/ui/action_banner.png"   # bandeau peint (OpenArt), 72 px de haut
+const AB_LEFT := 70        # marge gauche du bandeau (alvéole de la touche), étirée seulement au milieu
+const AB_RIGHT := 34
+const AB_SOCKET := Vector2(44, 35.5)   # centre de l'alvéole ronde
+const AB_TEXT_X := 74      # début de la zone de texte
+
 func _build_action_box() -> void:
-	action_box = PanelContainer.new()
+	action_box = Control.new()
 	action_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.05, 0.04, 0.1, 0.72)
-	st.border_color = Color(1.0, 0.8, 0.42, 0.55)
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(22)
-	st.content_margin_left = 8
-	st.content_margin_right = 18
-	st.content_margin_top = 6
-	st.content_margin_bottom = 6
-	action_box.add_theme_stylebox_override("panel", st)
-	_place(action_box, 0.5, 0.6, 0.5, 0.6, -200, 0, 200, 48)
-	action_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_place(action_box, 0.5, 0.6, 0.5, 0.6, -150, 0, 150, 72)
 	prompt_label.get_parent().add_child(action_box)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 12)
-	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	action_box.add_child(hb)
+	var bg := NinePatchRect.new()
+	bg.texture = load(ACTION_BANNER)
+	bg.patch_margin_left = AB_LEFT
+	bg.patch_margin_right = AB_RIGHT
+	bg.axis_stretch_horizontal = NinePatchRect.AXIS_STRETCH_MODE_STRETCH
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	action_box.add_child(bg)
+	# touche (E / X) dans l'alvéole : lettre dorée sur fond sombre
 	action_key = Label.new()
-	action_key.custom_minimum_size = Vector2(38, 38)
+	action_key.size = Vector2(34, 34)
+	action_key.position = AB_SOCKET - Vector2(17, 17)
 	action_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	action_key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	action_key.add_theme_font_size_override("font_size", 22)
-	action_key.add_theme_color_override("font_color", Color(0.1, 0.07, 0.04))
-	var ks := StyleBoxFlat.new()
-	ks.bg_color = Color(1.0, 0.85, 0.45)
-	ks.border_color = Color(0.55, 0.38, 0.15)
-	ks.set_border_width_all(2)
-	ks.border_width_bottom = 5
-	ks.set_corner_radius_all(19)
-	action_key.add_theme_stylebox_override("normal", ks)
-	hb.add_child(action_key)
+	action_key.add_theme_font_size_override("font_size", 24)
+	action_key.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
+	action_key.add_theme_constant_override("outline_size", 6)
+	action_key.add_theme_color_override("font_outline_color", Color(0.15, 0.08, 0.02))
+	action_box.add_child(action_key)
 	action_text = Label.new()
+	action_text.position = Vector2(AB_TEXT_X + 8, 0)
+	action_text.size = Vector2(200, 72)
+	action_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	action_text.add_theme_font_size_override("font_size", 20)
-	action_text.add_theme_color_override("font_color", Color(1, 0.96, 0.88))
+	action_text.add_theme_color_override("font_color", Color(1.0, 0.95, 0.84))
 	action_text.add_theme_constant_override("outline_size", 5)
-	action_text.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	hb.add_child(action_text)
+	action_text.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.02, 0.9))
+	action_box.add_child(action_text)
 	action_box.visible = false
+
+
+## Largeur du bandeau selon le texte (le milieu s'étire, les bouts restent intacts).
+func _fit_action_box() -> void:
+	var tw := action_text.get_theme_font("font").get_string_size(action_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	var w := AB_TEXT_X + 8 + tw + AB_RIGHT + 18
+	action_text.size.x = tw + 4
+	action_box.offset_left = -w * 0.5
+	action_box.offset_right = w * 0.5
 
 
 func set_prompt(text: String) -> void:

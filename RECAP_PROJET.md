@@ -211,7 +211,7 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   rocher de braise -> minerai de braise, buisson d'aurore -> fleur d'aurore (modèles Meshy moon_birch / ember_rock /
   dawn_bush, icônes assets/ui/bark|ore|flower.png). Réglages harvest.<kind>.chance/min/max/regrow (classeur,
   « Créations & ressources »). Récolté : éteint jusqu'à la repousse (main.harvested, temps réel, sauvegardé).
-- Bandeau « touche d'action » (hud.set_action) : touche dessinée E / X (selon GameInput.last_kind) + action, pour le livre,
+- Bandeau « touche d'action » (hud.set_action, fond peint assets/ui/action_banner.png en NinePatch : alvéole de la touche à gauche, milieu étiré selon le texte) : touche E / X (selon GameInput.last_kind) + action, pour le livre,
   la sphère, les chats mousse et la récolte.
 - Inventaire de l'aventure : clic sur un objet -> fiche (grande icône, quantité, description, provenance ; potion :
   effet + nombre à boire d'un coup). Échap / B revient à la grille (world_inventory.back).
