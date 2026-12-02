@@ -150,6 +150,7 @@ var bark_pieces := 0      # monde ouvert : écorce lunaire (bouleaux lunaires)
 var ore_pieces := 0       # monde ouvert : minerai de braise (rochers de braise)
 var dawn_flowers := 0     # monde ouvert : fleurs d'aurore (buissons d'aurore)
 var wood_bullets := 0     # monde ouvert : balles en bois (création à la sphère)
+var loot := {}            # monde ouvert : butin des monstres (ronce, cœur de ronce...) id -> nombre
 var move_lock := false    # immobilisé (ex. pendant une caresse)
 const AD = preload("res://scripts/adventure_data.gd")   # classeur de l'aventure
 const EXPLORE_MAX_HP: float = AD.V["player.max_hp"]     # aventure : PV max (au lieu de 100)
@@ -2475,6 +2476,11 @@ func _try_repair() -> void:
 
 ## Ajoute des ressources (bois, pierre, pièces) dans la limite du maximum. Renvoie la quantité prise.
 func add_resource(kind: String, amount: int) -> int:
+	if not RES_PROPS.has(kind):   # butin des monstres (items.gd, prop vide)
+		var cur: int = loot.get(kind, 0)
+		var t := mini(amount, RES_MAX - cur)
+		loot[kind] = cur + t
+		return t
 	var prop: String = RES_PROPS[kind]
 	var have: int = get(prop)
 	var take := mini(amount, (MAGIC_MAX if kind.begins_with("magic") else (WOOD_STONE_MAX if kind == "wood" or kind == "stone" else RES_MAX)) - have)

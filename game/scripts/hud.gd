@@ -879,6 +879,74 @@ func set_progress(ratio: float) -> void:
 		progress_bar.value = clampf(ratio, 0.0, 1.0)
 
 
+## Butin reçu (aventure) : notification à droite (icône, nom, quantité) ; rare : cadre doré.
+var loot_feed: VBoxContainer
+
+func loot_toast(id: String, n: int) -> void:
+	var Items = load("res://scripts/items.gd")
+	if not Items.LIST.has(id):
+		return
+	var it: Dictionary = Items.LIST[id]
+	var rare: bool = it.get("rare", false)
+	if loot_feed == null:
+		loot_feed = VBoxContainer.new()
+		loot_feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		loot_feed.alignment = BoxContainer.ALIGNMENT_BEGIN
+		loot_feed.add_theme_constant_override("separation", 8)
+		_place(loot_feed, 1.0, 0.0, 1.0, 0.0, -330, 470, -16, 700)
+		prompt_label.get_parent().add_child(loot_feed)
+	while loot_feed.get_child_count() >= 3:   # 3 au plus : on ne recouvre pas le compteur de balles
+		loot_feed.get_child(0).free()
+	var pc := PanelContainer.new()
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.05, 0.04, 0.1, 0.8)
+	st.border_color = Color(1.0, 0.8, 0.35, 0.95) if rare else Color(0.6, 0.75, 0.8, 0.45)
+	st.set_border_width_all(3 if rare else 1)
+	st.set_corner_radius_all(10)
+	st.content_margin_left = 8
+	st.content_margin_right = 14
+	st.content_margin_top = 4
+	st.content_margin_bottom = 4
+	if rare:
+		st.shadow_color = Color(1.0, 0.75, 0.3, 0.45)
+		st.shadow_size = 10
+	pc.add_theme_stylebox_override("panel", st)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	pc.add_child(hb)
+	var ic := TextureRect.new()
+	ic.texture = load(it["icon"])
+	ic.custom_minimum_size = Vector2(56, 56)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hb.add_child(ic)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 0)
+	hb.add_child(col)
+	var top := Label.new()
+	top.text = "OBJET RARE !" if rare else "BUTIN"
+	top.add_theme_font_size_override("font_size", 13)
+	top.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35) if rare else Color(0.6, 0.8, 0.85))
+	col.add_child(top)
+	var nm := Label.new()
+	nm.text = "+%d  %s" % [n, it["name"]]
+	nm.add_theme_font_size_override("font_size", 19)
+	nm.add_theme_color_override("font_color", Color(1, 0.95, 0.85))
+	nm.add_theme_constant_override("outline_size", 4)
+	nm.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	col.add_child(nm)
+	loot_feed.add_child(pc)
+	pc.modulate.a = 0.0
+	var tw := pc.create_tween()
+	tw.tween_property(pc, "modulate:a", 1.0, 0.25)
+	tw.tween_interval(3.5 if not rare else 5.0)
+	tw.tween_property(pc, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(pc.queue_free)
+	Sfx.play("coin", -3.0 if rare else -6.0, 1.5 if rare else 1.15)
+
+
 ## Roue des munitions (aventure).
 func ammo_wheel_open() -> bool:
 	return ammo_wheel != null and ammo_wheel.visible

@@ -147,11 +147,24 @@ func shot(_by: Node3D, dmg := 20.0) -> void:
 		state = "stagger"
 
 
+## Butin (classeur, onglet Monstres) : chaque ressource tirée indépendamment (commune, rare),
+## mise directement dans l'inventaire du joueur, avec une notification (icône) à droite de l'écran.
+func _give_loot(by: Node3D) -> void:
+	if by == null or not by.has_method("add_resource"):
+		return
+	for e in AD.LOOT.get("bramble", []):
+		if randf() < float(e["chance"]):
+			var n: int = by.add_resource(e["item"], randi_range(int(e["min"]), int(e["max"])))
+			if n > 0 and by.hud:
+				by.hud.loot_toast(e["item"], n)
+
+
 ## Vaincu : réputation et expérience de son niveau (classeur, onglet Monstres) pour le joueur.
 func _die(by: Node3D = null) -> void:
 	dead = true
 	var lv: Dictionary = AD.BRAMBLE_LEVELS[level - 1]
 	Settings.bramble_kills += 1   # quête, défis
+	_give_loot(by)
 	var rep := Prog.add_rep(int(lv["rep"]))
 	var xp := Prog.add_xp(int(lv["xp"]))
 	if by and by.get("hud") and by.hud:

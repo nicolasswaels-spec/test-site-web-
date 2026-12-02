@@ -316,6 +316,26 @@ r += 12
 ws.cell(row=r, column=1, value="Repères : la stèle est au centre, les lieux du bord sont à 1 450 – 2 100 m, le bord de la carte à environ 1 800 m (2 500 m dans les coins).").font = NOTE
 r += 2
 
+r = section(ws, r, "Butin des monstres (lu par le jeu ; tiré à chaque monstre vaincu)")
+table_mark(ws, r, "loot")
+header(ws, r, ["Monstre", "Ressource", "Chance", "Quantité min", "Quantité max", "Type", "Identifiant monstre"])
+LOOT_ROWS = [("RONCEUX", "bramble", "RONCE", "CŒUR DE RONCE"), ("CHAMPIGNARD", "champignard", "SPORES DE CHAMPIGNARD", "CŒUR DE MYCÉLIUM"),
+             ("LOUP-ÉCORCE", "wolf", "CROC D'ÉCORCE", "ŒIL D'AMBRE"), ("SANGLIER-RACINE", "boar", "RACINE NOUEUSE", "DÉFENSE ANCESTRALE")]
+i = 0
+for mname, mid, common, rare in LOOT_ROWS:
+    for res, ch, kind in [(common, 0.25, "commune"), (rare, 0.05, "rare")]:
+        row = r + 1 + i
+        put(ws, row, 1, mname, BOLD)
+        put(ws, row, 2, res, BLUE)
+        put(ws, row, 3, ch, BLUE, "0%", align=Alignment(horizontal="center"))
+        put(ws, row, 4, 1, BLUE, align=Alignment(horizontal="center"))
+        put(ws, row, 5, 1, BLUE, align=Alignment(horizontal="center"))
+        put(ws, row, 6, kind, fill=SUB_FILL if kind == "rare" else None)
+        put(ws, row, 7, mid, GREY)
+        i += 1
+r += i + 2
+ws.cell(row=r, column=1, value="Chaque ligne est tirée indépendamment (on peut avoir la commune ET la rare). Champignard, Loup-écorce, Sanglier-racine : prêts pour quand ils seront en jeu.").font = NOTE
+r += 2
 r = section(ws, r, "Monstres à venir (modèles 3D prêts, pas encore en jeu)")
 header(ws, r, ["Monstre", "Statut", "Idée", "", "", "", "Attaques", "", "", "Où"])
 FUTURE = [("CHAMPIGNARD", "Modèle prêt", "Champignon trapu qui lâche des nuages de spores.", "À définir", "À définir"),
@@ -538,6 +558,8 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
          ("POTION DE SOIN", "Restaure {soin} PV, sans dépasser le maximum.", "Création à la sphère.", "oui", "potion_heal"),
          ("BALLES EN BOIS", "Taillées dans l'écorce lunaire, encore parcourues de sève : elles frappent plus fort que les balles ordinaires. Maintiens R / X pour les choisir.",
           "Création à la sphère (1 écorce lunaire = 10 balles).", "non", "wood_bullet")]
+# butin des monstres (commun / rare)
+ITEMS += [(n, d, h, "non", i) for (n, d, h, i) in [('RONCE', 'Une bouture de ronce noire aux épines encore rougies. Souple et coriace.', 'Ronceux (commun).', 'bramble_thorn'), ('CŒUR DE RONCE', "Un cœur d'épines tressées, où bat encore une lueur rouge. Rare.", 'Ronceux (rare).', 'bramble_heart'), ('SPORES DE CHAMPIGNARD', 'Une petite bourse de spores luminescentes. Ne pas respirer.', 'Champignard (commun).', 'spores'), ('CŒUR DE MYCÉLIUM', 'Un noyau de filaments blancs où poussent de minuscules champignons lumineux. Rare.', 'Champignard (rare).', 'mycelium_heart'), ("CROC D'ÉCORCE", "Un croc de bois dur, aussi tranchant qu'une lame.", 'Loup-écorce (commun).', 'bark_fang'), ("ŒIL D'AMBRE", "Une gemme d'ambre en forme d'œil, tiède, qui semble encore regarder. Rare.", 'Loup-écorce (rare).', 'amber_eye'), ('RACINE NOUEUSE', 'Un morceau de racine épais et noueux, encore plein de terre.', 'Sanglier-racine (commun).', 'knotted_root'), ('DÉFENSE ANCESTRALE', 'Une défense de racine polie, veinée de sève dorée et gravée de runes. Rare.', 'Sanglier-racine (rare).', 'ancestral_tusk')]]
 for i, (n, desc, how, use, ident) in enumerate(ITEMS):
     row = r + 1 + i
     put(ws, row, 1, n, BLUE)

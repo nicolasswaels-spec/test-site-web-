@@ -31,7 +31,9 @@ static func save(main) -> void:
 	cf.set_value("joueur", "munition", p.ammo_type)
 	cf.set_value("joueur", "chargeur", [p.mag_type, p.ammo])
 	for id in Items.LIST:   # toutes les ressources de l'aventure
-		cf.set_value("ressources", Items.LIST[id]["prop"], p.get(Items.LIST[id]["prop"]))
+		if Items.LIST[id]["prop"] != "":
+			cf.set_value("ressources", Items.LIST[id]["prop"], p.get(Items.LIST[id]["prop"]))
+	cf.set_value("ressources", "butin", p.loot)
 	cf.set_value("progression", "recoltes", main.harvested)
 	cf.set_value("progression", "reputation", Settings.reputation)
 	cf.set_value("progression", "xp", Settings.xp)
@@ -80,7 +82,9 @@ static func apply(main) -> bool:
 	p.ammo = mg[1]
 	for id in Items.LIST:
 		var prop: String = Items.LIST[id]["prop"]
-		p.set(prop, d.get("ressources/" + prop, 0))
+		if prop != "":
+			p.set(prop, d.get("ressources/" + prop, 0))
+	p.loot = d.get("ressources/butin", {})
 	main.harvested = d.get("progression/recoltes", {})
 	Settings.reputation = d.get("progression/reputation", 0)
 	Settings.xp = d.get("progression/xp", 0)

@@ -100,6 +100,11 @@ for r in need("rankups"):
         if r[c] not in (None, ""):
             cost[item_id(r[c], f"Passage {r[0]}")] = int(num(r[c + 1], f"Passage {r[0]} quantité"))
     rankups[str(r[0]).strip()] = cost
+loot = {}
+for r in need("loot"):
+    mid = str(r[6]).strip()
+    loot.setdefault(mid, []).append({"item": item_id(r[1], f"Butin {r[0]}"), "chance": num(r[2], f"Butin {r[1]} chance"),
+                                     "min": int(num(r[3], "min")), "max": int(num(r[4], "max")), "rare": str(r[5]).strip() == "rare"})
 challenges = []
 for r in need("challenges"):
     challenges.append({"id": str(r[0]).strip(), "name": str(r[1]).strip(), "desc": str(r[2] or ""), "type": str(r[3]).strip(),
@@ -157,6 +162,9 @@ txt = ["extends RefCounted",
        "",
        "## Offrande : passage au rang (nom du rang atteint -> coût).",
        "const RANKUPS := " + gd(rankups),
+       "",
+       "## Butin des monstres : identifiant -> [{item, chance, min, max, rare}].",
+       "const LOOT := " + gd(loot),
        "",
        "## Défis de la sphère.",
        "const CHALLENGES := " + gd(challenges),

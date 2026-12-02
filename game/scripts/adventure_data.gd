@@ -209,6 +209,46 @@ const ITEMS := {
 		"desc": "Taillées dans l'écorce lunaire, encore parcourues de sève : elles frappent plus fort que les balles ordinaires. Maintiens R / X pour les choisir.",
 		"how": "Création à la sphère (1 écorce lunaire = 10 balles).",
 	},
+	"bramble_thorn": {
+		"name": "RONCE",
+		"desc": "Une bouture de ronce noire aux épines encore rougies. Souple et coriace.",
+		"how": "Ronceux (commun).",
+	},
+	"bramble_heart": {
+		"name": "CŒUR DE RONCE",
+		"desc": "Un cœur d'épines tressées, où bat encore une lueur rouge. Rare.",
+		"how": "Ronceux (rare).",
+	},
+	"spores": {
+		"name": "SPORES DE CHAMPIGNARD",
+		"desc": "Une petite bourse de spores luminescentes. Ne pas respirer.",
+		"how": "Champignard (commun).",
+	},
+	"mycelium_heart": {
+		"name": "CŒUR DE MYCÉLIUM",
+		"desc": "Un noyau de filaments blancs où poussent de minuscules champignons lumineux. Rare.",
+		"how": "Champignard (rare).",
+	},
+	"bark_fang": {
+		"name": "CROC D'ÉCORCE",
+		"desc": "Un croc de bois dur, aussi tranchant qu'une lame.",
+		"how": "Loup-écorce (commun).",
+	},
+	"amber_eye": {
+		"name": "ŒIL D'AMBRE",
+		"desc": "Une gemme d'ambre en forme d'œil, tiède, qui semble encore regarder. Rare.",
+		"how": "Loup-écorce (rare).",
+	},
+	"knotted_root": {
+		"name": "RACINE NOUEUSE",
+		"desc": "Un morceau de racine épais et noueux, encore plein de terre.",
+		"how": "Sanglier-racine (commun).",
+	},
+	"ancestral_tusk": {
+		"name": "DÉFENSE ANCESTRALE",
+		"desc": "Une défense de racine polie, veinée de sève dorée et gravée de runes. Rare.",
+		"how": "Sanglier-racine (rare).",
+	},
 }
 
 ## Offrande : réputation par objet donné.
@@ -225,6 +265,74 @@ const RANKUPS := {
 		"bark": 3,
 		"ore": 1,
 	},
+}
+
+## Butin des monstres : identifiant -> [{item, chance, min, max, rare}].
+const LOOT := {
+	"bramble": [
+		{
+			"item": "bramble_thorn",
+			"chance": 0.25,
+			"min": 1,
+			"max": 1,
+			"rare": false,
+		},
+		{
+			"item": "bramble_heart",
+			"chance": 0.05,
+			"min": 1,
+			"max": 1,
+			"rare": true,
+		},
+	],
+	"champignard": [
+		{
+			"item": "spores",
+			"chance": 0.25,
+			"min": 1,
+			"max": 1,
+			"rare": false,
+		},
+		{
+			"item": "mycelium_heart",
+			"chance": 0.05,
+			"min": 1,
+			"max": 1,
+			"rare": true,
+		},
+	],
+	"wolf": [
+		{
+			"item": "bark_fang",
+			"chance": 0.25,
+			"min": 1,
+			"max": 1,
+			"rare": false,
+		},
+		{
+			"item": "amber_eye",
+			"chance": 0.05,
+			"min": 1,
+			"max": 1,
+			"rare": true,
+		},
+	],
+	"boar": [
+		{
+			"item": "knotted_root",
+			"chance": 0.25,
+			"min": 1,
+			"max": 1,
+			"rare": false,
+		},
+		{
+			"item": "ancestral_tusk",
+			"chance": 0.05,
+			"min": 1,
+			"max": 1,
+			"rare": true,
+		},
+	],
 }
 
 ## Défis de la sphère.

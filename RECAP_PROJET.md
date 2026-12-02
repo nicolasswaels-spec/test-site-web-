@@ -226,6 +226,10 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   l'OFFRANDE (AD.RANKUPS, quand la réputation est au maximum) ; rep.rank_cap = rang max atteignable (2 = VOYAGEUR).
   Gains de défis au-delà du maximum gardés dans Settings.rep_reserve, versés au passage. Dons : AD.DONATIONS
   (sans dépasser le maximum). Défis : AD.CHALLENGES, état dans Settings.challenges (progression.gd), onglet DÉFIS.
+- Butin des monstres : AD.LOOT (onglet Monstres, « Butin des monstres » : chance, quantités ; commune 25 % / rare 5 %
+  par défaut) ; 8 ressources (ronce / cœur de ronce, spores / cœur de mycélium, croc d'écorce / œil d'ambre,
+  racine noueuse / défense ancestrale), icônes assets/ui/loot. Tiré à la mort (creature_bramble._give_loot), mis
+  directement dans l'inventaire (player.loot, sauvegardé) avec une notification à droite (hud.loot_toast, cadre doré si rare).
 - Munitions (aventure) : AD.AMMO (onglet Armes, « Munitions » : dégâts en plus, objet consommé). R / X court = recharger,
   maintenu (WHEEL_HOLD 0,28 s) = roue `scripts/ammo_wheel.gd` (6 emplacements, fond assets/ui/ammo_wheel.png, choix au
   stick ou à la souris, relâcher pour choisir). player : ammo_type (choisie), mag_type (dans le chargeur), _fill_mag
