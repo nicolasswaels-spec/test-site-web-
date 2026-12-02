@@ -33,6 +33,10 @@ const SPORE_DMG: float = AD.V["champi.spore_dmg"]
 const SPORE_SPEED: float = AD.V["champi.spore_speed"]
 const SPORE_MIN: float = AD.V["champi.spore_min"]
 const SPORE_MAX: float = AD.V["champi.spore_max"]
+const SPORE_LEAD: float = AD.V["champi.spore_lead"]
+const BONK_WINDUP: float = AD.V["champi.bonk_windup"]
+const BONK_TIME: float = AD.V["champi.bonk_time"]
+const CLOUD_WINDUP: float = AD.V["champi.cloud_windup"]
 const CLOUD_DPS: float = AD.V["champi.cloud_dps"]
 const CLOUD_R: float = AD.V["champi.cloud_r"]
 const CLOUD_TIME: float = AD.V["champi.cloud_time"]
@@ -319,16 +323,16 @@ func _process(delta: float) -> void:
 			# contre un chat : coup de chapeau seulement
 			if not hunting and cloud_cd <= 0.0 and fd < CLOUD_R * size + 1.5 and rng.randf() < 0.02:
 				state = "cloud_charge"
-				t = 0.8
+				t = CLOUD_WINDUP
 				cloud_cd = CLOUD_CD + rng.randf_range(0.0, 4.0)
-			elif not hunting and spore_cd <= 0.0 and fd > SPORE_MIN and fd < SPORE_MAX and rng.randf() < 0.015:
+			elif not hunting and spore_cd <= 0.0 and fd > SPORE_MIN and fd < SPORE_MAX and rng.randf() < 0.03:
 				state = "spore"
-				t = 0.9
+				t = 0.55
 				hit_done = false
-				spore_cd = rng.randf_range(3.0, 6.0)
+				spore_cd = rng.randf_range(2.0, 4.0)
 			elif fd < BONK_RANGE * maxf(size, 0.7) + 1.2:
 				state = "bonk_charge"
-				t = 0.35
+				t = BONK_WINDUP
 			else:
 				# les membres d'un groupe s'écartent un peu les uns des autres (encerclement)
 				want = RUN * spd_k
@@ -345,14 +349,14 @@ func _process(delta: float) -> void:
 				_face(foe.global_position, delta, 9.0)
 			if t <= 0.0:
 				state = "bonk"
-				t = 0.3
+				t = BONK_TIME
 				hit_done = false
 				lunge_from = global_position
 				var dir := Vector3(-sin(yaw), 0, -cos(yaw))
 				lunge_to = global_position + dir * (BONK_RANGE * maxf(size, 0.7) + 0.8)
 		"bonk":
 			anim = "lunge"
-			var k := 1.0 - clampf(t / 0.3, 0.0, 1.0)
+			var k := 1.0 - clampf(t / BONK_TIME, 0.0, 1.0)
 			var np := lunge_from.lerp(lunge_to, k)
 			if _ground(np) > stream.WATER_Y + 0.2:
 				global_position.x = np.x
@@ -372,7 +376,7 @@ func _process(delta: float) -> void:
 			anim = "squash"
 			if _foe_ok():
 				_face(foe.global_position, delta, 7.0)
-				if not hit_done and t < 0.4:
+				if not hit_done and t < 0.25:
 					hit_done = true
 					_throw_spore()
 			if t <= 0.0:
@@ -431,7 +435,7 @@ func _animate(anim: String, delta: float) -> void:
 			sq = Vector3(0.9, 1.12, 0.9)
 			lift = 0.15
 		"squash":
-			var k2 := 1.0 - clampf(t / 0.9, 0.0, 1.0)
+			var k2 := 1.0 - clampf(t / 0.55, 0.0, 1.0)
 			sq = Vector3(1.0 + 0.2 * sin(k2 * PI), 1.0 - 0.25 * sin(k2 * PI), 1.0 + 0.2 * sin(k2 * PI)) if k2 < 0.5 else Vector3(0.9, 1.15, 0.9)
 		"shake":
 			tilt.z = sin(anim_t * 40.0) * 0.18
@@ -508,6 +512,10 @@ func _puff(radius: float, amount: int) -> void:
 func _throw_spore() -> void:
 	var from := global_position + Vector3(0, 0.95 * size, 0)
 	var to: Vector3 = foe.global_position + Vector3(0, 1.0, 0)
+	# anticipation : vise en partie là où le joueur sera s'il garde sa course
+	var fv: Vector3 = foe.get("velocity") if foe.get("velocity") != null else Vector3.ZERO
+	var ft0 := maxf(Vector2(to.x - from.x, to.z - from.z).length() / SPORE_SPEED, 0.35)
+	to += Vector3(fv.x, 0, fv.z) * ft0 * SPORE_LEAD
 	var sp := Spore.new()
 	sp.stream = stream
 	sp.foe = foe
@@ -621,7 +629,7 @@ class Spore extends Node3D:
 		life -= delta
 		vel.y -= 9.8 * delta
 		global_position += vel * delta
-		if is_instance_valid(foe) and not foe.dead and foe.global_position.distance_to(global_position - Vector3(0, 1.0, 0)) < 0.9:
+		if is_instance_valid(foe) and not foe.dead and foe.global_position.distance_to(global_position - Vector3(0, 1.0, 0)) < 1.0:
 			foe.take_damage(dmg, src)
 			queue_free()
 			return

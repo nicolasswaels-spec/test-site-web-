@@ -362,6 +362,10 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   lune. Panoplie du Faon : recettes légères (amulette 1 velours + 1 bois de lune, seul objet avec la ressource rare ;
   les autres 2 à 3 velours), caractéristiques et bonus de panoplie bien plus forts (vie ×2-3, butin ×2,5).
 
+- Champignard plus dur à esquiver : spore plus rapide (17 m/s) et anticipée (champi.spore_lead 0,6 : vise en partie
+  où l'on sera), lancée plus souvent (2-4 s) avec une préparation plus courte (0,55 s) ; coup de chapeau : préparation
+  0,2 s, bond 0,22 s ; nuage : préparation 0,45 s ; ronde : 3 s, anneau de 5 m. Réglages dans l'onglet Monstres.
+
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 
 - 1. Chat mousse givré : resource:Q6QLKptGIHKXhudt9e4P
