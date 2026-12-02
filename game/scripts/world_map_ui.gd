@@ -17,6 +17,7 @@ var main
 var view: Control
 var zoom_i := 0
 var zoom_l: Label
+var highlight := {}     # {zone: id ou "" (partout), label, color} : surbrillance (bestiaire / ressources)
 
 
 class MapView extends Control:
@@ -56,6 +57,7 @@ class MapView extends Control:
 		var ts := Vector2(tex.get_width(), tex.get_height())
 		draw_texture_rect_region(tex, Rect2(Vector2.ZERO, size), Rect2(Vector2(u0, v0) * ts, ts / zoom))
 		var font := ThemeDB.fallback_font
+		_draw_highlight(center, span, font)
 		# lieux remarquables
 		for poi in PoisL.LIST:
 			var c: Vector3 = poi["pos"]
@@ -106,6 +108,49 @@ class MapView extends Control:
 		draw_line(Vector2(20, y), Vector2(20 + px500, y), Color(1.0, 0.95, 0.85), 2.0)
 		draw_string(font, Vector2(20, y - 8), "500 m", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.95, 0.85))
 		draw_string(font, Vector2(size.x - 34, 34), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.9, 0.6))
+	## Surbrillance demandée depuis le bestiaire / les ressources : une zone (contour lumineux, extérieur
+	## assombri) ou toute la carte (« partout »).
+	func _draw_highlight(center: Vector2, span: float, font: Font) -> void:
+		var hl: Dictionary = ui.highlight
+		if hl.is_empty():
+			return
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
+		var col: Color = hl.get("color", Color(0.75, 0.35, 1.0))
+		var zid: String = hl.get("zone", "")
+		var label: String = hl.get("label", "")
+		if zid == "":
+			draw_rect(Rect2(Vector2.ZERO, size), Color(col.r, col.g, col.b, 0.12 + 0.06 * pulse))
+			draw_rect(Rect2(Vector2(3, 3), size - Vector2(6, 6)), Color(col.r, col.g, col.b, 0.8), false, 6.0)
+			_banner(font, Vector2(size.x * 0.5, 40.0), label + " : partout dans la forêt", col)
+			return
+		var Z = load("res://scripts/zones.gd")
+		var pts := PackedVector2Array()
+		for q in Z.poly(zid):
+			pts.append(w2v(q.x, q.y, center, span))
+		if pts.size() < 3:
+			return
+		# extérieur assombri, intérieur teinté, contour lumineux qui pulse
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35))
+		var tris := Geometry2D.triangulate_polygon(pts)
+		if not tris.is_empty():
+			var cols := PackedColorArray()
+			cols.resize(pts.size())
+			cols.fill(Color(col.r, col.g, col.b, 0.22 + 0.1 * pulse))
+			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), tris, pts, cols)
+		var closed := pts.duplicate()
+		closed.append(pts[0])
+		draw_polyline(closed, Color(0, 0, 0, 0.6), 7.0, true)
+		draw_polyline(closed, Color(col.r, col.g, col.b, 0.75 + 0.25 * pulse), 4.0, true)
+		var c := Vector2.ZERO
+		for q in pts:
+			c += q
+		c /= pts.size()
+		_banner(font, c, label, col)
+	func _banner(font: Font, at: Vector2, t: String, col: Color) -> void:
+		var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		draw_rect(Rect2(at - Vector2(w * 0.5 + 12, 24), Vector2(w + 24, 34)), Color(0.05, 0.03, 0.1, 0.85))
+		draw_rect(Rect2(at - Vector2(w * 0.5 + 12, 24), Vector2(w + 24, 34)), Color(col.r, col.g, col.b, 0.9), false, 2.0)
+		draw_string(font, at + Vector2(-w * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.95, 1))
 	func _diamond(at: Vector2, s: float, c: Color) -> void:
 		var d := PackedVector2Array([at + Vector2(0, -s), at + Vector2(s * 0.75, 0), at + Vector2(0, s), at + Vector2(-s * 0.75, 0)])
 		draw_colored_polygon(d, c)
@@ -162,12 +207,21 @@ func _ready() -> void:
 
 
 func open(player) -> void:
+	highlight = {}
 	p = player
 	main = player.main
 	visible = true
 	# la carte tient dans la hauteur de l'écran
 	var h := get_viewport_rect().size.y - 170.0
 	view.custom_minimum_size = Vector2.ONE * clampf(h, 400.0, 900.0)
+	_update_zoom()
+
+
+## Ouvre la carte avec une zone en surbrillance (zoom ×1 : toute la carte).
+func open_highlight(player, hl: Dictionary) -> void:
+	open(player)
+	highlight = hl
+	zoom_i = 0
 	_update_zoom()
 
 

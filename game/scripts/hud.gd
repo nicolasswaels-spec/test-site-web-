@@ -1569,6 +1569,73 @@ func open_map(p) -> void:
 	_open_extra(map_panel, p)
 
 
+## Bestiaire / ressources : « VOIR SUR LA CARTE » -> ferme l'inventaire et montre la zone sur la carte.
+func show_on_map(p, hl: Dictionary) -> void:
+	if map_panel == null:
+		return
+	close_inventory()
+	menu_player = p
+	map_panel.open_highlight(p, hl)
+	if _solo():
+		get_tree().paused = true
+	_refresh_mouse()
+
+
+# ------------------------------------------------------------------ titre de zone
+## En entrant dans une zone (zones.gd) : son titre peint (assets/ui/zones/<id>.png, sinon son nom en texte)
+## s'affiche en grand au centre, puis se range en haut à gauche, où il reste tant qu'on est dans la zone.
+var zone_title: TextureRect
+var zone_label: Label
+var cur_zone := ""
+var _zone_check := 0.0
+
+func update_zone(pos: Vector3, delta: float) -> void:
+	_zone_check -= delta
+	if _zone_check > 0.0:
+		return
+	_zone_check = 0.4
+	var Z = load("res://scripts/zones.gd")
+	var z: String = Z.zone_at(pos.x, pos.z)
+	if z == cur_zone:
+		return
+	cur_zone = z
+	if zone_title == null:
+		zone_title = TextureRect.new()
+		zone_title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		zone_title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		zone_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		prompt_label.get_parent().add_child(zone_title)
+		zone_label = Label.new()
+		zone_label.add_theme_font_override("font", UI.title_font())
+		zone_label.add_theme_font_size_override("font_size", 40)
+		zone_label.add_theme_color_override("font_color", Color(0.85, 0.6, 1.0))
+		zone_label.add_theme_constant_override("outline_size", 8)
+		zone_label.add_theme_color_override("font_outline_color", Color(0.1, 0.03, 0.12))
+		zone_title.add_child(zone_label)
+	var vs := get_viewport().get_visible_rect().size
+	if z == "":
+		var tw0 := zone_title.create_tween()
+		tw0.tween_property(zone_title, "modulate:a", 0.0, 0.6)
+		return
+	var path := "res://assets/ui/zones/%s.png" % z
+	zone_title.texture = load(path) if ResourceLoader.exists(path) else null
+	zone_label.text = "" if zone_title.texture else String(Z.zone_name(z))
+	# grand, en haut au centre...
+	var big := Vector2(760, 268)
+	zone_title.size = big
+	zone_title.position = Vector2((vs.x - big.x) * 0.5, vs.y * 0.16)
+	zone_title.modulate.a = 0.0
+	var small := Vector2(300, 106)
+	var tw := zone_title.create_tween()
+	tw.tween_property(zone_title, "modulate:a", 1.0, 0.5)
+	tw.tween_interval(2.6)
+	# ... puis rangé en haut à gauche
+	tw.tween_property(zone_title, "position", Vector2(18, 14), 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(zone_title, "size", small, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(zone_title, "modulate:a", 0.92, 0.7)
+	Sfx.play("coin", -8.0, 0.6)
+
+
 func close_extra() -> void:
 	for x in [book_panel, world_orb_panel, map_panel]:
 		if x != null:

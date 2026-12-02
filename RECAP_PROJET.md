@@ -308,6 +308,22 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   racine de l'inventaire à la place des boutons jaunes ; petits boutons + / − : cadre carré slot_frame.png.
   Portraits du bestiaire refaits de face.
 
+- Zones de la carte (`scripts/zones.gd`, onglet « Zones » du classeur, AD.ZONES) : contour en mètres (tracé par
+  l'utilisateur sur concepts/carte_reperes.png, converti en points), sommet et rayon du sommet. Première zone :
+  « ZONE AUX CHAMPIGNONS » (nord-est, sommet = sanctuaire de la Sphère Rouge). En y entrant : titre peint (OpenArt,
+  assets/ui/zones/<id>.png) en grand, puis rangé en haut à gauche tant qu'on y reste (hud.update_zone).
+  Colonne « Zone » des récoltes (champignons lumineux : seulement dans la zone) ; bramble.avoid_zone (pas de Ronceux
+  au hasard dans la zone ; les 4 gardiens du sanctuaire restent).
+- Champignard (`scripts/creature_champignard.gd`, modèle Meshy assets/creatures/champignard.glb sans squelette :
+  animation en code) : groupes de 3 à 5 (champi.group_chance 0,6 par zone de 128 m), niveaux 1 à 20 (AD.CHAMPI_LEVELS :
+  PV 30 -> 960, × dégâts 1 -> 6,1, × vitesse 1,35 -> 0,75, taille 0,55 -> 2,45 m) selon zones.level_t (1 à l'entrée,
+  20 au sanctuaire), ± 1. Au repos à moitié enterré, surgit à 11 m ; alerte de groupe. Attaques : coup de chapeau,
+  spore lancée (esquivable), nuage toxique (annoncé), ronde mycélienne de groupe (anneau sous le joueur pendant 4 s,
+  dégâts = ring_dmg × somme des × dégâts × (1 + 0,15 × (n − 1)) ; tuer des participants la réduit, sortir l'évite).
+  Butin : spores / cœur de mycélium. Bestiaire : fiche CORROMPU, niveaux, PV, butin.
+- Bestiaire / ressources : bouton VOIR SUR LA CARTE -> carte avec la zone en surbrillance (extérieur assombri,
+  contour qui pulse) ou toute la carte si l'élément est partout (world_map_ui.open_highlight, hud.show_on_map).
+
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 
 - 1. Chat mousse givré : resource:Q6QLKptGIHKXhudt9e4P

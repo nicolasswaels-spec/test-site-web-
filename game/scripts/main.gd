@@ -1379,6 +1379,9 @@ func _process(delta: float) -> void:
 			elif near_harvest:
 				act = near_harvest.verb()
 			hud.set_action(act, "X" if GameInput.last_kind == "pad" else "E")
+			for pl in players:   # titre de la zone (zones.gd) : en grand en y entrant, puis en haut à gauche
+				if pl.hud:
+					pl.hud.update_zone(pl.global_position, delta)
 			_check_discoveries()
 			autosave_t += delta
 			if autosave_t >= SaveGame.AUTOSAVE:

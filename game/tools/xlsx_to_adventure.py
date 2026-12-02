@@ -131,7 +131,25 @@ for r in need("harvest"):
     items[res]["harvest"] = True
     harvest.append({"id": hid, "name": str(r[1]).strip(), "item": res, "chance": num(r[3], f"Récolte {r[1]} chance"),
                     "drop": num(r[4], f"Récolte {r[1]} taux"), "regrow": num(r[5], f"Récolte {r[1]} repousse"),
-                    "where": str(r[6] or ""), "family": str(r[7] or "").strip()})
+                    "where": str(r[6] or ""), "family": str(r[7] or "").strip(), "zone": str(r[8] or "").strip()})
+zones = []
+for r in need("zones"):
+    pts = []
+    for part in str(r[2]).split(";"):
+        part = part.strip()
+        if part:
+            x, z = part.split(",")
+            pts.append([float(x), float(z)])
+    if len(pts) < 3:
+        raise SystemExit(f"Zone {r[0]} : au moins 3 points")
+    zones.append({"id": str(r[0]).strip(), "name": str(r[1]).strip(), "points": pts,
+                  "peak": [num(r[3], "sommet x"), num(r[4], "sommet z")], "peak_r": num(r[5], "rayon du sommet")})
+champi_levels = []
+for row in need("champi_levels"):
+    lv = int(num(row[0], "Champignard niveau"))
+    champi_levels.append({"level": lv, "hp": num(row[1], f"Champignard niv {lv} PV"), "dmg": num(row[2], "× dégâts"),
+                          "speed": num(row[3], "× vitesse"), "size": num(row[4], "taille"),
+                          "rep": int(num(row[5], "réputation")), "xp": int(num(row[6], "expérience"))})
 chests = []
 for r in need("chests"):
     chests.append({"id": str(r[6]).strip(), "name": str(r[0]).strip(), "chance": num(r[1], f"Coffre {r[0]} chance"),
@@ -212,6 +230,12 @@ txt = ["extends RefCounted",
        "",
        "## Récolte : éléments de la forêt (chance par zone, taux d'obtention, repousse).",
        "const HARVEST := " + gd(harvest),
+       "",
+       "## Zones de la carte : contour (x, z), sommet (niveau max des monstres de la zone).",
+       "const ZONES := " + gd(zones),
+       "",
+       "## Champignard : un élément par niveau (1 à 20).",
+       "const CHAMPI_LEVELS := " + gd(champi_levels),
        "",
        "## Coffres de la forêt : raretés (chance, expérience, contenu).",
        "const CHESTS := " + gd(chests),

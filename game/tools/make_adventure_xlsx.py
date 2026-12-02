@@ -320,6 +320,7 @@ r = params(ws, r, [
     ("Jamais à plus de (de la stèle)", 99999, "m", "Pour limiter le Ronceux à un anneau autour de la stèle (99999 = partout).", "bramble.max_dist"),
     ("Densité de forêt minimale", 0.55, "", "0 = n'importe où, 1 = cœur des forêts les plus denses seulement.", "bramble.min_density"),
     ("Hauteur minimale au-dessus de l'eau", 3, "m", "Le tient loin des berges.", "bramble.water_margin"),
+    ("Zone évitée", "mushroom_zone", "", "Pas de Ronceux au hasard dans cette zone (domaine des champignards). Les 4 gardiens du sanctuaire restent.", "bramble.avoid_zone"),
 ])
 r = section(ws, r, "Niveaux du Ronceux")
 table_mark(ws, r, "bramble_levels")
@@ -398,6 +399,60 @@ for mname, mid, lst_ in LOOT_ROWS:
 r += i + 2
 ws.cell(row=r, column=1, value="Chaque ligne est tirée indépendamment (on peut avoir la commune ET la rare). Seul le Ronceux est en jeu ; les autres créatures (y compris les gentilles) sont prêtes pour plus tard.").font = NOTE
 r += 2
+r = section(ws, r, "CHAMPIGNARD (zone aux champignons) : toujours en groupe")
+r = params(ws, r, [
+    ("Nom affiché", "CHAMPIGNARD", "", "", "champi.name"),
+    ("Zone d'apparition", "mushroom_zone", "", "Identifiant d'une zone (onglet Zones). Vide = partout.", "champi.zone"),
+    ("Chance d'un groupe par zone de 128 m", 0.6, "%", "Présence forte : une soixantaine de groupes dans la zone.", "champi.group_chance"),
+    ("Taille d'un groupe : minimum", 3, "", "", "champi.group_min"),
+    ("Taille d'un groupe : maximum", 5, "", "", "champi.group_max"),
+    ("Rayon de réveil", 11, "m", "Au repos, à moitié enterrés (on les prend pour des champignons) ; ils surgissent si on approche.", "champi.wake_r"),
+    ("Rayon d'alerte", 18, "m", "Un champignard qui nous voit (ou qu'on touche) alerte tout son groupe.", "champi.aggro_r"),
+    ("Abandon de la poursuite", 60, "m", "", "champi.leash_r"),
+    ("Vitesse au pas", 1.4, "m/s", "Niveau 1 ; × vitesse du niveau (tableau).", "champi.walk"),
+    ("Vitesse de course", 4.6, "m/s", "Les petits sont rapides, les gros lents.", "champi.run"),
+])
+r = section(ws, r, "Attaques du champignard (dégâts du niveau 1, × dégâts du niveau)")
+r = params(ws, r, [
+    ("Coup de chapeau : dégâts", 3, "PV", "Bond court tête la première.", "champi.bonk_dmg"),
+    ("Coup de chapeau : portée", 1.7, "m", "× taille du niveau.", "champi.bonk_range"),
+    ("Spore lancée : dégâts", 3, "PV", "Boule de spores lancée en cloche : esquivable.", "champi.spore_dmg"),
+    ("Spore lancée : vitesse", 11, "m/s", "", "champi.spore_speed"),
+    ("Spore lancée : distance min", 6, "m", "", "champi.spore_min"),
+    ("Spore lancée : distance max", 16, "m", "", "champi.spore_max"),
+    ("Nuage toxique : dégâts par seconde", 2, "PV/s", "Il secoue son chapeau (on le voit venir) et libère un nuage autour de lui.", "champi.cloud_dps"),
+    ("Nuage toxique : rayon", 3, "m", "× taille du niveau.", "champi.cloud_r"),
+    ("Nuage toxique : durée", 3.5, "s", "", "champi.cloud_time"),
+    ("Nuage toxique : recharge", 10, "s", "+ 0 à 4 s au hasard.", "champi.cloud_cd"),
+    ("Ronde mycélienne : dégâts par participant", 2, "PV", "ATTAQUE DE GROUPE : ils encerclent le joueur, un anneau de mycélium grandit au sol pendant la canalisation puis explose.", "champi.ring_dmg"),
+    ("Ronde mycélienne : bonus par participant en plus", 0.15, "%", "Dégâts = dégâts par participant × somme des × dégâts des participants × (1 + bonus × (participants − 1)).", "champi.ring_bonus"),
+    ("Ronde mycélienne : participants minimum", 3, "", "Les champignards à portée la rejoignent ; en tuer un pendant la canalisation la réduit.", "champi.ring_min"),
+    ("Ronde mycélienne : canalisation", 4, "s", "Le temps de sortir de l'anneau ou d'abattre des participants.", "champi.ring_time"),
+    ("Ronde mycélienne : rayon de l'anneau", 4.5, "m", "", "champi.ring_r"),
+    ("Ronde mycélienne : portée pour la rejoindre", 22, "m", "", "champi.ring_join_r"),
+    ("Ronde mycélienne : recharge du groupe", 22, "s", "", "champi.ring_cd"),
+])
+r = section(ws, r, "Niveaux du champignard (1 à 20) : niveau 20 au sanctuaire, 1 à l'entrée de la zone")
+table_mark(ws, r, "champi_levels")
+header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "Taille (m)", "Réputation gagnée", "Expérience gagnée", "Coup de chapeau", "Spore", "Nuage /s", "Tirs de pistolet"])
+lv_first = r + 1
+for i in range(20):
+    lv = i + 1
+    row = lv_first + i
+    hp = int(round(30 * 1.2 ** i / 5.0) * 5)
+    vals = [lv, hp, round(1 + 0.27 * i, 2), round(1.35 - 0.6 * i / 19, 2), round(0.55 + 0.1 * i, 2), 2 + i, 5 + 3 * i]
+    fm = [None, None, '"×"0.00', '"×"0.00', '0.00', None, None]
+    for c_, v in enumerate(vals):
+        put(ws, row, c_ + 1, v, BLUE, fm[c_], align=Alignment(horizontal="center"))
+    put(ws, row, 8, "=ROUND(%s*C%d,1)" % (REF["champi.bonk_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
+    put(ws, row, 9, "=ROUND(%s*C%d,1)" % (REF["champi.spore_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
+    put(ws, row, 10, "=ROUND(%s*C%d,1)" % (REF["champi.cloud_dps"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
+    put(ws, row, 11, "=ROUNDUP(B%d/%s,0)" % (row, REF["weapon.pistol.damage"]), BLACK, "0", align=Alignment(horizontal="center"))
+r = lv_first + 21
+ws.cell(row=r, column=1, value=("Niveau selon la position : t = 1 − (distance au sommet de la zone) / (distance du sommet au bord de la zone dans la même direction) ; "
+                                "niveau = 1 + 19 × t, ± 1 au hasard. Dans le rayon du sommet (onglet Zones) : niveau 20.")).font = NOTE
+r += 2
+
 r = section(ws, r, "Monstres à venir (modèles 3D prêts, pas encore en jeu)")
 header(ws, r, ["Monstre", "Statut", "Idée", "", "", "", "Attaques", "", "", "Où"])
 FUTURE = [("CHAMPIGNARD", "Modèle prêt", "Champignon trapu qui lâche des nuages de spores.", "À définir", "À définir"),
@@ -514,6 +569,24 @@ put(ws, r + 1, 6, 50, BLUE, align=Alignment(horizontal="center"))
 ws.cell(row=r + 3, column=1, value="Débloqué par la quête (étape 6). La réputation des défis n'est jamais perdue : au-delà du maximum du rang, elle est gardée en réserve et versée au passage au rang suivant.").font = NOTE
 ws.cell(row=r + 4, column=1, value="Types d'objectif possibles pour l'instant : kill_bramble (Ronceux vaincus depuis le début du défi).").font = NOTE
 
+# ================================================================== Zones
+ws = sheet("Zones", "ZONES DE LA CARTE", "Zones dessinées sur la carte (polygones en mètres : x vers l'est, z vers le sud ; la stèle est en 0,0). Utilisées par les monstres et les récoltes (colonne / paramètre « Zone »).",
+           [22, 30, 90, 12, 12, 14, 4, 4, 4, 4, 4, 22])
+r = section(ws, 4, "Zones (lues par le jeu)")
+table_mark(ws, r, "zones")
+header(ws, r, ["Identifiant", "Nom affiché", "Contour (x,z ; x,z ; ...)", "Sommet x", "Sommet z", "Rayon du sommet"])
+put(ws, r + 1, 1, "mushroom_zone", GREY)
+put(ws, r + 1, 2, "ZONE AUX CHAMPIGNONS", BLUE)
+put(ws, r + 1, 3, "347,-65; 250,-79; 135,-195; 176,-373; 117,-472; 79,-626; 85,-799; 172,-989; 250,-1079; 373,-1138; 559,-1156; 589,-1136; 789,-1128; 825,-1089; 840,-1011; 977,-1001; 1135,-1124; 1234,-1166; 1270,-1118; 1367,-1089; 1401,-1054; 1427,-1022; 1413,-896; 1362,-767; 1060,-570; 992,-444; 821,-302; 721,-146; 563,-154", BLUE).alignment = WRAP
+put(ws, r + 1, 4, 921, BLUE, align=Alignment(horizontal="center"))
+put(ws, r + 1, 5, -528, BLUE, align=Alignment(horizontal="center"))
+put(ws, r + 1, 6, 40, BLUE, align=Alignment(horizontal="center"))
+ws.row_dimensions[r + 1].height = 60
+for i_, t_ in enumerate(["Contour : tracé sur la carte (concepts/carte_reperes.png) puis converti en points ; pour une nouvelle zone, envoyer la carte annotée.",
+                         "Sommet : là où les monstres de la zone ont leur niveau maximum (ici le sanctuaire de la Sphère Rouge) ; rayon du sommet : niveau max garanti.",
+                         "En entrant dans une zone, son nom s'affiche en grand puis reste en haut à gauche de l'écran."]):
+    ws.cell(row=r + 3 + i_, column=1, value=t_).font = NOTE
+
 # ================================================================== Coffres
 ws = sheet("Coffres", "COFFRES DE LA FORÊT", "Coffres posés au hasard sur la carte (aventure). On les ouvre avec E / X ; ils reviennent après un long délai.",
            [30, 12, 12, 40, 30, 4, 4, 4, 4, 4, 4, 22])
@@ -620,13 +693,13 @@ ws.column_dimensions["A"].width = 40
 r = params(ws, r, [("Potion de soin : PV rendus", 10, "PV", "Sans dépasser le maximum. Le texte {soin} des descriptions est remplacé par cette valeur.", "items.potion_heal.heal")])
 r = section(ws, r, "Récolte dans la forêt (lue par le jeu) : touche d'action près d'un élément particulier")
 table_mark(ws, r, "harvest")
-header(ws, r, ["Identifiant", "Élément", "Ressource obtenue", "Chance par zone de 128 m", "Taux d'obtention", "Repousse (s)", "Où le trouver", "Famille"])
+header(ws, r, ["Identifiant", "Élément", "Ressource obtenue", "Chance par zone de 128 m", "Taux d'obtention", "Repousse (s)", "Où le trouver", "Famille", "Zone"])
 HARVEST = [
     ("bark", "BOULEAU LUNAIRE", "ÉCORCE LUNAIRE", 0.55, 1.0, 600, "En forêt, au sec, loin des chemins.", "arbre"),
     ("ore", "ROCHER DE BRAISE", "MINERAI DE BRAISE", 0.40, 0.4, 900, "Pentes et hauteurs.", "rocher"),
     ("flower", "BUISSON D'AURORE", "FLEUR D'AURORE", 0.60, 0.7, 480, "Plaines et bords de l'eau.", "fleur"),
     ("resin", "PIN À RÉSINE", "RÉSINE D'AMBRE", 0.40, 1.0, 720, "Forêt, pentes douces.", "arbre"),
-    ("mushroom", "CERCLE DE CHAMPIGNONS", "CHAMPIGNON LUMINESCENT", 0.45, 0.7, 540, "Sous-bois humides, près de l'eau.", "fleur"),
+    ("mushroom", "CERCLE DE CHAMPIGNONS", "CHAMPIGNON LUMINESCENT", 0.9, 0.7, 540, "Zone aux champignons.", "fleur", "mushroom_zone"),
     ("berry", "BUISSON À BAIES", "BAIES DE CRÉPUSCULE", 0.50, 0.7, 480, "Lisières et plaines.", "fleur"),
     ("quartz", "ROCHER DE QUARTZ", "QUARTZ LUNAIRE", 0.30, 0.4, 1200, "Hauteurs et montagnes.", "rocher"),
 ]
@@ -635,11 +708,14 @@ for i_, row_v in enumerate(HARVEST):
     for c_, v in enumerate(row_v):
         fmt = "0%" if c_ in (3, 4) else None
         put(ws, rr, c_ + 1, v, GREY if c_ in (0, 7) else BLUE, fmt, align=Alignment(horizontal="center") if c_ in (3, 4, 5) else None)
+    if len(row_v) < 9:
+        put(ws, rr, 9, "", BLUE)
 r += len(HARVEST) + 2
 for t in ["Taux d'obtention : chance d'obtenir la ressource à chaque récolte, multipliée par la CHANCE (points d'eau).",
           "Au-delà de 100 % : obtention sûre + chance d'une de plus (110 % = 1 sûre + 10 % d'une 2e ; 300 % = 3).",
           "Récolte ratée : l'élément repousse quand même (comme une récolte réussie).",
-          "Famille (arbre / fleur / rocher) : pour l'onglet RESSOURCES de l'inventaire."]:
+          "Famille (arbre / fleur / rocher) : pour l'onglet RESSOURCES de l'inventaire.",
+          "Zone : identifiant d'une zone (onglet Zones) où l'élément apparaît uniquement ; vide = partout."]:
     ws.cell(row=r, column=1, value=t).font = NOTE
     r += 1
 r += 1

@@ -13,7 +13,9 @@ const Items = preload("res://scripts/items.gd")
 ## Créatures présentes dans la forêt (les autres viendront avec leurs zones).
 const BEASTS := [
 	{"id": "bramble", "corrupt": true, "desc": "Un amas de ronces noires animé par la corruption. Il lance des rochers, griffe et bondit sur sa proie. Plus on s'éloigne de la stèle, plus il est fort.",
-		"where": "Forêt dense, loin de l'eau, à plus de %d m de la stèle."},
+		"where": "Forêt dense, loin de l'eau, à plus de %d m de la stèle ; jamais au hasard dans la zone aux champignons."},
+	{"id": "champi", "corrupt": true, "desc": "Un champignon corrompu sur pattes de racines, toujours en bande. Au repos, à moitié enterré, on le prend pour un champignon. Coup de chapeau, spores lancées, nuage toxique... et en groupe, la ronde mycélienne : un anneau qui grandit sous vos pieds et explose, d'autant plus fort qu'ils sont nombreux.",
+		"where": "Zone aux champignons uniquement. Petits et vifs à l'entrée de la zone, énormes près du sanctuaire de la Sphère Rouge (niveau 20)."},
 	{"id": "moss", "corrupt": false, "desc": "Une boule de mousse tiède et curieuse. Caressé, il offre une feuille et suit le voyageur un moment. Le tuer coûte de la réputation.",
 		"where": "Plaines et berges ; bien plus nombreux près de la stèle."},
 	{"id": "fawn", "corrupt": false, "desc": "Un faon pâle aux bois couverts de petits champignons lumineux. Craintif : il fuit qui court vers lui ou le bruit d'un tir.",
@@ -35,6 +37,7 @@ var d_desc: Label
 var d_stats: Label
 var d_drops: VBoxContainer
 var d_note: Label
+var map_b: Button
 
 
 func _init(m := "beasts") -> void:
@@ -100,6 +103,13 @@ func _init(m := "beasts") -> void:
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(sp)
+	map_b = Button.new()
+	map_b.text = "VOIR SUR LA CARTE"
+	map_b.custom_minimum_size = Vector2(300, 54)
+	map_b.add_theme_font_size_override("font_size", 19)
+	map_b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	map_b.pressed.connect(_show_map)
+	right.add_child(map_b)
 	d_note = _lbl(right, 13, Color(0.6, 0.66, 0.78))
 	_build_list()
 
@@ -177,7 +187,7 @@ func _harv(id: String) -> Dictionary:
 
 func _title(id: String) -> String:
 	if mode == "beasts":
-		return String(AD.V["%s.name" % id])
+		return String(AD.V["%s.name" % id])   # bramble.name, champi.name, moss.name, fawn.name
 	return String(_harv(id)["name"])
 
 
@@ -201,6 +211,20 @@ func open(player) -> void:
 func focus_first() -> void:
 	if buttons.has(sel):
 		(buttons[sel] as Control).call_deferred("grab_focus")
+
+
+## Zone où trouver l'entrée choisie ("" : partout).
+func _zone_of(id: String) -> String:
+	if mode == "beasts":
+		return String(AD.V["champi.zone"]) if id == "champi" else ""
+	return String(_harv(id).get("zone", ""))
+
+
+func _show_map() -> void:
+	if p == null or sel == "":
+		return
+	var col := Color(1.0, 0.35, 0.3) if mode == "beasts" and _beast(sel)["corrupt"] else (Color(0.4, 1.0, 0.6) if mode == "beasts" else Color(0.45, 0.8, 1.0))
+	p.hud.show_on_map(p, {"zone": _zone_of(sel), "label": _title(sel), "color": col})
 
 
 static func pct(x: float) -> String:
@@ -280,6 +304,14 @@ func select(id: String) -> void:
 					hp_max = maxf(hp_max, float(lv["hp"]))
 				d_stats.text = "Niveaux : 1 à %d\nPV : %d à %d" % [AD.BRAMBLE_MAX_LEVEL, int(hp_min), int(hp_max)]
 				for e in AD.LOOT.get("bramble", []):
+					var q := "×%d" % int(e["min"]) if int(e["min"]) == int(e["max"]) else "×%d à %d" % [int(e["min"]), int(e["max"])]
+					_drop_row(e["item"], float(e["chance"]), q + " par obtention")
+			"champi":
+				var lo: Dictionary = AD.CHAMPI_LEVELS[0]
+				var hi: Dictionary = AD.CHAMPI_LEVELS[AD.CHAMPI_LEVELS.size() - 1]
+				d_stats.text = "Niveaux : 1 à %d\nPV : %d à %d\nTaille : %s à %s m" % [AD.CHAMPI_LEVELS.size(), int(lo["hp"]), int(hi["hp"]),
+					String.num(float(lo["size"]), 2), String.num(float(hi["size"]), 1)]
+				for e in AD.LOOT.get("champignard", []):
 					var q := "×%d" % int(e["min"]) if int(e["min"]) == int(e["max"]) else "×%d à %d" % [int(e["min"]), int(e["max"])]
 					_drop_row(e["item"], float(e["chance"]), q + " par obtention")
 			"moss":
