@@ -392,7 +392,7 @@ func _ready() -> void:
 	# --- bas gauche : vie
 	var hp_panel := PanelContainer.new()
 	hp_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(hp_panel, 0.0, 1.0, 0.0, 1.0, 20, -70, 200, -20)
+	_place(hp_panel, 0.0, 1.0, 0.0, 1.0, 20, -70, 300 if Settings.world_mode else 200, -20)
 	root.add_child(hp_panel)
 	var hp_vb := VBoxContainer.new()
 	hp_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -814,7 +814,15 @@ func update_player(p) -> void:
 	var extra := ""
 	if p.has_skill("A7"):
 		extra += "   FEU %s" % ("PRÊT (C / ◀)" if p.fireball_cd <= 0.0 else "%d s" % int(ceil(p.fireball_cd)))
-	hp_label.text = "VIES %d" % p.lives
+	if Settings.world_mode:
+		# aventure : pas de vies ; l'encadré montre la potion de résurrection si on en a
+		var nrv: int = int(p.loot.get("potion_revive", 0))
+		hp_label.get_parent().get_parent().visible = nrv > 0
+		hp_label.text = "RÉSURRECTION ×%d%s" % [nrv, "" if Settings.revive_on else "  (désactivée)"]
+		hp_label.add_theme_font_size_override("font_size", 17)
+		hp_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45) if Settings.revive_on else Color(0.6, 0.6, 0.68))
+	else:
+		hp_label.text = "VIES %d" % p.lives
 	skill_label.text = extra.strip_edges()
 	var counts := {"wood": p.wood, "magic_wood": p.magic_wood, "stone": p.stone, "magic_stone": p.magic_stone,
 		"cloud": p.clouds, "magic_cloud": p.magic_clouds, "coins": p.coins}

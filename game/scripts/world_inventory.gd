@@ -6,6 +6,7 @@ extends ColorRect
 ## (open(), next_page(), visible) pour que hud.gd puisse l'utiliser à sa place.
 
 const UI = preload("res://scripts/ui.gd")
+const AD = preload("res://scripts/adventure_data.gd")
 const PistolView = preload("res://scripts/pistol_view.gd")
 const COLS := 8
 const ROWS := 3
@@ -282,6 +283,8 @@ func _refresh() -> void:
 		selected = ""
 	grid_box.visible = selected == ""
 	detail.visible = selected != ""
+	for k in 3:   # pistolet en gros plan, nom, description : masqués quand une fiche est ouverte (place)
+		obj_page.get_child(k).visible = selected == ""
 	if selected != "":
 		_fill_detail()
 
@@ -333,6 +336,14 @@ func _refresh_use() -> void:
 			d_effect.text += "  →  %d / %d" % [int(ceil(p.hp + gain)), int(p.max_hp())]
 		else:
 			d_effect.text += "  (déjà au maximum)"
+	if selected == "potion_revive":
+		qty.visible = false
+		d_effect.text = ("ACTIVÉE : si tu tombes, une potion est consommée et tu revis sur place avec %d %% de ta vie." if Settings.revive_on
+			else "DÉSACTIVÉE : si tu tombes, tu te réveilles à la stèle (perte de réputation) et la potion est gardée.") % int(round(float(AD.V["items.potion_revive.hp"]) * 100))
+		use_b.text = "DÉSACTIVER" if Settings.revive_on else "ACTIVER"
+		use_b.disabled = false
+		return
+	qty.visible = true
 	use_b.text = "UTILISER ×%d" % k
 	use_b.disabled = _max_use() <= 0
 
@@ -363,6 +374,11 @@ func _select(id: String) -> void:
 
 
 func _use() -> void:
+	if selected == "potion_revive":
+		Settings.revive_on = not Settings.revive_on
+		Sfx.play("equip", -4.0, 1.3)
+		_refresh_use()
+		return
 	if selected == "potion_heal":
 		var before: float = p.hp
 		var used := 0

@@ -45,6 +45,7 @@ static func save(main) -> void:
 	cf.set_value("progression", "caracteristiques", Settings.stat_points)
 	cf.set_value("progression", "ameliorations", Settings.weapon_upg)
 	cf.set_value("progression", "quetes_finies", Settings.quests_done)
+	cf.set_value("progression", "resurrection_active", Settings.revive_on)
 	cf.set_value("progression", "chats_mousse_tues", Settings.moss_kills)
 	cf.set_value("progression", "repere", main.waypoint)
 	cf.set_value("progression", "lieux", main.discovered.keys())
@@ -99,6 +100,7 @@ static func apply(main) -> bool:
 	Settings.stat_points = d.get("progression/caracteristiques", {})
 	Settings.weapon_upg = d.get("progression/ameliorations", {})
 	Settings.quests_done = d.get("progression/quetes_finies", {})
+	Settings.revive_on = d.get("progression/resurrection_active", true)
 	Settings.moss_kills = d.get("progression/chats_mousse_tues", 0)
 	main.waypoint = d.get("progression/repere", null)
 	for id in d.get("progression/lieux", []):

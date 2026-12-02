@@ -324,6 +324,13 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
 - Bestiaire / ressources : bouton VOIR SUR LA CARTE -> carte avec la zone en surbrillance (extérieur assombri,
   contour qui pulse) ou toute la carte si l'élément est partout (world_map_ui.open_highlight, hud.show_on_map).
 
+- Aventure : plus d'affichage « VIES » (les vies ne servent qu'aux mini-jeux) ; la mort ramène à la stèle avec perte de
+  réputation. Potion de résurrection (assets/ui/potion_revive.png, OpenArt) : ACTIVER / DÉSACTIVER dans sa fiche
+  (Settings.revive_on, sauvegardé) ; activée, à la mort une potion est consommée et on revit sur place avec
+  items.potion_revive.hp (10 %) de la vie max et items.potion_revive.invuln (3 s) d'invulnérabilité, sans perte de
+  réputation (main._revive_with_potion). L'encadré en bas à gauche affiche « RÉSURRECTION ×N » si on en a. Pas encore
+  obtenable (menu TEST). Inventaire : le pistolet en gros plan se masque quand une fiche est ouverte.
+
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 
 - 1. Chat mousse givré : resource:Q6QLKptGIHKXhudt9e4P

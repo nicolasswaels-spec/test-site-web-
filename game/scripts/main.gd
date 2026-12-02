@@ -2811,6 +2811,14 @@ func _on_orb_destroyed() -> void:
 
 func _on_player_died(p) -> void:
 	if world:
+		# potion de résurrection activée (inventaire) : on revit sur place, sans pénalité
+		var ItemsR = load("res://scripts/items.gd")
+		if Settings.revive_on and ItemsR.count(p, "potion_revive") > 0:
+			p.can_revive = false
+			p.respawn_t = 999.0     # pas de réveil à la stèle pendant la résurrection
+			p.hud.show_center("RÉSURRECTION", "La potion de résurrection te relève...", 1.6)
+			get_tree().create_timer(1.4).timeout.connect(func(): _revive_with_potion(p))
+			return
 		# aventure : on se réveille à la stèle avec 1 PV (pas de vies)
 		p.can_revive = false
 		p.respawn_t = WORLD_RESPAWN_TIME
@@ -2829,6 +2837,24 @@ func _on_player_died(p) -> void:
 		p.respawn_t = OUT_WAIT_BASE + OUT_WAIT_STEP * p.out_deaths
 		p.out_deaths += 1
 		p.hud.show_center("ÉLIMINÉ", "Plus de vie : réapparition plus loin dans %d s" % int(p.respawn_t), 2.5)
+
+
+## Potion de résurrection : consommée, on revit sur place avec items.potion_revive.hp de la vie max.
+func _revive_with_potion(p) -> void:
+	if not is_instance_valid(p) or not p.dead:
+		return
+	var ItemsR = load("res://scripts/items.gd")
+	var ADr = load("res://scripts/adventure_data.gd")
+	ItemsR.add(p, "potion_revive", -1)
+	var spot: Vector3 = p.global_position
+	p.respawn(Vector3(spot.x, maxf(spot.y, 0.0) + 0.3, spot.z), float(ADr.V["items.potion_revive.invuln"]))
+	p.hp = maxf(1.0, p.max_hp() * float(ADr.V["items.potion_revive.hp"]))
+	p.respawn_t = 0.0
+	knockback_around(spot, 6.0, 9.0)
+	spawn_impact(spot + Vector3(0, 1.0, 0), Vector3.UP, Color(1.0, 0.85, 0.4), 30, 1.6)
+	Sfx.play("win", -4.0, 1.2)
+	var left: int = ItemsR.count(p, "potion_revive")
+	p.hud.show_center("DE RETOUR !", "%d %% de vie · invulnérable %d s · potions de résurrection : %d" % [int(round(float(ADr.V["items.potion_revive.hp"]) * 100)), int(ADr.V["items.potion_revive.invuln"]), left], 2.5)
 
 
 ## Lancer la vague en avance : la moitié du temps restant est reportée à la pause suivante.

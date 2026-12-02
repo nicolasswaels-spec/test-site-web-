@@ -23,4 +23,5 @@ var challenges := {}          # monde ouvert : défis débloqués (progression.g
 var unlocks := {}             # monde ouvert : recettes débloquées par la quête (id -> true)
 var stat_points := {}          # monde ouvert : points de caractéristiques investis (élément -> points)
 var weapon_upg := {}           # monde ouvert : améliorations du pistolet (branche -> niveau)
+var revive_on := true         # monde ouvert : potion de résurrection activée (inventaire)
 var quests_done := {}          # monde ouvert : quêtes terminées (nom -> true), ex. « PREMIER VOYAGE »

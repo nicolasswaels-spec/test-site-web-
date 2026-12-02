@@ -111,6 +111,8 @@ const V := {
 	"rep.rank_cap": 2.0,
 	"rep.death_loss": 0.2,
 	"items.potion_heal.heal": 10.0,
+	"items.potion_revive.hp": 0.1,
+	"items.potion_revive.invuln": 3.0,
 }
 
 ## Ronceux : un élément par niveau (1 à N).
@@ -263,6 +265,11 @@ const ITEMS := {
 		"desc": "Un prisme de quartz laiteux qui capte la lumière de la lune et la rend en reflets bleus.",
 		"how": "Rocher de quartz (hauteurs).",
 		"harvest": true,
+	},
+	"potion_revive": {
+		"name": "POTION DE RÉSURRECTION",
+		"desc": "Une fiole ailée de lumière dorée, où flotte une plume de phénix. Activée, elle te relève sur place quand tu tombes, avec un peu de vie.",
+		"how": "Pas encore obtenable (menu TEST).",
 	},
 	"potion_heal": {
 		"name": "POTION DE SOIN",

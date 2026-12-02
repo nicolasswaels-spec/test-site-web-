@@ -690,7 +690,9 @@ ws = sheet("Créations & ressources", "CRÉATIONS ET RESSOURCES", "Inventaire de
            [30, 62, 34, 12, 16, 4, 4, 4, 4, 4, 4, 22])
 r = section(ws, 4, "Effets")
 ws.column_dimensions["A"].width = 40
-r = params(ws, r, [("Potion de soin : PV rendus", 10, "PV", "Sans dépasser le maximum. Le texte {soin} des descriptions est remplacé par cette valeur.", "items.potion_heal.heal")])
+r = params(ws, r, [("Potion de soin : PV rendus", 10, "PV", "Sans dépasser le maximum. Le texte {soin} des descriptions est remplacé par cette valeur.", "items.potion_heal.heal"),
+                   ("Potion de résurrection : vie au retour", 0.10, "%", "Activée dans l'inventaire : à la mort, on revit sur place avec cette part de la vie max (pas de retour à la stèle, pas de perte de réputation).", "items.potion_revive.hp"),
+                   ("Potion de résurrection : invulnérabilité", 3, "s", "Juste après la résurrection.", "items.potion_revive.invuln")])
 r = section(ws, r, "Récolte dans la forêt (lue par le jeu) : touche d'action près d'un élément particulier")
 table_mark(ws, r, "harvest")
 header(ws, r, ["Identifiant", "Élément", "Ressource obtenue", "Chance par zone de 128 m", "Taux d'obtention", "Repousse (s)", "Où le trouver", "Famille", "Zone"])
@@ -738,6 +740,8 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
           "Buisson à baies (lisières et plaines).", "non", "berry"),
          ("QUARTZ LUNAIRE", "Un prisme de quartz laiteux qui capte la lumière de la lune et la rend en reflets bleus.",
           "Rocher de quartz (hauteurs).", "non", "quartz"),
+         ("POTION DE RÉSURRECTION", "Une fiole ailée de lumière dorée, où flotte une plume de phénix. Activée, elle te relève sur place quand tu tombes, avec un peu de vie.",
+          "Pas encore obtenable (menu TEST).", "oui", "potion_revive"),
          ("POTION DE SOIN", "Restaure {soin} PV, sans dépasser le maximum.", "Création à la sphère.", "oui", "potion_heal"),
          ("BALLES EN BOIS", "Taillées dans l'écorce lunaire, encore parcourues de sève : elles frappent plus fort que les balles ordinaires. Maintiens R / X pour les choisir.",
           "Création à la sphère (1 écorce lunaire = 10 balles).", "non", "wood_bullet")]
