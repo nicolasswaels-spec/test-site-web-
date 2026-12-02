@@ -1,7 +1,7 @@
 extends Control
-## Barre d'expérience de l'aventure, en bas de l'écran : médaillon du niveau (bois et or) à gauche,
-## longue barre gravée (cadre d'écorce, liseré doré, crans tous les 10 %), remplissage vert-turquoise
-## avec un reflet qui défile ; la barre s'anime quand on gagne de l'expérience (« +5 XP »).
+## Barre d'expérience de l'aventure, en bas de l'écran : cadre peint (bois sculpté, liseré doré, runes ;
+## assets/ui/xp_frame.png, généré sur OpenArt) avec le niveau dans le médaillon de gauche ; remplissage
+## vert-turquoise dans la rainure, reflet qui défile ; éclat et « +5 XP » quand on gagne de l'expérience.
 
 const Prog = preload("res://scripts/progression.gd")
 
@@ -29,69 +29,64 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+const FRAME := "res://assets/ui/xp_frame.png"   # cadre peint (OpenArt) : 1100 × 157
+const GROOVE := Rect2(177, 54, 864, 50)          # rainure (transparente) dans le cadre
+const MED_C := Vector2(109, 78.5)                # médaillon du niveau
+const MED_R := 53.0
+var frame_tex: Texture2D
+
+
 func _draw() -> void:
 	var info := Prog.level_info()
 	var font := ThemeDB.fallback_font
-	var h := 16.0
-	var med_r := 22.0
-	var x0 := med_r * 2.0 + 6.0
-	var y0 := size.y - h - 8.0
-	var w := size.x - x0 - 6.0
-	var bar := Rect2(x0, y0, w, h)
+	if frame_tex == null and ResourceLoader.exists(FRAME):
+		frame_tex = load(FRAME)
+	var k := size.x / 1100.0
+	var fh := 157.0 * k
+	var y0 := size.y - fh
+	var bar := Rect2(Vector2(GROOVE.position.x * k, y0 + GROOVE.position.y * k), GROOVE.size * k)
 	var glow := gain_t / 1.8
-	# cadre : écorce sombre, liseré doré, ombre
-	_rounded(bar.grow(6.0), Color(0, 0, 0, 0.45), 10.0)
-	_rounded(bar.grow(5.0), Color(0.22, 0.13, 0.07), 9.0)
-	_rounded(bar.grow(3.0), Color(0.78, 0.6, 0.28).lerp(Color(1, 0.9, 0.5), glow), 7.0)
-	_rounded(bar.grow(1.5), Color(0.12, 0.07, 0.04), 6.0)
-	_rounded(bar, Color(0.05, 0.07, 0.06), 5.0)
-	# remplissage : dégradé vert mousse -> turquoise, reflet en haut, vague lumineuse
+	# fond de la rainure, puis remplissage vert mousse -> turquoise avec reflet et vague lumineuse
+	draw_rect(bar.grow(2.0), Color(0.03, 0.04, 0.05))
+	var w := bar.size.x
+	var h := bar.size.y
 	var fw := w * clampf(shown, 0.0, 1.0)
 	if fw > 1.0:
-		var steps := 24
+		var steps := 32
 		for i in steps:
 			var a := float(i) / steps
-			var b := float(i + 1) / steps
 			if a * w >= fw:
 				break
-			var seg := Rect2(x0 + a * w, y0, minf((b - a) * w, fw - a * w), h)
-			draw_rect(seg, Color(0.32, 0.72, 0.36).lerp(Color(0.3, 0.95, 0.85), a).lerp(Color(1, 1, 0.8), glow * 0.35))
-		draw_rect(Rect2(x0, y0 + 2.0, fw, 3.0), Color(1, 1, 1, 0.28))
-		var sx := fposmod(_t * 160.0, w + 120.0) - 60.0
-		if sx < fw:
-			for k in 8:
-				var xx := sx + k * 4.0
-				if xx > 0.0 and xx < fw:
-					draw_rect(Rect2(x0 + xx, y0, 4.0, h), Color(1, 1, 1, 0.12 * sin(PI * k / 8.0)))
-	# crans gravés tous les 10 %
-	for i in range(1, 10):
-		var xx := x0 + w * i / 10.0
-		draw_line(Vector2(xx, y0 + 3), Vector2(xx, y0 + h - 3), Color(0, 0, 0, 0.35), 1.5)
-		draw_line(Vector2(xx + 1, y0 + 3), Vector2(xx + 1, y0 + h - 3), Color(1, 0.9, 0.6, 0.12), 1.0)
-	# texte au-dessus de la barre
+			var seg := Rect2(bar.position.x + a * w, bar.position.y, minf(w / steps + 1.0, fw - a * w), h)
+			draw_rect(seg, Color(0.3, 0.7, 0.34).lerp(Color(0.32, 0.95, 0.85), a).lerp(Color(1, 1, 0.8), glow * 0.35))
+		draw_rect(Rect2(bar.position + Vector2(0, h * 0.12), Vector2(fw, h * 0.22)), Color(1, 1, 1, 0.25))
+		draw_rect(Rect2(bar.position + Vector2(0, h * 0.75), Vector2(fw, h * 0.25)), Color(0, 0, 0, 0.18))
+		var sx := fposmod(_t * 180.0, w + 140.0) - 70.0
+		for j in 10:
+			var xx := sx + j * 4.0
+			if xx > 0.0 and xx < fw:
+				draw_rect(Rect2(bar.position.x + xx, bar.position.y, 4.0, h), Color(1, 1, 1, 0.13 * sin(PI * j / 10.0)))
+	# médaillon : fond sombre
+	var mc := Vector2(MED_C.x * k, y0 + MED_C.y * k)
+	draw_circle(mc, MED_R * k + 1.0, Color(0.06, 0.12, 0.1).lerp(Color(0.25, 0.4, 0.3), glow))
+	# cadre peint par-dessus
+	if frame_tex:
+		draw_texture_rect(frame_tex, Rect2(0, y0, size.x, fh), false, Color(1, 1, 1).lerp(Color(1.25, 1.2, 1.0), glow))
+	# niveau dans le médaillon
+	var lv := str(info[0])
+	var lw := font.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	_outlined(font, mc + Vector2(-lw * 0.5, 10.0), lv, 26, Color(1.0, 0.92, 0.6))
+	var nw := font.get_string_size("NIV", HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	_outlined(font, mc + Vector2(-nw * 0.5, -10.0), "NIV", 10, Color(0.85, 0.8, 0.6))
+	# texte dans la barre
 	var txt := "%d / %d XP" % [info[1], info[2]]
 	if info[3]:
-		txt += "   ·   niveau maximum pour l'instant"
-	_outlined(font, Vector2(x0 + 4.0, y0 - 9.0), txt, 15, Color(0.95, 0.92, 0.8))
+		txt += "  ·  niveau maximum pour l'instant"
+	var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	_outlined(font, Vector2(bar.position.x + (w - tw) * 0.5, bar.position.y + h * 0.5 + 5.0), txt, 14, Color(0.97, 0.95, 0.86))
 	if gain_t > 0.0:
-		var gw := font.get_string_size(gain_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		_outlined(font, Vector2(x0 + w - gw - 4.0, y0 - 9.0 - (1.0 - glow) * 10.0), gain_txt, 18, Color(0.6, 1.0, 0.7, glow))
-	# médaillon du niveau
-	var mc := Vector2(med_r + 2.0, y0 + h * 0.5 - 4.0)
-	draw_circle(mc + Vector2(0, 2), med_r + 3.0, Color(0, 0, 0, 0.45))
-	draw_circle(mc, med_r + 2.0, Color(0.22, 0.13, 0.07))
-	draw_circle(mc, med_r, Color(0.85, 0.66, 0.3).lerp(Color(1, 0.92, 0.55), glow))
-	draw_circle(mc, med_r - 3.0, Color(0.16, 0.1, 0.06))
-	draw_circle(mc, med_r - 5.0, Color(0.1, 0.22, 0.16))
-	for k in 8:
-		var a := TAU * k / 8.0 + PI / 8.0
-		draw_circle(mc + Vector2(cos(a), sin(a)) * (med_r - 1.5), 1.6, Color(0.35, 0.22, 0.1))
-	var lv := str(info[0])
-	var lw := font.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	_outlined(font, mc + Vector2(-lw * 0.5, 8.0), lv, 22, Color(1.0, 0.92, 0.6))
-	var nv := "NIV"
-	var nw := font.get_string_size(nv, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-	_outlined(font, mc + Vector2(-nw * 0.5, -8.0), nv, 10, Color(0.85, 0.8, 0.6))
+		var gw := font.get_string_size(gain_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		_outlined(font, Vector2(bar.position.x + w - gw, bar.position.y - 12.0 - (1.0 - glow) * 12.0), gain_txt, 20, Color(0.6, 1.0, 0.7, glow))
 
 
 func _rounded(r: Rect2, c: Color, rad: float) -> void:

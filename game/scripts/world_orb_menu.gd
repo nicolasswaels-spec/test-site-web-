@@ -356,13 +356,14 @@ func _update_recipe() -> void:
 		parts.append("%d × %s (tu en as %d)" % [int(recipe["cost"][k]) * n, Items.LIST[k]["name"].to_lower(), Items.count(p, k)])
 	craft_cost.text = "Coût : " + ", ".join(parts)
 	craft_make.disabled = Items.max_craft(p, recipe) < n
-	craft_make.text = "FABRIQUER ×%d" % n
+	var q := int(recipe.get("qty", 1))
+	craft_make.text = "FABRIQUER ×%d" % n + ("  (%d %s)" % [n * q, it["name"].to_lower()] if q > 1 else "")
 
 
 func _craft() -> void:
 	var n := int(craft_spin.value)
 	if Items.craft(p, recipe, n):
-		craft_msg.text = "+%d %s · dans ton inventaire" % [n, Items.LIST[recipe["id"]]["name"].to_lower()]
+		craft_msg.text = "+%d %s · dans ton inventaire" % [n * int(recipe.get("qty", 1)), Items.LIST[recipe["id"]]["name"].to_lower()]
 		Sfx.play("coin", -2.0, 1.1)
 	else:
 		craft_msg.text = "Pas assez de ressources."

@@ -222,6 +222,14 @@ var build_prompt: Label
 var notice_label: Label
 var notice_t := 0.0
 var slots: Array[PanelContainer] = []
+var ammo_icon: TextureRect
+const BUILD_ICON := "res://assets/ui/w_build.png"
+const WORN_ICON := "res://assets/ui/w_pistol_worn.png"
+const W_ICONS := {0: "res://assets/ui/w_pistol.png", 1: "res://assets/ui/w_rifle.png", 4: "res://assets/ui/w_cryo.png",
+	5: "res://assets/ui/w_shock.png", 6: "res://assets/ui/w_sniper.png", 7: "res://assets/ui/w_zeus.png"}
+var _slot_tex := {}
+const AmmoWheel = preload("res://scripts/ammo_wheel.gd")
+var ammo_wheel: Control
 var slot_on: StyleBoxFlat
 var slot_off: StyleBoxFlat
 var center_box: VBoxContainer
@@ -362,7 +370,20 @@ func _ready() -> void:
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(icon)
 		res_rows[kind] = {"row": row, "label": lab, "pop": pop}
-	ammo_label = _label(br, "30 / ∞", 36)
+	# compteur de balles, précédé de l'icône de la munition chargée (aventure)
+	var arow := HBoxContainer.new()
+	arow.alignment = BoxContainer.ALIGNMENT_END
+	arow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arow.add_theme_constant_override("separation", 8)
+	br.add_child(arow)
+	ammo_icon = TextureRect.new()
+	ammo_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ammo_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ammo_icon.custom_minimum_size = Vector2(44, 44)
+	ammo_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ammo_icon.visible = false
+	arow.add_child(ammo_icon)
+	ammo_label = _label(arow, "30 / ∞", 36)
 	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	info_label = _label(br, "", 15, Color(0.85, 0.9, 1.0))
 	info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -381,15 +402,31 @@ func _ready() -> void:
 	slot_off = UI.box(Color(0.07, 0.06, 0.16, 0.72), 10, 14.0, 8.0)
 	slot_off.border_color = Color(1.0, 0.8, 0.42, 0.25)
 	slot_off.set_border_width_all(1)
-	for txt in ["1\nPISTOLET", "2\nFUSIL", "3\nHACHE", "4\nBÂTIR"]:
+	# cases d'armes : icône de l'arme (et son numéro en petit), plus de nom
+	for i in 4:
 		var p := PanelContainer.new()
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p.custom_minimum_size = Vector2(100, 70)
 		p.add_theme_stylebox_override("panel", slot_off)
-		var l := _label(p, txt, 16)
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var ic := TextureRect.new()
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(72, 54)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(ic)
+		var num := Label.new()
+		num.text = str(i + 1)
+		num.add_theme_font_size_override("font_size", 13)
+		num.add_theme_constant_override("outline_size", 5)
+		num.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		num.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		num.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		num.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(num)
 		slot_row.add_child(p)
 		slots.append(p)
+	(slots[2].get_child(0) as TextureRect).texture = load("res://assets/ui/w_axe.png")
+	(slots[3].get_child(0) as TextureRect).texture = load(BUILD_ICON) if ResourceLoader.exists(BUILD_ICON) else load("res://assets/ui/wood.png")
 
 	# --- centre : grands messages
 	center_box = VBoxContainer.new()
@@ -439,7 +476,7 @@ func _ready() -> void:
 
 	# aventure : barre d'expérience stylisée, en bas au centre
 	xp_bar = XpBar.new()
-	_place(xp_bar, 0.5, 1.0, 0.5, 1.0, -300, -74, 300, -10)
+	_place(xp_bar, 0.5, 1.0, 0.5, 1.0, -330, -104, 330, -8)
 	root.add_child(xp_bar)
 	xp_bar.visible = false
 
@@ -732,12 +769,16 @@ func update_player(p) -> void:
 	else:
 		build_prompt.text = ""
 	var si: int = p.slot_index()
-	var short := {0: "PISTOLET", 1: "FUSIL", 4: "CRYO", 5: "CHOC", 6: "SNIPER", 7: "ZEUS"}
 	for i in slots.size():
 		slots[i].add_theme_stylebox_override("panel", slot_on if i == si else slot_off)
 		if i < 2:
 			var w: int = p.loadout[i]
-			(slots[i].get_child(0) as Label).text = "%d\n%s" % [i + 1, short[w] if w >= 0 else "—"]
+			var path: String = ""
+			if w >= 0:
+				path = WORN_ICON if (p.explore and w == 0 and ResourceLoader.exists(WORN_ICON)) else W_ICONS.get(w, "")
+			if _slot_tex.get(i, "?") != path:
+				_slot_tex[i] = path
+				(slots[i].get_child(0) as TextureRect).texture = load(path) if path != "" else null
 			slots[i].modulate.a = 1.0 if w >= 0 else 0.35
 		slots[i].visible = i == 0 or not p.explore   # exploration : seulement le pistolet
 	xp_bar.visible = p.explore
@@ -749,8 +790,16 @@ func update_player(p) -> void:
 				ammo_label.text = "RAYON ∞"
 				info_label.text = "Rayon de glace : ajoute des statuts de glace (1 à 10) ; plus il y en a, plus la cible est lente et vulnérable"
 			else:
-				ammo_label.text = "RECHARGE..." if p.reloading else "%d / ∞" % p.ammo
-				info_label.text = ("Coup par coup · " if p.weapon == 0 else "") + "Clic G / RT : tirer · Clic D / LT : viser · R / X : recharger"
+				var stock: int = p.ammo_stock(p.mag_type) if p.explore else -1
+				ammo_label.text = "RECHARGE..." if p.reloading else "%d / %s" % [p.ammo, "∞" if stock < 0 else str(stock)]
+				info_label.text = ("Coup par coup · " if p.weapon == 0 else "") + "Clic G / RT : tirer · Clic D / LT : viser · R / X : recharger" \
+					+ (" (maintenir : munitions)" if p.explore else "")
+				ammo_icon.visible = p.explore
+				if p.explore:
+					var ic: String = AmmoWheel.ICONS.get(p.mag_type, "")
+					if ammo_icon.get_meta("path", "") != ic:
+						ammo_icon.set_meta("path", ic)
+						ammo_icon.texture = load(ic) if ResourceLoader.exists(ic) else null
 			mode = 0
 			if p.aiming:
 				mode = 3
@@ -828,6 +877,28 @@ func set_progress(ratio: float) -> void:
 	progress_bar.visible = ratio >= 0.0
 	if ratio >= 0.0:
 		progress_bar.value = clampf(ratio, 0.0, 1.0)
+
+
+## Roue des munitions (aventure).
+func ammo_wheel_open() -> bool:
+	return ammo_wheel != null and ammo_wheel.visible
+
+
+func open_ammo_wheel(p) -> void:
+	if ammo_wheel == null:
+		ammo_wheel = AmmoWheel.new()
+		_place(ammo_wheel, 0.5, 0.5, 0.5, 0.5, -380, -380, 380, 380)
+		prompt_label.get_parent().add_child(ammo_wheel)
+	ammo_wheel.open(p)
+	_refresh_mouse()
+
+
+func close_ammo_wheel(confirm: bool) -> String:
+	if ammo_wheel == null:
+		return ""
+	var id: String = ammo_wheel.close(confirm)
+	_refresh_mouse()
+	return id
 
 
 ## Bandeau « touche d'action » (aventure) : touche dessinée + action ; "" le cache.
@@ -954,7 +1025,7 @@ func damage_flash() -> void:
 
 ## Un menu (pause, fin, confirmation, inventaire) de ce joueur est ouvert.
 func menu_open() -> bool:
-	return confirm_panel.visible or inventory_panel.visible or pause_panel.visible or end_panel.visible \
+	return ammo_wheel_open() or confirm_panel.visible or inventory_panel.visible or pause_panel.visible or end_panel.visible \
 		or orb_panel.visible or craft_panel.visible or _extra_open() != null or (test_panel != null and test_panel.visible)
 
 
@@ -974,6 +1045,10 @@ func handle_input(ev: InputEvent) -> bool:
 			set_paused(true)
 			return true
 		return false
+	if ammo_wheel_open():
+		if _act(ev, "nav_back") or _act(ev, "pause"):
+			close_ammo_wheel(false)
+		return not (ev is InputEventMouseMotion)
 	if confirm_panel.visible:
 		if _act(ev, "nav_back") or _act(ev, "pause"):
 			_close_confirm(false)

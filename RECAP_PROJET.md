@@ -218,6 +218,15 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
 - Quantités : `scripts/qty_picker.gd` (− / nombre / + / MAX, molette) remplace les SpinBox (création, menu TEST).
 - Manette : stick gauche dans les menus = un pas par poussée puis répétition (hud._stick_nav en jeu,
   `scripts/stick_nav.gd` au menu principal) ; les axes du stick sont retirés des actions ui_*.
+- Munitions (aventure) : AD.AMMO (onglet Armes, « Munitions » : dégâts en plus, objet consommé). R / X court = recharger,
+  maintenu (WHEEL_HOLD 0,28 s) = roue `scripts/ammo_wheel.gd` (6 emplacements, fond assets/ui/ammo_wheel.png, choix au
+  stick ou à la souris, relâcher pour choisir). player : ammo_type (choisie), mag_type (dans le chargeur), _fill_mag
+  (charge ce qui reste, rend les balles spéciales non tirées, retour aux ordinaires à court), ammo_bonus().
+  Près d'une interaction à la manette (near_interact), X interagit au lieu de recharger. Balles en bois : recette
+  1 écorce lunaire -> 10 (colonne « Quantité produite » des recettes).
+- Barre d'expérience : cadre peint assets/ui/xp_frame.png (rainure et médaillon transparents).
+- Cases d'armes (deux modes) : icônes (w_*.png, w_pistol_worn.png en aventure, w_build.png) au lieu des noms.
+- Saut : bloqué après un menu tant que A n'est pas relâché (player.jump_lock).
 - Repère (`scripts/waypoint.gd`, main.waypoint, sauvegardé) : clic / A sur la grande carte (curseur au stick), clic droit / X
   pour l'enlever ; épingle bleue sur la mini-carte, chemin lumineux bleu + colonne de lumière, disparaît à 6 m.
   La mini-carte n'affiche plus les lieux découverts (seulement la stèle et le repère).

@@ -149,6 +149,7 @@ var potions := 0          # monde ouvert : potions de soin (création à la sph�
 var bark_pieces := 0      # monde ouvert : écorce lunaire (bouleaux lunaires)
 var ore_pieces := 0       # monde ouvert : minerai de braise (rochers de braise)
 var dawn_flowers := 0     # monde ouvert : fleurs d'aurore (buissons d'aurore)
+var wood_bullets := 0     # monde ouvert : balles en bois (création à la sphère)
 var move_lock := false    # immobilisé (ex. pendant une caresse)
 const AD = preload("res://scripts/adventure_data.gd")   # classeur de l'aventure
 const EXPLORE_MAX_HP: float = AD.V["player.max_hp"]     # aventure : PV max (au lieu de 100)
@@ -160,7 +161,7 @@ var bone_piles := 0
 ## Type de ressource -> propriété du joueur
 const RES_PROPS := {"wood": "wood", "stone": "stone", "coins": "coins", "magic_wood": "magic_wood", "magic_stone": "magic_stone",
 	"cloud": "clouds", "magic_cloud": "magic_clouds", "bone": "bones", "big_bone": "big_bones", "arrow_bone": "arrow_bones", "bone_pile": "bone_piles",
-	"moss_leaf": "moss_leaves", "potion_heal": "potions", "bark": "bark_pieces", "ore": "ore_pieces", "flower": "dawn_flowers"}
+	"moss_leaf": "moss_leaves", "potion_heal": "potions", "bark": "bark_pieces", "ore": "ore_pieces", "flower": "dawn_flowers", "wood_bullet": "wood_bullets"}
 var first_coin := true
 var build_mat := 0   # 0 bois, 1 pierre, 2 bois magique, 3 pierre magique, 4 nuage
 var build_target = null
@@ -201,6 +202,8 @@ func body_layer() -> int:
 
 
 ## Un menu de ce joueur est ouvert : il ne contrôle plus son personnage.
+var jump_lock := false
+
 func input_blocked() -> bool:
 	return hud != null and hud.menu_open()
 
@@ -759,9 +762,8 @@ func use_potion() -> bool:
 
 ## Monde ouvert : seules quelques actions existent pour l'instant.
 func _explore_input(event: InputEvent) -> void:
-	if event.is_action_pressed(a("reload")) and _is_gun(weapon):
-		_start_reload()
-	elif event.is_action_pressed(a("inventory")):
+	# recharger (pression courte) / roue des munitions (maintenue) : voir _ammo_input
+	if event.is_action_pressed(a("inventory")):
 		if hud:
 			hud.toggle_inventory(self)
 			get_viewport().set_input_as_handled()
@@ -783,6 +785,8 @@ func set_explore() -> void:
 	(gd["glow"] as OmniLight3D).light_color = Color.BLACK
 	_select_weapon(W.PISTOL, true)
 	ammo = gun_mag(W.PISTOL)   # chargeur du pistolet usé (classeur de l'aventure)
+	ammo_type = "base"
+	mag_type = "base"
 
 
 func _pick_piece(p: int) -> void:
@@ -1121,7 +1125,13 @@ func _physics_process(delta: float) -> void:
 	if aiming:
 		spd *= 0.6
 	spd *= move_speed_mult()
-	if Input.is_action_just_pressed(a("jump")) and is_on_floor() and not input_blocked() and not move_lock:
+	# A sert aussi à valider dans les menus : après un menu, le saut reste bloqué jusqu'à ce qu'on
+	# relâche A (sinon le A qui ferme la fenêtre fait aussi sauter le personnage)
+	if input_blocked():
+		jump_lock = true
+	elif jump_lock and not Input.is_action_pressed(a("jump")):
+		jump_lock = false
+	if Input.is_action_just_pressed(a("jump")) and is_on_floor() and not input_blocked() and not move_lock and not jump_lock:
 		velocity.y = JUMP_VELOCITY
 	var accel := 14.0 if is_on_floor() else 4.0
 	velocity.x = lerpf(velocity.x, dir.x * spd, minf(accel * delta, 1.0))
@@ -1173,7 +1183,8 @@ func _update_weapons(delta: float) -> void:
 		reload_t -= delta
 		if reload_t <= 0.0:
 			reloading = false
-			ammo = gun_mag(weapon) if _is_gun(weapon) else ammo
+			if _is_gun(weapon):
+				_fill_mag()
 
 	var firing := Input.is_action_pressed(a("fire")) and (captured or not (kbm and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))) and not move_lock
 	match weapon:
@@ -1255,6 +1266,7 @@ func _animate_avatar() -> void:
 
 
 func _process(delta: float) -> void:
+	_ammo_input(delta)
 	_animate_avatar()
 	if zeus_ray_boost > 0.0:
 		zeus_ray_boost = move_toward(zeus_ray_boost, 0.0, delta * 2.5)
@@ -1328,7 +1340,8 @@ func _process(delta: float) -> void:
 # ------------------------------------------------------------------ fusil
 
 func _start_reload() -> void:
-	if not _is_gun(weapon) or weapon == W.CRYO or weapon == W.SHOCK or weapon == W.SNIPER or weapon == W.ZEUS or reloading or ammo >= gun_mag(weapon):
+	if not _is_gun(weapon) or weapon == W.CRYO or weapon == W.SHOCK or weapon == W.SNIPER or weapon == W.ZEUS or reloading \
+			or (ammo >= gun_mag(weapon) and mag_type == ammo_type):
 		return
 	reloading = true
 	if explore:
@@ -1340,6 +1353,99 @@ func _start_reload() -> void:
 
 
 var last_shot_ms := -100000   # instant du dernier tir (le faon lunaire s'enfuit au bruit)
+
+# ------------------------------------------------------------------ munitions (aventure)
+## Munition choisie dans la roue (AD.AMMO : "base" infinie, "wood"...) et munition du chargeur actuel.
+var ammo_type := "base"
+var mag_type := "base"
+var near_interact := false     # main.gd : un livre / une sphère / un chat mousse / une récolte est à portée
+var _reload_hold := -1.0       # durée d'appui sur R / X (-1 : relâché ; -2 : appui ignoré)
+const WHEEL_HOLD := 0.28       # au-delà : roue des munitions ; en deçà : simple rechargement
+
+
+static func ammo_def(id: String) -> Dictionary:
+	for d in AD.AMMO:
+		if d["id"] == id:
+			return d
+	return AD.AMMO[0]
+
+
+## Réserve d'une munition (-1 : infinie).
+func ammo_stock(id: String) -> int:
+	var item: String = ammo_def(id)["item"]
+	return -1 if item == "" else int(get(RES_PROPS[item]))
+
+
+func _add_ammo_stock(id: String, n: int) -> void:
+	var item: String = ammo_def(id)["item"]
+	if item != "":
+		set(RES_PROPS[item], maxi(0, int(get(RES_PROPS[item])) + n))
+
+
+## Dégâts en plus de la munition du chargeur (balles en bois...).
+func ammo_bonus() -> float:
+	return float(ammo_def(mag_type)["bonus"]) if explore else 0.0
+
+
+## Fin de rechargement : chargeur plein de la munition choisie ; s'il en reste moins d'un chargeur,
+## on charge ce qu'il reste ; à court, retour aux balles ordinaires (infinies).
+func _fill_mag() -> void:
+	var mag := gun_mag(weapon)
+	if not explore:
+		ammo = mag
+		return
+	if mag_type != ammo_type:
+		_add_ammo_stock(mag_type, ammo)   # balles spéciales non tirées : rendues à la réserve
+		ammo = 0
+	if ammo_type == "base":
+		ammo = mag
+	else:
+		var take := mini(mag - ammo, ammo_stock(ammo_type))
+		_add_ammo_stock(ammo_type, -take)
+		ammo += take
+		if ammo <= 0:
+			if hud:
+				hud.flash_message("Plus de %s : balles ordinaires" % String(ammo_def(ammo_type)["name"]).to_lower())
+			ammo_type = "base"
+			ammo = mag
+	mag_type = ammo_type
+
+
+## Choix dans la roue : on recharge aussitôt avec cette munition.
+func select_ammo(id: String) -> void:
+	if id == "" or (id == ammo_type and id == mag_type):
+		return
+	if id != "base" and ammo_stock(id) <= 0:
+		if hud:
+			hud.flash_message("Plus de %s" % String(ammo_def(id)["name"]).to_lower())
+		return
+	ammo_type = id
+	reloading = false
+	_start_reload()
+
+
+## R / X : pression courte = recharger ; maintenue = roue des munitions (relâcher pour choisir).
+func _ammo_input(delta: float) -> void:
+	if not explore or not _is_gun(weapon) or hud == null or dead:
+		return
+	var held := Input.is_action_pressed(a("reload"))
+	if hud.ammo_wheel_open():
+		if not held:
+			select_ammo(hud.close_ammo_wheel(true))
+		return
+	if held:
+		if _reload_hold == -1.0:
+			# X sert aussi à interagir (caresser, récolter, sphère) : dans ce cas, pas de roue ni de rechargement
+			_reload_hold = -2.0 if ((near_interact and GameInput.last_kind == "pad") or input_blocked()) else 0.0
+		elif _reload_hold >= 0.0:
+			_reload_hold += delta
+			if _reload_hold >= WHEEL_HOLD:
+				_reload_hold = -2.0
+				hud.open_ammo_wheel(self)
+	else:
+		if _reload_hold >= 0.0 and not input_blocked():
+			_start_reload()
+		_reload_hold = -1.0
 
 func _shoot() -> void:
 	last_shot_ms = Time.get_ticks_msec()
@@ -1368,7 +1474,7 @@ func _shoot() -> void:
 		var c = r.collider
 		if c and c.has_meta("creature"):
 			# créature du monde ouvert (chat mousse) : touchée
-			c.get_meta("creature").shot(self, gun_damage(weapon))
+			c.get_meta("creature").shot(self, gun_damage(weapon) + ammo_bonus())
 			if hud:
 				hud.hitmarker(false)
 			main.spawn_impact(end, r.normal, Color(0.4, 0.85, 0.4), 8, 0.8)
@@ -1376,7 +1482,7 @@ func _shoot() -> void:
 			var is_head: bool = r.position.y > c.global_position.y + c.head_height
 			if is_head:
 				add_stat("headshots")
-			deal_damage(c, gun_damage(weapon) * ((Upg.base(GUN_KEYS[weapon])["head"] + (0.5 if has_skill("A5") else 0.0)) if is_head else 1.0), is_head, "gun")
+			deal_damage(c, (gun_damage(weapon) + ammo_bonus()) * ((Upg.base(GUN_KEYS[weapon])["head"] + (0.5 if has_skill("A5") else 0.0)) if is_head else 1.0), is_head, "gun")
 			if hud:
 				hud.hitmarker(is_head)
 			Sfx.play("headshot" if is_head else "hit", -6.0)

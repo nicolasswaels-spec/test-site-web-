@@ -1285,6 +1285,7 @@ func _process(delta: float) -> void:
 	var petting_now := false
 	var near_harvest: Node3D = null
 	for p in players:
+		p.near_interact = false
 		if p.dead:
 			continue
 		var d_orb: float = p.global_position.distance_to(orb.global_position)
@@ -1292,10 +1293,12 @@ func _process(delta: float) -> void:
 		if book and p.global_position.distance_to(book.global_position) < 2.6 \
 				and p.global_position.distance_to(book.global_position) < d_orb:
 			near_book = true
+			p.near_interact = true
 			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
 				p.hud.open_book(p)
 		elif d_orb < 5.5:
 			near_orb = true
+			p.near_interact = true
 			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
 				p.hud.open_orb_menu(p)
 		elif world:
@@ -1310,6 +1313,7 @@ func _process(delta: float) -> void:
 					# joueur et créature immobiles pendant toute la caresse
 					st["t"] += delta
 					petting_now = true
+					p.near_interact = true
 					if st["t"] >= PET_TIME:
 						c.pet(p)
 						petting.erase(p)
@@ -1332,6 +1336,7 @@ func _process(delta: float) -> void:
 					if hd < h.reach() and hd < hbest:
 						hbest = hd
 						hv = h
+				p.near_interact = pet != null or hv != null
 				if pet and (hv == null or pdist <= hbest):
 					near_pet = true
 					if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():

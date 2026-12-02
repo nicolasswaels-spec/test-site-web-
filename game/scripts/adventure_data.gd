@@ -202,14 +202,45 @@ const ITEMS := {
 		"desc": "Restaure 10 PV, sans dépasser le maximum.",
 		"how": "Création à la sphère.",
 	},
+	"wood_bullet": {
+		"name": "BALLES EN BOIS",
+		"desc": "Taillées dans l'écorce lunaire, encore parcourues de sève : elles frappent plus fort que les balles ordinaires. Maintiens R / X pour les choisir.",
+		"how": "Création à la sphère (1 écorce lunaire = 10 balles).",
+	},
 }
 
-## Recettes de la sphère.
+## Munitions (roue de sélection), dans l'ordre des emplacements.
+const AMMO := [
+	{
+		"id": "base",
+		"name": "BALLES ORDINAIRES",
+		"bonus": 0.0,
+		"item": "",
+		"desc": "Infinies.",
+	},
+	{
+		"id": "wood",
+		"name": "BALLES EN BOIS",
+		"bonus": 10.0,
+		"item": "wood_bullet",
+		"desc": "Plus de dégâts. Le chargeur se remplit avec ce qu'il reste ; à court, retour aux balles ordinaires.",
+	},
+]
+
+## Recettes de la sphère (qty : exemplaires produits par fabrication).
 const RECIPES := [
 	{
 		"id": "potion_heal",
 		"cost": {
 			"moss_leaf": 5,
 		},
+		"qty": 1,
+	},
+	{
+		"id": "wood_bullet",
+		"cost": {
+			"bark": 1,
+		},
+		"qty": 10,
 	},
 ]

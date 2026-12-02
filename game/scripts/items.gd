@@ -12,6 +12,8 @@ const LIST := {
 		"desc": AD.ITEMS["ore"]["desc"], "how": AD.ITEMS["ore"]["how"], "use": false},
 	"flower": {"prop": "dawn_flowers", "name": AD.ITEMS["flower"]["name"], "icon": "res://assets/ui/flower.png",
 		"desc": AD.ITEMS["flower"]["desc"], "how": AD.ITEMS["flower"]["how"], "use": false},
+	"wood_bullet": {"prop": "wood_bullets", "name": AD.ITEMS["wood_bullet"]["name"], "icon": "res://assets/ui/ammo_wood.png",
+		"desc": AD.ITEMS["wood_bullet"]["desc"], "how": AD.ITEMS["wood_bullet"]["how"], "use": false},
 	"potion_heal": {"prop": "potions", "name": AD.ITEMS["potion_heal"]["name"], "icon": "res://assets/ui/potion_heal.png",
 		"desc": AD.ITEMS["potion_heal"]["desc"], "how": AD.ITEMS["potion_heal"]["how"], "use": true},
 }
@@ -20,7 +22,7 @@ const LIST := {
 const RECIPES: Array = AD.RECIPES
 
 ## Objets proposés dans le menu TEST (pause).
-const TEST_ITEMS := ["moss_leaf", "bark", "ore", "flower", "potion_heal"]
+const TEST_ITEMS := ["moss_leaf", "bark", "ore", "flower", "potion_heal", "wood_bullet"]
 
 
 static func count(p, id: String) -> int:
@@ -45,5 +47,5 @@ static func craft(p, recipe: Dictionary, n: int) -> bool:
 		return false
 	for k in recipe["cost"]:
 		add(p, k, -int(recipe["cost"][k]) * n)
-	add(p, recipe["id"], n)
+	add(p, recipe["id"], n * int(recipe.get("qty", 1)))
 	return true

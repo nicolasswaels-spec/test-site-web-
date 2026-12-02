@@ -212,6 +212,20 @@ for i, (a, f, u, n) in enumerate([
     put(ws, r + 1 + i, 3, u)
     put(ws, r + 1 + i, 4, n, NOTE)
 r += 5
+r = section(ws, r, "Munitions (roue de sélection : maintenir R / X)")
+table_mark(ws, r, "ammo")
+header(ws, r, ["Munition", "Dégâts en plus", "Objet consommé", "Description", "Identifiant"])
+for i, (nm, bonus, item, desc, ident) in enumerate([
+        ("BALLES ORDINAIRES", 0, "", "Infinies.", "base"),
+        ("BALLES EN BOIS", 10, "BALLES EN BOIS", "Plus de dégâts. Le chargeur se remplit avec ce qu'il reste ; à court, retour aux balles ordinaires.", "wood")]):
+    put(ws, r + 1 + i, 1, nm, BLUE)
+    put(ws, r + 1 + i, 2, bonus, BLUE, align=Alignment(horizontal="center"))
+    put(ws, r + 1 + i, 3, item, BLUE)
+    put(ws, r + 1 + i, 4, desc, NOTE).alignment = WRAP
+    put(ws, r + 1 + i, 5, ident, GREY)
+r += 4
+ws.cell(row=r, column=1, value="Dégâts en plus : ajoutés aux dégâts de l'arme (pistolet usé 20 -> 30 avec des balles en bois). 6 emplacements dans la roue.").font = NOTE
+r += 2
 r = section(ws, r, "Armes à venir (à définir)")
 header(ws, r, ["Arme", "Dégâts", "Intervalle (s)", "Chargeur", "Comment l'obtenir"])
 for i in range(4):
@@ -479,7 +493,9 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
           "Rocher de braise (veines orange luisantes).", "non", "ore"),
          ("FLEUR D'AURORE", "Une grosse fleur en clochette, rose et or, qui garde un peu de la lumière du matin.",
           "Buisson d'aurore (grosses fleurs roses et dorées).", "non", "flower"),
-         ("POTION DE SOIN", "Restaure {soin} PV, sans dépasser le maximum.", "Création à la sphère.", "oui", "potion_heal")]
+         ("POTION DE SOIN", "Restaure {soin} PV, sans dépasser le maximum.", "Création à la sphère.", "oui", "potion_heal"),
+         ("BALLES EN BOIS", "Taillées dans l'écorce lunaire, encore parcourues de sève : elles frappent plus fort que les balles ordinaires. Maintiens R / X pour les choisir.",
+          "Création à la sphère (1 écorce lunaire = 10 balles).", "non", "wood_bullet")]
 for i, (n, desc, how, use, ident) in enumerate(ITEMS):
     row = r + 1 + i
     put(ws, row, 1, n, BLUE)
@@ -492,13 +508,15 @@ ws.cell(row=r, column=1, value="Ajouter une ressource demande aussi une icône e
 r += 2
 r = section(ws, r, "Recettes de la sphère (lues par le jeu)")
 table_mark(ws, r, "recipes")
-header(ws, r, ["Objet créé", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2"])
-put(ws, r + 1, 1, "POTION DE SOIN", BLUE)
-put(ws, r + 1, 2, "FEUILLE DE CHAT MOUSSE", BLUE)
-put(ws, r + 1, 3, 5, BLUE, align=Alignment(horizontal="center"))
-put(ws, r + 1, 4, None, BLUE)
-put(ws, r + 1, 5, None, BLUE)
-r += 3
+header(ws, r, ["Objet créé", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2", "Quantité produite"])
+for i, (res, i1, q1, n_out) in enumerate([("POTION DE SOIN", "FEUILLE DE CHAT MOUSSE", 5, 1), ("BALLES EN BOIS", "ÉCORCE LUNAIRE", 1, 10)]):
+    put(ws, r + 1 + i, 1, res, BLUE)
+    put(ws, r + 1 + i, 2, i1, BLUE)
+    put(ws, r + 1 + i, 3, q1, BLUE, align=Alignment(horizontal="center"))
+    put(ws, r + 1 + i, 4, None, BLUE)
+    put(ws, r + 1 + i, 5, None, BLUE)
+    put(ws, r + 1 + i, 6, n_out, BLUE, align=Alignment(horizontal="center"))
+r += 4
 ws.cell(row=r, column=1, value="Les noms doivent être ceux du tableau des ressources. Chats mousse à caresser pour une potion = quantité ÷ feuilles par caresse.").font = NOTE
 
 # ================================================================== Lieux

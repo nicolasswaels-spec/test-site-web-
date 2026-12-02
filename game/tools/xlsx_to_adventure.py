@@ -84,7 +84,13 @@ for r in need("recipes"):
     for c in (1, 3):
         if r[c] not in (None, ""):
             cost[item_id(r[c], f"Recette {r[0]}")] = int(num(r[c + 1], f"Recette {r[0]} quantité"))
-    recipes.append({"id": res, "cost": cost})
+    out_n = int(num(r[5], f"Recette {r[0]} quantité produite")) if r[5] not in (None, "") else 1
+    recipes.append({"id": res, "cost": cost, "qty": out_n})
+
+ammo = []
+for r in need("ammo"):
+    ammo.append({"id": str(r[4]).strip(), "name": str(r[0]).strip(), "bonus": num(r[1], f"Munition {r[0]}"),
+                 "item": item_id(r[2], f"Munition {r[0]}") if r[2] not in (None, "") else "", "desc": str(r[3] or "")})
 
 
 def gd(v, ind=0):
@@ -128,7 +134,10 @@ txt = ["extends RefCounted",
        "## Ressources et objets : nom et description affichés.",
        "const ITEMS := " + gd(items),
        "",
-       "## Recettes de la sphère.",
+       "## Munitions (roue de sélection), dans l'ordre des emplacements.",
+       "const AMMO := " + gd(ammo),
+       "",
+       "## Recettes de la sphère (qty : exemplaires produits par fabrication).",
        "const RECIPES := " + gd(recipes),
        ""]
 open(out, "w", encoding="utf-8").write("\n".join(txt))
