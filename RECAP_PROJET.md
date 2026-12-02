@@ -281,6 +281,31 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
 
 (1-10 gentilles, 11-20 méchantes ; à modéliser sur Meshy une fois validées. Le 16 contient un texte parasite à régénérer.)
 
+**Retenus par l'utilisateur (forêt) : 1, 5, 8, 10, 11, 13, 14, 17.**
+
+### Concepts de créatures — zone volcanique (en attente de validation)
+
+- V1. Chat de braise : resource:UmxjiJMEwqDG0X035yun
+- V2. Faon de cendre : resource:YvRaKTPBooFeI9Rf7OBl
+- V3. Escargot d'obsidienne : resource:zoI26lBbJFsmHSqZTxCg
+- V4. Salamandre de lave : resource:ko7xO2UTn7ft9UfMhblA
+- V5. Tortue-volcan : resource:4VQQzGen9Moh2Do1NPH8
+- V6. Phalène de cendre : resource:AFQN3UJ3zlS9NQntFlmC
+- V7. Poussin phénix : resource:ZzlQe7Mo1dZTAUF0fOB4
+- V8. Taupe-charbon : resource:qn3Pdyz5pFofYi7gLXl0
+- V9. Ronceux calciné : resource:g0ekVygZ9Ufcg6sfU0pI
+- V10. Sanglier de magma : resource:rz53AtiOO0GYsaTz5cNz
+- V11. Champignard de cendre : resource:lVahyMQRKetSMeoTpRj4
+- V12. Golem d'obsidienne : resource:Sp2hsZ9qlnIwjrF3mpvV
+- V13. Ronceux ancien des cendres : resource:3r4zAnfDbMwqCvIILB4e
+- V14. Scorpion de basalte : resource:plZr5Wotf3caxfZIjcM7
+- V15. Chauve-souris de braise : resource:6mWaSBrvILICGvYbWull
+- V16. Serpent de magma : resource:UsCh3ZW4yLGogldJG5yy
+- V17. Diablotin de soufre : resource:yRWebOVMAVo2EQzzWUke
+- V18. Spectre de cendre : resource:5mvYKBL0otvHck7kp72O
+
+(V1-V8 gentilles, V9-V18 méchantes. Référence d'ambiance de la zone : resource:tuJ4ibsECZaRCZzerIP2.)
+
 ## Conventions et méthode de travail
 
 - Interface et commentaires en français.
