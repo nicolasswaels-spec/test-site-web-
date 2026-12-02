@@ -11,6 +11,9 @@ Repères relus par le convertisseur (ne pas les déplacer ni les renommer) :
 import math
 import sys
 from openpyxl import Workbook
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from loot_defs import DEFS as LOOT_DEFS
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
@@ -319,11 +322,19 @@ r += 2
 r = section(ws, r, "Butin des monstres (lu par le jeu ; tiré à chaque monstre vaincu)")
 table_mark(ws, r, "loot")
 header(ws, r, ["Monstre", "Ressource", "Chance", "Quantité min", "Quantité max", "Type", "Identifiant monstre"])
-LOOT_ROWS = [("RONCEUX", "bramble", "RONCE", "CŒUR DE RONCE"), ("CHAMPIGNARD", "champignard", "SPORES DE CHAMPIGNARD", "CŒUR DE MYCÉLIUM"),
-             ("LOUP-ÉCORCE", "wolf", "CROC D'ÉCORCE", "ŒIL D'AMBRE"), ("SANGLIER-RACINE", "boar", "RACINE NOUEUSE", "DÉFENSE ANCESTRALE")]
+LOOT_ROWS = [("RONCEUX", "bramble", [("RONCE", 0), ("CŒUR DE RONCE", 1)]), ("CHAMPIGNARD", "champignard", [("SPORES DE CHAMPIGNARD", 0), ("CŒUR DE MYCÉLIUM", 1)]),
+             ("LOUP-ÉCORCE", "wolf", [("CROC D'ÉCORCE", 0), ("ŒIL D'AMBRE", 1)]), ("SANGLIER-RACINE", "boar", [("RACINE NOUEUSE", 0), ("DÉFENSE ANCESTRALE", 1)])]
+for (_i, _n, _rr, _mid, _mn, _d, _en) in LOOT_DEFS:
+    for row_ in LOOT_ROWS:
+        if row_[1] == _mid:
+            row_[2].append((_n, _rr))
+            break
+    else:
+        LOOT_ROWS.append((_mn.upper(), _mid, [(_n, _rr)]))
 i = 0
-for mname, mid, common, rare in LOOT_ROWS:
-    for res, ch, kind in [(common, 0.25, "commune"), (rare, 0.05, "rare")]:
+for mname, mid, lst_ in LOOT_ROWS:
+    for res, rr_ in lst_:
+        ch, kind = (0.05, "rare") if rr_ else (0.25, "commune")
         row = r + 1 + i
         put(ws, row, 1, mname, BOLD)
         put(ws, row, 2, res, BLUE)
@@ -334,7 +345,7 @@ for mname, mid, common, rare in LOOT_ROWS:
         put(ws, row, 7, mid, GREY)
         i += 1
 r += i + 2
-ws.cell(row=r, column=1, value="Chaque ligne est tirée indépendamment (on peut avoir la commune ET la rare). Champignard, Loup-écorce, Sanglier-racine : prêts pour quand ils seront en jeu.").font = NOTE
+ws.cell(row=r, column=1, value="Chaque ligne est tirée indépendamment (on peut avoir la commune ET la rare). Seul le Ronceux est en jeu ; les autres créatures (y compris les gentilles) sont prêtes pour plus tard.").font = NOTE
 r += 2
 r = section(ws, r, "Monstres à venir (modèles 3D prêts, pas encore en jeu)")
 header(ws, r, ["Monstre", "Statut", "Idée", "", "", "", "Attaques", "", "", "Où"])
@@ -558,7 +569,8 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
          ("POTION DE SOIN", "Restaure {soin} PV, sans dépasser le maximum.", "Création à la sphère.", "oui", "potion_heal"),
          ("BALLES EN BOIS", "Taillées dans l'écorce lunaire, encore parcourues de sève : elles frappent plus fort que les balles ordinaires. Maintiens R / X pour les choisir.",
           "Création à la sphère (1 écorce lunaire = 10 balles).", "non", "wood_bullet")]
-# butin des monstres (commun / rare)
+# butin des créatures (commun / rare) : 4 premiers monstres + tools/loot_defs.py
+ITEMS += [(n, d, "%s (%s)." % (mn, "rare" if rr else "commun"), "non", i) for (i, n, rr, mid, mn, d, en) in LOOT_DEFS]
 ITEMS += [(n, d, h, "non", i) for (n, d, h, i) in [('RONCE', 'Une bouture de ronce noire aux épines encore rougies. Souple et coriace.', 'Ronceux (commun).', 'bramble_thorn'), ('CŒUR DE RONCE', "Un cœur d'épines tressées, où bat encore une lueur rouge. Rare.", 'Ronceux (rare).', 'bramble_heart'), ('SPORES DE CHAMPIGNARD', 'Une petite bourse de spores luminescentes. Ne pas respirer.', 'Champignard (commun).', 'spores'), ('CŒUR DE MYCÉLIUM', 'Un noyau de filaments blancs où poussent de minuscules champignons lumineux. Rare.', 'Champignard (rare).', 'mycelium_heart'), ("CROC D'ÉCORCE", "Un croc de bois dur, aussi tranchant qu'une lame.", 'Loup-écorce (commun).', 'bark_fang'), ("ŒIL D'AMBRE", "Une gemme d'ambre en forme d'œil, tiède, qui semble encore regarder. Rare.", 'Loup-écorce (rare).', 'amber_eye'), ('RACINE NOUEUSE', 'Un morceau de racine épais et noueux, encore plein de terre.', 'Sanglier-racine (commun).', 'knotted_root'), ('DÉFENSE ANCESTRALE', 'Une défense de racine polie, veinée de sève dorée et gravée de runes. Rare.', 'Sanglier-racine (rare).', 'ancestral_tusk')]]
 for i, (n, desc, how, use, ident) in enumerate(ITEMS):
     row = r + 1 + i

@@ -306,6 +306,14 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
 
 (V1-V8 gentilles, V9-V18 méchantes. Référence d'ambiance de la zone : resource:tuJ4ibsECZaRCZzerIP2.)
 
+**Retenus par l'utilisateur (volcan) : V1, V3, V5, V7, V8 (gentilles) et V9, V10, V11, V12, V13, V16, V18 (méchantes).**
+Planches de toutes les créatures retenues et de leurs ressources : dossier `concepts/` à la racine du dépôt.
+
+Ressources des créatures (commune / rare) : `game/tools/loot_defs.py` (identifiant, nom, rareté, créature, description,
+sujet de l'icône) -> classeur (objets + tableau « Butin des monstres », 25 % / 5 % par défaut) -> AD.LOOT / AD.ITEMS
+(« loot »: true). items.gd construit LIST automatiquement (BASE + butin, icônes assets/ui/loot/<id>.png) : ajouter une
+ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeur et adventure_data.gd.
+
 ## Conventions et méthode de travail
 
 - Interface et commentaires en français.

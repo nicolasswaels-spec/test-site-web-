@@ -31,7 +31,7 @@ func _ready() -> void:
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(cc)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(1080, 0)
+	panel.custom_minimum_size = Vector2(1240, 0)
 	panel.add_theme_stylebox_override("panel", UI.box(Color(0.07, 0.06, 0.16, 0.95), 16, 30.0, 26.0))
 	cc.add_child(panel)
 	var col := VBoxContainer.new()
@@ -48,11 +48,18 @@ func _ready() -> void:
 	sub.add_theme_font_size_override("font_size", 18)
 	sub.add_theme_color_override("font_color", Color(0.75, 0.78, 0.9))
 	col.add_child(sub)
+	# liste défilante (beaucoup d'objets) ; suit le bouton sélectionné à la manette
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(0, 470)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.follow_focus = true
+	col.add_child(sc)
 	list = GridContainer.new()
-	list.columns = 3
+	list.columns = 4
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("h_separation", 8)
 	list.add_theme_constant_override("v_separation", 6)
-	col.add_child(list)
+	sc.add_child(list)
 	# progression d'abord, puis toutes les ressources du catalogue (une nouvelle ressource y apparaît d'elle-même)
 	_entry("xp", "✦ EXPÉRIENCE", null)
 	_entry("rep", "◆ RÉPUTATION", null)
@@ -101,7 +108,7 @@ func _entry(id: String, text: String, icon: Texture2D) -> void:
 	b.expand_icon = false
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.clip_text = true
-	b.custom_minimum_size = Vector2(340, 50)
+	b.custom_minimum_size = Vector2(290, 48)
 	b.add_theme_font_size_override("font_size", 15)
 	b.add_theme_constant_override("icon_max_width", 40)
 	b.pressed.connect(func(): _pick(id))

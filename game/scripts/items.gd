@@ -3,7 +3,8 @@ extends RefCounted
 ## « prop » : variable du joueur qui en compte le nombre (voir player.gd RES_PROPS).
 
 const AD = preload("res://scripts/adventure_data.gd")   # noms, descriptions, recettes : onglet « Créations & ressources »
-const LIST := {
+## Objets « de base » ; le butin des créatures est ajouté automatiquement (voir LIST).
+const BASE := {
 	"moss_leaf": {"prop": "moss_leaves", "name": AD.ITEMS["moss_leaf"]["name"], "icon": "res://assets/ui/moss_leaf.png",
 		"desc": AD.ITEMS["moss_leaf"]["desc"], "how": AD.ITEMS["moss_leaf"]["how"], "use": false},
 	"bark": {"prop": "bark_pieces", "name": AD.ITEMS["bark"]["name"], "icon": "res://assets/ui/bark.png",
@@ -14,26 +15,24 @@ const LIST := {
 		"desc": AD.ITEMS["flower"]["desc"], "how": AD.ITEMS["flower"]["how"], "use": false},
 	"wood_bullet": {"prop": "wood_bullets", "name": AD.ITEMS["wood_bullet"]["name"], "icon": "res://assets/ui/ammo_wood.png",
 		"desc": AD.ITEMS["wood_bullet"]["desc"], "how": AD.ITEMS["wood_bullet"]["how"], "use": false},
-	# butin des monstres (commun / rare) : compté dans player.loot (prop vide)
-	"bramble_thorn": {"prop": "", "name": AD.ITEMS["bramble_thorn"]["name"], "icon": "res://assets/ui/loot/bramble_thorn.png",
-		"desc": AD.ITEMS["bramble_thorn"]["desc"], "how": AD.ITEMS["bramble_thorn"]["how"], "use": false, "rare": false},
-	"bramble_heart": {"prop": "", "name": AD.ITEMS["bramble_heart"]["name"], "icon": "res://assets/ui/loot/bramble_heart.png",
-		"desc": AD.ITEMS["bramble_heart"]["desc"], "how": AD.ITEMS["bramble_heart"]["how"], "use": false, "rare": true},
-	"spores": {"prop": "", "name": AD.ITEMS["spores"]["name"], "icon": "res://assets/ui/loot/spores.png",
-		"desc": AD.ITEMS["spores"]["desc"], "how": AD.ITEMS["spores"]["how"], "use": false, "rare": false},
-	"mycelium_heart": {"prop": "", "name": AD.ITEMS["mycelium_heart"]["name"], "icon": "res://assets/ui/loot/mycelium_heart.png",
-		"desc": AD.ITEMS["mycelium_heart"]["desc"], "how": AD.ITEMS["mycelium_heart"]["how"], "use": false, "rare": true},
-	"bark_fang": {"prop": "", "name": AD.ITEMS["bark_fang"]["name"], "icon": "res://assets/ui/loot/bark_fang.png",
-		"desc": AD.ITEMS["bark_fang"]["desc"], "how": AD.ITEMS["bark_fang"]["how"], "use": false, "rare": false},
-	"amber_eye": {"prop": "", "name": AD.ITEMS["amber_eye"]["name"], "icon": "res://assets/ui/loot/amber_eye.png",
-		"desc": AD.ITEMS["amber_eye"]["desc"], "how": AD.ITEMS["amber_eye"]["how"], "use": false, "rare": true},
-	"knotted_root": {"prop": "", "name": AD.ITEMS["knotted_root"]["name"], "icon": "res://assets/ui/loot/knotted_root.png",
-		"desc": AD.ITEMS["knotted_root"]["desc"], "how": AD.ITEMS["knotted_root"]["how"], "use": false, "rare": false},
-	"ancestral_tusk": {"prop": "", "name": AD.ITEMS["ancestral_tusk"]["name"], "icon": "res://assets/ui/loot/ancestral_tusk.png",
-		"desc": AD.ITEMS["ancestral_tusk"]["desc"], "how": AD.ITEMS["ancestral_tusk"]["how"], "use": false, "rare": true},
 	"potion_heal": {"prop": "potions", "name": AD.ITEMS["potion_heal"]["name"], "icon": "res://assets/ui/potion_heal.png",
 		"desc": AD.ITEMS["potion_heal"]["desc"], "how": AD.ITEMS["potion_heal"]["how"], "use": true},
 }
+
+## Tous les objets : BASE + le butin des créatures du classeur (onglet Monstres, « Butin des monstres ») :
+## compté dans player.loot (prop vide), icône assets/ui/loot/<id>.png. Une ligne ajoutée au classeur suffit.
+static var LIST: Dictionary = _build()
+
+
+static func _build() -> Dictionary:
+	var d := BASE.duplicate(true)
+	for id in AD.ITEMS:
+		var it: Dictionary = AD.ITEMS[id]
+		if it.get("loot", false) and not d.has(id):
+			d[id] = {"prop": "", "name": it["name"], "icon": "res://assets/ui/loot/%s.png" % id, "desc": it["desc"],
+				"how": it["how"], "use": false, "rare": it.get("rare", false)}
+	return d
+
 
 ## Recettes de création (menu CRÉATION de la sphère) : objet créé, coût.
 const RECIPES: Array = AD.RECIPES

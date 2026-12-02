@@ -102,6 +102,9 @@ for r in need("rankups"):
     rankups[str(r[0]).strip()] = cost
 loot = {}
 for r in need("loot"):
+    _iid = item_id(r[1], f"Butin {r[0]}")
+    items[_iid]["loot"] = True
+    items[_iid]["rare"] = str(r[5]).strip() == "rare"
     mid = str(r[6]).strip()
     loot.setdefault(mid, []).append({"item": item_id(r[1], f"Butin {r[0]}"), "chance": num(r[2], f"Butin {r[1]} chance"),
                                      "min": int(num(r[3], "min")), "max": int(num(r[4], "max")), "rare": str(r[5]).strip() == "rare"})
