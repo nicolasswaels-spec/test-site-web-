@@ -2117,7 +2117,7 @@ func _creature_head(body: Node, pos: Vector3) -> bool:
 
 func max_hp() -> float:
 	if explore:
-		return EXPLORE_MAX_HP + Prog.stat_bonus("fire") + Equip.stat("hp")   # + VITALITÉ + équipement
+		return EXPLORE_MAX_HP + Prog.level_hp() + Prog.stat_bonus("fire") + Equip.stat("hp")   # + niveaux + VITALITÉ + équipement
 	return MAX_HP + (20.0 if has_skill("D1") else 0.0) + (30.0 if has_skill("D10") else 0.0)
 
 

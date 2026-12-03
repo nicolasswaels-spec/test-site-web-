@@ -34,7 +34,10 @@ func _process(delta: float) -> void:
 		while h and not h.has_method("show_center"):
 			h = h.get_parent()
 		if h:
-			h.show_center("NIVEAU %d !" % lv, "+%d points de caractéristiques · inventaire, onglet PERSONNAGE" % ((lv - _last_level) * int(AD.V["stats.points_per_level"])), 3.5)
+			h.show_center("NIVEAU %d !" % lv, "+%d points de caractéristiques · +%d PV maximum · inventaire, onglet PERSONNAGE" % [(lv - _last_level) * int(AD.V["stats.points_per_level"]), (lv - _last_level) * int(AD.V.get("stats.hp_per_level", 0))], 3.5)
+			var pl = h.get("player")   # les PV maximum gagnés s'ajoutent aussi aux PV actuels
+			if pl and pl.has_method("max_hp"):
+				pl.hp = minf(pl.max_hp(), pl.hp + (lv - _last_level) * float(AD.V.get("stats.hp_per_level", 0)))
 		Sfx.play("coin", 0.0, 1.5)
 	_last_level = lv
 	shown = move_toward(shown, ratio, delta * 0.8) if absf(shown - ratio) > 0.002 else ratio

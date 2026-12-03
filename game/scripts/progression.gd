@@ -284,6 +284,11 @@ static func stat_tiers(id: String, pts := -1) -> int:
 
 
 ## Bonus de l'élément (PV, ou fraction : 0,05 = +5 %).
+## PV maximum gagnés avec les niveaux (stats.hp_per_level par niveau au-delà du 1er).
+static func level_hp() -> float:
+	return (level_info()[0] - 1) * float(AD.V.get("stats.hp_per_level", 0.0))
+
+
 static func stat_bonus(id: String) -> float:
 	return stat_tiers(id) * float(stat_def(id).get("value", 0.0))
 

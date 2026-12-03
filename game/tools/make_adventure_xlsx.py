@@ -318,6 +318,7 @@ ws = sheet("Caractéristiques", "CARACTÉRISTIQUES DU PERSONNAGE", "Points gagn�
 r = section(ws, 4, "Règles générales")
 r = params(ws, r, [
     ("Points de caractéristiques par niveau gagné", 5, "points", "Comme les points de caractéristiques de Dofus.", "stats.points_per_level"),
+    ("PV maximum en plus par niveau gagné", 5, "PV", "S'ajoute aux points de caractéristiques à chaque niveau.", "stats.hp_per_level"),
     ("Chance de coup critique de base", 0.05, "%", "Avant les points en AIR.", "stats.crit_base"),
     ("Multiplicateur de dégâts d'un coup critique", 1.5, "×", "", "stats.crit_mult"),
     ("Multiplicateur de dégâts d'un tir dans la tête", 1.5, "×", "Créatures de l'aventure (haut du corps). Cumulable avec le critique.", "stats.head_mult"),

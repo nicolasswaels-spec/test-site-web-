@@ -520,7 +520,7 @@ func refresh() -> void:
 		(r["plus"] as Button).disabled = free < c
 		(r["minus"] as Button).disabled = pend <= 0
 	# résumé (avec les points en attente)
-	var hp := float(AD.V["player.max_hp"]) + Equip.stat("hp") + Prog.stat_tiers("fire", Settings.stat_points.get("fire", 0) + pending.get("fire", 0)) * float(Prog.stat_def("fire")["value"])
+	var hp := float(AD.V["player.max_hp"]) + Prog.level_hp() + Equip.stat("hp") + Prog.stat_tiers("fire", Settings.stat_points.get("fire", 0) + pending.get("fire", 0)) * float(Prog.stat_def("fire")["value"])
 	var dmg := 1.0 + Prog.stat_tiers("earth", Settings.stat_points.get("earth", 0) + pending.get("earth", 0)) * float(Prog.stat_def("earth")["value"])
 	var crit := float(AD.V["stats.crit_base"]) + Prog.stat_tiers("air", Settings.stat_points.get("air", 0) + pending.get("air", 0)) * float(Prog.stat_def("air")["value"])
 	var loot := 1.0 + Equip.stat("loot") / 100.0 + Prog.stat_tiers("water", Settings.stat_points.get("water", 0) + pending.get("water", 0)) * float(Prog.stat_def("water")["value"])

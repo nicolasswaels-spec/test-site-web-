@@ -24,6 +24,7 @@ const V := {
 	"weapon.pistol.reload": 1.2,
 	"weapon.pistol.head": 2.0,
 	"stats.points_per_level": 5.0,
+	"stats.hp_per_level": 5.0,
 	"stats.crit_base": 0.05,
 	"stats.crit_mult": 1.5,
 	"stats.head_mult": 1.5,

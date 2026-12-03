@@ -575,3 +575,6 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - Temps : 3 min avant la 1re manche, entre les zones, avant les boss et après eux ; pause entre manches 1 min (après les manches 1-2), 1 min 20 (3-4), 1 min 40 (5-6), puis 2 min (main.break_time).
 - Bonus de zone (main.zone_harvest_mult, selon l'emplacement de l'arbre / du rocher) : zone 2 bois ×2 ; zone volcanique bois ×2,5 et pierre ×2.
 - Nuages : 10 nuages + bois (65 %, 1-4) ou pierre (35 %, 1-2) × hache de la branche × compétences × un coup sur cible (player.cloud_harvest_mult) ; max 180 bois / 90 pierre (sans compétences), 743 / 371 avec BÛCHERON/TAILLEUR, ABONDANCE, ABONDANCE +, ŒIL DU FORESTIER. Nuage magique 6 % (+1 nuage magique, bois magique 65 % / pierre magique 35 %) ; super nuage magique 1 % (multicolore) : +2 nuages magiques, 1-5 bois magiques, 1-3 pierres magiques (chaque valeur deux fois moins probable que la précédente).
+- Passage de niveau : en plus des points de caractéristiques, +stats.hp_per_level PV maximum (5) par niveau au-delà du 1er
+  (Prog.level_hp(), ajouté dans player.max_hp() et le résumé de la page PERSONNAGE) ; les PV actuels montent d'autant
+  au moment du passage (xp_bar.gd), et l'annonce « NIVEAU n ! » l'indique.
