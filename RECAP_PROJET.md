@@ -395,6 +395,15 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   secondaires (AD.SIDE_QUESTS, onglet Quêtes du classeur ; Settings.side_quests, sauvegardé) : « INFILTRER LE DOMAINE
   DES RONCES » (ACCEPTER : clé de ronce offerte ; maître vaincu -> VALIDER : +150 réputation, réserve au-delà du
   maximum, +200 XP dans la limite du niveau max du rang). Validée : étape 9 « Étape à venir ».
+- Visuel du donjon refait avec le pack libre KayKit Dungeon Remastered (CC0, assets/dungeon/, licence jointe) :
+  murs de pierre (une pièce de 4 m ×1,5 par bord sol/mur, face au sol : wall, wall_cracked, fenêtre, arche), piliers aux
+  sommets de la grille (décorés chez le maître), dalles (salles) et terre battue (couloirs), torches murales avec flamme
+  et lumière vacillante (22 lumières max), bannières rouges, tonneaux / caisses / gravats (avec collision simple), ronces
+  grimpantes. Rendu en MultiMesh (dungeon._put / _flush). Ambiance : fond noir, soleil quasi éteint, brouillard sombre
+  (dungeon._set_mood, restauré à la sortie).
+- Ressource du Ronceux alpha : ÉPINE MAÎTRESSE (alpha_thorn, icône OpenArt assets/ui/loot/alpha_thorn.png), butin
+  « bramble_alpha » à 10 % (non doublé par alpha.loot_mult). Récompense de la quête « Infiltrer le domaine des
+  ronces » : colonne « Objets en récompense » (RONCE ×5, CŒUR DE RONCE ×1, ÉPINE MAÎTRESSE ×1).
 
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 

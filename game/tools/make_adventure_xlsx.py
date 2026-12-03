@@ -467,6 +467,8 @@ i = 0
 for mname, mid, lst_ in LOOT_ROWS:
     for res, rr_ in lst_:
         ch, kind = (0.05, "rare") if rr_ else (0.25, "commune")
+        if mid == "bramble_alpha":
+            ch = 0.10   # Ronceux alpha : sa ressource propre (non doublée par alpha.loot_mult)
         row = r + 1 + i
         put(ws, row, 1, mname, BOLD)
         put(ws, row, 2, res, BLUE)
@@ -659,15 +661,16 @@ r = params(ws, r, [
 ])
 r = section(ws, r, "Quêtes secondaires (onglet QUÊTES de la sphère, lues par le jeu)")
 table_mark(ws, r, "side_quests")
-header(ws, r, ["Identifiant", "Nom", "Description", "Objectif (suivi)", "Réputation", "Expérience", "Objet donné", "Quantité"])
+header(ws, r, ["Identifiant", "Nom", "Description", "Objectif (suivi)", "Réputation", "Expérience", "Objet donné", "Quantité", "Objets en récompense"])
 SIDE = [("infiltrer_ronce", "INFILTRER LE DOMAINE DES RONCES",
          "La sphère sent une ronce maîtresse grandir sous le Grand Arbre Mort. Prends cette clé de ronce, entre dans le Domaine de la ronce et terrasse son maître.",
-         "Va au Domaine de la ronce (Grand Arbre Mort) et vaincs le maître du donjon", 150, 200, "key_ronce", 1)]
+         "Va au Domaine de la ronce (Grand Arbre Mort) et vaincs le maître du donjon", 150, 200, "key_ronce", 1,
+         "RONCE ×5, CŒUR DE RONCE ×1, ÉPINE MAÎTRESSE ×1")]
 for i, row_v in enumerate(SIDE):
     for c_, v in enumerate(row_v):
-        put(ws, r + 1 + i, c_ + 1, v, GREY if c_ in (0, 6) else BLUE, align=Alignment(horizontal="center") if c_ in (4, 5, 7) else (WRAP if c_ in (2, 3) else None))
+        put(ws, r + 1 + i, c_ + 1, v, GREY if c_ in (0, 6) else BLUE, align=Alignment(horizontal="center") if c_ in (4, 5, 7) else (WRAP if c_ in (2, 3, 8) else None))
 r += len(SIDE) + 2
-ws.cell(row=r, column=1, value="Accepter : l'objet est donné. Objectif rempli : revenir à la sphère, onglet QUÊTES, VALIDER (réputation : au-delà du max, gardée en réserve, comme les défis).").font = NOTE
+ws.cell(row=r, column=1, value="Objets en récompense : noms du tableau des ressources, « NOM ×quantité » séparés par des virgules. Accepter : l'objet est donné. Objectif rempli : revenir à la sphère, onglet QUÊTES, VALIDER (réputation : au-delà du max, gardée en réserve, comme les défis).").font = NOTE
 r += 2
 r = section(ws, r, "Déroulé du chapitre 1")
 header(ws, r, ["Étape", "Objectif", "Quantité", "Aide à l'écran", "Récompense"])

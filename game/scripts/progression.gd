@@ -237,11 +237,18 @@ static func accept_side(id: String, p) -> bool:
 
 
 ## Valider (objectif rempli) : réputation (au-delà du maximum : réserve) et expérience. [rep versée, rep en réserve, xp].
-static func claim_side(id: String) -> Array:
+static func claim_side(id: String, p = null) -> Array:
 	var d := side_def(id)
 	if d.is_empty() or side_state(id) != "done":
 		return []
 	Settings.side_quests[id]["state"] = "claimed"
+	# objets en récompense (ex. 5 ronces, 1 cœur de ronce, 1 épine maîtresse)
+	if p != null:
+		var It = load("res://scripts/items.gd")
+		for rw in d.get("rewards", []):
+			It.add(p, rw[0], int(rw[1]))
+			if p.get("hud") and p.hud:
+				p.hud.loot_toast(rw[0], int(rw[1]))
 	var r := add_rep_reserve(int(d["rep"]))
 	return [r[0], r[1], add_xp(int(d["xp"]))]
 

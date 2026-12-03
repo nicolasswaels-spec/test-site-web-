@@ -2,6 +2,7 @@
 # (id, nom, rare, id créature, nom créature, description, sujet de l'icône pour OpenArt)
 # (id, nom, rare?, monstre id, monstre nom, description FR, sujet EN pour l'image)
 DEFS = [
+("alpha_thorn","ÉPINE MAÎTRESSE",1,"bramble_alpha","Ronceux alpha","Une épine noire longue comme un poignard, arrachée au maître du Domaine de la ronce. Une lueur rouge y bat encore.","a huge curved black master thorn like a dagger with a glowing red core"),
 ("moss_pearl","PERLE DE MOUSSE",1,"moss","Chat mousse","Une petite perle verte et duveteuse que les chats mousse gardent au creux de leur pelage.","a small round glowing moss-green pearl covered with soft fuzzy moss and tiny turquoise sparkles"),
 ("moon_velvet","VELOURS LUNAIRE",0,"fawn","Faon lunaire","Le duvet tombé des bois d'un faon lunaire, doux comme un nuage.","a soft lavender velvet strip shed from a young antler, with a tiny glowing turquoise mushroom on it"),
 ("moon_antler","BOIS DE LUNE",1,"fawn","Faon lunaire","Un fragment de bois en croissant de lune, qui luit doucement la nuit.","a small antler fragment shaped like a crescent moon, pale lavender, glowing softly with tiny turquoise mushrooms"),

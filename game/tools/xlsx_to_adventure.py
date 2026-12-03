@@ -90,13 +90,25 @@ for r in need("recipes"):
         rec["unlock"] = res    # débloquée par la quête (Settings.unlocks)
     recipes.append(rec)
 
+def _rewards(txt, q):
+    out = []
+    for part in str(txt or "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        name, _, n = part.replace("x", "×").rpartition("×") if "×" in part.replace("x", "×") else (part, "", "1")
+        out.append([item_id(name.strip(), f"Quête {q} récompense"), int(n.strip() or 1)])
+    return out
+
+
 side_quests = []
 for r in need("side_quests"):
     side_quests.append({"id": str(r[0]).strip(), "name": str(r[1]).strip(), "desc": str(r[2] or "").strip(),
                         "goal": str(r[3] or "").strip(), "rep": int(num(r[4], f"Quête {r[0]} réputation")),
                         "xp": int(num(r[5], f"Quête {r[0]} expérience")),
                         "item": (item_id(r[6], f"Quête {r[0]}") if r[6] not in (None, "") and str(r[6]).strip() not in items else (str(r[6]).strip() if r[6] else "")),
-                        "item_n": int(num(r[7], f"Quête {r[0]} quantité")) if r[7] not in (None, "") else 0})
+                        "item_n": int(num(r[7], f"Quête {r[0]} quantité")) if r[7] not in (None, "") else 0,
+                        "rewards": _rewards(r[8] if len(r) > 8 else None, r[0])})
 
 donations = {}
 for r in need("donations"):

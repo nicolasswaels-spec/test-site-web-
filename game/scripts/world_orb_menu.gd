@@ -919,6 +919,8 @@ func _side_card(d: Dictionary) -> Control:
 	c.add_child(nm)
 	c.add_child(_label(String(d["desc"]) if state == "" else "▸ " + String(d["goal"]) + ("   ✔" if state in ["done", "claimed"] else ""), 16, Color(0.8, 0.8, 0.88), true))
 	var rew := "Récompense : +%d réputation · +%d XP" % [int(d["rep"]), int(d["xp"])]
+	for rw in d.get("rewards", []):
+		rew += " · %s ×%d" % [Items.LIST[rw[0]]["name"], int(rw[1])]
 	if state == "" and String(d.get("item", "")) != "":
 		rew = "Reçu en acceptant : %s ×%d   ·   %s" % [Items.LIST[d["item"]]["name"], int(d["item_n"]), rew]
 	c.add_child(_label(rew, 15, Color(1.0, 0.85, 0.5), true))
@@ -947,7 +949,7 @@ func _side_action(id: String) -> void:
 				if p and p.hud:
 					p.hud.show_center(String(d["name"]), String(d["goal"]), 3.0)
 		"done":
-			var res := Prog.claim_side(id)
+			var res := Prog.claim_side(id, p)
 			if res.is_empty():
 				return
 			chal_msg = "Quête terminée : +%d réputation · +%d XP" % [res[0] + res[1], res[2]]

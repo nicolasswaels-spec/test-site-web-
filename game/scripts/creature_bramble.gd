@@ -185,6 +185,21 @@ func _give_loot(by: Node3D) -> void:
 				by.hud.loot_toast(e["item"], n)
 
 
+## Ressource propre au Ronceux alpha (onglet Monstres, butin « bramble_alpha » : taux fixe, non doublé).
+func _give_alpha_loot(by: Node3D) -> void:
+	if by == null or not by.has_method("add_resource"):
+		return
+	for e in AD.LOOT.get("bramble_alpha", []):
+		var k := Prog.roll_drops(Prog.drop_rate(float(e["chance"])))
+		var q := 0
+		for j in k:
+			q += randi_range(int(e["min"]), int(e["max"]))
+		if q > 0:
+			var n: int = by.add_resource(e["item"], q)
+			if n > 0 and by.hud:
+				by.hud.loot_toast(e["item"], n)
+
+
 ## Vaincu : réputation et expérience de son niveau (classeur, onglet Monstres) pour le joueur.
 func _die(by: Node3D = null) -> void:
 	dead = true
@@ -193,6 +208,8 @@ func _die(by: Node3D = null) -> void:
 	if by and by.has_method("add_resource"):   # objectif des équipements portés (panoplie de la Ronce Noire)
 		load("res://scripts/equipment.gd").on_event("kill_bramble", by.get("hud"))
 	_give_loot(by)
+	if alpha:
+		_give_alpha_loot(by)
 	var rep := Prog.add_rep(int(AD.V["alpha.rep"]) if alpha else int(lv["rep"]))
 	var xp := Prog.add_xp(int(AD.V["alpha.xp"]) if alpha else int(lv["xp"]))
 	slain.emit()
@@ -370,7 +387,8 @@ func _process(delta: float) -> void:
 				_face(foe.global_position, delta, 6.0)
 			if t <= 0.0:
 				state = "chase"
-	glow.light_energy = lerpf(glow.light_energy, 0.0, delta * 3.0) if not state in ["leap_charge", "wave_charge"] else glow.light_energy
+	# l'alpha garde une lueur rouge (on le repère dans la pénombre du donjon)
+	glow.light_energy = lerpf(glow.light_energy, 1.2 if alpha else 0.0, delta * 3.0) if not state in ["leap_charge", "wave_charge"] else glow.light_energy
 	speed = lerpf(speed, want, clampf(delta * 6.0, 0.0, 1.0))
 	if speed > 0.05:
 		var fwd := Vector3(-sin(yaw), 0, -cos(yaw))

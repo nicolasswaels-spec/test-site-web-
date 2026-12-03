@@ -361,6 +361,8 @@ func select(id: String) -> void:
 				for e in AD.LOOT.get("bramble", []):
 					var q := "×%d" % int(e["min"]) if int(e["min"]) == int(e["max"]) else "×%d à %d" % [int(e["min"]), int(e["max"])]
 					_drop_row(e["item"], float(e["chance"]), q + " par obtention")
+				for e in AD.LOOT.get("bramble_alpha", []):
+					_drop_row(e["item"], float(e["chance"]), "×%d · Ronceux alpha seulement" % int(e["min"]))
 				_equip_row("bramble")
 			"champi", "wolf", "boar":
 				var rg := _level_range(id)

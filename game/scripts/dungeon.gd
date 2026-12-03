@@ -20,7 +20,7 @@ const ORIGIN := Vector3(5000.0, 0.0, 5000.0)   # coin du plan (loin du monde : x
 const X_MIN := 4000.0
 const FLOOR_Y := 0.0
 const WALL_Y := -20.0                          # « sol » d'une case de mur (infranchissable pour les créatures)
-const WALL_H := 7.0
+const WALL_H := 6.0
 const QUEST := "infiltrer_ronce"
 ## # mur · . couloir · E entrée · 1 à 5 salles de Ronceux · B salle du maître
 const PLAN := [
@@ -153,9 +153,9 @@ func enter(p) -> void:
 	var cost := int(AD.V["dungeon.key_cost"])
 	if cost > 0:
 		Items.add(p, "key_ronce", -cost)
+	main.stream.dungeon = self   # avant la construction : les monstres se posent sur le sol du donjon
 	_build()
 	active = true
-	main.stream.dungeon = self
 	var start := room_center("E")
 	p.global_position = start + Vector3(-3.0, 0.4, 0)
 	p.velocity = Vector3.ZERO
@@ -207,32 +207,33 @@ func _build() -> void:
 	boss_dead = false
 	_boss_announced = false
 	exits.clear()
+	_batches.clear()
+	n_lights = 0
 	var body := StaticBody3D.new()
 	root.add_child(body)
 	var w := 0
 	for row in PLAN:
 		w = maxi(w, String(row).length())
 	var size := Vector3(w * cell, 1.0, PLAN.size() * cell)
-	# sol : un seul plateau (les murs couvrent le reste)
+	# sol : un seul plateau de collision ; dalles KayKit (salles) et terre battue (couloirs)
 	var floor_cs := CollisionShape3D.new()
 	var fb := BoxShape3D.new()
 	fb.size = size
 	floor_cs.shape = fb
 	floor_cs.position = ORIGIN + Vector3(size.x * 0.5, FLOOR_Y - 0.5, size.z * 0.5)
 	body.add_child(floor_cs)
-	var floor_mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(size.x, size.z)
-	floor_mi.mesh = pm
-	floor_mi.material_override = _floor_mat()
-	floor_mi.position = ORIGIN + Vector3(size.x * 0.5, FLOOR_Y, size.z * 0.5)
-	root.add_child(floor_mi)
-	# murs : cases de mur qui touchent le sol, regroupées par rangées
-	var wall_mat := _wall_mat()
-	var thorn_xf: Array = []
-	var vine_xf: Array = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
+	var k := cell / 4.0                     # pièces KayKit : 4 m -> une case
+	for cz in PLAN.size():
+		for cx in w:
+			if not _is_floor(cx, cz):
+				continue
+			var corridor := _ch(cx, cz) == "."
+			var tile := ("floor_dirt_large_rocky" if rng.randf() < 0.3 else "floor_dirt_large") if corridor \
+				else ("floor_tile_large_rocks" if rng.randf() < 0.22 else "floor_tile_large")
+			_put(tile, cell_center(cx, cz) + Vector3(0, -0.07, 0), rng.randi_range(0, 3) * PI * 0.5, k)
+	# murs de collision : cases de mur qui touchent le sol, regroupées par rangées
 	for cz in PLAN.size():
 		var cx := 0
 		while cx < w:
@@ -243,51 +244,190 @@ func _build() -> void:
 			while cx < w and not _is_floor(cx, cz) and _borders_floor(cx, cz):
 				cx += 1
 			var n := cx - x0
-			var c := ORIGIN + Vector3((x0 + n * 0.5) * cell, FLOOR_Y + WALL_H * 0.5, (cz + 0.5) * cell)
-			var bs := Vector3(n * cell, WALL_H, cell)
 			var cs := CollisionShape3D.new()
 			var b := BoxShape3D.new()
-			b.size = bs + Vector3(0, 6.0, 0)
+			b.size = Vector3(n * cell, WALL_H + 6.0, cell)
 			cs.shape = b
-			cs.position = c + Vector3(0, 3.0, 0)
+			cs.position = ORIGIN + Vector3((x0 + n * 0.5) * cell, FLOOR_Y + (WALL_H + 6.0) * 0.5, (cz + 0.5) * cell)
 			body.add_child(cs)
-			var mi := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = bs
-			mi.mesh = bm
-			mi.material_override = wall_mat
-			mi.position = c
-			root.add_child(mi)
-		# épines sur les faces tournées vers le sol
+	# murs de pierre (une pièce par bord sol / mur, face au sol), torches, bannières, ronces grimpantes
+	var vine_xf: Array = []
+	var thorn_xf: Array = []
+	var torch_i := 0
 	for cz in PLAN.size():
 		for cx in w:
-			if _is_floor(cx, cz):
+			if not _is_floor(cx, cz):
 				continue
+			var tag := _ch(cx, cz)
 			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				if not _is_floor(cx + d.x, cz + d.y):
+				if _is_floor(cx + d.x, cz + d.y):
 					continue
-				var face := cell_center(cx, cz) + Vector3(d.x, 0, d.y) * cell * 0.5
+				var dv := Vector3(d.x, 0, d.y)
+				var edge := cell_center(cx, cz) + dv * cell * 0.5
+				var yaw := atan2(-dv.x, -dv.z)      # face avant (+Z du modèle) tournée vers le sol
+				var roll := rng.randf()
+				var piece := "wall"
+				if roll < 0.16:
+					piece = "wall_cracked"
+				elif roll < 0.24 and tag != ".":
+					piece = "wall_window_closed"
+				elif roll < 0.3 and tag != ".":
+					piece = "wall_arched"
+				var wc := edge + dv * 0.5 * k
+				_put(piece, wc, yaw, k)
 				var side := Vector3(d.y, 0, d.x)
-				# tiges de ronce tressées en travers de la face
-				for i in 3:
-					var vc := face + side * rng.randf_range(-0.3, 0.3) * cell + Vector3(0, rng.randf_range(1.2, WALL_H - 1.0), 0) + Vector3(d.x, 0, d.y) * 0.15
-					var ang := rng.randf_range(0.5, 1.1) * (1.0 if rng.randf() < 0.5 else -1.0)
+				# décor du bord : torche (une sur deux environ), sinon parfois une bannière rouge
+				torch_i += 1
+				if tag != "." and torch_i % 2 == 0:
+					var tp := edge + Vector3(0, 2.7, 0)
+					_put("torch_mounted", tp, yaw, 1.15)
+					_torch_light(tp - dv * 0.75 + Vector3(0, 0.75, 0))
+				elif tag != "." and rng.randf() < 0.35:
+					_put(["banner_patternA_red", "banner_thin_red", "banner_triple_red"][rng.randi() % 3], wc, yaw, k * 0.95)
+				# ronces qui grimpent sur la pierre
+				if rng.randf() < 0.75:
+					var vc := edge - dv * 0.12 + side * rng.randf_range(-0.3, 0.3) * cell + Vector3(0, rng.randf_range(0.8, WALL_H * 0.55), 0)
+					var ang := rng.randf_range(0.4, 1.1) * (1.0 if rng.randf() < 0.5 else -1.0)
 					var axis := (side * sin(ang) + Vector3.UP * cos(ang)).normalized()
 					vine_xf.append(_thorn_xform(vc - axis * cell * 0.65, axis, 1.0))
-				for i in 9:
-					var pos := face + side * rng.randf_range(-0.48, 0.48) * cell + Vector3(0, rng.randf_range(0.4, WALL_H + 0.3), 0)
-					var out := Vector3(d.x, rng.randf_range(-0.25, 0.45), d.y).normalized()
-					thorn_xf.append(_thorn_xform(pos, out, rng.randf_range(0.6, 1.4)))
-				# ronces qui dépassent du haut des murs
-				for i in 3:
-					var pos2 := face + side * rng.randf_range(-0.45, 0.45) * cell + Vector3(-d.x, 0, -d.y) * rng.randf_range(0.3, 2.5) + Vector3(0, WALL_H, 0)
-					thorn_xf.append(_thorn_xform(pos2, Vector3(rng.randf_range(-0.4, 0.4), 1.0, rng.randf_range(-0.4, 0.4)).normalized(), rng.randf_range(1.2, 2.4)))
+					for t in 4:
+						var tp2 := vc + axis * rng.randf_range(-2.0, 2.0) - dv * 0.2
+						var out := (-dv + Vector3(0, rng.randf_range(-0.3, 0.5), 0) + side * rng.randf_range(-0.4, 0.4)).normalized()
+						thorn_xf.append(_thorn_xform(tp2, out, rng.randf_range(0.35, 0.7)))
+	# piliers aux sommets de la grille qui séparent deux bords de mur
+	for vz in PLAN.size() + 1:
+		for vx in w + 1:
+			var fl := 0
+			var wl := 0
+			for c in [Vector2i(vx - 1, vz - 1), Vector2i(vx, vz - 1), Vector2i(vx - 1, vz), Vector2i(vx, vz)]:
+				if _is_floor(c.x, c.y):
+					fl += 1
+				else:
+					wl += 1
+			if fl > 0 and wl > 0:
+				var vp := ORIGIN + Vector3(vx * cell, FLOOR_Y, vz * cell)
+				var boss_room := _ch(vx, vz) == "B" or _ch(vx - 1, vz - 1) == "B" or _ch(vx - 1, vz) == "B" or _ch(vx, vz - 1) == "B"
+				_put("pillar_decorated" if boss_room else "pillar", vp, 0.0, k * 0.8)
+	_props(rng, body, w)
+	_flush()
 	_thorns(thorn_xf)
 	_vines(vine_xf)
-	_decor(rng, w)
 	_lights()
 	_portals()
 	_spawn_monsters(rng)
+
+
+# ------------------------------------------------------------------ modèles KayKit (CC0) en MultiMesh
+
+const KK_DIR := "res://assets/dungeon/"
+static var _kk_cache := {}
+var _batches := {}               # nom -> [Transform3D]
+var n_lights := 0
+const MAX_TORCH_LIGHTS := 22
+
+
+## Maillages d'un modèle KayKit : [[Mesh, Transform3D local]...].
+static func _kk(name: String) -> Array:
+	if not _kk_cache.has(name):
+		var out := []
+		var scn := load(KK_DIR + name + ".glb") as PackedScene
+		if scn:
+			var inst := scn.instantiate() as Node3D
+			for mi in inst.find_children("*", "MeshInstance3D", true, false):
+				var xf := Transform3D()
+				var n: Node = mi
+				while n != inst and n is Node3D:
+					xf = (n as Node3D).transform * xf
+					n = n.get_parent()
+				out.append([(mi as MeshInstance3D).mesh, xf])
+			inst.free()
+		_kk_cache[name] = out
+	return _kk_cache[name]
+
+
+func _put(name: String, pos: Vector3, yaw: float, k: float) -> void:
+	if not _batches.has(name):
+		_batches[name] = []
+	_batches[name].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(k, k, k)), pos))
+
+
+func _flush() -> void:
+	for name in _batches:
+		var xs: Array = _batches[name]
+		for part in _kk(name):
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = part[0]
+			mm.instance_count = xs.size()
+			for i in xs.size():
+				mm.set_instance_transform(i, (xs[i] as Transform3D) * (part[1] as Transform3D))
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			root.add_child(mmi)
+	_batches.clear()
+
+
+func _torch_light(pos: Vector3) -> void:
+	# flamme (toujours) + lumière (dans la limite de MAX_TORCH_LIGHTS)
+	var fl := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.13
+	sm.height = 0.34
+	fl.mesh = sm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.62, 0.22)
+	fl.material_override = m
+	fl.position = pos + Vector3(0, -0.15, 0)
+	root.add_child(fl)
+	if n_lights >= MAX_TORCH_LIGHTS:
+		return
+	n_lights += 1
+	var li := OmniLight3D.new()
+	li.light_color = Color(1.0, 0.55, 0.25)
+	li.light_energy = 1.5
+	li.omni_range = 10.0
+	li.omni_attenuation = 1.4
+	li.position = pos
+	root.add_child(li)
+	var tw := li.create_tween().set_loops()
+	tw.tween_property(li, "light_energy", 1.15, randf_range(0.12, 0.25))
+	tw.tween_property(li, "light_energy", 1.6, randf_range(0.12, 0.25))
+
+
+## Tonneaux, caisses, gravats, épées brisées le long des murs des salles (avec collision simple).
+func _props(rng: RandomNumberGenerator, body: StaticBody3D, w: int) -> void:
+	var kinds := [["barrel_large", Vector3(1.6, 2.0, 1.6)], ["crates_stacked", Vector3(2.0, 2.1, 2.0)], ["keg", Vector3(1.4, 1.4, 1.4)],
+		["rubble_half", Vector3.ZERO], ["sword_shield_broken", Vector3.ZERO], ["rubble_large", Vector3.ZERO]]
+	for tag in ["E", "1", "2", "3", "4", "5", "B"]:
+		var cs := room_cells(tag)
+		var edge_cells: Array[Vector2i] = []
+		for c in cs:
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if not _is_floor(c.x + d.x, c.y + d.y):
+					edge_cells.append(c)
+					break
+		edge_cells.shuffle()
+		for i in mini(4 if tag != "B" else 6, edge_cells.size()):
+			var c := edge_cells[i]
+			var dir := Vector3.ZERO
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if not _is_floor(c.x + d.x, c.y + d.y):
+					dir = Vector3(d.x, 0, d.y)
+					break
+			var kd: Array = kinds[rng.randi() % kinds.size()]
+			if tag == "E" and kd[0].begins_with("rubble"):
+				continue
+			var pos := cell_center(c.x, c.y) + dir * (cell * 0.5 - 1.3) + Vector3(dir.z, 0, dir.x) * rng.randf_range(-1.5, 1.5)
+			var sc := 0.7 if String(kd[0]).begins_with("rubble") else 1.0
+			_put(kd[0], pos, rng.randf() * TAU, sc)
+			if kd[1] != Vector3.ZERO:
+				var col := CollisionShape3D.new()
+				var bx := BoxShape3D.new()
+				bx.size = kd[1]
+				col.shape = bx
+				col.position = pos + Vector3(0, kd[1].y * 0.5, 0)
+				body.add_child(col)
 
 
 func _borders_floor(cx: int, cz: int) -> bool:
@@ -312,16 +452,16 @@ func _thorns(xs: Array) -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0
-	cone.bottom_radius = 0.16
+	cone.bottom_radius = 0.12
 	cone.height = 1.0
 	cone.radial_segments = 5
 	cone.rings = 1
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.1, 0.04, 0.05)
-	m.roughness = 0.7
+	m.albedo_color = Color(0.12, 0.04, 0.05)
+	m.roughness = 0.6
 	m.emission_enabled = true
-	m.emission = Color(0.55, 0.05, 0.03)
-	m.emission_energy_multiplier = 0.35
+	m.emission = Color(0.6, 0.06, 0.03)
+	m.emission_energy_multiplier = 0.5
 	cone.material = m
 	mm.mesh = cone
 	mm.instance_count = xs.size()
@@ -337,112 +477,35 @@ func _vines(xs: Array) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.22
-	cyl.bottom_radius = 0.3
+	cyl.top_radius = 0.12
+	cyl.bottom_radius = 0.18
 	cyl.height = cell * 1.3
 	cyl.radial_segments = 6
 	cyl.rings = 1
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load("res://assets/nature/PineTree_Bark.png")
-	m.albedo_color = Color(0.16, 0.07, 0.08)
+	m.albedo_color = Color(0.2, 0.08, 0.09)
 	m.roughness = 0.9
 	cyl.material = m
 	mm.mesh = cyl
 	mm.instance_count = xs.size()
 	for i in xs.size():
 		var t: Transform3D = xs[i]
-		# _thorn_xform place la base à l'origine : on recentre la tige (hauteur cell × 1,3)
 		mm.set_instance_transform(i, Transform3D(t.basis, t.origin + t.basis.y.normalized() * (cell * 0.65 - 0.5)))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	root.add_child(mi)
 
 
-func _wall_mat() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://assets/nature/PineTree_Bark.png")
-	m.albedo_color = Color(0.36, 0.16, 0.17)
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3(0.35, 0.35, 0.35)
-	m.roughness = 0.95
-	m.emission_enabled = true
-	m.emission = Color(0.25, 0.02, 0.01)
-	m.emission_energy_multiplier = 0.25
-	return m
-
-
-func _floor_mat() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.17, 0.12, 0.11)
-	m.roughness = 1.0
-	var n := FastNoiseLite.new()
-	n.frequency = 0.04
-	var nt := NoiseTexture2D.new()
-	nt.noise = n
-	nt.seamless = true
-	nt.width = 256
-	nt.height = 256
-	var g := Gradient.new()
-	g.set_color(0, Color(0.55, 0.42, 0.38))
-	g.set_color(1, Color(1.0, 0.85, 0.75))
-	nt.color_ramp = g
-	m.albedo_texture = nt
-	m.uv1_scale = Vector3(30, 20, 1)
-	return m
-
-
-## Plantes rouges, rochers et arbres morts posés sur le sol et en haut des murs.
-func _decor(rng: RandomNumberGenerator, w: int) -> void:
-	var plants: Array = [Nature.red_plant(1), Nature.red_plant(2)]
-	var rocks: Array = [Nature.rock(1), Nature.rock(3)]
-	var dead: Array = [Nature.dead_tree(1), Nature.dead_tree(3)]
-	for cz in PLAN.size():
-		for cx in w:
-			var c := cell_center(cx, cz)
-			if _is_floor(cx, cz):
-				if rng.randf() < 0.55:
-					var mi := MeshInstance3D.new()
-					mi.mesh = plants[rng.randi() % 2]
-					mi.position = c + Vector3(rng.randf_range(-2.5, 2.5), 0, rng.randf_range(-2.5, 2.5))
-					mi.rotation.y = rng.randf() * TAU
-					mi.scale = Vector3.ONE * rng.randf_range(0.8, 1.6)
-					root.add_child(mi)
-				if rng.randf() < 0.12 and _ch(cx, cz) != ".":
-					var r := MeshInstance3D.new()
-					r.mesh = rocks[rng.randi() % 2]
-					r.position = c + Vector3(rng.randf_range(-2.0, 2.0), -0.1, rng.randf_range(-2.0, 2.0))
-					r.rotation.y = rng.randf() * TAU
-					r.scale = Vector3.ONE * rng.randf_range(0.5, 0.9)
-					root.add_child(r)
-			elif _borders_floor(cx, cz) and rng.randf() < 0.16:
-				var t := MeshInstance3D.new()
-				t.mesh = dead[rng.randi() % 2]
-				t.position = c + Vector3(0, WALL_H - 0.3, 0)
-				t.rotation.y = rng.randf() * TAU
-				t.scale = Vector3.ONE * rng.randf_range(1.1, 1.7)
-				root.add_child(t)
-
-
+## Lumière d'appoint rouge au centre de chaque salle (plus forte chez le maître).
 func _lights() -> void:
 	for tag in ["E", "1", "2", "3", "4", "5", "B"]:
 		var li := OmniLight3D.new()
-		li.light_color = Color(1.0, 0.3, 0.15) if tag != "E" else Color(1.0, 0.6, 0.35)
-		li.light_energy = 2.2 if tag == "B" else 1.5
-		li.omni_range = 30.0 if tag == "B" else 22.0
-		li.position = room_center(tag) + Vector3(0, 5.5, 0)
+		li.light_color = Color(1.0, 0.25, 0.15) if not tag in ["E", "B"] else Color(1.0, 0.6, 0.4)
+		li.light_energy = 1.3 if tag == "B" else 0.8
+		li.omni_range = 26.0 if tag == "B" else 18.0
+		li.position = room_center(tag) + Vector3(0, 5.0, 0)
 		root.add_child(li)
-		# graine de ronce rougeoyante au plafond de lumière (repère visuel)
-		var s := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.35
-		sm.height = 0.7
-		s.mesh = sm
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color(1.0, 0.25, 0.1)
-		s.material_override = m
-		s.position = li.position
-		root.add_child(s)
 
 
 ## Portails de sortie : salle d'entrée (renoncer) ; salle du maître (après sa défaite).
@@ -559,14 +622,34 @@ func _set_mood(on: bool) -> void:
 		_env = (we[0] as WorldEnvironment).environment
 	if _env == null:
 		return
+	var suns: Array = main.find_children("*", "DirectionalLight3D", true, false)
 	if on:
-		_env_saved = {"c": _env.fog_light_color, "d": _env.fog_density, "a": _env.ambient_light_color, "ae": _env.ambient_light_energy}
-		_env.fog_light_color = Color(0.2, 0.05, 0.06)
-		_env.fog_density = 0.009
-		_env.ambient_light_color = Color(0.55, 0.3, 0.3)
+		# donjon fermé : nuit noire au-dessus des murs, plus de soleil, lumière des torches
+		_env_saved = {"bg": _env.background_mode, "bgc": _env.background_color, "c": _env.fog_light_color, "d": _env.fog_density,
+			"fs": _env.fog_sky_affect, "as": _env.ambient_light_source, "a": _env.ambient_light_color, "ae": _env.ambient_light_energy,
+			"vf": _env.volumetric_fog_enabled, "sun": suns.map(func(l): return [l, l.light_energy])}
+		_env.background_mode = Environment.BG_COLOR
+		_env.background_color = Color(0.025, 0.01, 0.02)
+		_env.fog_light_color = Color(0.06, 0.035, 0.045)
+		_env.fog_density = 0.014
+		_env.fog_sky_affect = 1.0
+		_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		_env.ambient_light_color = Color(0.42, 0.3, 0.36)
+		_env.ambient_light_energy = 0.55
+		_env.volumetric_fog_enabled = false
+		for l in suns:
+			l.light_energy = 0.06
 	elif not _env_saved.is_empty():
+		_env.background_mode = _env_saved["bg"]
+		_env.background_color = _env_saved["bgc"]
 		_env.fog_light_color = _env_saved["c"]
 		_env.fog_density = _env_saved["d"]
+		_env.fog_sky_affect = _env_saved["fs"]
+		_env.ambient_light_source = _env_saved["as"]
 		_env.ambient_light_color = _env_saved["a"]
 		_env.ambient_light_energy = _env_saved["ae"]
+		_env.volumetric_fog_enabled = _env_saved["vf"]
+		for pair in _env_saved["sun"]:
+			if is_instance_valid(pair[0]):
+				pair[0].light_energy = pair[1]
 		_env_saved = {}

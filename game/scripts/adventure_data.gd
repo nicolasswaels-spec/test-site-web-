@@ -372,6 +372,13 @@ const ITEMS := {
 		"desc": "Une clé de bois noir et de ronces tressées, au cœur rougeoyant. Elle ouvre le passage vers le Domaine de la ronce, près du Grand Arbre Mort.",
 		"how": "Création à la sphère, ou quête « Infiltrer le domaine des ronces ».",
 	},
+	"alpha_thorn": {
+		"name": "ÉPINE MAÎTRESSE",
+		"desc": "Une épine noire longue comme un poignard, arrachée au maître du Domaine de la ronce. Une lueur rouge y bat encore.",
+		"how": "Ronceux alpha (rare).",
+		"loot": true,
+		"rare": true,
+	},
 	"moss_pearl": {
 		"name": "PERLE DE MOUSSE",
 		"desc": "Une petite perle verte et duveteuse que les chats mousse gardent au creux de leur pelage.",
@@ -998,6 +1005,15 @@ const LOOT := {
 		{
 			"item": "ancestral_tusk",
 			"chance": 0.05,
+			"min": 1,
+			"max": 1,
+			"rare": true,
+		},
+	],
+	"bramble_alpha": [
+		{
+			"item": "alpha_thorn",
+			"chance": 0.1,
 			"min": 1,
 			"max": 1,
 			"rare": true,
@@ -4161,6 +4177,20 @@ const SIDE_QUESTS := [
 		"xp": 200,
 		"item": "key_ronce",
 		"item_n": 1,
+		"rewards": [
+			[
+				"bramble_thorn",
+				5,
+			],
+			[
+				"bramble_heart",
+				1,
+			],
+			[
+				"alpha_thorn",
+				1,
+			],
+		],
 	},
 ]
 
