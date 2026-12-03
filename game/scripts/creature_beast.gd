@@ -6,6 +6,10 @@ extends Node3D
 ##  - Griffes / coup de défenses : au contact ;
 ##  - Ruée / charge : il s'accroupit (loup) ou gratte le sol tête baissée (sanglier) pendant rush_windup — on le
 ##    voit venir — puis fonce tout droit sur rush_dist à rush_speed ; touché pendant la ruée = rush_dmg.
+## Sanglier en plus (boar.*) : le coup de défenses le fait bondir en avant (gore_lunge) ; la charge corrige un
+## peu sa trajectoire (rush_turn) pendant sa 1re moitié ; SILLON DE RACINES : il se cabre (root_windup, bande
+## orange au sol = la ligne visée), puis frappe le sol : une ligne de racines file vers la cible (root_speed,
+## root_range) ; touché à moins de root_width de la ligne. On l'esquive en s'écartant sur le côté.
 ## Il court un peu moins vite que notre sprint. Il chasse aussi les chats mousse (comme les autres monstres).
 ## Modèle Meshy sans squelette : animation faite en code (foulée, accroupi, élan).
 
@@ -44,6 +48,9 @@ var rush_cd := 3.0
 var rush_dir := Vector3.ZERO
 var rush_left := 0.0
 var hunting := false
+var root_cd := 4.0
+var root_dir := Vector3.ZERO
+var warn: MeshInstance3D = null   # bande au sol pendant la préparation du sillon
 var hunt_check := 0.0
 
 
@@ -140,6 +147,7 @@ func shot(by: Node3D, dmg := 20.0) -> void:
 
 
 func _die(by: Node3D = null) -> void:
+	_show_warn(false)
 	dead = true
 	var lv: Dictionary = AD.BEAST_LEVELS[kind][level - 1]
 	_give_loot(by)
@@ -242,6 +250,7 @@ func _process(delta: float) -> void:
 	t -= delta
 	anim_t += delta
 	rush_cd -= delta
+	root_cd -= delta
 	var want := 0.0
 	var anim := "idle"
 	match state:
@@ -284,7 +293,14 @@ func _process(delta: float) -> void:
 				hunting = false
 				return
 			_face(foe.global_position, delta, 7.0)
-			if not hunting and rush_cd <= 0.0 and fd > P("rush_min") and fd < P("rush_max") and rng.randf() < 0.05:
+			if kind == "boar" and not hunting and root_cd <= 0.0 and fd > P("root_min") and fd < P("root_max") and rng.randf() < 0.04:
+				state = "stomp"
+				t = P("root_windup")
+				var dd := foe.global_position - global_position
+				root_dir = Vector3(dd.x, 0, dd.z).normalized()
+				_show_warn(true)
+				Sfx.play_3d("equip", global_position, 0.0, 0.3)
+			elif not hunting and rush_cd <= 0.0 and fd > P("rush_min") and fd < P("rush_max") and rng.randf() < 0.05:
 				state = "windup"
 				t = P("rush_windup")
 				Sfx.play_3d("equip", global_position, 0.0, 0.35 if kind == "wolf" else 0.5)
@@ -299,6 +315,13 @@ func _process(delta: float) -> void:
 			anim = "claw"
 			if _foe_ok():
 				_face(foe.global_position, delta, 8.0)
+				if kind == "boar" and t > 0.3 and foe.global_position.distance_to(global_position) > _reach() * 0.6:
+					# coup de boutoir : il bondit en avant en frappant (reculer ne suffit plus)
+					var fw := Vector3(-sin(yaw), 0, -cos(yaw))
+					var lp := global_position + fw * (P("gore_lunge") / 0.3) * delta
+					if _ground(lp) > stream.WATER_Y + 0.2:
+						global_position.x = lp.x
+						global_position.z = lp.z
 				if not hit_done and t < 0.3:
 					hit_done = true
 					if foe.global_position.distance_to(global_position) < _reach() + 0.4:
@@ -316,8 +339,36 @@ func _process(delta: float) -> void:
 				hit_done = false
 				rush_dir = Vector3(-sin(yaw), 0, -cos(yaw))
 				rush_left = P("rush_dist")
+		"stomp":   # sanglier cabré : le sillon de racines va partir le long de la bande orange
+			anim = "rear"
+			if t <= 0.0:
+				_show_warn(false)
+				var rl := RootLine.new()
+				rl.stream = stream
+				rl.foe = foe if _foe_ok() else null
+				rl.src = self
+				rl.dir = root_dir
+				rl.dmg = P("root_dmg") * dmg_k
+				rl.speed = P("root_speed")
+				rl.max_d = P("root_range")
+				rl.width = P("root_width")
+				stream.add_child(rl)
+				rl.global_position = global_position + root_dir * size * 0.6
+				Sfx.play_3d("hit", global_position, 2.0, 0.4)
+				state = "recover"
+				t = rng.randf_range(0.6, 0.9)
+				root_cd = P("root_cd") + rng.randf_range(0.0, 3.0)
+				if foe == null:
+					state = "wander"
 		"rush":
 			anim = "rush"
+			if kind == "boar" and rush_left > P("rush_dist") * 0.5 and _foe_ok():
+				var td := foe.global_position - global_position
+				td.y = 0.0
+				if td.length() > 0.5:
+					var ang := rush_dir.signed_angle_to(td.normalized(), Vector3.UP)
+					rush_dir = rush_dir.rotated(Vector3.UP, clampf(ang, -P("rush_turn") * delta, P("rush_turn") * delta))
+					yaw = atan2(-rush_dir.x, -rush_dir.z)
 			var step := P("rush_speed") * delta
 			var np := global_position + rush_dir * step
 			rush_left -= step
@@ -370,6 +421,11 @@ func _animate(anim: String, delta: float) -> void:
 			sq = Vector3(1.1, 0.72, 1.1) if kind == "wolf" else Vector3(1.05, 0.88, 1.05)
 			tilt.x = -0.35 if kind == "wolf" else -0.2
 			tilt.z = sin(anim_t * 30.0) * (0.03 if kind == "wolf" else 0.06)
+		"rear":   # sanglier cabré, avant de frapper le sol
+			var k3 := 1.0 - clampf(t / maxf(0.01, P("root_windup")), 0.0, 1.0)
+			tilt.x = 0.45 * sin(k3 * PI * 0.5)
+			lift = 0.12 * k3
+			tilt.z = sin(anim_t * 26.0) * 0.03
 		"rush":
 			sq = Vector3(0.92, 1.0, 1.15)
 			tilt.x = -0.55 if kind == "wolf" else -0.12
@@ -380,3 +436,120 @@ func _animate(anim: String, delta: float) -> void:
 	pivot.scale = cur.lerp(sq, clampf(delta * 12.0, 0.0, 1.0)) * size
 	pivot.rotation = pivot.rotation.lerp(tilt, clampf(delta * 12.0, 0.0, 1.0))
 	pivot.position.y = lerpf(pivot.position.y, lift * size, clampf(delta * 12.0, 0.0, 1.0))
+
+
+func _exit_tree() -> void:
+	_show_warn(false)
+
+
+## Bande orange au sol, de la longueur du sillon, pendant que le sanglier se cabre.
+func _show_warn(on: bool) -> void:
+	if not on:
+		if warn and is_instance_valid(warn):
+			warn.queue_free()
+		warn = null
+		return
+	if warn and is_instance_valid(warn):
+		warn.queue_free()
+	warn = MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	var L := P("root_range")
+	bm.size = Vector3(P("root_width") * 2.0, 0.05, L)
+	warn.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.95, 0.35, 0.08, 0.16)
+	m.no_depth_test = false
+	warn.material_override = m
+	warn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stream.add_child(warn)
+	var mid := global_position + root_dir * (L * 0.5 + size * 0.6)
+	warn.global_position = Vector3(mid.x, _ground(mid) + 0.08, mid.z)
+	warn.rotation.y = atan2(root_dir.x, root_dir.z)
+	var tw := warn.create_tween().set_loops()
+	tw.tween_property(m, "albedo_color:a", 0.34, 0.15)
+	tw.tween_property(m, "albedo_color:a", 0.14, 0.15)
+
+
+## Sillon de racines : des racines jaillissent du sol les unes après les autres, en ligne droite.
+class RootLine extends Node3D:
+	var stream
+	var foe: Node3D
+	var src: Node
+	var dir := Vector3.FORWARD
+	var dmg := 7.0
+	var speed := 14.0
+	var max_d := 18.0
+	var width := 1.2
+	var d := 0.0
+	var hit := false
+	var t := 0.0
+	var mm: MultiMeshInstance3D
+	var born: Array[float] = []      # instant d'apparition de chaque touffe
+	var spots: Array[Vector3] = []
+	const STEP := 0.8
+	const PER := 3
+	func _ready() -> void:
+		top_level = true
+		mm = MultiMeshInstance3D.new()
+		var m := MultiMesh.new()
+		m.transform_format = MultiMesh.TRANSFORM_3D
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 0.2
+		cone.height = 1.3
+		cone.radial_segments = 5
+		cone.rings = 1
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.3, 0.19, 0.1)
+		mat.roughness = 1.0
+		mat.emission_enabled = true
+		mat.emission = Color(0.9, 0.4, 0.1)
+		mat.emission_energy_multiplier = 0.15
+		cone.material = mat
+		m.mesh = cone
+		var n := int(ceil(max_d / STEP)) + 1
+		m.instance_count = n * PER
+		for i in m.instance_count:
+			m.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * 0.001), Vector3(0, -50, 0)))
+		mm.multimesh = m
+		mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mm)
+		mm.top_level = true   # positions des touffes en coordonnées du monde
+		mm.global_transform = Transform3D.IDENTITY
+	func _process(delta: float) -> void:
+		t += delta
+		if d < max_d:
+			d = minf(max_d, d + speed * delta)
+			while spots.size() * STEP <= d and spots.size() * PER < mm.multimesh.instance_count:
+				var p := global_position + dir * (spots.size() * STEP)
+				var gy: float = stream.ground_y(p.x, p.z)
+				spots.append(Vector3(p.x, gy, p.z))
+				born.append(t)
+				if spots.size() % 4 == 1:
+					Sfx.play_3d("hit", p, -10.0, 0.5)
+		var side := dir.cross(Vector3.UP)
+		for i in spots.size():
+			var e := t - born[i]
+			var k := clampf(e / 0.08, 0.0, 1.0) * (1.0 if e < 0.5 else maxf(0.0, 1.0 - (e - 0.5) / 0.3))
+			var low: bool = spots[i].y < stream.WATER_Y + 0.2
+			for j in PER:
+				var off := side * (float(j) - 1.0) * 0.45 + dir * (0.2 * j)
+				var h := (0.8 + 0.35 * sin(i * 1.7 + j)) * k * (0.0 if low else 1.0)
+				var b := Basis().rotated(side, -0.35 + 0.15 * j).rotated(dir, (float(j) - 1.0) * 0.35)
+				mm.multimesh.set_instance_transform(i * PER + j, Transform3D(b.scaled(Vector3.ONE * maxf(h, 0.001)), spots[i] + off + Vector3(0, 0.55 * h, 0)))
+		if not hit and foe and is_instance_valid(foe) and not foe.dead:
+			var rel: Vector3 = foe.global_position - global_position
+			rel.y = 0.0
+			var along := rel.dot(dir)
+			var lat := (rel - dir * along).length()
+			var air: bool = foe.has_method("is_on_floor") and not foe.is_on_floor() and foe.global_position.y - stream.ground_y(foe.global_position.x, foe.global_position.z) > 0.6
+			if along > 0.0 and along <= d and d - along < 1.5 and lat < width and not air:
+				hit = true
+				if foe.has_method("take_damage"):
+					foe.take_damage(dmg, src)
+				elif foe.has_method("shot"):
+					foe.shot(src, dmg)
+		if d >= max_d and t - born[born.size() - 1] > 0.9:
+			queue_free()

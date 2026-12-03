@@ -576,8 +576,16 @@ for (mid, mname, solo, prm, lvf) in [
          lambda l: [l, int(80 + 30 * (l - 1) + (l - 1) ** 2), round(1 + 0.12 * (l - 1), 2), 1.0, round(2.0 + 0.02 * (l - 1), 2), 3 + l, 8 + 4 * l]),
         ("boar", "SANGLIER-RACINE", "seul ou à deux",
          [("Rayon d'alerte", 18, "m", "", "aggro_r"), ("Abandon de la poursuite", 60, "m", "", "leash_r"),
-          ("Vitesse au pas", 1.6, "m/s", "", "walk"), ("Vitesse de course", 8.0, "m/s", "", "run"),
+          ("Vitesse au pas", 1.2, "m/s", "", "walk"), ("Vitesse de course", 6.8, "m/s", "En combat. À peine plus que notre marche (6,5 m/s) : on le distance en sprintant.", "run"),
           ("Coup de défenses : dégâts", 5, "PV", "Corps à corps.", "claw_dmg"), ("Coup de défenses : portée", 2.0, "m", "× taille / 1 m.", "claw_range"),
+          ("Coup de défenses : bond en avant", 2.5, "m", "Il avance en frappant : reculer ne suffit plus à l'esquiver.", "gore_lunge"),
+          ("Charge : correction de trajectoire", 1.2, "rad/s", "Pendant la 1re moitié de la charge, il tourne un peu vers sa cible : il faut s'écarter sur le côté au dernier moment.", "rush_turn"),
+          ("Sillon de racines : dégâts", 7, "PV", "3e attaque : il se cabre et frappe le sol ; une ligne de racines jaillit vers toi. S'écarter sur le côté (reculer ne sert à rien).", "root_dmg"),
+          ("Sillon de racines : préparation", 0.8, "s", "Cabré, racines qui luisent : on le voit venir.", "root_windup"),
+          ("Sillon de racines : vitesse", 14, "m/s", "", "root_speed"), ("Sillon de racines : longueur", 18, "m", "", "root_range"),
+          ("Sillon de racines : largeur touchée", 1.2, "m", "De part et d'autre de la ligne.", "root_width"),
+          ("Sillon de racines : distance min", 5, "m", "Il ne le lance qu'entre ces deux distances (souvent quand on recule).", "root_min"),
+          ("Sillon de racines : distance max", 16, "m", "", "root_max"), ("Sillon de racines : recharge", 7, "s", "+ 0 à 3 s au hasard.", "root_cd"),
           ("Charge : dégâts", 8, "PV", "Il gratte le sol tête baissée (on le voit venir) puis charge.", "rush_dmg"),
           ("Charge : préparation", 0.6, "s", "", "rush_windup"), ("Charge : vitesse", 20, "m/s", "", "rush_speed"),
           ("Charge : longueur", 10, "m", "", "rush_dist"), ("Charge : distance min", 3, "m", "", "rush_min"),
@@ -600,7 +608,7 @@ r = section(ws, r, "Monstres à venir (modèles 3D prêts, pas encore en jeu)")
 header(ws, r, ["Monstre", "Statut", "Idée", "", "", "", "Attaques", "", "", "Où"])
 FUTURE = [("CHAMPIGNARD", "Modèle prêt", "Champignon trapu qui lâche des nuages de spores.", "À définir", "À définir"),
           ("LOUP-ÉCORCE", "Modèle prêt", "Loup au pelage d'écorce, chasse en meute.", "À définir", "À définir"),
-          ("SANGLIER-RACINE", "Modèle prêt", "Sanglier couvert de racines, charge en ligne droite.", "À définir", "À définir")]
+          ("SANGLIER-RACINE", "En jeu", "Sanglier couvert de racines : coup de défenses, charge, sillon de racines.", "Voir plus haut", "Bauge, Bois tortueux")]
 for i, (n, s, idea, atk, where) in enumerate(FUTURE):
     row = r + 1 + i
     put(ws, row, 1, n, BOLD)

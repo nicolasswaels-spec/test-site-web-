@@ -419,10 +419,10 @@ func _ready() -> void:
 	shield_vial = shv[1]
 	shield_num = _label(root, "0", 16, Color(0.72, 0.87, 1.0))
 	_place(shield_num, 0.0, 0.5, 0.0, 0.5, 106, 116, 176, 140)
-	# aventure : emplacement rapide (potion choisie dans PERSONNAGE), bu avec croix droite / H
+	# aventure : emplacement rapide (potion choisie dans PERSONNAGE), bu avec croix droite / H ; sous la barre de vie
 	quick_box = Control.new()
 	quick_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(quick_box, 0.0, 1.0, 0.0, 1.0, 196, -150, 264, -82)
+	_place(quick_box, 0.0, 0.5, 0.0, 0.5, 26, 176, 98, 248)   # sous la fiole de vie et son nombre
 	root.add_child(quick_box)
 	var qfr := TextureRect.new()
 	qfr.texture = load("res://assets/ui/perso/slot_frame.png")

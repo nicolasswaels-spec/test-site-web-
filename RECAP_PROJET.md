@@ -449,6 +449,12 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
     (Items.cost / Jobs.cost). GRANDE POTION DE SOIN (potion_big, 15 feuilles + 3 écorces, +30 PV, herboriste 20,
     icône OpenArt assets/ui/potion_big.png). Icônes des métiers assets/ui/job_*.png, onglet peint inv/tab_jobs.png.
   · Attention signalée : minerai verrouillé au niveau 10 de récolte alors qu'il est demandé tôt (VOYAGEUR, MANIEMENT 1).
+- Emplacement rapide : icône + quantité + « ▶ / H » sous la fiole de vie (hud.quick_box).
+- Sanglier-racine (creature_beast.gd, boar.*) : course 8 → 6,8 m/s (marche du joueur 6,5), pas 1,6 → 1,2 ;
+  coup de défenses avec bond en avant (gore_lunge 2,5 m : reculer ne suffit plus) ; charge qui corrige sa trajectoire
+  (rush_turn 1,2 rad/s, 1re moitié) ; 3e attaque SILLON DE RACINES : cabré root_windup 0,8 s avec bande orange au sol
+  (direction figée au début), puis ligne de racines (classe RootLine) à 14 m/s sur 18 m, touche à 1,2 m de la ligne
+  (root_dmg 7 × dégâts du niveau), lancée entre 5 et 16 m, recharge 7 s + 0-3 s. On l'esquive de côté (ou en sautant).
 
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 
