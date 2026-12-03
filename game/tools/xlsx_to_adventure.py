@@ -70,6 +70,9 @@ for r in need("items"):
                     .replace("{grand_soin}", "%g" % V.get("items.potion_big.heal", 30)), "how": str(r[2] or "")}
     for n_ in range(1, 7):
         items[ident]["desc"] = items[ident]["desc"].replace("{reset%d}" % n_, "%g" % V.get("items.potion_reset%d.max_level" % n_, 0))
+    for k_ in ("net_basic", "net_fine"):
+        for a_ in ("moss", "fawn"):
+            items[ident]["desc"] = items[ident]["desc"].replace("{%s_%s}" % (k_, a_), "%d %%" % round(100 * V.get("nets.%s.%s" % (k_, a_), 0)))
     name_to_id[str(r[0]).strip().upper()] = ident
 
 
@@ -92,13 +95,20 @@ for r in need("recipes"):
     if r[6] not in (None, ""):
         rec["unlock"] = res    # débloquée par la quête (Settings.unlocks)
     if r[7] not in (None, ""):   # recette de métier (jobs.gd)
-        jn = {"herboriste": "herb", "récolte": "harvest", "ami des animaux": "pet"}.get(str(r[7]).strip().lower())
+        jn = {"herboriste": "herb", "bricoleur": "craft", "récolte": "harvest", "ami des animaux": "pet"}.get(str(r[7]).strip().lower())
         if jn is None:
-            raise SystemExit(f"Recette {r[0]} : métier inconnu « {r[7]} » (herboriste)")
+            raise SystemExit(f"Recette {r[0]} : métier inconnu « {r[7]} » (herboriste, bricoleur)")
         rec["job"] = jn
         rec["job_lv"] = int(num(r[8], f"Recette {r[0]} niveau du métier")) if r[8] not in (None, "") else 1
         rec["job_xp"] = int(num(r[9], f"Recette {r[0]} XP du métier")) if r[9] not in (None, "") else 1
     recipes.append(rec)
+
+pets = {}
+for r in need("pets"):
+    pid = str(r[0]).strip()
+    w = f"Animaux, {r[1]}"
+    pets[pid] = {"name": str(r[1]).strip(), "item": item_id(r[2], w), "time": num(r[3], w), "rare": item_id(r[4], w),
+                 "rare_chance": num(r[5], w), "speed": num(r[6], w), "rare_lv": num(r[7], w)}
 
 job_harvest = [{"item": item_id(r[0], "Métiers, récolte"), "lv": int(num(r[1], f"Métiers, récolte {r[0]}"))} for r in need("job_harvest")]
 job_pet = [{"name": str(r[0]).strip(), "id": str(r[1]).strip(), "from": int(num(r[2], f"Métiers, {r[0]}")),
@@ -328,6 +338,7 @@ txt = ["extends RefCounted",
        "## Métiers (jobs.gd) : déblocage des récoltes, tranches de niveaux des animaux.",
        "const JOB_HARVEST := " + gd(job_harvest),
        "const JOB_PET := " + gd(job_pet),
+       "const PETS := " + gd(pets),
        "",
        "## Recettes de la sphère (qty : exemplaires produits par fabrication).",
        "const RECIPES := " + gd(recipes),

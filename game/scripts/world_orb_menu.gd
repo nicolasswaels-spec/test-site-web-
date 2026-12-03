@@ -619,6 +619,8 @@ func _build_craft(col: VBoxContainer) -> void:
 	craft_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	csc.add_child(craft_list)
 	for r in Items.RECIPES:
+		if Items.at_table(r):   # recettes de métier : table de création (craft_table.gd)
+			continue
 		var it: Dictionary = Items.LIST[r["id"]]
 		var b := _button("  " + it["name"], 19)
 		b.icon = load(it["icon"])
@@ -914,7 +916,7 @@ func _challenge_card(d: Dictionary) -> Control:
 ## Onglet QUÊTES débloqué par la quête principale (étape 8) ou dès qu'une quête secondaire existe.
 func quests_unlocked() -> bool:
 	var q = p.main.quest if p and p.get("main") else null
-	return not Settings.side_quests.is_empty() or (q != null and int(q.step) >= 8)
+	return not Settings.side_quests.is_empty() or (q != null and int(q.step) >= 9)   # étape 9 : quête du donjon
 
 
 func _side_card(d: Dictionary) -> Control:

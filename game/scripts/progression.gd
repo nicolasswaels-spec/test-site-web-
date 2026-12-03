@@ -125,6 +125,12 @@ static func xp_max() -> int:
 static func add_xp(n: int) -> int:
 	var before: int = Settings.xp
 	Settings.xp = clampi(before + n, 0, xp_max())
+	if n > 0 and Settings.companion >= 0:   # le compagnon gagne autant d'expérience (pets.gd), même au plafond de rang
+		var hud = null
+		var sc = (Engine.get_main_loop() as SceneTree).current_scene
+		if sc and sc.get("players") and not sc.players.is_empty():
+			hud = sc.players[0].get("hud")
+		load("res://scripts/pets.gd").on_player_xp(n, hud)
 	return Settings.xp - before
 
 

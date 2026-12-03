@@ -14,6 +14,10 @@ const BookUI = preload("res://scripts/book_ui.gd")
 const TestPanel = preload("res://scripts/test_panel.gd")
 const WorldMapUI = preload("res://scripts/world_map_ui.gd")
 const WorldOrbMenu = preload("res://scripts/world_orb_menu.gd")
+const CraftTable = preload("res://scripts/craft_table.gd")
+const PenMenu = preload("res://scripts/pen_menu.gd")
+var craft_table_panel
+var pen_panel
 
 signal menu_pressed
 signal retry_pressed
@@ -927,6 +931,11 @@ func update_player(p) -> void:
 			if p.weapon == 4:
 				ammo_label.text = "RAYON ∞"
 				info_label.text = "Rayon de glace : ajoute des statuts de glace (1 à 10) ; plus il y en a, plus la cible est lente et vulnérable"
+			elif p.get("net_held"):   # filet (ARME 2) en main
+				var nid: String = Settings.weapon2
+				ammo_label.text = "FILET ×%d" % (ItemsQ.count(p, nid) if nid != "" else 0)
+				info_label.text = "Clic G / RT : lancer le filet · Y / 1 : reprendre le pistolet"
+				ammo_icon.visible = false
 			else:
 				var stock: int = p.ammo_stock(p.mag_type) if p.explore else -1
 				ammo_label.text = "RECHARGE..." if p.reloading else "%d / %s" % [p.ammo, "∞" if stock < 0 else str(stock)]
@@ -1611,6 +1620,12 @@ func _build_inventory() -> void:
 		world_orb_panel.launch_requested.connect(_world_launch)
 		map_panel = WorldMapUI.new()
 		root.add_child(map_panel)
+		craft_table_panel = CraftTable.new()
+		root.add_child(craft_table_panel)
+		craft_table_panel.close_requested.connect(close_extra)
+		pen_panel = PenMenu.new()
+		root.add_child(pen_panel)
+		pen_panel.close_requested.connect(close_extra)
 
 
 func _open_test() -> void:
@@ -1626,7 +1641,7 @@ func _close_test() -> void:
 
 ## Panneau du monde ouvert (livre ou sphère) actuellement ouvert, ou null.
 func _extra_open():
-	for x in [book_panel, world_orb_panel, map_panel]:
+	for x in [book_panel, world_orb_panel, map_panel, craft_table_panel, pen_panel]:
 		if x != null and x.visible:
 			return x
 	return null
@@ -1644,6 +1659,16 @@ func _open_extra(panel, p) -> void:
 	if _solo():
 		get_tree().paused = true
 	_refresh_mouse()
+
+
+## Table de création (près de la sphère) : recettes de métier.
+func open_craft_table(p) -> void:
+	_open_extra(craft_table_panel, p)
+
+
+## Enclos (près de la sphère) : places, animaux, coffre.
+func open_pen(p) -> void:
+	_open_extra(pen_panel, p)
 
 
 func open_map(p) -> void:
@@ -1718,7 +1743,7 @@ func update_zone(pos: Vector3, delta: float) -> void:
 
 
 func close_extra() -> void:
-	for x in [book_panel, world_orb_panel, map_panel]:
+	for x in [book_panel, world_orb_panel, map_panel, craft_table_panel, pen_panel]:
 		if x != null:
 			x.visible = false
 	if _solo():

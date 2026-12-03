@@ -1,0 +1,213 @@
+extends RefCounted
+## Animaux capturés (onglet ANIMAUX de l'inventaire), compagnon et enclos. Réglages : classeur, onglet « Animaux ».
+##  - Settings.pets : [{id, sp ("moss" / "fawn"), lv, xp, t}] (au plus pets.slots) ; capturé au niveau 1 au filet (nets.gd).
+##  - Settings.companion : id de l'animal équipé en COMPAGNON (-1 : aucun). Il gagne autant d'expérience que le
+##    joueur (Prog.add_xp), même courbe (AD.XP_LEVELS) sans plafond de rang, jusqu'au niveau pets.max_level.
+##    Chat mousse : +pets.moss.hp × (niveau − 1) PV max. Faon lunaire : +pets.fawn.loot × (niveau − 1) % de butin
+##    et +pets.fawn.set_points point(s) de panoplie du faon (equipment.gd).
+##  - Settings.pen : ids des animaux dans l'enclos (pen.slots places). Chacun produit sa ressource (AD.PETS) toutes
+##    les « time ÷ (1 + speed × (niv − 1)) » secondes de jeu (« t » = temps accumulé), avec une chance de ressource
+##    rare (rare_chance + rare_lv × (niv − 1)) ; quantité × (1 + bonus du métier AMI DES ANIMAUX). Tout va dans
+##    Settings.pen_chest (coffre de l'enclos), à récupérer dans son interface.
+
+const AD = preload("res://scripts/adventure_data.gd")
+const Jobs = preload("res://scripts/jobs.gd")
+const ICONS := {"moss": "res://assets/ui/bestiary/moss.png", "fawn": "res://assets/ui/bestiary/fawn.png"}
+
+
+static func slots() -> int:
+	return int(AD.V["pets.slots"])
+
+
+static func max_level() -> int:
+	return int(AD.V["pets.max_level"])
+
+
+static func full() -> bool:
+	return Settings.pets.size() >= slots()
+
+
+static func get_pet(id: int) -> Dictionary:
+	for pt in Settings.pets:
+		if int(pt["id"]) == id:
+			return pt
+	return {}
+
+
+static func species_name(sp: String) -> String:
+	return String(AD.PETS.get(sp, {}).get("name", sp))
+
+
+static func icon(sp: String) -> String:
+	return ICONS.get(sp, ICONS["moss"])
+
+
+## Nouvel animal (niveau 1). {} si plus de place.
+static func capture(sp: String) -> Dictionary:
+	if full() or not AD.PETS.has(sp):
+		return {}
+	var pt := {"id": Settings.pet_next, "sp": sp, "lv": 1, "xp": 0, "t": 0.0}
+	Settings.pet_next += 1
+	Settings.pets.append(pt)
+	return pt
+
+
+## Relâcher un animal (le retire du compagnon et de l'enclos).
+static func release(id: int) -> void:
+	if Settings.companion == id:
+		Settings.companion = -1
+	Settings.pen.erase(id)
+	for i in Settings.pets.size():
+		if int(Settings.pets[i]["id"]) == id:
+			Settings.pets.remove_at(i)
+			return
+
+
+static func in_pen(id: int) -> bool:
+	return Settings.pen.has(id)
+
+
+static func pen_count() -> int:
+	return Settings.pen.size()
+
+
+static func companion() -> Dictionary:
+	return get_pet(Settings.companion) if Settings.companion >= 0 else {}
+
+
+## Équipe (ou retire, -1) le compagnon. Faux si l'animal est dans l'enclos.
+static func set_companion(id: int) -> bool:
+	if id >= 0 and (get_pet(id).is_empty() or in_pen(id)):
+		return false
+	Settings.companion = id
+	return true
+
+
+## Place / retire un animal de l'enclos. Faux si l'enclos est plein.
+static func pen_put(id: int) -> bool:
+	if in_pen(id) or get_pet(id).is_empty() or pen_count() >= int(AD.V["pen.slots"]):
+		return false
+	if Settings.companion == id:
+		Settings.companion = -1
+	Settings.pen.append(id)
+	get_pet(id)["t"] = 0.0
+	return true
+
+
+static func pen_take(id: int) -> void:
+	Settings.pen.erase(id)
+
+
+# ---------------------------------------------------------------- niveaux
+
+## Expérience pour passer du niveau lv au suivant (courbe du personnage).
+static func need(lv: int) -> int:
+	var n: int = AD.XP_LEVELS.size()
+	return int(AD.XP_LEVELS[clampi(lv - 1, 0, n - 1)])
+
+
+## Le joueur gagne n points d'expérience : le compagnon aussi. Renvoie les niveaux gagnés.
+static func on_player_xp(n: int, hud = null) -> int:
+	var pt := companion()
+	if pt.is_empty() or n <= 0 or int(pt["lv"]) >= max_level():
+		return 0
+	var lv := int(pt["lv"])
+	var x := int(pt["xp"]) + n
+	var gained := 0
+	while lv < max_level() and x >= need(lv):
+		x -= need(lv)
+		lv += 1
+		gained += 1
+	pt["lv"] = lv
+	pt["xp"] = 0 if lv >= max_level() else x
+	if gained > 0 and hud:
+		hud.flash_message("%s : NIVEAU %d !  %s" % [species_name(pt["sp"]), lv, bonus_text(pt)])
+	return gained
+
+
+# ---------------------------------------------------------------- bonus du compagnon
+
+static func hp_bonus() -> float:
+	var pt := companion()
+	if pt.is_empty() or pt["sp"] != "moss":
+		return 0.0
+	return float(AD.V["pets.moss.hp"]) * (int(pt["lv"]) - 1)
+
+
+## Butin en plus (en %, comme Equip.stat("loot")).
+static func loot_bonus() -> float:
+	var pt := companion()
+	if pt.is_empty() or pt["sp"] != "fawn":
+		return 0.0
+	return float(AD.V["pets.fawn.loot"]) * (int(pt["lv"]) - 1)
+
+
+## Points de panoplie apportés par le compagnon (faon : panoplie du faon).
+static func set_points(set_id: String) -> int:
+	var pt := companion()
+	if pt.is_empty() or pt["sp"] != "fawn" or set_id != "faon":
+		return 0
+	return int(AD.V["pets.fawn.set_points"])
+
+
+## « +12 PV maximum » / « +3 % butin · +1 point de panoplie du faon ».
+static func bonus_text(pt: Dictionary, lv := -1) -> String:
+	var l := int(pt["lv"]) if lv < 0 else lv
+	if pt["sp"] == "moss":
+		return "+%d PV maximum" % int(float(AD.V["pets.moss.hp"]) * (l - 1))
+	var lb := float(AD.V["pets.fawn.loot"]) * (l - 1)
+	return "+%s %% butin · +%d point de panoplie du faon" % [String.num(lb, 1).trim_suffix(".0"), int(AD.V["pets.fawn.set_points"])]
+
+
+# ---------------------------------------------------------------- enclos
+
+## Secondes entre deux productions.
+static func prod_time(pt: Dictionary) -> float:
+	var d: Dictionary = AD.PETS[pt["sp"]]
+	return float(d["time"]) / (1.0 + float(d["speed"]) * (int(pt["lv"]) - 1))
+
+
+static func rare_chance(pt: Dictionary) -> float:
+	var d: Dictionary = AD.PETS[pt["sp"]]
+	return float(d["rare_chance"]) + float(d["rare_lv"]) * (int(pt["lv"]) - 1)
+
+
+## Temps de jeu écoulé : les animaux de l'enclos produisent. Renvoie le nombre de ressources produites.
+static func pen_tick(delta: float, hud = null) -> int:
+	var made := 0
+	for id in Settings.pen:
+		var pt := get_pet(id)
+		if pt.is_empty():
+			continue
+		pt["t"] = float(pt.get("t", 0.0)) + delta
+		var pt_time := prod_time(pt)
+		while float(pt["t"]) >= pt_time:
+			pt["t"] = float(pt["t"]) - pt_time
+			var d: Dictionary = AD.PETS[pt["sp"]]
+			var n := Jobs.scale_qty(1, Jobs.pen_bonus())
+			Settings.pen_chest[d["item"]] = int(Settings.pen_chest.get(d["item"], 0)) + n
+			made += n
+			if randf() < rare_chance(pt):
+				Settings.pen_chest[d["rare"]] = int(Settings.pen_chest.get(d["rare"], 0)) + 1
+				made += 1
+	if made > 0:
+		Jobs.on_produce(made, hud)
+	return made
+
+
+static func chest_total() -> int:
+	var n := 0
+	for k in Settings.pen_chest:
+		n += int(Settings.pen_chest[k])
+	return n
+
+
+## Récupère tout le coffre de l'enclos. Renvoie {objet: quantité}.
+static func take_chest(p) -> Dictionary:
+	var Items = load("res://scripts/items.gd")
+	var got: Dictionary = Settings.pen_chest.duplicate()
+	for k in got:
+		if Items.LIST.has(k):
+			Items.add(p, k, int(got[k]))
+	Settings.pen_chest = {}
+	return got

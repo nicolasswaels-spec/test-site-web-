@@ -2,11 +2,15 @@ extends RefCounted
 ## Métiers de l'aventure (onglet MÉTIERS de l'inventaire). Réglages : classeur, onglet « Métiers ».
 ## Chaque métier a un niveau (1 à jobs.<id>.max) et de l'expérience (Settings.jobs : id -> {lv, xp}) :
 ## passer du niveau L à L+1 demande jobs.xp_first + jobs.xp_step × (L − 1) points.
-##  - RÉCOLTE (harvest) : +jobs.harvest.xp par récolte. Chaque ressource récoltable se débloque à un
-##    niveau (AD.JOB_HARVEST) ; à partir de ce niveau, chaque niveau gagné ajoute jobs.harvest.bonus
-##    à son taux d'obtention (110 % = 1 sûre + 10 % d'une 2e), jusqu'au déblocage de la suivante.
-##  - AMI DES ANIMAUX (pet) : +jobs.pet.xp par caresse (tout animal). Tranches de niveaux par animal
-##    (AD.JOB_PET) : chaque niveau gagné dans la tranche ajoute jobs.pet.bonus à ce qu'il donne.
+##  - RÉCOLTE (harvest) : +jobs.harvest.xp par récolte, +jobs.harvest.pet_xp par caresse d'animal. Chaque
+##    ressource récoltable se débloque à un niveau (AD.JOB_HARVEST) ; à partir de ce niveau, chaque niveau
+##    gagné ajoute jobs.harvest.bonus à son taux d'obtention (110 % = 1 sûre + 10 % d'une 2e), jusqu'au
+##    déblocage de la suivante. Caresses : tranches de niveaux par animal (AD.JOB_PET), chaque niveau gagné
+##    dans la tranche ajoute jobs.harvest.pet_bonus à ce qu'il donne.
+##  - AMI DES ANIMAUX (pet) : élevage. +jobs.pet.xp_capture par capture au filet, +jobs.pet.xp_produce par
+##    ressource produite à l'enclos (pets.gd) ; chaque niveau gagné : +jobs.pet.pen_bonus de production.
+##  - BRICOLEUR (craft) : +XP par objet fabriqué à la table de création (filets, équipements, clé) ; les
+##    recettes demandent un niveau (équipements : leur niveau requis ; clé de ronce : 5).
 ##  - HERBORISTE (herb) : +XP par potion fabriquée (recettes « herboriste », colonne XP). Tous les
 ##    jobs.herb.every niveaux (5, 10, 15... au-delà du niveau requis de la recette) : coût × (1 − jobs.herb.cut), arrondi
 ##    à l'inférieur, jamais sous 1. Certaines recettes demandent un niveau (grande potion : 20).
@@ -16,9 +20,11 @@ const JOBS := [
 	{"id": "harvest", "name": "RÉCOLTE", "icon": "res://assets/ui/job_harvest.png",
 		"desc": "Prélever, cueillir, extraire : chaque récolte fait progresser le métier."},
 	{"id": "pet", "name": "AMI DES ANIMAUX", "icon": "res://assets/ui/job_pet.png",
-		"desc": "Caresser les animaux de la forêt (chats mousse, faons...) : ils te donnent davantage."},
+		"desc": "Élevage : capturer des animaux au filet et les faire produire à l'enclos ; ils produisent davantage."},
 	{"id": "herb", "name": "HERBORISTE", "icon": "res://assets/ui/job_herb.png",
-		"desc": "Fabriquer des potions à la sphère : elles coûtent moins cher, et de nouvelles recettes s'ouvrent."},
+		"desc": "Fabriquer des potions à la table de création : elles coûtent moins cher, et de nouvelles recettes s'ouvrent."},
+	{"id": "craft", "name": "BRICOLEUR", "icon": "res://assets/ui/job_craft.png",
+		"desc": "Fabriquer filets, équipements et clés à la table de création : chaque niveau ouvre de nouvelles recettes."},
 ]
 
 
@@ -74,15 +80,18 @@ static func unlock_text(id: String, lv: int) -> String:
 		for e in AD.JOB_HARVEST:
 			if int(e["lv"]) == lv and lv > 1:
 				out.append("Nouvelle récolte : %s" % _item_name(e["item"]).to_lower())
-	elif id == "pet":
 		for e in AD.JOB_PET:
 			if int(e["from"]) == lv and lv > 1:
 				out.append("Les %s te donnent davantage" % String(e["name"]).to_lower())
-	elif id == "herb":
+	elif id == "pet":
+		out.append("Enclos : +%d %% de production" % int(round(pen_bonus() * 100)))
+	else:
 		for r in AD.RECIPES:
-			if r.get("job", "") == "herb" and int(r.get("job_lv", 1)) == lv and lv > 1:
+			if r.get("job", "") != id:
+				continue
+			if int(r.get("job_lv", 1)) == lv and lv > 1:
 				out.append("Nouvelle recette : %s" % _item_name(r["id"]).to_lower())
-			elif r.get("job", "") == "herb" and lv > int(r.get("job_lv", 1)) and lv % int(AD.V["jobs.herb.every"]) == 0:
+			elif id == "herb" and lv > int(r.get("job_lv", 1)) and lv % int(AD.V["jobs.herb.every"]) == 0:
 				out.append("%s moins chère" % _item_name(r["id"]).to_lower())
 	return " · ".join(out)
 
@@ -136,18 +145,31 @@ static func _pet_band(animal: String) -> Dictionary:
 	return {}
 
 
-## Bonus de quantité pour un animal caressé (0.5 = +50 %).
+## Bonus de quantité pour un animal caressé (0.5 = +50 %) : tranches de niveaux de RÉCOLTE.
 static func pet_bonus(animal: String) -> float:
 	var b := _pet_band(animal)
 	if b.is_empty():
 		return 0.0
-	var gained := clampi(level("pet"), int(b["from"]), int(b["to"])) - int(b["from"])
-	return float(AD.V["jobs.pet.bonus"]) * maxi(0, gained)
+	var gained := clampi(level("harvest"), int(b["from"]), int(b["to"])) - int(b["from"])
+	return float(AD.V["jobs.harvest.pet_bonus"]) * maxi(0, gained)
 
 
-## Une caresse terminée : expérience.
+## Une caresse terminée : expérience de RÉCOLTE.
 static func on_pet(hud = null) -> void:
-	add_xp("pet", int(AD.V["jobs.pet.xp"]), hud)
+	add_xp("harvest", int(AD.V["jobs.harvest.pet_xp"]), hud)
+
+
+## Élevage : bonus de production de l'enclos (0.2 = +20 %).
+static func pen_bonus() -> float:
+	return float(AD.V["jobs.pet.pen_bonus"]) * (level("pet") - 1)
+
+
+static func on_capture(hud = null) -> void:
+	add_xp("pet", int(AD.V["jobs.pet.xp_capture"]), hud)
+
+
+static func on_produce(n: int, hud = null) -> void:
+	add_xp("pet", int(AD.V["jobs.pet.xp_produce"]) * n, hud)
 
 
 ## Quantité n augmentée de bonus : la partie entière est sûre, le reste est une chance d'une de plus.

@@ -27,6 +27,13 @@ var equipped := {}           # monde ouvert : emplacement -> équipement porté 
 var equip_prog := {}         # monde ouvert : équipement -> {lv, n} (niveau, objectif rempli)
 var quick_slot := ""         # monde ouvert : objet de l'emplacement rapide (croix droite / H), ex. potion_heal
 var jobs := {}               # monde ouvert : métiers (jobs.gd) : id -> {lv, xp}
+var pets := []               # monde ouvert : animaux capturés (pets.gd) : [{id, sp, lv, xp, t}]
+var pet_next := 1            # prochain identifiant d'animal
+var companion := -1          # animal équipé en COMPAGNON (id), -1 : aucun
+var pen := []                # ids des animaux dans l'enclos
+var pen_chest := {}          # coffre de l'enclos : objet -> quantité
+var captures := {}           # monde ouvert : animaux capturés depuis le début (espèce -> nombre ; quête)
+var weapon2 := ""            # monde ouvert : filet équipé en ARME 2 (net_basic, net_fine) ; "" : rien
 var dungeon_run := {}        # monde ouvert : course du donjon en cours ({cleared: salles libérées}) ; {} = aucune
 var side_quests := {}        # monde ouvert : quêtes secondaires de la sphère (id -> {state: active / done / claimed})
 var revive_on := true         # monde ouvert : potion de résurrection activée (inventaire)

@@ -23,6 +23,7 @@ var level := 0
 var max_hp: float = AD.V["fawn.hp"]
 var hp: float = AD.V["fawn.hp"]
 var dead := false
+var species := "fawn"   # capture au filet (nets.gd, pets.gd)
 var model: Node3D
 
 var stream
@@ -50,6 +51,7 @@ func _ready() -> void:
 		return
 	rng.seed = hash(home) + 7
 	add_to_group("creature_pet")   # caressable : on s'approche en marchant (en courant, il fuit)
+	add_to_group("capturable")     # filet de capture (nets.gd)
 	var inst := (load(MODEL) as PackedScene).instantiate() as Node3D
 	Mats.fix_glb_textures(inst, MODEL)
 	inst.scale = Vector3.ONE * SIZE
@@ -108,6 +110,25 @@ func _pick_target(r_min: float, r_max: float) -> void:
 	target = home
 
 
+## Filet raté : il s'enfuit au galop.
+func escape_net(from: Node3D) -> void:
+	if dead:
+		return
+	state = "flee"
+	threat = from
+	t = rng.randf_range(7.0, 10.0)
+
+
+## Capturé au filet : il rapetisse et disparaît (il rejoint les animaux du joueur).
+func captured() -> void:
+	dead = true
+	remove_from_group("capturable")
+	remove_from_group("creature_pet")
+	var tw := create_tween()
+	tw.tween_property(self, "scale", Vector3.ONE * 0.01, 0.4)
+	tw.tween_callback(queue_free)
+
+
 ## Touché par un tir : il s'enfuit au galop ; à 0 PV il s'effondre (pas de butin pour l'instant).
 func shot(by: Node3D, dmg := 20.0) -> void:
 	if dead:
@@ -121,6 +142,7 @@ func shot(by: Node3D, dmg := 20.0) -> void:
 		return
 	hp = 0.0
 	dead = true
+	remove_from_group("capturable")
 	# butin (classeur : velours lunaire, bois de lune) pour le joueur qui l'a tué
 	if by and by.has_method("add_resource"):
 		var Prog = load("res://scripts/progression.gd")

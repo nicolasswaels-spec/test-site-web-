@@ -25,6 +25,12 @@ const BASE := {
 		"desc": AD.ITEMS["potion_big"]["desc"], "how": AD.ITEMS["potion_big"]["how"], "use": true},
 	"potion_orb": {"prop": "", "name": AD.ITEMS["potion_orb"]["name"], "icon": "res://assets/ui/potion_orb.png",
 		"desc": AD.ITEMS["potion_orb"]["desc"], "how": AD.ITEMS["potion_orb"]["how"], "use": true},
+	"net_basic": {"prop": "", "name": AD.ITEMS["net_basic"]["name"], "icon": "res://assets/ui/net_basic.png",
+		"desc": AD.ITEMS["net_basic"]["desc"], "how": AD.ITEMS["net_basic"]["how"], "use": false, "net": true},
+	"net_fine": {"prop": "", "name": AD.ITEMS["net_fine"]["name"], "icon": "res://assets/ui/net_fine.png",
+		"desc": AD.ITEMS["net_fine"]["desc"], "how": AD.ITEMS["net_fine"]["how"], "use": false, "net": true},
+	"moss_pearl": {"prop": "", "name": AD.ITEMS["moss_pearl"]["name"], "icon": "res://assets/ui/moss_pearl.png",
+		"desc": AD.ITEMS["moss_pearl"]["desc"], "how": AD.ITEMS["moss_pearl"]["how"], "use": false, "rare": true},
 	"potion_heal": {"prop": "potions", "name": AD.ITEMS["potion_heal"]["name"], "icon": "res://assets/ui/potion_heal.png",
 		"desc": AD.ITEMS["potion_heal"]["desc"], "how": AD.ITEMS["potion_heal"]["how"], "use": true},
 }
@@ -55,9 +61,14 @@ static func _build() -> Dictionary:
 	return d
 
 
-## Recettes de création (menu CRÉATION de la sphère) : objet créé, coût.
+## Recettes de création : objet créé, coût. Avec un métier (bricoleur, herboriste) : table de création ;
+## sans métier (munitions du pistolet) : menu CRÉATION de la sphère.
 const RECIPES: Array = AD.RECIPES
 const Jobs = preload("res://scripts/jobs.gd")
+
+
+static func at_table(recipe: Dictionary) -> bool:
+	return recipe.has("job")
 
 
 ## Coût réel d'une recette (métier d'herboriste : potions moins chères).

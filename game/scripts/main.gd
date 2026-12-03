@@ -31,6 +31,7 @@ const Pois = preload("res://scripts/pois.gd")
 var stream: Node3D
 var ground_mat: Material
 var book: Node3D                 # livre posé devant la stèle (monde ouvert)
+var homestead: Node3D            # table de création + enclos près de la sphère (homestead.gd)
 var discovered := {}             # lieux déjà annoncés
 var waypoint = null              # aventure : repère posé sur la carte (Vector3) ou null
 var harvested := {}              # aventure : élément récolté (harvest_node.gd key) -> heure de repousse (temps réel)
@@ -501,6 +502,9 @@ func _build_fireflies_only() -> void:
 func _start_world() -> void:
 	state = "world"
 	_build_book()
+	homestead = load("res://scripts/homestead.gd").new()
+	add_child(homestead)
+	homestead.setup(self, orb.global_position)
 	for p in players:
 		p.global_position = orb.global_position + Vector3(1.2, 0.3, 8.0)
 		p.rotation.y = atan2(p.global_position.x - orb.global_position.x, p.global_position.z - orb.global_position.z)
@@ -1291,6 +1295,8 @@ func _process(delta: float) -> void:
 	var near_pet_node: Node3D = null
 	var petting_now := false
 	var near_harvest: Node3D = null
+	var near_table := false
+	var near_pen := false
 	for p in players:
 		p.near_interact = false
 		if p.dead:
@@ -1303,6 +1309,16 @@ func _process(delta: float) -> void:
 			p.near_interact = true
 			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
 				p.hud.open_book(p)
+		elif homestead and homestead.near_table(p):
+			near_table = true
+			p.near_interact = true
+			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
+				p.hud.open_craft_table(p)
+		elif homestead and homestead.near_pen(p) and d_orb >= 5.5:
+			near_pen = true
+			p.near_interact = true
+			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
+				p.hud.open_pen(p)
 		elif d_orb < 5.5:
 			near_orb = true
 			p.near_interact = true
@@ -1381,6 +1397,10 @@ func _process(delta: float) -> void:
 				act = "LIRE LE LIVRE"
 			elif near_orb:
 				act = "SPHÈRE"
+			elif near_table:
+				act = "TABLE DE CRÉATION"
+			elif near_pen:
+				act = "ENCLOS"
 			elif petting_now:
 				prompt = "CARESSE..."
 			elif near_pet:

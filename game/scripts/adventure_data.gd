@@ -213,12 +213,30 @@ const V := {
 	"jobs.harvest.max": 70.0,
 	"jobs.harvest.xp": 1.0,
 	"jobs.harvest.bonus": 0.1,
-	"jobs.pet.max": 20.0,
-	"jobs.pet.xp": 1.0,
-	"jobs.pet.bonus": 0.1,
+	"jobs.harvest.pet_xp": 1.0,
+	"jobs.harvest.pet_bonus": 0.1,
+	"jobs.pet.max": 50.0,
+	"jobs.pet.xp_capture": 5.0,
+	"jobs.pet.xp_produce": 1.0,
+	"jobs.pet.pen_bonus": 0.02,
+	"jobs.craft.max": 50.0,
 	"jobs.herb.max": 30.0,
 	"jobs.herb.every": 5.0,
 	"jobs.herb.cut": 0.15,
+	"nets.net_basic.moss": 0.5,
+	"nets.net_basic.fawn": 0.15,
+	"nets.net_fine.moss": 1.0,
+	"nets.net_fine.fawn": 0.5,
+	"nets.speed": 16.0,
+	"nets.radius": 1.3,
+	"nets.cd": 0.9,
+	"nets.life": 2.5,
+	"pets.slots": 15.0,
+	"pets.max_level": 100.0,
+	"pets.moss.hp": 1.0,
+	"pets.fawn.loot": 0.2,
+	"pets.fawn.set_points": 1.0,
+	"pen.slots": 3.0,
 }
 
 ## Ronceux : un élément par niveau (1 à N).
@@ -403,7 +421,24 @@ const ITEMS := {
 	"potion_heal": {
 		"name": "POTION DE SOIN",
 		"desc": "Restaure 10 PV, sans dépasser le maximum.",
-		"how": "Création à la sphère.",
+		"how": "Table de création (herboriste).",
+	},
+	"net_basic": {
+		"name": "FILET DE CHANVRE",
+		"desc": "Un filet de corde tressée, lesté de petites pierres. À équiper en ARME 2 : on le lance (tir) sur un animal pour le capturer. Chances : chat mousse 50 %, faon lunaire 15 %.",
+		"how": "Table de création (bricoleur niveau 1).",
+	},
+	"net_fine": {
+		"name": "FILET LUNAIRE",
+		"desc": "Un filet fin de velours lunaire, aux mailles qui brillent. À équiper en ARME 2. Chances : chat mousse 100 %, faon lunaire 50 %.",
+		"how": "Table de création (bricoleur niveau 5).",
+	},
+	"moss_pearl": {
+		"name": "PERLE DE MOUSSE",
+		"desc": "Une petite perle verte et duveteuse que les chats mousse gardent au creux de leur pelage.",
+		"how": "Chat mousse (rare).",
+		"loot": true,
+		"rare": true,
 	},
 	"potion_reset1": {
 		"name": "POTION DE RÉINITIALISATION I",
@@ -438,7 +473,7 @@ const ITEMS := {
 	"potion_big": {
 		"name": "GRANDE POTION DE SOIN",
 		"desc": "Une grande fiole de sève de chat mousse, épaissie d'écorce lunaire. Restaure 30 PV, sans dépasser le maximum.",
-		"how": "Création à la sphère (métier HERBORISTE niveau 20).",
+		"how": "Table de création (herboriste niveau 20).",
 	},
 	"wood_bullet": {
 		"name": "BALLES EN BOIS",
@@ -448,7 +483,7 @@ const ITEMS := {
 	"key_ronce": {
 		"name": "CLÉ DE RONCE",
 		"desc": "Une clé de bois noir et de ronces tressées, au cœur rougeoyant. Elle ouvre le passage vers le Domaine de la ronce, près du Grand Arbre Mort.",
-		"how": "Création à la sphère, ou quête « Infiltrer le domaine des ronces ».",
+		"how": "Table de création (bricoleur niveau 5), ou quête « Infiltrer le domaine des ronces ».",
 	},
 	"silver_bullet": {
 		"name": "BALLES EN ARGENT",
@@ -459,13 +494,6 @@ const ITEMS := {
 		"name": "ÉPINE MAÎTRESSE",
 		"desc": "Une épine noire longue comme un poignard, arrachée au maître du Domaine de la ronce. Une lueur rouge y bat encore.",
 		"how": "Ronceux alpha (rare).",
-		"loot": true,
-		"rare": true,
-	},
-	"moss_pearl": {
-		"name": "PERLE DE MOUSSE",
-		"desc": "Une petite perle verte et duveteuse que les chats mousse gardent au creux de leur pelage.",
-		"how": "Chat mousse (rare).",
 		"loot": true,
 		"rare": true,
 	},
@@ -822,7 +850,7 @@ const ITEMS := {
 	"eq_ronce_amulet": {
 		"name": "AMULETTE D'ÉPINES",
 		"desc": "Un nœud de ronces noires serré autour d'un cœur d'épines qui rougeoie.",
-		"how": "Création à la sphère (panoplie de la ronce noire).",
+		"how": "Table de création, bricoleur (panoplie de la ronce noire).",
 		"loot": true,
 		"rare": false,
 		"equip": true,
@@ -830,7 +858,7 @@ const ITEMS := {
 	"eq_ronce_ring": {
 		"name": "ANNEAU DE RONCE",
 		"desc": "Une tige de ronce enroulée sur elle-même ; ses épines piquent qui s'approche trop.",
-		"how": "Création à la sphère (panoplie de la ronce noire).",
+		"how": "Table de création, bricoleur (panoplie de la ronce noire).",
 		"loot": true,
 		"rare": false,
 		"equip": true,
@@ -838,7 +866,7 @@ const ITEMS := {
 	"eq_ronce_belt": {
 		"name": "CEINTURE TRESSÉE",
 		"desc": "Des ronces tressées serré, fermées par un nœud d'épines encore chaud.",
-		"how": "Création à la sphère (panoplie de la ronce noire).",
+		"how": "Table de création, bricoleur (panoplie de la ronce noire).",
 		"loot": true,
 		"rare": false,
 		"equip": true,
@@ -846,7 +874,7 @@ const ITEMS := {
 	"eq_ronce_boots": {
 		"name": "BOTTES ÉPINEUSES",
 		"desc": "Du cuir d'écorce hérissé d'épines rougies : on ne les frappe pas impunément.",
-		"how": "Création à la sphère (panoplie de la ronce noire).",
+		"how": "Table de création, bricoleur (panoplie de la ronce noire).",
 		"loot": true,
 		"rare": false,
 		"equip": true,
@@ -854,7 +882,7 @@ const ITEMS := {
 	"eq_ronce_cape": {
 		"name": "CAPE DE RONCES NOIRES",
 		"desc": "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.",
-		"how": "Création à la sphère (panoplie de la ronce noire).",
+		"how": "Table de création, bricoleur (panoplie de la ronce noire).",
 		"loot": true,
 		"rare": false,
 		"equip": true,
@@ -862,7 +890,7 @@ const ITEMS := {
 	"eq_myc_amulet": {
 		"name": "AMULETTE DE SPORES",
 		"desc": "Un petit chapeau violet serti de racines ; il souffle des spores à chaque tir.",
-		"how": "Création à la sphère (panoplie du mycélium).",
+		"how": "Table de création, bricoleur (panoplie du mycélium).",
 		"loot": true,
 		"rare": false,
 		"equip": true,
@@ -870,7 +898,7 @@ const ITEMS := {
 	"eq_myc_ring": {
 		"name": "ANNEAU MYCÉLIEN",
 		"desc": "Une racine pâle cerclée de mycélium luisant.",
-		"how": "Création à la sphère (panoplie du mycélium).",
+		"how": "Table de création, bricoleur (panoplie du mycélium).",
 		"loot": true,
 		"rare": false,
 		"equip": true,
@@ -878,7 +906,7 @@ const ITEMS := {
 	"eq_myc_belt": {
 		"name": "CEINTURE DE RACINES",
 		"desc": "Des racines tressées où poussent de petits champignons en console.",
-		"how": "Création à la sphère (panoplie du mycélium).",
+		"how": "Table de création, bricoleur (panoplie du mycélium).",
 		"loot": true,
 		"rare": false,
 		"equip": true,
@@ -886,7 +914,7 @@ const ITEMS := {
 	"eq_myc_boots": {
 		"name": "BOTTES DE CHAMPIGNARD",
 		"desc": "Des pieds de racine solides comme ceux d'un champignard.",
-		"how": "Création à la sphère (panoplie du mycélium).",
+		"how": "Table de création, bricoleur (panoplie du mycélium).",
 		"loot": true,
 		"rare": false,
 		"equip": true,
@@ -894,7 +922,7 @@ const ITEMS := {
 	"eq_myc_cape": {
 		"name": "CAPE-CHAPEAU",
 		"desc": "Un grand chapeau violet en guise de capuche, des lamelles pour manteau.",
-		"how": "Création à la sphère (panoplie du mycélium).",
+		"how": "Table de création, bricoleur (panoplie du mycélium).",
 		"loot": true,
 		"rare": false,
 		"equip": true,
@@ -902,7 +930,7 @@ const ITEMS := {
 	"eq_faon_amulet": {
 		"name": "AMULETTE DE BOIS DE LUNE",
 		"desc": "Un fragment de bois de faon et un croissant d'argent ; il guide vers les trésors.",
-		"how": "Création à la sphère (panoplie du faon lunaire).",
+		"how": "Table de création, bricoleur (panoplie du faon lunaire).",
 		"loot": true,
 		"rare": false,
 		"equip": true,
@@ -910,7 +938,7 @@ const ITEMS := {
 	"eq_faon_ring": {
 		"name": "ANNEAU DE VELOURS",
 		"desc": "Du bois de faon poli, incrusté de velours lilas.",
-		"how": "Création à la sphère (panoplie du faon lunaire).",
+		"how": "Table de création, bricoleur (panoplie du faon lunaire).",
 		"loot": true,
 		"rare": false,
 		"equip": true,
@@ -918,7 +946,7 @@ const ITEMS := {
 	"eq_faon_belt": {
 		"name": "CEINTURE DE VELOURS",
 		"desc": "Un velours lilas tacheté de blanc, boucle en croissant de lune.",
-		"how": "Création à la sphère (panoplie du faon lunaire).",
+		"how": "Table de création, bricoleur (panoplie du faon lunaire).",
 		"loot": true,
 		"rare": false,
 		"equip": true,
@@ -926,7 +954,7 @@ const ITEMS := {
 	"eq_faon_boots": {
 		"name": "BOTTES DU FAON",
 		"desc": "Légères comme des sabots de faon : on court vers ce qui brille.",
-		"how": "Création à la sphère (panoplie du faon lunaire).",
+		"how": "Table de création, bricoleur (panoplie du faon lunaire).",
 		"loot": true,
 		"rare": false,
 		"equip": true,
@@ -934,7 +962,7 @@ const ITEMS := {
 	"eq_faon_cape": {
 		"name": "CAPE DE VELOURS LUNAIRE",
 		"desc": "Un velours lunaire, et deux petits bois sur la capuche.",
-		"how": "Création à la sphère (panoplie du faon lunaire).",
+		"how": "Table de création, bricoleur (panoplie du faon lunaire).",
 		"loot": true,
 		"rare": false,
 		"equip": true,
@@ -4462,6 +4490,26 @@ const JOB_PET := [
 		"to": 20,
 	},
 ]
+const PETS := {
+	"moss": {
+		"name": "CHAT MOUSSE",
+		"item": "moss_leaf",
+		"time": 60.0,
+		"rare": "moss_pearl",
+		"rare_chance": 0.001,
+		"speed": 0.01,
+		"rare_lv": 2e-05,
+	},
+	"fawn": {
+		"name": "FAON LUNAIRE",
+		"item": "moon_velvet",
+		"time": 120.0,
+		"rare": "moon_antler",
+		"rare_chance": 0.005,
+		"speed": 0.01,
+		"rare_lv": 5e-05,
+	},
+}
 
 ## Recettes de la sphère (qty : exemplaires produits par fabrication).
 const RECIPES := [
@@ -4490,6 +4538,9 @@ const RECIPES := [
 			"bramble_heart": 1,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 1,
+		"job_xp": 5,
 	},
 	{
 		"id": "eq_ronce_ring",
@@ -4498,6 +4549,9 @@ const RECIPES := [
 			"bramble_heart": 1,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 2,
+		"job_xp": 5,
 	},
 	{
 		"id": "eq_ronce_belt",
@@ -4506,6 +4560,9 @@ const RECIPES := [
 			"bramble_heart": 1,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 3,
+		"job_xp": 5,
 	},
 	{
 		"id": "eq_ronce_boots",
@@ -4514,6 +4571,9 @@ const RECIPES := [
 			"bramble_heart": 1,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 4,
+		"job_xp": 5,
 	},
 	{
 		"id": "eq_ronce_cape",
@@ -4522,6 +4582,9 @@ const RECIPES := [
 			"bramble_heart": 1,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 5,
+		"job_xp": 5,
 	},
 	{
 		"id": "eq_myc_amulet",
@@ -4530,6 +4593,9 @@ const RECIPES := [
 			"mycelium_heart": 1,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 6,
+		"job_xp": 5,
 	},
 	{
 		"id": "eq_myc_ring",
@@ -4538,6 +4604,9 @@ const RECIPES := [
 			"mycelium_heart": 1,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 7,
+		"job_xp": 5,
 	},
 	{
 		"id": "eq_myc_belt",
@@ -4546,6 +4615,9 @@ const RECIPES := [
 			"mycelium_heart": 1,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 8,
+		"job_xp": 5,
 	},
 	{
 		"id": "eq_myc_boots",
@@ -4554,6 +4626,9 @@ const RECIPES := [
 			"mycelium_heart": 1,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 9,
+		"job_xp": 5,
 	},
 	{
 		"id": "eq_myc_cape",
@@ -4562,6 +4637,9 @@ const RECIPES := [
 			"mycelium_heart": 1,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 10,
+		"job_xp": 5,
 	},
 	{
 		"id": "eq_faon_amulet",
@@ -4570,6 +4648,9 @@ const RECIPES := [
 			"moon_antler": 1,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 3,
+		"job_xp": 5,
 	},
 	{
 		"id": "eq_faon_ring",
@@ -4577,6 +4658,9 @@ const RECIPES := [
 			"moon_velvet": 2,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 4,
+		"job_xp": 5,
 	},
 	{
 		"id": "eq_faon_belt",
@@ -4584,6 +4668,9 @@ const RECIPES := [
 			"moon_velvet": 2,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 5,
+		"job_xp": 5,
 	},
 	{
 		"id": "eq_faon_boots",
@@ -4591,6 +4678,9 @@ const RECIPES := [
 			"moon_velvet": 2,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 6,
+		"job_xp": 5,
 	},
 	{
 		"id": "eq_faon_cape",
@@ -4598,6 +4688,9 @@ const RECIPES := [
 			"moon_velvet": 3,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 7,
+		"job_xp": 5,
 	},
 	{
 		"id": "key_ronce",
@@ -4606,6 +4699,9 @@ const RECIPES := [
 			"bark": 2,
 		},
 		"qty": 1,
+		"job": "craft",
+		"job_lv": 5,
+		"job_xp": 3,
 	},
 	{
 		"id": "silver_bullet",
@@ -4626,5 +4722,27 @@ const RECIPES := [
 		"job": "herb",
 		"job_lv": 20,
 		"job_xp": 3,
+	},
+	{
+		"id": "net_basic",
+		"cost": {
+			"bark": 2,
+			"moss_leaf": 3,
+		},
+		"qty": 1,
+		"job": "craft",
+		"job_lv": 1,
+		"job_xp": 1,
+	},
+	{
+		"id": "net_fine",
+		"cost": {
+			"moon_velvet": 2,
+			"bark": 3,
+		},
+		"qty": 1,
+		"job": "craft",
+		"job_lv": 5,
+		"job_xp": 2,
 	},
 ]

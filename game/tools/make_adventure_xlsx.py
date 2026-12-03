@@ -977,7 +977,7 @@ put(ws, r + 2, 2, None, fill=TODO_FILL)
 put(ws, r + 2, 3, "Proposition", NOTE)
 
 # ================================================================== Créations & ressources
-ws = sheet("Créations & ressources", "CRÉATIONS ET RESSOURCES", "Inventaire de l'aventure et menu CRÉATION de la sphère.",
+ws = sheet("Créations & ressources", "CRÉATIONS ET RESSOURCES", "Inventaire de l'aventure, table de création (métiers) et menu CRÉATION de la sphère (munitions).",
            [30, 62, 34, 12, 16, 4, 4, 4, 4, 4, 4, 22])
 r = section(ws, 4, "Effets")
 ws.column_dimensions["A"].width = 40
@@ -1044,7 +1044,13 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
           "Pas encore obtenable (menu TEST).", "oui", "potion_revive"),
          ("POTION DE SPHÈRE", "Une fiole ronde où flotte une petite sphère turquoise. À peine bue, la sphère de la stèle t'appelle et tu réapparais devant elle.",
           "Pas encore obtenable (menu TEST).", "oui", "potion_orb"),
-         ("POTION DE SOIN", "Restaure {soin} PV, sans dépasser le maximum.", "Création à la sphère.", "oui", "potion_heal"),
+         ("POTION DE SOIN", "Restaure {soin} PV, sans dépasser le maximum.", "Table de création (herboriste).", "oui", "potion_heal"),
+         ("FILET DE CHANVRE", "Un filet de corde tressée, lesté de petites pierres. À équiper en ARME 2 : on le lance (tir) sur un animal pour le capturer. Chances : chat mousse {net_basic_moss}, faon lunaire {net_basic_fawn}.",
+          "Table de création (bricoleur niveau 1).", "non", "net_basic"),
+         ("FILET LUNAIRE", "Un filet fin de velours lunaire, aux mailles qui brillent. À équiper en ARME 2. Chances : chat mousse {net_fine_moss}, faon lunaire {net_fine_fawn}.",
+          "Table de création (bricoleur niveau 5).", "non", "net_fine"),
+         ("PERLE DE MOUSSE", "Une perle verte et tiède, roulée en secret par un chat mousse heureux. Très rare.",
+          "Enclos : chat mousse (rare).", "non", "moss_pearl"),
          ("POTION DE RÉINITIALISATION I", "Une fiole au liquide tourbillonnant qui efface ce que ton corps a appris : tous les points de caractéristiques investis te sont rendus. Jusqu'au niveau {reset1}.",
           "Pas encore obtenable (menu TEST).", "oui", "potion_reset1"),
          ("POTION DE RÉINITIALISATION II", "Une fiole au liquide tourbillonnant qui efface ce que ton corps a appris : tous les points de caractéristiques investis te sont rendus. Jusqu'au niveau {reset2}.",
@@ -1058,17 +1064,17 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
          ("POTION DE RÉINITIALISATION VI", "Une fiole au liquide tourbillonnant qui efface ce que ton corps a appris : tous les points de caractéristiques investis te sont rendus. Jusqu'au niveau {reset6}.",
           "Pas encore obtenable (menu TEST).", "oui", "potion_reset6"),
          ("GRANDE POTION DE SOIN", "Une grande fiole de sève de chat mousse, épaissie d'écorce lunaire. Restaure {grand_soin} PV, sans dépasser le maximum.",
-          "Création à la sphère (métier HERBORISTE niveau 20).", "oui", "potion_big"),
+          "Table de création (herboriste niveau 20).", "oui", "potion_big"),
          ("BALLES EN BOIS", "Taillées dans l'écorce lunaire, encore parcourues de sève : elles frappent plus fort que les balles ordinaires. Maintiens R / X pour les choisir.",
           "Création à la sphère (1 écorce lunaire = 10 balles).", "non", "wood_bullet"),
          ("CLÉ DE RONCE", "Une clé de bois noir et de ronces tressées, au cœur rougeoyant. Elle ouvre le passage vers le Domaine de la ronce, près du Grand Arbre Mort.",
-          "Création à la sphère, ou quête « Infiltrer le domaine des ronces ».", "non", "key_ronce"),
+          "Table de création (bricoleur niveau 5), ou quête « Infiltrer le domaine des ronces ».", "non", "key_ronce"),
          ("BALLES EN ARGENT", "Argent poli gravé de runes lunaires. Plus de dégâts que le bois, et les loups-garous les craignent (×1,5). Maintiens R / X pour les choisir.",
           "Création à la sphère (amélioration BALLES EN ARGENT du pistolet).", "non", "silver_bullet")]
 # butin des créatures (commun / rare) : 4 premiers monstres + tools/loot_defs.py
 ITEMS += [(n, d, "%s (%s)." % (mn, "rare" if rr else "commun"), "non", i) for (i, n, rr, mid, mn, d, en) in LOOT_DEFS]
 ITEMS += [(n, d, h, "non", i) for (n, d, h, i) in [('RONCE', 'Une bouture de ronce noire aux épines encore rougies. Souple et coriace.', 'Ronceux (commun).', 'bramble_thorn'), ('CŒUR DE RONCE', "Un cœur d'épines tressées, où bat encore une lueur rouge. Rare.", 'Ronceux (rare).', 'bramble_heart'), ('SPORES DE CHAMPIGNARD', 'Une petite bourse de spores luminescentes. Ne pas respirer.', 'Champignard (commun).', 'spores'), ('CŒUR DE MYCÉLIUM', 'Un noyau de filaments blancs où poussent de minuscules champignons lumineux. Rare.', 'Champignard (rare).', 'mycelium_heart'), ("CROC D'ÉCORCE", "Un croc de bois dur, aussi tranchant qu'une lame.", 'Loup-écorce (commun).', 'bark_fang'), ("ŒIL D'AMBRE", "Une gemme d'ambre en forme d'œil, tiède, qui semble encore regarder. Rare.", 'Loup-écorce (rare).', 'amber_eye'), ('RACINE NOUEUSE', 'Un morceau de racine épais et noueux, encore plein de terre.', 'Sanglier-racine (commun).', 'knotted_root'), ('DÉFENSE ANCESTRALE', 'Une défense de racine polie, veinée de sève dorée et gravée de runes. Rare.', 'Sanglier-racine (rare).', 'ancestral_tusk')]]
-ITEMS += [(n, d, "Création à la sphère (%s)." % [st[1] for st in EQ_SETS if st[0] == pn][0].lower(), "non", i) for (i, n, pn, sl, c1, v1, c2, v2, d, rec) in EQUIP]
+ITEMS += [(n, d, "Table de création, bricoleur (%s)." % [st[1] for st in EQ_SETS if st[0] == pn][0].lower(), "non", i) for (i, n, pn, sl, c1, v1, c2, v2, d, rec) in EQUIP]
 for i, (n, desc, how, use, ident) in enumerate(ITEMS):
     row = r + 1 + i
     put(ws, row, 1, n, BLUE)
@@ -1079,7 +1085,7 @@ for i, (n, desc, how, use, ident) in enumerate(ITEMS):
 r += len(ITEMS) + 2
 ws.cell(row=r, column=1, value="Ajouter une ressource demande aussi une icône et du code (je m'en charge) : la ligne seule ne suffit pas.").font = NOTE
 r += 2
-r = section(ws, r, "Recettes de la sphère (lues par le jeu)")
+r = section(ws, r, "Recettes (lues par le jeu) : à la table de création (métiers bricoleur et herboriste) ou à la sphère (sans métier : munitions du pistolet)")
 table_mark(ws, r, "recipes")
 header(ws, r, ["Objet créé", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2", "Quantité produite", "Débloquée par",
                "Métier", "Niveau du métier", "XP du métier"])
@@ -1103,15 +1109,23 @@ for j, (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in enumerate(EQUIP):
     put(ws, rr, 5, rec[3], BLUE, align=Alignment(horizontal="center"))
     put(ws, rr, 6, 1, BLUE, align=Alignment(horizontal="center"))
     put(ws, rr, 7, "", BLUE)
+    for c_, v in enumerate(["bricoleur", EQ_REQ[pn] + SLOT_ORDER.index(sl), 5]):   # niveau de bricoleur = niveau requis de l'objet
+        put(ws, rr, 8 + c_, v, BLUE, align=Alignment(horizontal="center"))
 rr = r + 3 + len(EQUIP)
-for c_, v in enumerate(["CLÉ DE RONCE", "RONCE", 3, "ÉCORCE LUNAIRE", 2, 1, ""]):
-    put(ws, rr, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5) else None)
+for c_, v in enumerate(["CLÉ DE RONCE", "RONCE", 3, "ÉCORCE LUNAIRE", 2, 1, "", "bricoleur", 5, 3]):
+    put(ws, rr, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
 for c_, v in enumerate(["BALLES EN ARGENT", "QUARTZ LUNAIRE", 1, "MINERAI DE BRAISE", 1, 10, "amélioration : balles en argent"]):
     put(ws, rr + 1, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5) else None)
 for c_, v in enumerate(["GRANDE POTION DE SOIN", "FEUILLE DE CHAT MOUSSE", 15, "ÉCORCE LUNAIRE", 3, 1, "", "herboriste", 20, 3]):
     put(ws, rr + 2, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
-r += 7 + len(EQUIP)
-ws.cell(row=r, column=1, value="Métier « herboriste » : la recette coûte moins cher avec le niveau (onglet Métiers) ; « Niveau du métier » : niveau requis pour la fabriquer ; « XP du métier » : expérience par exemplaire fabriqué.").font = NOTE
+for c_, v in enumerate(["FILET DE CHANVRE", "ÉCORCE LUNAIRE", 2, "FEUILLE DE CHAT MOUSSE", 3, 1, "", "bricoleur", 1, 1]):
+    put(ws, rr + 3, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
+for c_, v in enumerate(["FILET LUNAIRE", "VELOURS LUNAIRE", 2, "ÉCORCE LUNAIRE", 3, 1, "", "bricoleur", 5, 2]):
+    put(ws, rr + 4, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
+r += 9 + len(EQUIP)
+ws.cell(row=r, column=1, value="Métier « herboriste » (potions) ou « bricoleur » (filets, équipements, clé) : recette fabriquée à la TABLE DE CRÉATION, rangée par métier ; « Niveau du métier » : niveau requis ; « XP du métier » : expérience par exemplaire fabriqué. Sans métier : à la sphère (munitions du pistolet).").font = NOTE
+r += 1
+ws.cell(row=r, column=1, value="Équipements : niveau de bricoleur = niveau requis de l'objet (onglet Équipements). Herboriste : la recette coûte moins cher avec le niveau (onglet Métiers).").font = NOTE
 r += 1
 ws.cell(row=r, column=1, value="Les noms doivent être ceux du tableau des ressources. Chats mousse à caresser pour une potion = quantité ÷ feuilles par caresse.").font = NOTE
 
@@ -1128,6 +1142,8 @@ r = params(ws, r, [
     ("Niveau maximum", 70, "niv.", "", "jobs.harvest.max"),
     ("Expérience par récolte", 1, "pts", "Chaque élément récolté (même si rien n'est obtenu).", "jobs.harvest.xp"),
     ("Bonus de taux par niveau gagné", 0.10, "%", "Ajouté au taux d'obtention de la ressource (onglet Créations : 100 % → 110 % → ...), à partir de son niveau de déblocage et jusqu'au déblocage de la suivante.", "jobs.harvest.bonus"),
+    ("Expérience par caresse", 1, "pts", "Caresser un animal (chat mousse, faon lunaire...) est une récolte.", "jobs.harvest.pet_xp"),
+    ("Bonus de quantité par niveau gagné (caresses)", 0.10, "%", "Sur ce que donne l'animal de la tranche ci-dessous (feuilles, velours, chance de bois de lune). Au-delà d'un entier : chance d'un de plus.", "jobs.harvest.pet_bonus"),
 ])
 table_mark(ws, r, "job_harvest")
 header(ws, r, ["Ressource récoltable", "Niveau de déblocage"])
@@ -1143,20 +1159,26 @@ for t in ["Avant son niveau de déblocage, l'élément affiche le niveau requis 
     ws.cell(row=r, column=1, value=t).font = NOTE
     r += 1
 r += 1
-r = section(ws, r, "Ami des animaux")
-r = params(ws, r, [
-    ("Niveau maximum", 20, "niv.", "", "jobs.pet.max"),
-    ("Expérience par caresse", 1, "pts", "Tout animal caressable (chat mousse, faon lunaire...).", "jobs.pet.xp"),
-    ("Bonus de quantité par niveau gagné", 0.10, "%", "Sur ce que donne l'animal de la tranche (feuilles, velours, chance de bois de lune). Au-delà d'un entier : chance d'un de plus.", "jobs.pet.bonus"),
-])
+r = section(ws, r, "Récolte : caresses des animaux (tranches de niveaux de RÉCOLTE)")
 table_mark(ws, r, "job_pet")
 header(ws, r, ["Animal", "Identifiant", "Premier niveau", "Dernier niveau"])
 for i_, row_v in enumerate([("CHATS MOUSSE", "moss", 1, 11), ("FAONS LUNAIRES", "fawn", 11, 20)]):
     for c_, v in enumerate(row_v):
         put(ws, r + 1 + i_, c_ + 1, v, GREY if c_ == 1 else BLUE, align=Alignment(horizontal="center") if c_ >= 2 else None)
 r += 4
-ws.cell(row=r, column=1, value="Bonus = (niveau, borné à la tranche − premier niveau) × bonus par niveau : chats mousse +10 % au niveau 2 ... +100 % au niveau 11.").font = NOTE
+ws.cell(row=r, column=1, value="Bonus = (niveau de RÉCOLTE, borné à la tranche − premier niveau) × bonus par niveau : chats mousse +10 % au niveau 2 ... +100 % au niveau 11.").font = NOTE
 r += 2
+r = section(ws, r, "Ami des animaux (élevage)")
+r = params(ws, r, [
+    ("Niveau maximum", 50, "niv.", "", "jobs.pet.max"),
+    ("Expérience par capture", 5, "pts", "Un animal capturé au filet.", "jobs.pet.xp_capture"),
+    ("Expérience par ressource produite à l'enclos", 1, "pts", "Chaque ressource (commune ou rare) produite par un animal de l'enclos.", "jobs.pet.xp_produce"),
+    ("Bonus de production par niveau gagné", 0.02, "%", "Enclos : chaque production donne × (1 + bonus × (niveau − 1)) ressources ; au-delà d'un entier : chance d'une de plus. 2 % → +98 % au niveau 50.", "jobs.pet.pen_bonus"),
+])
+r = section(ws, r, "Bricoleur")
+r = params(ws, r, [
+    ("Niveau maximum", 50, "niv.", "Filets, équipements, clé de ronce : recettes « bricoleur » (onglet Créations & ressources, colonnes Métier).", "jobs.craft.max"),
+])
 r = section(ws, r, "Herboriste")
 r = params(ws, r, [
     ("Niveau maximum", 30, "niv.", "", "jobs.herb.max"),
@@ -1164,6 +1186,49 @@ r = params(ws, r, [
     ("Réduction par palier", 0.15, "%", "Coût × (1 − paliers × ce taux), arrondi à l'inférieur, jamais sous 1. Potion de soin (5 feuilles) : 4, 3, 2...", "jobs.herb.cut"),
 ])
 ws.cell(row=r, column=1, value="Recettes d'herboriste, niveau requis et expérience par fabrication : onglet Créations & ressources (colonnes Métier).").font = NOTE
+
+# ================================================================== Animaux (filets, compagnons, enclos)
+ws = sheet("Animaux", "ANIMAUX : CAPTURE, COMPAGNONS ET ENCLOS", "Filets (arme 2), animaux capturés (onglet ANIMAUX de l'inventaire), compagnon (case COMPAGNON), enclos près de la sphère.",
+           [46, 16, 10, 70, 26, 4, 4, 4, 4, 4, 4, 22])
+r = section(ws, 4, "Filets de capture (à équiper en ARME 2, se lancent avec le tir)")
+r = params(ws, r, [
+    ("Filet de chanvre : chance sur un chat mousse", 0.5, "%", "", "nets.net_basic.moss"),
+    ("Filet de chanvre : chance sur un faon lunaire", 0.15, "%", "", "nets.net_basic.fawn"),
+    ("Filet lunaire : chance sur un chat mousse", 1.0, "%", "", "nets.net_fine.moss"),
+    ("Filet lunaire : chance sur un faon lunaire", 0.5, "%", "", "nets.net_fine.fawn"),
+    ("Vitesse du filet lancé", 16, "m/s", "Il retombe en cloche (gravité).", "nets.speed"),
+    ("Rayon de prise", 1.3, "m", "Un animal à moins de cette distance du filet quand il touche est pris (ou s'échappe).", "nets.radius"),
+    ("Délai entre deux lancers", 0.9, "s", "", "nets.cd"),
+    ("Durée de vol maximale", 2.5, "s", "", "nets.life"),
+])
+r = section(ws, r, "Animaux capturés et compagnon")
+r = params(ws, r, [
+    ("Places pour les animaux", 15, "places", "Onglet ANIMAUX de l'inventaire (enclos compris). Plein : la capture est refusée.", "pets.slots"),
+    ("Niveau maximum d'un animal", 100, "niv.", "Capturé au niveau 1. Équipé en COMPAGNON, il gagne autant d'expérience que toi (même courbe que le personnage, sans plafond de rang).", "pets.max_level"),
+    ("Chat mousse : PV par niveau", 1, "PV", "Compagnon : + ce nombre × (niveau − 1) PV maximum (niveau 2 : +1 ... niveau 100 : +99).", "pets.moss.hp"),
+    ("Faon lunaire : butin par niveau", 0.2, "% butin", "Compagnon : + ce nombre × (niveau − 1) % de butin.", "pets.fawn.loot"),
+    ("Faon lunaire : points de panoplie du faon", 1, "pts", "Compagnon : compte comme ce nombre de points dans la panoplie du faon lunaire (quel que soit son niveau).", "pets.fawn.set_points"),
+])
+r = section(ws, r, "Enclos (près de la sphère)")
+r = params(ws, r, [
+    ("Places dans l'enclos", 3, "places", "Un animal de l'enclos ne peut pas être compagnon en même temps.", "pen.slots"),
+])
+table_mark(ws, r, "pets")
+header(ws, r, ["Identifiant", "Animal", "Ressource produite", "Temps de production (s)", "Ressource rare", "Chance rare par production",
+               "Accélération par niveau", "Chance rare en plus par niveau"])
+PETS = [("moss", "CHAT MOUSSE", "FEUILLE DE CHAT MOUSSE", 60, "PERLE DE MOUSSE", 0.001, 0.01, 0.00002),
+        ("fawn", "FAON LUNAIRE", "VELOURS LUNAIRE", 120, "BOIS DE LUNE", 0.005, 0.01, 0.00005)]
+for i_, row_v in enumerate(PETS):
+    for c_, v in enumerate(row_v):
+        put(ws, r + 1 + i_, c_ + 1, v, GREY if c_ == 0 else BLUE, align=Alignment(horizontal="center") if c_ in (3, 5, 6, 7) else None,
+            fmt="0.###%" if c_ in (5, 7) else ("0%" if c_ == 6 else None))
+r += len(PETS) + 2
+for t in ["Temps réel de production = temps ÷ (1 + accélération × (niveau − 1)) : niveau 100 avec 1 % → 2 fois plus vite.",
+          "Chance rare = chance + chance en plus × (niveau − 1) ; à chaque production, en plus de la ressource commune.",
+          "Le métier AMI DES ANIMAUX (onglet Métiers) multiplie la quantité produite ; la production ne compte que pendant que l'on joue.",
+          "Les ressources s'accumulent dans le COFFRE de l'enclos (à récupérer dans son interface)."]:
+    ws.cell(row=r, column=1, value=t).font = NOTE
+    r += 1
 
 # ================================================================== Lieux
 ws = sheet("Lieux", "LIEUX À DÉCOUVRIR", "Zone de la première stèle. Info seulement (les positions sont dans le code).",

@@ -96,6 +96,10 @@ Pièges connus (déjà rencontrés) :
 - Aide à la visée affaiblie (horizontale seulement, coupée sur la silhouette) et +5 PV max par niveau
   (stats.hp_per_level) : à valider en jeu ; au niveau 200 ça fait +995 PV, surveiller l'équilibrage.
 
+- Élevage / filets / enclos / compagnon : chances de capture, recettes des filets, production et bonus du faon
+  (0,2 % de butin par niveau) jamais testés en jeu par moi ; table, clôture et filets sont des formes simples.
+  L'ancienne XP du métier AMI DES ANIMAUX (caresses) compte désormais pour l'élevage (sauvegardes existantes).
+
 ## Ma demande
 
 [À COMPLÉTER]

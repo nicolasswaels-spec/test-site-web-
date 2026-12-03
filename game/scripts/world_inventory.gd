@@ -34,9 +34,11 @@ const Items = preload("res://scripts/items.gd")
 const ProgR = preload("res://scripts/progression.gd")
 const CharacterPage = preload("res://scripts/character_page.gd")
 const CodexPage = preload("res://scripts/codex_page.gd")
-const TABS := ["OBJETS", "PERSONNAGE", "MÉTIERS", "BESTIAIRE", "RESSOURCES"]
-const TAB_IMG := ["obj", "perso", "jobs", "beast", "res"]
+const TABS := ["OBJETS", "PERSONNAGE", "MÉTIERS", "ANIMAUX", "BESTIAIRE", "RESSOURCES"]
+const TAB_IMG := ["obj", "perso", "jobs", "pets", "beast", "res"]
 const JobsPage = preload("res://scripts/jobs_page.gd")
+const PetsPage = preload("res://scripts/pets_page.gd")
+var pets_page
 var jobs_page
 var beast_page
 var res_page
@@ -78,7 +80,7 @@ func _ready() -> void:
 		tb.toggle_mode = true
 		tb.flat = true
 		tb.tooltip_text = TABS[i]
-		tb.custom_minimum_size = Vector2(232, 58)
+		tb.custom_minimum_size = Vector2(205, 52)
 		tb.focus_mode = Control.FOCUS_NONE
 		var tt := TextureRect.new()
 		tt.texture = load("res://assets/ui/inv/tab_%s.png" % TAB_IMG[i])
@@ -100,6 +102,9 @@ func _ready() -> void:
 	jobs_page = JobsPage.new()
 	jobs_page.visible = false
 	col.add_child(jobs_page)
+	pets_page = PetsPage.new()
+	pets_page.visible = false
+	col.add_child(pets_page)
 	beast_page = CodexPage.new("beasts")
 	beast_page.visible = false
 	col.add_child(beast_page)
@@ -511,8 +516,9 @@ func _show_page(k: int) -> void:
 	obj_page.visible = k == 0
 	char_page.visible = k == 1
 	jobs_page.visible = k == 2
-	beast_page.visible = k == 3
-	res_page.visible = k == 4
+	pets_page.visible = k == 3
+	beast_page.visible = k == 4
+	res_page.visible = k == 5
 	if k != 0:
 		selected = ""
 		_refresh()
@@ -524,9 +530,12 @@ func _show_page(k: int) -> void:
 			jobs_page.open(p)
 			jobs_page.focus_first()
 		3:
+			pets_page.open(p)
+			pets_page.focus_first()
+		4:
 			beast_page.open(p)
 			beast_page.focus_first()
-		4:
+		5:
 			res_page.open(p)
 			res_page.focus_first()
 		_:

@@ -12,6 +12,7 @@ extends RefCounted
 
 const AD = preload("res://scripts/adventure_data.gd")
 const Prog = preload("res://scripts/progression.gd")
+const Pets = preload("res://scripts/pets.gd")
 const MAX_LEVEL := 5
 const SLOTS := ["amulet", "ring", "belt", "boots", "cape"]
 const SLOT_NAMES := {"amulet": "AMULETTE", "ring": "ANNEAU", "belt": "CEINTURE", "boots": "BOTTES", "cape": "CAPE",
@@ -125,6 +126,9 @@ static func set_points() -> Dictionary:
 		if d.is_empty():
 			continue
 		pts[d["set"]] = int(pts.get(d["set"], 0)) + level(id)
+	var fp := Pets.set_points("faon")   # compagnon faon lunaire : compte dans la panoplie du faon
+	if fp > 0:
+		pts["faon"] = int(pts.get("faon", 0)) + fp
 	return pts
 
 
@@ -162,6 +166,8 @@ static func stat(key: String) -> float:
 		total += float(set_bonus(sid, pts[sid]).get(key, 0.0))
 	if key == "pct_res":
 		total = minf(total, float(AD.V["equip.pct_res_cap"]))
+	if key == "loot":
+		total += Pets.loot_bonus()   # compagnon faon lunaire
 	return total
 
 

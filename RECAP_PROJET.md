@@ -443,8 +443,12 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   · RÉCOLTE : +1 XP par récolte ; ressources débloquées par niveau (AD.JOB_HARVEST : écorce 1, minerai 10, fleur 20,
     résine 30, baies 40, champignon 50, quartz 60) ; +10 points de taux par niveau gagné depuis le déblocage, jusqu'au
     déblocage suivant (harvest_node : verbe « (RÉCOLTE NIV. n) » et refus si verrouillé).
-  · AMI DES ANIMAUX : +1 XP par caresse ; tranches AD.JOB_PET (chats mousse 1-11, faons 11-20) : +10 % par niveau sur
-    ce que donne l'animal (Jobs.scale_qty).
+  · RÉCOLTE inclut aussi les CARESSES (chat mousse, faon) : jobs.harvest.pet_xp par caresse ; tranches AD.JOB_PET
+    (chats mousse 1-11, faons 11-20) : +jobs.harvest.pet_bonus (10 %) par niveau sur ce que donne l'animal.
+  · AMI DES ANIMAUX = ÉLEVAGE : XP par capture (jobs.pet.xp_capture) et par ressource produite à l'enclos
+    (jobs.pet.xp_produce) ; +jobs.pet.pen_bonus (2 %) de production d'enclos par niveau (Jobs.pen_bonus).
+  · BRICOLEUR (id craft, jobs.craft.max 50) : filets, équipements (niveau de bricoleur = niveau de l'équipement), clé
+    du donjon (bricoleur 5). Le pistolet, ses améliorations et les munitions restent à la sphère.
   · HERBORISTE : XP par potion fabriquée (colonnes Métier / Niveau du métier / XP du métier des recettes) ; coût
     × (1 − 0,15 × paliers), paliers aux niveaux multiples de 5 au-delà du niveau requis, arrondi bas, min 1
     (Items.cost / Jobs.cost). GRANDE POTION DE SOIN (potion_big, 15 feuilles + 3 écorces, +30 PV, herboriste 20,
@@ -583,3 +587,27 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - Passage de niveau : en plus des points de caractéristiques, +stats.hp_per_level PV maximum (5) par niveau au-delà du 1er
   (Prog.level_hp(), ajouté dans player.max_hp() et le résumé de la page PERSONNAGE) ; les PV actuels montent d'autant
   au moment du passage (xp_bar.gd), et l'annonce « NIVEAU n ! » l'indique.
+
+### Élevage, filets, table de création (demande « Tu vas changer les métiers… »)
+- TABLE DE CRÉATION et ENCLOS près de la sphère de départ (scripts/homestead.gd, posé par main._start_world ;
+  TABLE_OFF / PEN_OFF relatifs à la sphère ; E / X pour ouvrir). Table : craft_table.gd, onglets BRICOLEUR / HERBORISTE
+  (LB / RB) ; toute recette avec une colonne Métier s'y fait (Items.at_table), la sphère ne garde que les munitions.
+- FILETS (onglet Animaux du classeur, nets.*) : FILET DE CHANVRE (net_basic, 2 écorces + 3 feuilles, bricoleur 1 ;
+  chat mousse 50 %, faon 15 %) et FILET LUNAIRE (net_fine, 2 velours + 3 écorces, bricoleur 5 ; 100 % / 50 %). Par lots
+  (stack). Équipés en ARME 2 (Settings.weapon2, « arme2 ») sur la page PERSONNAGE ; arme 2 / changement d'arme =
+  filet en main, tir = lancer (scripts/nets.gd : cloche, rayon nets.radius, groupe « capturable »).
+- ANIMAUX (scripts/pets.gd ; Settings.pets « animaux », pet_next « animal_suivant ») : pets.slots 15 places, capturés
+  niveau 1, onglet ANIMAUX de l'inventaire (pets_page.gd : compagnon, relâcher avec confirmation). Case COMPAGNON
+  (Settings.companion « compagnon ») : gagne la même XP que le joueur (Prog.add_xp → Pets.on_player_xp) jusqu'au
+  niveau pets.max_level (100), courbe AD.XP_LEVELS. Chat mousse : +pets.moss.hp PV par niveau au-delà du 1er.
+  Faon : +1 point de panoplie « faon » (pets.fawn.set_points) quel que soit le niveau, +pets.fawn.loot % de butin par
+  niveau au-delà du 1er.
+- ENCLOS (pen_menu.gd ; Settings.pen « enclos », pen_chest « coffre_enclos ») : pen.slots 3 places ; les animaux s'y
+  promènent ; production en temps de jeu (Pets.pen_tick dans homestead._process) selon le tableau « pets » : chat
+  mousse 1 feuille / 60 s, rare perle de mousse 0,1 % ; faon 1 velours / 120 s, rare bois de lune 0,5 % ; le niveau
+  raccourcit le temps et augmente la chance rare ; le métier ajoute pen_bonus.
+- Quête : nouvelle étape 8 « un compagnon de la forêt » (fabriquer un filet → l'équiper → capturer un chat mousse,
+  Settings.captures « captures ») ; anciennes étapes 8-10 → 9-11 (quest.to_dict v=2, migration des anciennes sauvegardes).
+  Étape 3 (potions) guide vers la table de création.
+- Visuels procéduraux (table, clôture, filets) à remplacer ; icônes OpenArt : job_craft, net_basic, net_fine,
+  moss_pearl, inv/tab_pets.

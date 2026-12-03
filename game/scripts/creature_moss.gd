@@ -22,6 +22,7 @@ const LEAVES_ON_DEATH: int = int(AD.V["moss.leaves_death"])
 ## Fiche affichée quand on le vise (hud.gd) : nom, pas de niveau, barre bleue.
 var display_name: String = AD.V["moss.name"]
 var hostile := false
+var species := "moss"   # capture au filet (nets.gd, pets.gd)
 var level := 0
 var max_hp: float = AD.V["moss.hp"]
 var hp: float = AD.V["moss.hp"]
@@ -52,6 +53,7 @@ func _ready() -> void:
 		return
 	add_to_group("creature_pet")
 	add_to_group("moss_cat")   # proies des Ronceux et champignards
+	add_to_group("capturable")   # filet de capture (nets.gd)
 	rng.seed = hash(home)
 	size_k = rng.randf_range(1.4, 1.9)   # ~0,8 à 1 m : visible au-dessus des hautes herbes
 	body = Node3D.new()
@@ -141,6 +143,29 @@ func pet(by: Node3D) -> void:
 		Jobs.on_pet(by.hud)
 
 
+## Filet raté : il s'enfuit en bondissant.
+func escape_net(from: Node3D) -> void:
+	if dead:
+		return
+	state = "hop"
+	target = global_position + (global_position - from.global_position).normalized() * 12.0
+	t = 5.0
+	flee_t = 5.0
+
+
+## Capturé au filet : petit éclat de feuilles, puis il disparaît (il rejoint les animaux du joueur).
+func captured() -> void:
+	dead = true
+	remove_from_group("capturable")
+	remove_from_group("moss_cat")
+	remove_from_group("creature_pet")
+	if hit_body:
+		hit_body.queue_free()
+	var tw := create_tween()
+	tw.tween_property(body, "scale", Vector3.ONE * 0.01, 0.35)
+	tw.tween_callback(queue_free)
+
+
 ## Touchée par un tir : à 0 PV, la créature meurt et laisse ses feuilles au sol.
 func shot(_by: Node3D, dmg := 20.0) -> void:
 	if dead:
@@ -158,6 +183,7 @@ func shot(_by: Node3D, dmg := 20.0) -> void:
 	hp = 0.0
 	dead = true
 	remove_from_group("moss_cat")
+	remove_from_group("capturable")
 	if not by_player:
 		# tué par un monstre : pas de réputation perdue, pas de feuilles pour personne
 		remove_from_group("creature_pet")

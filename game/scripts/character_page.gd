@@ -16,11 +16,12 @@ const DIR := "res://assets/ui/perso/"
 const SLOTS := [  # id, nom, colonne (0 gauche / 1 droite), ligne, silhouette (case vide)
 	["weapon1", "ARME 1", 0, 0, ""], ["weapon2", "ARME 2", 0, 1, "slot_weapon2"], ["amulet", "AMULETTE", 0, 2, "slot_amulet"],
 	["ring", "ANNEAU", 1, 0, "slot_ring"], ["belt", "CEINTURE", 1, 1, "slot_belt"], ["cape", "CAPE", 1, 2, "slot_cape"],
-	["boots", "BOTTES", 1, 3, "slot_boots"], ["quick", "RAPIDE", 0, 3, ""]]
+	["boots", "BOTTES", 1, 3, "slot_boots"], ["quick", "RAPIDE", 0, 3, ""], ["pet", "COMPAGNON", 2, 4, ""]]
 const QUICK_KEY := "[▶ / H]"   # emplacement rapide : croix droite (manette) ou H (clavier)
 const SLOT := 90.0
 const Equip = preload("res://scripts/equipment.gd")
 const Items = preload("res://scripts/items.gd")
+const Pets = preload("res://scripts/pets.gd")
 
 var p
 var pending := {}          # élément -> points ajoutés en attente
@@ -68,7 +69,7 @@ func _init() -> void:
 	left.add_theme_constant_override("separation", 8)
 	add_child(left)
 	var eq := Control.new()
-	eq.custom_minimum_size = Vector2(520, 452)
+	eq.custom_minimum_size = Vector2(520, 560)
 	left.add_child(eq)
 	var hero := TextureRect.new()
 	hero.texture = load(DIR + "hero.png")
@@ -85,7 +86,7 @@ func _init() -> void:
 		b.focus_mode = Control.FOCUS_ALL
 		b.tooltip_text = s[1]
 		b.size = Vector2(SLOT, SLOT)
-		b.position = Vector2(0.0 if s[2] == 0 else 520.0 - SLOT, 4.0 + s[3] * (SLOT + 22.0))
+		b.position = Vector2([0.0, 520.0 - SLOT, (520.0 - SLOT) * 0.5][s[2]], 4.0 + s[3] * (SLOT + 22.0))
 		var fr := TextureRect.new()
 		fr.texture = load(DIR + "slot_frame.png")
 		fr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -104,7 +105,7 @@ func _init() -> void:
 		if s[4] != "":
 			ic.texture = load(DIR + s[4] + ".png")
 			ic.modulate = Color(1, 1, 1, 0.55)
-		elif s[0] == "quick":
+		elif s[0] == "quick" or s[0] == "pet":
 			ic.modulate = Color(1, 1, 1, 0.3)
 		else:
 			ic.texture = load("res://assets/ui/w_pistol_worn.png")
@@ -284,6 +285,16 @@ func _choices(id: String) -> Array:
 	if id == "weapon1":
 		return [["", "PISTOLET USÉ", "res://assets/ui/w_pistol_worn.png"]]
 	var out: Array = []
+	if id == "weapon2":   # filets de capture
+		for iid in Items.LIST:
+			if Items.LIST[iid].get("net", false) and (Items.count(p, iid) > 0 or Settings.weapon2 == iid):
+				out.append([iid, "%s ×%d" % [Items.LIST[iid]["name"], Items.count(p, iid)], Items.LIST[iid]["icon"]])
+		return out
+	if id == "pet":   # animaux capturés (hors enclos)
+		for pt in Settings.pets:
+			if not Pets.in_pen(int(pt["id"])):
+				out.append([str(pt["id"]), "%s niv. %d" % [Pets.species_name(pt["sp"]), int(pt["lv"])], Pets.icon(pt["sp"])])
+		return out
 	if id == "quick":   # consommables à boire (soin) ; la résurrection est automatique
 		for iid in Items.LIST:
 			if AD.V.has("items.%s.heal" % iid) and (Items.count(p, iid) > 0 or Settings.quick_slot == iid):
@@ -299,6 +310,9 @@ func _choices(id: String) -> Array:
 func _slot(id: String, sname: String) -> void:
 	if id == "quick":
 		_quick_slot(sname)
+		return
+	if id == "weapon2" or id == "pet":
+		_special_slot(id, sname)
 		return
 	if id != "weapon1" and id != "weapon2":
 		eq_filter = id
@@ -329,7 +343,7 @@ func _slot(id: String, sname: String) -> void:
 		c.queue_free()
 	var ch := _choices(id)
 	if ch.is_empty():
-		slot_info.text = "%s : aucun objet à équiper. Les équipements se fabriquent à la sphère (CRÉATION)." % sname
+		slot_info.text = "%s : aucun objet à équiper. Les équipements se fabriquent à la table de création (BRICOLEUR), près de la sphère." % sname
 		return
 	slot_info.text = "%s : choisis l'objet à équiper." % sname
 	for o in ch:
@@ -359,6 +373,46 @@ func _slot(id: String, sname: String) -> void:
 		slot_info.text += "  (re-choisir l'objet porté le retire)"
 
 
+## ARME 2 (filet de capture) et COMPAGNON (animal capturé) : choix dans la rangée sous le héros.
+func _special_slot(id: String, sname: String) -> void:
+	cur_slot = id
+	cur_slot_name = sname
+	for k in slot_btns:
+		(slot_btns[k] as Control).modulate = Color(1.3, 1.25, 1.0) if k == id else Color.WHITE
+	for c in pick_row.get_children():
+		c.queue_free()
+	var ch := _choices(id)
+	if ch.is_empty():
+		slot_info.text = ("ARME 2 : aucun filet. Fabrique-en à la table de création (BRICOLEUR), près de la sphère." if id == "weapon2"
+			else "COMPAGNON : aucun animal disponible. Capture-en au filet (ARME 2) ; ceux de l'enclos n'y sont pas proposés.")
+		return
+	slot_info.text = ("ARME 2 : le filet se prend en main avec Y / 2 et se lance avec le tir." if id == "weapon2"
+		else "COMPAGNON : il gagne autant d'expérience que toi et te donne son bonus.") + "  (re-choisir le retire)"
+	for o in ch:
+		var key: String = o[0]
+		var worn: bool = (Settings.weapon2 == key) if id == "weapon2" else (str(Settings.companion) == key)
+		var b := Button.new()
+		b.text = " %s%s" % [o[1], "  ✓" if worn else ""]
+		b.icon = load(o[2])
+		b.expand_icon = false
+		b.add_theme_constant_override("icon_max_width", 34)
+		b.custom_minimum_size = Vector2(0, 46)
+		b.add_theme_font_size_override("font_size", 14)
+		b.pressed.connect(func():
+			if id == "weapon2":
+				Settings.weapon2 = "" if Settings.weapon2 == key else key
+				if p and Settings.weapon2 == "" and p.has_method("hold_net"):
+					p.hold_net(false)
+			else:
+				Pets.set_companion(-1 if str(Settings.companion) == key else int(key))
+				if p:
+					p.hp = minf(p.hp, p.max_hp())
+			Sfx.play("equip", -4.0, 1.2)
+			refresh()
+			_special_slot(id, sname))
+		pick_row.add_child(b)
+
+
 ## Emplacement rapide : choisir la potion qu'on boit en jeu sans ouvrir l'inventaire.
 func _quick_slot(sname: String) -> void:
 	cur_slot = "quick"
@@ -369,7 +423,7 @@ func _quick_slot(sname: String) -> void:
 		c.queue_free()
 	var ch := _choices("quick")
 	if ch.is_empty():
-		slot_info.text = "RAPIDE : aucune potion. Fabrique-en à la sphère (CRÉATION), puis place-la ici pour la boire en jeu avec %s." % QUICK_KEY
+		slot_info.text = "RAPIDE : aucune potion. Fabrique-en à la table de création (HERBORISTE), puis place-la ici pour la boire en jeu avec %s." % QUICK_KEY
 		return
 	slot_info.text = "RAPIDE : la potion choisie se boit en jeu avec %s (pas aux PV max). Re-choisir la retire." % QUICK_KEY
 	for o in ch:
@@ -416,7 +470,31 @@ func _refresh_equipment() -> void:
 				qi.modulate = Color(1, 1, 1, 0.22)
 				(slot_lv[sid] as Label).text = ""
 			continue
-		if sid == "weapon1" or sid == "weapon2":
+		if sid == "weapon2":   # filet de capture (Settings.weapon2) : icône et nombre
+			var wi: TextureRect = slot_icons[sid]
+			var w2: String = Settings.weapon2
+			if w2 != "" and Items.LIST.has(w2):
+				wi.texture = load(Items.LIST[w2]["icon"])
+				wi.modulate = Color.WHITE if Items.count(p, w2) > 0 else Color(1, 1, 1, 0.45)
+				(slot_lv[sid] as Label).text = "×%d" % Items.count(p, w2)
+			else:
+				wi.texture = load(DIR + "slot_weapon2.png")
+				wi.modulate = Color(1, 1, 1, 0.55)
+				(slot_lv[sid] as Label).text = ""
+			continue
+		if sid == "pet":   # compagnon (pets.gd)
+			var pi: TextureRect = slot_icons[sid]
+			var cp: Dictionary = Pets.companion()
+			if not cp.is_empty():
+				pi.texture = load(Pets.icon(cp["sp"]))
+				pi.modulate = Color.WHITE
+				(slot_lv[sid] as Label).text = "N%d" % int(cp["lv"])
+			else:
+				pi.texture = load(Pets.icon("moss"))
+				pi.modulate = Color(1, 1, 1, 0.22)
+				(slot_lv[sid] as Label).text = ""
+			continue
+		if sid == "weapon1":
 			continue
 		var ic: TextureRect = slot_icons[sid]
 		var iid := Equip.equipped(sid)
@@ -520,7 +598,7 @@ func refresh() -> void:
 		(r["plus"] as Button).disabled = free < c
 		(r["minus"] as Button).disabled = pend <= 0
 	# résumé (avec les points en attente)
-	var hp := float(AD.V["player.max_hp"]) + Prog.level_hp() + Equip.stat("hp") + Prog.stat_tiers("fire", Settings.stat_points.get("fire", 0) + pending.get("fire", 0)) * float(Prog.stat_def("fire")["value"])
+	var hp := float(AD.V["player.max_hp"]) + Prog.level_hp() + Equip.stat("hp") + Pets.hp_bonus() + Prog.stat_tiers("fire", Settings.stat_points.get("fire", 0) + pending.get("fire", 0)) * float(Prog.stat_def("fire")["value"])
 	var dmg := 1.0 + Prog.stat_tiers("earth", Settings.stat_points.get("earth", 0) + pending.get("earth", 0)) * float(Prog.stat_def("earth")["value"])
 	var crit := float(AD.V["stats.crit_base"]) + Prog.stat_tiers("air", Settings.stat_points.get("air", 0) + pending.get("air", 0)) * float(Prog.stat_def("air")["value"])
 	var loot := 1.0 + Equip.stat("loot") / 100.0 + Prog.stat_tiers("water", Settings.stat_points.get("water", 0) + pending.get("water", 0)) * float(Prog.stat_def("water")["value"])
@@ -825,7 +903,7 @@ func _show_detail() -> void:
 	d_info.text = "%s · %s · Niveau requis : %d%s" % [Equip.set_short(d["set"]), Equip.SLOT_NAMES.get(d["slot"], d["slot"]).to_lower().capitalize(),
 		Equip.req(sel), "" if ok else "  (tu es niveau %d)" % lvl]
 	d_info.add_theme_color_override("font_color", Color(0.8, 0.85, 0.95) if ok else Color(1.0, 0.5, 0.45))
-	d_desc.text = String(d.get("desc", "")) if have else "Non possédé : se fabrique à la sphère (CRÉATION)."
+	d_desc.text = String(d.get("desc", "")) if have else "Non possédé : se fabrique à la table de création (BRICOLEUR), près de la sphère."
 	# défi
 	var goal := Equip.next_goal(sel)
 	if not have:

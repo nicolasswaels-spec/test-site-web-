@@ -11,10 +11,12 @@ extends Node
 ##  Étape 5 : vaincre une créature agressive (rien n'est indiqué : il faut explorer).
 ##  Étape 6 : défi « À bas les Ronceux » (5 Ronceux), puis le valider à la sphère (onglet DÉFIS).
 ##  Étape 7 : réputation au maximum puis passage au rang suivant (OFFRANDE : dons, passage de rang).
-##  Étape 8 : accepter une quête de la sphère (onglet QUÊTES, débloqué ici) : « Infiltrer le domaine des ronces »
+##  Étape 9 : accepter une quête de la sphère (onglet QUÊTES, débloqué ici) : « Infiltrer le domaine des ronces »
 ##            (clé de ronce offerte) ; vaincre le maître du Domaine de la ronce (dungeon.gd), puis VALIDER à la
 ##            sphère (+réputation, +XP : onglet Quêtes du classeur).
-##  Étape 9 : « Étape à venir ».
+##  Étape 8 (avant le donjon) : capturer un chat mousse — 1. fabriquer un filet de chanvre à la table de création
+##            (BRICOLEUR), 2. l'équiper en ARME 2 (inventaire, PERSONNAGE), 3. le lancer sur un chat mousse.
+##  Étapes 9 à 11 : donjon, amélioration d'arme, réputation (sauvegardes d'avant cette étape : décalées d'un cran).
 ## Pendant les étapes 1 à 3 : un chemin lumineux au sol relie le joueur à la cible, et un losange
 ## flotte au-dessus d'elle. Progression sauvegardée (save_game.gd).
 
@@ -46,6 +48,7 @@ var crafted := 0                # étape 3 : potions confectionnées pendant l'�
 var intro_done := false
 var sub := 0                    # sous-étape (étape 4)
 var kills_start := 0            # étape 5 : Ronceux vaincus au début de l'étape
+var cap_start := 0              # étape 8 : chats mousse capturés au début de l'étape
 var _target_tree: Node3D = null
 
 var _last_leaves := 0
@@ -264,37 +267,33 @@ func _process(delta: float) -> void:
 		3:
 			var made: int = p.potions - _last_potions
 			var om = hud.world_orb_panel
+			var ct = hud.craft_table_panel
 			var inv = hud.inventory_panel
 			if made > 0:
 				crafted += made
 				_refresh_text()
-			if om != null and om.visible:
-				# guide dans le menu de la sphère
+			if ct != null and ct.visible:
+				# guide dans la table de création (onglet HERBORISTE)
 				if crafted < POTIONS_GOAL:
-					if om.main_view.visible:
-						guide_hint = "Ouvre CRÉATION"
-						hl = [om.craft_btn]
-					elif om.offer_view.visible:
-						guide_hint = "Reviens en arrière"
-						hl = [om.offer_back_btn]
-					elif om.recipe.is_empty():
+					if ct.job_id() != "herb":
+						guide_hint = "Ouvre l'onglet HERBORISTE (LB / RB)"
+						hl = [ct.tab_button("herb")]
+					elif ct.recipe.is_empty() or ct.recipe["id"] != "potion_heal":
 						guide_hint = "Choisis la POTION DE SOIN"
-						hl = [om.craft_list.get_child(0)]
+						hl = [ct.recipe_button("potion_heal")]
 					else:
 						guide_hint = "Règle la quantité sur %d, puis FABRIQUER" % (POTIONS_GOAL - crafted)
-						hl = [om.craft_spin, om.craft_make]
+						hl = [ct.craft_spin, ct.craft_make]
 				else:
-					if om.craft_view.visible:
-						guide_hint = "Potions prêtes ! Reviens en arrière"
-						hl = [om.craft_back_btn]
-					elif om.offer_view.visible:
-						guide_hint = "Reviens en arrière"
-						hl = [om.offer_back_btn]
-					else:
-						guide_hint = "Quitte la stèle"
-						hl = [om.close_btn]
+					guide_hint = "Potions prêtes ! Ferme la table"
+					hl = [ct.craft_back_btn]
+			elif in_orb_or(om):
+				var g := _orb_leave(om)
+				guide_hint = g[0] + " (les potions se fabriquent à la table de création)"
+				hl = g[1]
 			elif crafted < POTIONS_GOAL:
-				target = main.orb.global_position + Vector3(0, 3.4, 0)
+				if main.homestead:
+					target = main.homestead.table_pos() + Vector3(0, 2.4, 0)
 			elif inv != null and inv.visible:
 				if made < 0:
 					_next()          # potion bue : étape validée
@@ -422,6 +421,67 @@ func _process(delta: float) -> void:
 			if tr_step and _last_rep != Settings.reputation:
 				_refresh_text()
 		8:
+			var ct = hud.craft_table_panel
+			var om = hud.world_orb_panel
+			var nets: int = Items.count(p, "net_basic") + Items.count(p, "net_fine")
+			if int(Settings.captures.get("moss", 0)) > cap_start:
+				_next()
+			else:
+				if sub == 0 and nets > 0:
+					sub = 1
+					_refresh_text()
+				if sub == 1 and Settings.weapon2 != "" and Items.count(p, Settings.weapon2) > 0:
+					sub = 2
+					_refresh_text()
+				if sub > 0 and nets <= 0:   # plus de filet sans capture : en refabriquer
+					sub = 0
+					_refresh_text()
+				match sub:
+					0:
+						if ct != null and ct.visible:
+							if ct.job_id() != "craft":
+								guide_hint = "Ouvre l'onglet BRICOLEUR (LB / RB)"
+								hl = [ct.tab_button("craft")]
+							elif ct.recipe.is_empty() or ct.recipe["id"] != "net_basic":
+								guide_hint = "Choisis le FILET DE CHANVRE"
+								hl = [ct.recipe_button("net_basic")]
+							elif ct.craft_make.disabled:
+								guide_hint = "Il te faut 2 écorces lunaires et 3 feuilles de chat mousse"
+							else:
+								guide_hint = "FABRIQUER (plusieurs filets : plus de chances)"
+								hl = [ct.craft_spin, ct.craft_make]
+						elif in_orb_or(om):
+							var g := _orb_leave(om)
+							guide_hint = g[0]
+							hl = g[1]
+						elif main.homestead:
+							target = main.homestead.table_pos() + Vector3(0, 2.4, 0)
+					1:
+						var inv = hud.inventory_panel
+						if ct != null and ct.visible:
+							guide_hint = "Filet fabriqué ! Ferme la table"
+							hl = [ct.craft_back_btn]
+						elif inv != null and inv.visible:
+							guide_hint = "Onglet PERSONNAGE (LB / RB), case ARME 2, puis choisis le filet"
+							var cp = inv.get("char_page")
+							if cp and cp.visible and cp.slot_btns.has("weapon2"):
+								hl = [cp.slot_btns["weapon2"]]
+						else:
+							guide_hint = "Appuie sur %s pour ouvrir l'inventaire" % ("I" if p.kbm else "Select")
+					2:
+						if hud.inventory_panel != null and hud.inventory_panel.visible:
+							guide_hint = "Ferme l'inventaire"
+						elif not p.net_held:
+							guide_hint = "Prends le filet en main : %s" % ("2" if p.kbm else "Y")
+						else:
+							guide_hint = "Lance le filet (tir) sur un chat mousse"
+						_retarget_t -= delta
+						if _retarget_t <= 0.0 or not is_instance_valid(_target_moss) or not _target_moss.is_in_group("capturable"):
+							_retarget_t = 1.0
+							_target_moss = _nearest_capturable()
+						if is_instance_valid(_target_moss):
+							target = _target_moss.global_position + Vector3(0, 1.8, 0)
+		9:
 			var om = hud.world_orb_panel
 			var st := Prog.side_state(SIDE)
 			var dctl = main.get("dungeon_ctl")
@@ -454,7 +514,7 @@ func _process(delta: float) -> void:
 					target = main.orb.global_position + Vector3(0, 3.4, 0)
 					if st == "done":
 						guide_hint = "Maître vaincu : retourne à la sphère pour valider la quête"
-		9:
+		10:
 			var om = hud.world_orb_panel
 			var brs := Prog.tier1_branches()
 			if Prog.tier1_done() >= brs.size():
@@ -492,7 +552,7 @@ func _process(delta: float) -> void:
 						guide_hint = "Clique sur AMÉLIORER"
 			else:
 				target = main.orb.global_position + Vector3(0, 3.4, 0)
-		10:
+		11:
 			var om = hud.world_orb_panel
 			if Prog.rank() >= GOAL_RANK:
 				_next()
@@ -574,6 +634,8 @@ func _enter_step() -> void:
 	match step:
 		5:
 			kills_start = Settings.bramble_kills
+		8:
+			cap_start = int(Settings.captures.get("moss", 0))
 		6:
 			Prog.unlock_challenge(CHALLENGE)
 
@@ -604,7 +666,7 @@ func _refresh_text() -> void:
 		2:
 			tr_step.text = "Étape 2 : récupérer des feuilles auprès des chats mousse   %d / %d" % [leaves, LEAVES_GOAL]
 		3:
-			tr_step.text = "Étape 3 : confectionner des potions de vie afin de récupérer votre santé   %d / %d" % [mini(crafted, POTIONS_GOAL), POTIONS_GOAL]
+			tr_step.text = "Étape 3 : confectionner des potions de vie à la table de création (près de la sphère) afin de récupérer votre santé   %d / %d" % [mini(crafted, POTIONS_GOAL), POTIONS_GOAL]
 		4:
 			var lines := ["Étape 4 : préparation au combat",
 				"%s 1. Récolter de l'écorce lunaire   %d / %d" % ["✔" if sub > 0 else "▸", mini(p.bark_pieces, BARK_GOAL) if sub == 0 else BARK_GOAL, BARK_GOAL],
@@ -621,25 +683,45 @@ func _refresh_text() -> void:
 		7:
 			tr_step.text = "Étape 7 : une réputation grandissante\nRemplis ta réputation (%d / %d) puis fais l'offrande de passage à la sphère" % [Settings.reputation, Prog.rep_max()]
 		8:
+			var lines := ["Étape 8 : un compagnon de la forêt",
+				"%s 1. Fabriquer un filet de chanvre à la table de création (bricoleur)" % ("✔" if sub > 0 else "▸"),
+				"%s 2. L'équiper en ARME 2 (inventaire, PERSONNAGE)" % ("✔" if sub > 1 else ("▸" if sub == 1 else "·")),
+				"%s 3. Capturer un chat mousse avec le filet (Y / 2, puis tir)" % ("▸" if sub == 2 else "·")]
+			tr_step.text = "\n".join(lines)
+		9:
 			var st := Prog.side_state(SIDE)
 			var d := Prog.side_def(SIDE)
 			if st == "":
-				tr_step.text = "Étape 8 : accepter une quête de la sphère\nL'onglet QUÊTES de la sphère est débloqué"
+				tr_step.text = "Étape 9 : accepter une quête de la sphère\nL'onglet QUÊTES de la sphère est débloqué"
 			else:
-				tr_step.text = "Étape 8 : %s\n%s %s" % [_sentence(String(d.get("name", ""))), "✔" if st != "active" else "▸", d.get("goal", "")]
+				tr_step.text = "Étape 9 : %s\n%s %s" % [_sentence(String(d.get("name", ""))), "✔" if st != "active" else "▸", d.get("goal", "")]
 				var dctl = main.get("dungeon_ctl")
 				if st == "active" and dctl and dctl.active:
 					tr_step.text += "\n" + dctl.status_text()
 				if st == "done":
 					tr_step.text += "\n▸ Retourne à la sphère pour valider la quête (+%d réputation, +%d XP)" % [int(d["rep"]), int(d["xp"])]
-		9:
-			tr_step.text = "Étape 9 : amélioration d'arme\nÀ la sphère (AMÉLIORATIONS), améliore toutes les pièces du pistolet au niveau 1   %d / %d" % [Prog.tier1_done(), Prog.tier1_branches().size()]
 		10:
-			tr_step.text = "Étape 10 : une réputation remarquable\nAtteins le niveau %d de réputation (%s)\nNiveau %d / %d  ·  réputation %d / %d" % [GOAL_RANK + 1, AD.REPUTATION[GOAL_RANK][0], Prog.rank() + 1, GOAL_RANK + 1, Settings.reputation, Prog.rep_max()]
+			tr_step.text = "Étape 10 : amélioration d'arme\nÀ la sphère (AMÉLIORATIONS), améliore toutes les pièces du pistolet au niveau 1   %d / %d" % [Prog.tier1_done(), Prog.tier1_branches().size()]
+		11:
+			tr_step.text = "Étape 11 : une réputation remarquable\nAtteins le niveau %d de réputation (%s)\nNiveau %d / %d  ·  réputation %d / %d" % [GOAL_RANK + 1, AD.REPUTATION[GOAL_RANK][0], Prog.rank() + 1, GOAL_RANK + 1, Settings.reputation, Prog.rep_max()]
 			if Prog.rank_full():
 				tr_step.text += "\n▸ Réputation au maximum : offrande de passage à la sphère"
 		_:
 			tr_step.text = "Étape à venir"
+
+
+## Chat mousse capturable le plus proche (étape 8).
+func _nearest_capturable() -> Node3D:
+	var best: Node3D = null
+	var bd := INF
+	for c in get_tree().get_nodes_in_group("capturable"):
+		if c.get("species") != "moss" or c.get("dead") == true:
+			continue
+		var d: float = (c as Node3D).global_position.distance_to(p.global_position)
+		if d < bd:
+			bd = d
+			best = c
+	return best
 
 
 func _nearest_moss() -> Node3D:
@@ -720,11 +802,15 @@ func _update_hint(text: String, controls: Array) -> void:
 # ------------------------------------------------------------------ sauvegarde
 
 func to_dict() -> Dictionary:
-	return {"step": step, "sub": sub, "kills_start": kills_start, "leaves": leaves, "first_leaf": first_leaf, "crafted": crafted, "intro": intro_done or step > 1}
+	return {"step": step, "sub": sub, "kills_start": kills_start, "leaves": leaves, "first_leaf": first_leaf, "crafted": crafted,
+		"intro": intro_done or step > 1, "cap_start": cap_start, "v": 2}
 
 
 func from_dict(d: Dictionary) -> void:
 	step = int(d.get("step", 1))
+	if int(d.get("v", 1)) < 2 and step >= 8:   # sauvegarde d'avant l'étape de capture : donjon 8 -> 9, etc.
+		step += 1
+	cap_start = int(d.get("cap_start", 0))
 	sub = int(d.get("sub", 0))
 	kills_start = int(d.get("kills_start", Settings.bramble_kills))
 	leaves = int(d.get("leaves", 0))

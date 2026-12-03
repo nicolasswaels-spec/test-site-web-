@@ -116,6 +116,9 @@ var fire_cd := 0.0
 var swing_cd := 0.0
 var build_cd := 0.0
 var aiming := false
+var net_held := false      # aventure : filet de capture en main (ARME 2, Settings.weapon2)
+var net_cd := 0.0
+var net_view: Node3D = null
 var recoil := 0.0
 var sprint_toggle := false
 const STICK_LOOK_SPEED := 3.2
@@ -155,6 +158,7 @@ var move_lock := false    # immobilisé (ex. pendant une caresse)
 const AD = preload("res://scripts/adventure_data.gd")   # classeur de l'aventure
 const Items = preload("res://scripts/items.gd")
 const Prog = preload("res://scripts/progression.gd")
+const Pets = preload("res://scripts/pets.gd")
 const Equip = preload("res://scripts/equipment.gd")
 const EXPLORE_MAX_HP: float = AD.V["player.max_hp"]     # aventure : PV max (au lieu de 100)
 const EXPLORE_START_HP: float = AD.V["player.start_hp"]
@@ -803,8 +807,72 @@ func _explore_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(a("quick_use")) and not dead:
 		quick_use()
+	elif event.is_action_pressed(a("weapon_2")) and not dead:
+		hold_net(true)
+	elif event.is_action_pressed(a("weapon_1")) and not dead:
+		hold_net(false)
+	elif (event.is_action_pressed(a("weapon_swap")) or event.is_action_pressed(a("weapon_next")) \
+			or event.is_action_pressed(a("weapon_prev"))) and not dead:
+		hold_net(not net_held)   # Y / LB / RB : pistolet <-> filet
 	elif event.is_action_pressed(a("sprint_toggle")):
 		sprint_toggle = true
+
+
+## Filet de capture en main (ARME 2) ou retour au pistolet. Sans filet équipé (ou plus aucun) : message.
+func hold_net(on: bool) -> void:
+	if on == net_held:
+		return
+	if on:
+		var nid: String = Settings.weapon2
+		if nid == "" or Items.count(self, nid) <= 0:
+			if hud:
+				hud.flash_message("Aucun filet en ARME 2 (inventaire, PERSONNAGE ; filets : table de création)" if nid == "" else "Plus de %s" % String(Items.LIST[nid]["name"]).to_lower())
+			return
+		if net_view:
+			net_view.queue_free()
+		net_view = load("res://scripts/nets.gd").make_mesh(nid)
+		net_view.position = Vector3(0.32, -0.3, -0.75)
+		net_view.rotation = Vector3(0.9, 0.4, 0.3)
+		net_view.scale = Vector3.ONE * 0.35
+		cam.add_child(net_view)
+		reloading = false
+	elif net_view:
+		net_view.queue_free()
+		net_view = null
+	net_held = on
+	if gun_data.has(W.PISTOL):
+		gun_data[W.PISTOL]["node"].visible = not on
+	Sfx.play("equip", -8.0, 1.3 if on else 1.0)
+	if hud and on:
+		hud.flash_message("%s ×%d en main : tir pour le lancer · Y / 1 : pistolet" % [Items.LIST[Settings.weapon2]["name"], Items.count(self, Settings.weapon2)])
+
+
+## Lance le filet en main (consommé) : en cloche, vers le viseur (nets.gd).
+func throw_net() -> void:
+	var nid: String = Settings.weapon2
+	if nid == "" or Items.count(self, nid) <= 0:
+		hold_net(false)
+		return
+	var Pets = load("res://scripts/pets.gd")
+	if Pets.full():
+		if hud:
+			hud.flash_message("Plus de place pour un animal (%d / %d) : relâches-en un (inventaire, ANIMAUX)" % [Settings.pets.size(), Pets.slots()])
+		net_cd = 0.6
+		return
+	net_cd = float(AD.V["nets.cd"])
+	Items.add(self, nid, -1)
+	var n = load("res://scripts/nets.gd").new()
+	n.by = self
+	n.net_id = nid
+	var dir := -cam.global_transform.basis.z
+	n.vel = dir * float(AD.V["nets.speed"]) + Vector3(0, 2.5, 0)
+	main.add_child(n)
+	n.global_position = cam.global_position + dir * 0.8 + Vector3(0, -0.2, 0)
+	Sfx.play("equip", -4.0, 0.7)
+	if Items.count(self, nid) <= 0:
+		hold_net(false)
+		if hud:
+			hud.flash_message("Plus de filet : retour au pistolet")
 
 
 ## Passe le joueur en exploration : pistolet usé (cristal éteint), rien d'autre en main.
@@ -1209,7 +1277,7 @@ func _update_weapons(delta: float) -> void:
 		aiming = false
 		trigger_held = false
 		return
-	aiming = Input.is_action_pressed(a("aim")) and _is_gun(weapon) and not reloading \
+	aiming = Input.is_action_pressed(a("aim")) and _is_gun(weapon) and not reloading and not net_held \
 		and (captured or not (kbm and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)))
 
 	if reloading:
@@ -1253,7 +1321,13 @@ func _update_weapons(delta: float) -> void:
 			trigger_held = firing
 		W.PISTOL, W.RIFLE:
 			# pistolet : coup par coup (une pression = un tir) ; fusil : automatique
+			# filet de capture en main : le tir le lance
 			var trigger := firing if GUNS[weapon]["auto"] else (firing and not trigger_held)
+			if net_held:
+				net_cd -= delta
+				if firing and not trigger_held and net_cd <= 0.0:
+					throw_net()
+				trigger = false
 			if trigger and fire_cd <= 0.0 and not reloading:
 				if ammo > 0:
 					_shoot()
@@ -1386,7 +1460,7 @@ func _process(delta: float) -> void:
 # ------------------------------------------------------------------ fusil
 
 func _start_reload() -> void:
-	if not _is_gun(weapon) or weapon == W.CRYO or weapon == W.SHOCK or weapon == W.SNIPER or weapon == W.ZEUS or reloading \
+	if net_held or not _is_gun(weapon) or weapon == W.CRYO or weapon == W.SHOCK or weapon == W.SNIPER or weapon == W.ZEUS or reloading \
 			or (ammo >= gun_mag(weapon) and mag_type == ammo_type):
 		return
 	reloading = true
@@ -1483,7 +1557,7 @@ func select_ammo(id: String) -> void:
 
 ## R / X : pression courte = recharger ; maintenue = roue des munitions (relâcher pour choisir).
 func _ammo_input(delta: float) -> void:
-	if not explore or not _is_gun(weapon) or hud == null or dead:
+	if not explore or not _is_gun(weapon) or hud == null or dead or net_held:
 		return
 	var held := Input.is_action_pressed(a("reload"))
 	if hud.ammo_wheel_open():
@@ -2117,7 +2191,7 @@ func _creature_head(body: Node, pos: Vector3) -> bool:
 
 func max_hp() -> float:
 	if explore:
-		return EXPLORE_MAX_HP + Prog.level_hp() + Prog.stat_bonus("fire") + Equip.stat("hp")   # + niveaux + VITALITÉ + équipement
+		return EXPLORE_MAX_HP + Prog.level_hp() + Prog.stat_bonus("fire") + Equip.stat("hp") + Pets.hp_bonus()   # + niveaux + VITALITÉ + équipement + compagnon
 	return MAX_HP + (20.0 if has_skill("D1") else 0.0) + (30.0 if has_skill("D10") else 0.0)
 
 

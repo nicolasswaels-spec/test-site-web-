@@ -1,0 +1,324 @@
+extends ColorRect
+## Table de création (près de la sphère, E / X) : toutes les recettes de métier, rangées par métier
+## (onglets BRICOLEUR : filets, équipements, clé ; HERBORISTE : potions). Les munitions du pistolet restent
+## à la sphère (CRÉATION). Recettes : classeur, onglet « Créations & ressources » (colonne Métier).
+## Même interface que les autres menus du HUD (open(), next_page(), handle(), close_requested).
+
+const UI = preload("res://scripts/ui.gd")
+const Items = preload("res://scripts/items.gd")
+const Jobs = preload("res://scripts/jobs.gd")
+const QtyPicker = preload("res://scripts/qty_picker.gd")
+
+signal close_requested
+
+const WOOD := Color(0.16, 0.11, 0.07)
+const WOOD_LIGHT := Color(0.27, 0.19, 0.12)
+const GOLD := Color(1.0, 0.82, 0.45)
+const GOLD_DIM := Color(1.0, 0.82, 0.45, 0.35)
+const TABS := [["craft", "BRICOLEUR"], ["herb", "HERBORISTE"]]
+
+var p
+var tab := 0
+var recipe := {}
+var tab_btns: Array[Button] = []
+var job_lbl: Label
+var craft_list: VBoxContainer
+var craft_detail: VBoxContainer
+var craft_icon: TextureRect
+var craft_name: Label
+var craft_desc: Label
+var craft_cost: Label
+var craft_spin
+var craft_make: Button
+var craft_msg: Label
+var craft_back_btn: Button
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	color = Color.WHITE
+	material = UI.blur_material(Color(0.03, 0.02, 0.01, 0.7))
+	visible = false
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(cc)
+	var frame := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = WOOD
+	st.set_corner_radius_all(8)
+	st.border_color = Color(0.45, 0.3, 0.16)
+	st.set_border_width_all(6)
+	st.shadow_color = Color(0, 0, 0, 0.7)
+	st.shadow_size = 30
+	st.set_content_margin_all(30)
+	frame.add_theme_stylebox_override("panel", st)
+	cc.add_child(frame)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	frame.add_child(col)
+	var title := Label.new()
+	title.text = "◆  TABLE DE CRÉATION  ◆"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UI.style_title(title, 44, GOLD)
+	col.add_child(title)
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 14)
+	col.add_child(tabs)
+	for i in TABS.size():
+		var b := _button(TABS[i][1], 22)
+		b.custom_minimum_size = Vector2(260, 52)
+		b.toggle_mode = true
+		var k := i
+		b.pressed.connect(func(): _set_tab(k))
+		tabs.add_child(b)
+		tab_btns.append(b)
+	job_lbl = _label("", 17, Color(0.85, 0.8, 0.7), true)
+	col.add_child(job_lbl)
+	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(1100, 470)
+	row.add_theme_constant_override("separation", 20)
+	col.add_child(row)
+	var lp := PanelContainer.new()
+	lp.custom_minimum_size = Vector2(400, 0)
+	lp.add_theme_stylebox_override("panel", _inset())
+	row.add_child(lp)
+	var csc := ScrollContainer.new()
+	csc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	csc.follow_focus = true
+	lp.add_child(csc)
+	craft_list = VBoxContainer.new()
+	craft_list.add_theme_constant_override("separation", 8)
+	craft_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	csc.add_child(craft_list)
+	var rp := PanelContainer.new()
+	rp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rp.add_theme_stylebox_override("panel", _inset())
+	row.add_child(rp)
+	craft_detail = VBoxContainer.new()
+	craft_detail.alignment = BoxContainer.ALIGNMENT_CENTER
+	craft_detail.add_theme_constant_override("separation", 8)
+	rp.add_child(craft_detail)
+	craft_icon = TextureRect.new()
+	craft_icon.custom_minimum_size = Vector2(120, 120)
+	craft_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	craft_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	craft_detail.add_child(craft_icon)
+	craft_name = _label("", 28, GOLD, true)
+	craft_detail.add_child(craft_name)
+	craft_desc = _label("", 17, Color(0.85, 0.82, 0.78), true)
+	craft_detail.add_child(craft_desc)
+	craft_cost = _label("", 18, Color(0.55, 0.95, 0.85), true)
+	craft_detail.add_child(craft_cost)
+	var qrow := HBoxContainer.new()
+	qrow.alignment = BoxContainer.ALIGNMENT_CENTER
+	qrow.add_theme_constant_override("separation", 12)
+	craft_detail.add_child(qrow)
+	var ql := _label("Quantité :", 18, Color(0.85, 0.82, 0.78), false)
+	ql.autowrap_mode = TextServer.AUTOWRAP_OFF
+	qrow.add_child(ql)
+	craft_spin = QtyPicker.new(1, 99, 1)
+	craft_spin.value_changed.connect(func(_v): _update_recipe())
+	qrow.add_child(craft_spin)
+	craft_make = _button("FABRIQUER", 22, true)
+	craft_make.custom_minimum_size = Vector2(300, 56)
+	craft_make.pressed.connect(_craft)
+	var mc := CenterContainer.new()
+	mc.add_child(craft_make)
+	craft_detail.add_child(mc)
+	craft_msg = _label("", 17, Color(0.6, 1.0, 0.7), true)
+	craft_detail.add_child(craft_msg)
+	var back := _button("FERMER", 20)
+	back.custom_minimum_size = Vector2(260, 50)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	back.pressed.connect(func(): close_requested.emit())
+	craft_back_btn = back
+	col.add_child(back)
+	var hint := _label("LB / RB : changer de métier", 14, Color(0.7, 0.66, 0.6), true)
+	col.add_child(hint)
+
+
+func open(player) -> void:
+	p = player
+	visible = true
+	_set_tab(tab)
+
+
+func next_page(dir: int) -> void:
+	_set_tab(clampi(tab + dir, 0, TABS.size() - 1))
+
+
+func handle(_ev: InputEvent) -> bool:
+	return false
+
+
+func job_id() -> String:
+	return TABS[tab][0]
+
+
+func _set_tab(t: int) -> void:
+	tab = t
+	for i in tab_btns.size():
+		tab_btns[i].button_pressed = i == t
+		tab_btns[i].modulate = Color.WHITE if i == t else Color(1, 1, 1, 0.55)
+	var jid := job_id()
+	var lv := Jobs.level(jid)
+	job_lbl.text = "%s · niveau %d / %d" % [TABS[t][1], lv, Jobs.max_level(jid)]
+	for c in craft_list.get_children():
+		craft_list.remove_child(c)
+		c.queue_free()
+	recipe = {}
+	craft_msg.text = ""
+	var first: Button = null
+	var recs: Array = Items.RECIPES.filter(func(x): return x.get("job", "") == jid)
+	recs.sort_custom(func(a, b):   # filets d'abord, puis par niveau de métier requis
+		var na: bool = Items.LIST[a["id"]].get("net", false)
+		var nb: bool = Items.LIST[b["id"]].get("net", false)
+		if na != nb:
+			return na
+		return int(a.get("job_lv", 1)) < int(b.get("job_lv", 1)))
+	for r in recs:
+		if r.has("unlock") and not Settings.unlocks.has(r["unlock"]):
+			continue
+		var it: Dictionary = Items.LIST[r["id"]]
+		var lk := Jobs.recipe_lock(r)
+		var b := _button("  " + it["name"] + ("\n  NIVEAU %d REQUIS" % int(r.get("job_lv", 1)) if lk != "" else ""), 18)
+		b.icon = load(it["icon"]) if ResourceLoader.exists(it["icon"]) else null
+		b.add_theme_constant_override("icon_max_width", 46)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(0, 60)
+		b.modulate = Color(1, 1, 1, 0.6) if lk != "" else Color.WHITE
+		var rr: Dictionary = r
+		b.pressed.connect(func(): _pick_recipe(rr))
+		b.set_meta("recipe", r)
+		craft_list.add_child(b)
+		if first == null:
+			first = b
+	_update_recipe()
+	if first and visible:
+		first.call_deferred("grab_focus")
+
+
+## Bouton d'une recette (surbrillance par la quête) ; null si elle n'est pas dans l'onglet ouvert.
+func recipe_button(id: String) -> Button:
+	for b in craft_list.get_children():
+		if (b.get_meta("recipe") as Dictionary)["id"] == id:
+			return b
+	return null
+
+
+## Onglet d'un métier (surbrillance par la quête).
+func tab_button(jid: String) -> Button:
+	for i in TABS.size():
+		if TABS[i][0] == jid:
+			return tab_btns[i]
+	return null
+
+
+func _pick_recipe(r: Dictionary) -> void:
+	recipe = r
+	craft_spin.value = 1
+	craft_msg.text = ""
+	_update_recipe()
+
+
+func _update_recipe() -> void:
+	for c in craft_detail.get_children():
+		c.visible = not recipe.is_empty()
+	if recipe.is_empty():
+		craft_name.visible = true
+		craft_name.text = "Choisis un objet à gauche"
+		return
+	var it: Dictionary = Items.LIST[recipe["id"]]
+	craft_icon.texture = load(it["icon"]) if ResourceLoader.exists(it["icon"]) else null
+	craft_name.text = it["name"]
+	craft_desc.text = it["desc"] + "\nTu en as : %d" % Items.count(p, recipe["id"])
+	if it.get("equip", false):   # équipement : caractéristiques au niveau 1, panoplie, un seul exemplaire
+		var E = load("res://scripts/equipment.gd")
+		var d: Dictionary = E.def(recipe["id"])
+		var v: Array = E.values(recipe["id"], 1)
+		var stt: String = E.fmt(d["stat1"], v[0]) + (("  ·  " + E.fmt(d["stat2"], v[1])) if d["stat2"] != "" and v[1] > 0.0 else "")
+		craft_desc.text = "%s\n%s · %s · niveau requis %d\nNiveau 1 : %s%s" % [it["desc"], "Panoplie " + E.set_short(d["set"]),
+			String(E.SLOT_NAMES.get(d["slot"], "")).capitalize(), E.req(recipe["id"]), stt,
+			"\nDÉJÀ POSSÉDÉ (un seul exemplaire)" if Items.count(p, recipe["id"]) > 0 else ""]
+	craft_spin.set_range(1, maxi(1, Items.max_craft(p, recipe)))
+	var n := int(craft_spin.value)
+	var parts: Array[String] = []
+	var rc := Items.cost(recipe)
+	for k in rc:
+		parts.append("%d × %s (tu en as %d)" % [int(rc[k]) * n, String(Items.LIST[k]["name"]).to_lower(), Items.count(p, k)])
+	craft_cost.text = "Coût : " + ", ".join(parts)
+	if rc != recipe["cost"]:
+		craft_cost.text += "\n(herboriste niveau %d : coût réduit)" % Jobs.level("herb")
+	craft_cost.text += "\n+%d XP de %s par exemplaire" % [int(recipe.get("job_xp", 1)), String(Jobs.jdef(recipe["job"]).get("name", "")).to_lower()]
+	craft_make.disabled = Items.max_craft(p, recipe) < n
+	var q := int(recipe.get("qty", 1))
+	craft_make.text = "FABRIQUER ×%d" % n + ("  (%d %s)" % [n * q, String(it["name"]).to_lower()] if q > 1 else "")
+	var lock := Jobs.recipe_lock(recipe)
+	if lock != "":
+		craft_make.text = "VERROUILLÉ"
+		craft_make.disabled = true
+		craft_cost.text += "\nVERROUILLÉ · " + lock.to_lower().capitalize()
+
+
+func _craft() -> void:
+	var n := int(craft_spin.value)
+	if Items.craft(p, recipe, n):   # (expérience du métier : Items.craft)
+		craft_msg.text = "+%d %s · dans ton inventaire" % [n * int(recipe.get("qty", 1)), String(Items.LIST[recipe["id"]]["name"]).to_lower()]
+		Sfx.play("coin", -2.0, 1.1)
+		var lvl := Jobs.level(job_id())
+		job_lbl.text = "%s · niveau %d / %d" % [TABS[tab][1], lvl, Jobs.max_level(job_id())]
+	else:
+		craft_msg.text = "Pas assez de ressources."
+	_update_recipe()
+	# un niveau de métier gagné peut ouvrir des recettes : rafraîchit les verrous de la liste
+	for b in craft_list.get_children():
+		var r: Dictionary = b.get_meta("recipe")
+		var lk := Jobs.recipe_lock(r)
+		b.text = "  " + String(Items.LIST[r["id"]]["name"]) + ("\n  NIVEAU %d REQUIS" % int(r.get("job_lv", 1)) if lk != "" else "")
+		b.modulate = Color(1, 1, 1, 0.6) if lk != "" else Color.WHITE
+
+
+func _inset() -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0.09, 0.06, 0.04, 0.9)
+	s.set_corner_radius_all(4)
+	s.border_color = GOLD_DIM
+	s.set_border_width_all(1)
+	s.set_content_margin_all(14)
+	return s
+
+
+func _label(t: String, size: int, c: Color, center: bool) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", c)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if center:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+func _button(t: String, size: int, primary := false) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.focus_mode = Control.FOCUS_ALL
+	b.add_theme_font_size_override("font_size", size)
+	b.custom_minimum_size = Vector2(0, 48)
+	var base := Color(0.33, 0.22, 0.1) if primary else WOOD_LIGHT
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var s := StyleBoxFlat.new()
+		s.bg_color = base.lightened(0.18) if state in ["hover", "focus"] else (base.darkened(0.2) if state == "pressed" else base)
+		s.set_corner_radius_all(4)
+		s.border_color = GOLD if state in ["hover", "focus"] or primary else GOLD_DIM
+		s.set_border_width_all(2)
+		s.set_content_margin_all(10)
+		b.add_theme_stylebox_override(state, s)
+	b.add_theme_color_override("font_color", Color(1.0, 0.95, 0.85))
+	b.add_theme_color_override("font_pressed_color", Color(1.0, 0.9, 0.55))
+	b.add_theme_color_override("font_hover_pressed_color", Color(1.0, 0.9, 0.55))
+	b.add_theme_color_override("font_focus_color", Color.WHITE)
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	return b

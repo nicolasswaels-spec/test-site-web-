@@ -29,7 +29,7 @@ func _init() -> void:
 		pc.focus_mode = Control.FOCUS_ALL
 		pc.focus_entered.connect(func(): pc.add_theme_stylebox_override("panel", fs))
 		pc.focus_exited.connect(func(): pc.add_theme_stylebox_override("panel", st))
-		pc.custom_minimum_size = Vector2(390, 600)
+		pc.custom_minimum_size = Vector2(300, 600)
 		add_child(pc)
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 8)
@@ -39,7 +39,7 @@ func _init() -> void:
 		v.add_child(top)
 		var ic := TextureRect.new()
 		ic.texture = load(j["icon"]) if ResourceLoader.exists(j["icon"]) else null
-		ic.custom_minimum_size = Vector2(92, 92)
+		ic.custom_minimum_size = Vector2(72, 72)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		top.add_child(ic)
@@ -49,7 +49,7 @@ func _init() -> void:
 		top.add_child(tv)
 		var nm := Label.new()
 		nm.text = j["name"]
-		UI.style_title(nm, 24)
+		UI.style_title(nm, 21)
 		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tv.add_child(nm)
 		var lv := _lbl(tv, 19, Color(1.0, 0.9, 0.6))
@@ -118,9 +118,11 @@ func refresh() -> void:
 func _how(id: String) -> String:
 	match id:
 		"harvest":
-			return "+%d par récolte" % int(AD.V["jobs.harvest.xp"])
+			return "+%d par récolte ou caresse" % int(AD.V["jobs.harvest.xp"])
 		"pet":
-			return "+%d par caresse" % int(AD.V["jobs.pet.xp"])
+			return "+%d par capture, +%d par ressource d'enclos" % [int(AD.V["jobs.pet.xp_capture"]), int(AD.V["jobs.pet.xp_produce"])]
+		"craft":
+			return "+XP par objet fabriqué"
 	return "+XP par potion fabriquée"
 
 
@@ -149,20 +151,26 @@ func _body(id: String, lv: int) -> String:
 				t += "[color=#8cf0b0]%s[/color] : taux %s%s\n" % [nm, _pct(base + b), ("  (+%s)" % _pct(b)) if b > 0.0 else ""]
 			else:
 				t += "[color=#7a7f90]%s : niveau %d[/color]\n" % [nm, int(e["lv"])]
-		t += "\n[color=#a0a8c0]Chaque niveau gagné : +%s de taux sur la ressource en cours (jusqu'au déblocage de la suivante). Au-delà de 100 %% : parfois une de plus. CHANCE en plus.[/color]" % _pct(float(AD.V["jobs.harvest.bonus"]))
-	elif id == "pet":
-		t += "[color=#ffd98a]ANIMAUX[/color]\n"
+		t += "\n[color=#a0a8c0]Chaque niveau gagné : +%s de taux sur la ressource en cours (jusqu'au déblocage de la suivante). Au-delà de 100 %% : parfois une de plus. CHANCE en plus.[/color]\n\n" % _pct(float(AD.V["jobs.harvest.bonus"]))
+		t += "[color=#ffd98a]CARESSES[/color]\n"
 		for e in AD.JOB_PET:
 			var b := Jobs.pet_bonus(e["id"])
 			if lv >= int(e["from"]):
 				t += "[color=#8cf0b0]%s[/color] (niv. %d à %d) : +%s\n" % [_nice(e["name"]), int(e["from"]), int(e["to"]), _pct(b)]
 			else:
 				t += "[color=#7a7f90]%s : à partir du niveau %d[/color]\n" % [_nice(e["name"]), int(e["from"])]
-		t += "\n[color=#a0a8c0]Caresser tout animal fait progresser. Le bonus augmente ce que donne l'animal de la tranche (feuilles, velours, bois de lune).[/color]"
+		t += "\n[color=#a0a8c0]Caresser un animal est une récolte. Le bonus augmente ce que donne l'animal de la tranche (feuilles, velours, bois de lune).[/color]"
+	elif id == "pet":
+		var Pets = load("res://scripts/pets.gd")
+		t += "[color=#ffd98a]ÉLEVAGE[/color]\n"
+		t += "Production de l'enclos : [color=#8cf0b0]+%s[/color]\n" % _pct(Jobs.pen_bonus())
+		t += "Animaux capturés : %d / %d\n" % [Settings.pets.size(), int(AD.V["pets.slots"])]
+		t += "Dans l'enclos : %d / %d\n" % [Pets.pen_count(), int(AD.V["pen.slots"])]
+		t += "\n[color=#a0a8c0]Capture des animaux au filet (table de création, bricoleur), puis place-les dans l'enclos près de la sphère : ils y produisent leurs ressources pendant que tu joues. Chaque niveau gagné : +%s de production.[/color]" % _pct(float(AD.V["jobs.pet.pen_bonus"]))
 	else:
 		t += "[color=#ffd98a]RECETTES[/color]\n"
 		for r in AD.RECIPES:
-			if r.get("job", "") != "herb":
+			if r.get("job", "") != id:
 				continue
 			var nm := _nice(Items.LIST[r["id"]]["name"])
 			if Jobs.recipe_lock(r) != "":
@@ -175,6 +183,9 @@ func _body(id: String, lv: int) -> String:
 			var every := int(AD.V["jobs.herb.every"])
 			var nxt := (lv / every + 1) * every
 			t += "[color=#8cf0b0]%s[/color] : %s%s\n" % [nm, ", ".join(parts),
-				("  [color=#a0a8c0](moins chère au niveau %d)[/color]" % nxt) if nxt <= Jobs.max_level("herb") and Jobs.cost(r, Jobs.herb_tiers(r) + 1) != cur else ""]
-		t += "\n[color=#a0a8c0]Fabrique des potions à la sphère (CRÉATION). Tous les %d niveaux : -%s sur leur coût (jamais sous 1).[/color]" % [int(AD.V["jobs.herb.every"]), _pct(float(AD.V["jobs.herb.cut"]))]
+				("  [color=#a0a8c0](moins chère au niveau %d)[/color]" % nxt) if id == "herb" and nxt <= Jobs.max_level("herb") and Jobs.cost(r, Jobs.herb_tiers(r) + 1) != cur else ""]
+		if id == "herb":
+			t += "\n[color=#a0a8c0]Fabrique des potions à la table de création, près de la sphère. Tous les %d niveaux : -%s sur leur coût (jamais sous 1).[/color]" % [int(AD.V["jobs.herb.every"]), _pct(float(AD.V["jobs.herb.cut"]))]
+		else:
+			t += "\n[color=#a0a8c0]Fabrique filets, équipements et clés à la table de création, près de la sphère. Un équipement demande le niveau de bricoleur égal à son niveau requis.[/color]"
 	return t
