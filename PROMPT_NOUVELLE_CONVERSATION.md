@@ -5,38 +5,97 @@ Copier tout le bloc ci-dessous comme premier message.
 ---
 
 Je développe « Zone Zéro », un jeu Godot 4.3 (je joue sous Godot 4.7.2, Mac M1 8 Go, manette Xbox) : un monde ouvert
-d'aventure (forêt, stèle/sphère, quêtes, monstres, donjon, métiers, équipements) + un ancien mode défense.
+d'aventure (forêt, stèle/sphère, quêtes, monstres, donjon, métiers, équipements, potions) + un ancien mode défense.
 Dépôt : nicolasswaels-spec/test-site-web-, branche `claude/godot-fortnite-game-yp1r6h`, projet dans `game/`.
 
-AVANT TOUTE CHOSE : lis `RECAP_PROJET.md` à la racine (organisation du code, systèmes, réglages, historique,
-conventions). Ne relis pas tout le code : cherche (grep) seulement les fichiers utiles à ma demande.
+## 1. Avant toute chose
 
-Règles de travail :
-- Réponds en français, sois franc et objectif : corrige-moi si je me trompe, signale les failles de mes idées.
-- Après chaque modification : commit + push sur la branche, et termine ta réponse par le lien
+1. `git fetch origin claude/godot-fortnite-game-yp1r6h` puis fusionne-la (d'autres sessions poussent sur la même
+   branche : ne travaille jamais sur une version en retard, ne force jamais le push, ne réécris pas l'historique).
+2. Lis `RECAP_PROJET.md` à la racine (organisation du code, systèmes, réglages, historique, conventions).
+   Ne relis pas tout le code : cherche (grep) seulement les fichiers utiles à ma demande.
+3. Installe Godot 4.3 (voir §3) AVANT de modifier quoi que ce soit : tu en auras besoin pour tester.
+
+## 2. Règles de travail
+
+- Réponds en français, sois franc et objectif : corrige-moi si je me trompe, signale les failles de mes idées,
+  et dis-moi clairement ce que tu n'as PAS pu tester (ne prétends jamais qu'un truc marche sans l'avoir lancé).
+- Après chaque modification : test (§3), commit + push sur la branche, et termine ta réponse par le lien
   https://github.com/nicolasswaels-spec/test-site-web-/archive/refs/heads/claude/godot-fortnite-game-yp1r6h.zip
-- Montre-moi les rendus (captures) avec SendUserFile.
+- Pas de pull request sauf si je la demande. Pas de push sur une autre branche.
+- Montre-moi les rendus (captures) avec SendUserFile quand c'est visuel.
 - Tout réglage de l'aventure doit être modifiable dans le classeur `equilibrage/aventure_zone_zero.xlsx` :
-  modifier le générateur `game/tools/make_adventure_xlsx.py`, puis depuis `game/` :
-  `python3 tools/make_adventure_xlsx.py ../equilibrage/aventure_zone_zero.xlsx` et
+  modifier le générateur `game/tools/make_adventure_xlsx.py` (jamais le .xlsx ni adventure_data.gd à la main),
+  puis depuis `game/`, TOUJOURS les deux :
+  `python3 tools/make_adventure_xlsx.py ../equilibrage/aventure_zone_zero.xlsx`
   `python3 tools/xlsx_to_adventure.py ../equilibrage/aventure_zone_zero.xlsx scripts/adventure_data.gd`
-  (toujours les deux). Le jeu lit `scripts/adventure_data.gd` (AD.V["clé"], tableaux AD.*).
+  Le jeu lit `scripts/adventure_data.gd` (AD.V["clé"], tableaux AD.*). Clés : `^[a-z_][a-z0-9_]*(\.[a-z0-9_]+)+$`.
 - Visuels : crédits OpenArt utilisables librement (projet « Zone Zéro », modèle nano-banana-pro en image2image avec
   une icône existante comme référence, fond blanc puis détourage). Crédits Meshy (3D) faibles : demande-moi avant.
-- Actions sensibles en jeu : boîte de confirmation (hud.confirm / hud.choice).
-- Godot pour tester : il n'est pas installé dans un nouvel environnement. Télécharge Godot 4.3 stable Linux
-  (github.com/godotengine/godot/releases, Godot_v4.3-stable_linux.x86_64.zip) dans le dossier temporaire.
-  Tests sans affichage : `godot --headless --path game -s test.gd` (script `extends SceneTree`, scène
-  res://scenes/main.tscn avec Settings.world_mode = true, Settings.load_save = false ; joueur = main.players[0]).
-  Captures : `xvfb-run -a -s "-screen 0 1600x900x24" godot --path game -s shot.gd --resolution 1600x900`
-  (VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json si présent ; rendu lent : lancer en arrière-plan, peu d'images).
-  Lancer `--import` après avoir ajouté des images.
+  Après ajout d'images : `godot --headless --path game --import`.
+- Actions sensibles en jeu (consommer un objet rare, quitter un donjon, réinitialiser...) : boîte de confirmation
+  (hud.confirm / hud.choice).
+- Sauvegarde : ne renomme pas les clés existantes de save_game.gd (les anciennes sauvegardes doivent se charger) ;
+  toute nouvelle donnée de Settings doit être sauvegardée ET remise à zéro dans menu.gd (nouvelle partie).
+- Mets à jour `RECAP_PROJET.md` (et ce fichier si une règle change) à chaque fonctionnalité.
 
-Points en suspens / à trancher :
+## 3. Tester le jeu : OBLIGATOIRE avant chaque commit
+
+Une session précédente a poussé du code qui ne compilait pas (format `%g` dans un texte) : le jeu entier ne se
+lançait plus. Ça ne doit plus arriver.
+
+- Installation : télécharge Godot 4.3 stable Linux (github.com/godotengine/godot/releases,
+  `Godot_v4.3-stable_linux.x86_64.zip`) dans ton dossier temporaire (scratchpad).
+- Test minimum, à CHAQUE commit, même pour un changement d'une ligne :
+  `godot --headless --path game --quit-after 300 > boot.log 2>&1 ; grep -E "SCRIPT ERROR|Parse Error" boot.log`
+  → doit ne rien afficher. (`--check-only` sur un script seul ne suffit pas : les autoloads n'y sont pas connus.)
+- Test fonctionnel de ce que tu as changé : script `extends SceneTree` lancé avec
+  `godot --headless --path game -s test.gd`. Modèle :
+  ```
+  extends SceneTree
+  var f := 0
+  func _process(_d: float) -> bool:
+      f += 1
+      if f == 2:
+          var St = root.get_node("Settings")
+          St.world_mode = true
+          St.load_save = false
+          change_scene_to_file("res://scenes/main.tscn")
+      if f == 15:
+          var main = current_scene
+          main.quest.intro.visible = false
+          var p = main.players[0]
+          var Items = load("res://scripts/items.gd")   # load() à l'exécution, pas preload/const
+          # ... forcer l'état, appeler les fonctions, print() les résultats
+      if f == 2000:
+          quit()
+      return false
+  ```
+- Captures : `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1600x900x24" godot --path game
+  -s shot.gd --resolution 1600x900` (si lavapipe est présent ; rendu très lent : lancer en arrière-plan avec la sortie
+  dans un fichier, puis attendre ; forcer les états dans le script plutôt qu'attendre qu'ils arrivent).
+
+Pièges connus (déjà rencontrés) :
+- GDScript ne connaît pas `%g` (ni d'autres formats C exotiques) : utiliser `%d`, `%.1f`, `%s`, `str(snappedf(x, 0.1))`.
+- Dans un script de test `-s`, les autoloads (Settings, Sfx...) ne sont pas utilisables dans un `const X = preload(...)`
+  ni avant la 2e image : passer par `root.get_node("Settings")` et `load()` à l'exécution.
+- En headless, les images défilent très vite : un délai de 1,5 s peut ne pas être écoulé après 200 images.
+  Attendre assez d'images (ou mesurer Time.get_ticks_msec()) avant de conclure qu'un timer ne marche pas.
+- Les boucles de montée de niveau sont plafonnées par le rang de réputation : mettre `Settings.rep_rank` et un garde-fou.
+- Propriétés inexistantes (ex. `p.invuln`) : vérifier avec grep avant de les utiliser dans un test.
+- Écrire la sortie de Godot dans un fichier puis faire grep, plutôt que `| tail` (sorties énormes).
+
+## 4. Points en suspens / à trancher
+
 - Métier RÉCOLTE : le minerai de braise ne se récolte qu'au niveau 10 (~63 récoltes) alors qu'il est demandé tôt
   (passage VOYAGEUR, MANIEMENT 1, balles en argent) : baisser son niveau de déblocage ou ces coûts.
 - Récompenses des niveaux de réputation 3 et 4 : à définir. Étape 11 de la quête principale : à venir.
-- Coûts provisoires (passages de rang, métiers, grande potion) ; potions de réinitialisation sans recette.
-- Sanglier : bond du coup de défenses et charge guidée pas encore testés en jeu par moi.
+- Coûts provisoires (passages de rang, métiers, grande potion). Sans recette pour l'instant (menu TEST seulement) :
+  potions de réinitialisation I à VI, potion de résurrection, potion de sphère.
+- Sanglier : bond du coup de défenses, charge guidée et attaque SILLON DE RACINES pas encore validés en jeu par moi.
+- Aide à la visée affaiblie (horizontale seulement, coupée sur la silhouette) et +5 PV max par niveau
+  (stats.hp_per_level) : à valider en jeu ; au niveau 200 ça fait +995 PV, surveiller l'équilibrage.
 
-Ma demande : [À COMPLÉTER]
+## Ma demande
+
+[À COMPLÉTER]
