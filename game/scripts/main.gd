@@ -32,6 +32,7 @@ var stream: Node3D
 var ground_mat: Material
 var book: Node3D                 # livre posé devant la stèle (monde ouvert)
 var homestead: Node3D            # table de création + enclos près de la sphère (homestead.gd)
+var companion_follow: Node3D     # compagnon équipé qui suit le joueur 1 (companion_follow.gd)
 var discovered := {}             # lieux déjà annoncés
 var waypoint = null              # aventure : repère posé sur la carte (Vector3) ou null
 var harvested := {}              # aventure : élément récolté (harvest_node.gd key) -> heure de repousse (temps réel)
@@ -505,6 +506,9 @@ func _start_world() -> void:
 	homestead = load("res://scripts/homestead.gd").new()
 	add_child(homestead)
 	homestead.setup(self, orb.global_position)
+	companion_follow = load("res://scripts/companion_follow.gd").new()
+	companion_follow.main = self
+	add_child(companion_follow)
 	for p in players:
 		p.global_position = orb.global_position + Vector3(1.2, 0.3, 8.0)
 		p.rotation.y = atan2(p.global_position.x - orb.global_position.x, p.global_position.z - orb.global_position.z)

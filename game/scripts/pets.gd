@@ -13,6 +13,10 @@ extends RefCounted
 const AD = preload("res://scripts/adventure_data.gd")
 const Jobs = preload("res://scripts/jobs.gd")
 const ICONS := {"moss": "res://assets/ui/bestiary/moss.png", "fawn": "res://assets/ui/bestiary/fawn.png"}
+const MODELS := {"moss": "res://assets/creatures/moss.glb", "fawn": "res://assets/creatures/fawn.glb"}
+const NAME_MAX := 16
+const NAMES := ["Mousse", "Pompon", "Lichen", "Brindille", "Noisette", "Plume", "Sylve", "Fougère", "Truffe", "Myrtille",
+	"Grelot", "Lune", "Pistache", "Caillou", "Sorbet", "Zéphyr", "Praline", "Bouleau", "Givre", "Câline"]
 
 
 static func slots() -> int:
@@ -36,6 +40,41 @@ static func get_pet(id: int) -> Dictionary:
 
 static func species_name(sp: String) -> String:
 	return String(AD.PETS.get(sp, {}).get("name", sp))
+
+
+## Nom donné par le joueur (« name », vide par défaut), sinon le nom de l'espèce.
+static func display_name(pt: Dictionary) -> String:
+	var n := String(pt.get("name", "")).strip_edges()
+	return n if n != "" else species_name(pt.get("sp", "moss"))
+
+
+static func rename(id: int, n: String) -> void:
+	var pt := get_pet(id)
+	if not pt.is_empty():
+		pt["name"] = n.strip_edges().left(NAME_MAX)
+
+
+static func random_name(avoid: String = "") -> String:
+	var used := {}
+	for pt in Settings.pets:
+		used[String(pt.get("name", ""))] = true
+	var free: Array = NAMES.filter(func(x): return not used.has(x) and x != avoid)
+	return (free if not free.is_empty() else NAMES).pick_random()
+
+
+## Modèle 3D de l'animal (enclos, compagnon qui suit le joueur), tourné pour regarder vers -Z.
+static func make_model(sp: String) -> Node3D:
+	var path: String = MODELS.get(sp, "")
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	var inst := (load(path) as PackedScene).instantiate() as Node3D
+	load("res://scripts/mats.gd").fix_glb_textures(inst, path)
+	if sp == "moss":
+		inst.rotation.y = PI     # le modèle Meshy regarde vers +Z
+		inst.scale = Vector3.ONE * float(AD.V.get("pets.moss.model_scale", 1.5))
+	else:
+		inst.scale = Vector3.ONE * float(AD.V["fawn.scale"]) * float(AD.V.get("pets.fawn.model_scale", 0.8))
+	return inst
 
 
 static func icon(sp: String) -> String:
@@ -121,7 +160,7 @@ static func on_player_xp(n: int, hud = null) -> int:
 	pt["lv"] = lv
 	pt["xp"] = 0 if lv >= max_level() else x
 	if gained > 0 and hud:
-		hud.flash_message("%s : NIVEAU %d !  %s" % [species_name(pt["sp"]), lv, bonus_text(pt)])
+		hud.flash_message("%s : NIVEAU %d !  %s" % [display_name(pt), lv, bonus_text(pt)])
 	return gained
 
 

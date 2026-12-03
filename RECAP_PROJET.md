@@ -602,6 +602,12 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
   niveau pets.max_level (100), courbe AD.XP_LEVELS. Chat mousse : +pets.moss.hp PV par niveau au-delà du 1er.
   Faon : +1 point de panoplie « faon » (pets.fawn.set_points) quel que soit le niveau, +pets.fawn.loot % de butin par
   niveau au-delà du 1er.
+- Le COMPAGNON équipé marche à côté du joueur 1 (scripts/companion_follow.gd, posé par main._start_world) : visuel
+  seulement (aucune collision, aucun groupe, pas de PV, pas attaquable), à droite un peu devant
+  (pets.follow.side / ahead / speed), réapparaît à côté au-delà de pets.follow.teleport (voyage, donjon) ; nom + niveau
+  au-dessus (Label3D). Modèles communs enclos / compagnon : Pets.make_model (tailles pets.moss/fawn.model_scale).
+- NOM des animaux : clé « name » dans chaque animal de Settings.pets (sauvegardé avec « animaux », vide = nom de
+  l'espèce, Pets.display_name, 16 caractères max) ; onglet ANIMAUX : champ (clavier) ou AU HASARD (manette, Pets.NAMES).
 - ENCLOS (pen_menu.gd ; Settings.pen « enclos », pen_chest « coffre_enclos ») : pen.slots 3 places ; les animaux s'y
   promènent ; production en temps de jeu (Pets.pen_tick dans homestead._process) selon le tableau « pets » : chat
   mousse 1 feuille / 60 s, rare perle de mousse 0,1 % ; faon 1 velours / 120 s, rare bois de lune 0,5 % ; le niveau

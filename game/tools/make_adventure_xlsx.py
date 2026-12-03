@@ -1209,6 +1209,15 @@ r = params(ws, r, [
     ("Faon lunaire : butin par niveau", 0.2, "% butin", "Compagnon : + ce nombre × (niveau − 1) % de butin.", "pets.fawn.loot"),
     ("Faon lunaire : points de panoplie du faon", 1, "pts", "Compagnon : compte comme ce nombre de points dans la panoplie du faon lunaire (quel que soit son niveau).", "pets.fawn.set_points"),
 ])
+r = section(ws, r, "Compagnon qui te suit (visuel seulement : ni PV, ni collision, pas attaquable)")
+r = params(ws, r, [
+    ("Écart sur le côté", 1.8, "m", "Place du compagnon à ta droite.", "pets.follow.side"),
+    ("Écart vers l'avant", 2.6, "m", "À l'arrêt, il se place un peu devant toi, à droite (visible en vue à la 1re personne) ; en marchant il traîne un peu derrière.", "pets.follow.ahead"),
+    ("Vitesse de rattrapage", 3.0, "×", "Plus c'est haut, plus il te rattrape vite (proportionnel à la distance).", "pets.follow.speed"),
+    ("Téléportation au-delà de", 14, "m", "Trop loin (voyage, donjon, chute) : il réapparaît à côté de toi.", "pets.follow.teleport"),
+    ("Taille du chat mousse", 1.5, "×", "Taille du modèle (compagnon et enclos).", "pets.moss.model_scale"),
+    ("Taille du faon lunaire", 0.8, "×", "× la taille du faon sauvage (compagnon et enclos).", "pets.fawn.model_scale"),
+])
 r = section(ws, r, "Enclos (près de la sphère)")
 r = params(ws, r, [
     ("Places dans l'enclos", 3, "places", "Un animal de l'enclos ne peut pas être compagnon en même temps.", "pen.slots"),

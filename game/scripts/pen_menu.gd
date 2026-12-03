@@ -124,7 +124,7 @@ func refresh() -> void:
 			var d: Dictionary = AD.PETS[pt["sp"]]
 			b.icon = load(Pets.icon(pt["sp"]))
 			var left := maxf(0.0, Pets.prod_time(pt) - float(pt.get("t", 0.0)))
-			b.text = "%s\nniveau %d\n1 %s / %d s\nprochaine : %d s\n(clic : retirer)" % [Pets.species_name(pt["sp"]), int(pt["lv"]),
+			b.text = "%s\nniveau %d\n1 %s / %d s\nprochaine : %d s\n(clic : retirer)" % [Pets.display_name(pt), int(pt["lv"]),
 				String(Items.LIST[d["item"]]["name"]).to_lower(), int(round(Pets.prod_time(pt))), int(ceil(left))]
 			b.modulate = Color.WHITE
 		else:
@@ -139,7 +139,7 @@ func refresh() -> void:
 		if Pets.in_pen(int(pt["id"])):
 			continue
 		n += 1
-		var b := _button(" %s niv. %d%s" % [Pets.species_name(pt["sp"]), int(pt["lv"]), "  ★" if Settings.companion == int(pt["id"]) else ""], 15)
+		var b := _button(" %s niv. %d%s" % [Pets.display_name(pt), int(pt["lv"]), "  ★" if Settings.companion == int(pt["id"]) else ""], 15)
 		b.icon = load(Pets.icon(pt["sp"]))
 		b.expand_icon = false
 		b.add_theme_constant_override("icon_max_width", 40)
@@ -166,7 +166,7 @@ func _press_place(i: int) -> void:
 		return
 	var pt := Pets.get_pet(Settings.pen[i])
 	Pets.pen_take(Settings.pen[i])
-	msg.text = "%s niveau %d retiré de l'enclos." % [Pets.species_name(pt["sp"]), int(pt["lv"])]
+	msg.text = "%s niveau %d retiré de l'enclos." % [Pets.display_name(pt), int(pt["lv"])]
 	Sfx.play("equip", -4.0, 1.0)
 	refresh()
 	place_btns[i].call_deferred("grab_focus")
@@ -178,7 +178,7 @@ func _put(id: int) -> void:
 		msg.text = "L'enclos est plein (%d places) : retire d'abord un animal." % int(AD.V["pen.slots"])
 		return
 	var pt := Pets.get_pet(id)
-	msg.text = "%s niveau %d placé dans l'enclos.%s" % [Pets.species_name(pt["sp"]), int(pt["lv"]), " Ce n'est plus ton compagnon." if was_comp else ""]
+	msg.text = "%s niveau %d placé dans l'enclos.%s" % [Pets.display_name(pt), int(pt["lv"]), " Ce n'est plus ton compagnon." if was_comp else ""]
 	if p:
 		p.hp = minf(p.hp, p.max_hp())
 	Sfx.play("equip", -4.0, 1.3)

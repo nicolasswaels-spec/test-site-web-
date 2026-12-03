@@ -132,7 +132,7 @@ func _capture(target: Node3D, sp: String, hud) -> void:
 	if by and by.get("main"):
 		by.main.spawn_impact(target.global_position + Vector3(0, 0.6, 0), Vector3.UP, Color(0.45, 1.0, 0.75), 26, 1.4)
 	if hud:
-		hud.show_center("%s CAPTURÉ !" % Pets.species_name(sp), "Niveau 1 · inventaire, onglet ANIMAUX (%d / %d)" % [Settings.pets.size(), Pets.slots()], 3.0)
+		hud.show_center("%s CAPTURÉ !" % Pets.species_name(sp), "Niveau 1 · inventaire, onglet ANIMAUX (%d / %d) : donne-lui un nom, équipe-le en compagnon" % [Settings.pets.size(), Pets.slots()], 3.0)
 	if target.has_method("captured"):
 		target.captured()
 	else:

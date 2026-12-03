@@ -98,6 +98,8 @@ Pièges connus (déjà rencontrés) :
 
 - Élevage / filets / enclos / compagnon : chances de capture, recettes des filets, production et bonus du faon
   (0,2 % de butin par niveau) jamais testés en jeu par moi ; table, clôture et filets sont des formes simples.
+  Compagnon qui suit le joueur : pas d'animation propre (glisse + petits bonds), peut traverser le décor ; nom au clavier
+  seulement (manette : AU HASARD).
   L'ancienne XP du métier AMI DES ANIMAUX (caresses) compte désormais pour l'élevage (sauvegardes existantes).
 
 ## Ma demande

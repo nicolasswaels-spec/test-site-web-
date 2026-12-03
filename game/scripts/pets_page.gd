@@ -18,6 +18,8 @@ var d_bar: ProgressBar
 var d_xp: Label
 var d_info: RichTextLabel
 var d_comp: Button
+var d_name_edit: LineEdit
+var d_name_row: HBoxContainer
 var d_free: Button
 var count_lbl: Label
 
@@ -70,6 +72,34 @@ func _init() -> void:
 	d_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.style_title(d_name, 28)
 	v.add_child(d_name)
+	# nom : clavier (champ) ou AU HASARD (manette)
+	d_name_row = HBoxContainer.new()
+	d_name_row.add_theme_constant_override("separation", 8)
+	v.add_child(d_name_row)
+	d_name_edit = LineEdit.new()
+	d_name_edit.placeholder_text = "Donne-lui un nom"
+	d_name_edit.max_length = Pets.NAME_MAX
+	d_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	d_name_edit.custom_minimum_size = Vector2(0, 44)
+	d_name_edit.focus_mode = Control.FOCUS_CLICK   # la manette passe par AU HASARD
+	d_name_edit.add_theme_font_size_override("font_size", 18)
+	d_name_edit.text_changed.connect(func(t): _set_name(t, false))
+	d_name_edit.text_submitted.connect(func(t):
+		_set_name(t, true)
+		d_name_edit.release_focus())
+	d_name_row.add_child(d_name_edit)
+	var rnd := Button.new()
+	rnd.text = "AU HASARD"
+	rnd.theme_type_variation = "SecondaryButton"
+	rnd.custom_minimum_size = Vector2(150, 44)
+	rnd.pressed.connect(func():
+		var pt := Pets.get_pet(sel)
+		if pt.is_empty():
+			return
+		var n := Pets.random_name(String(pt.get("name", "")))
+		d_name_edit.text = n
+		_set_name(n, true))
+	d_name_row.add_child(rnd)
 	d_lv = _lbl(v, 19, Color(1.0, 0.9, 0.6))
 	d_lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	d_bar = ProgressBar.new()
@@ -131,7 +161,8 @@ func refresh() -> void:
 				tag = "\n★ COMPAGNON"
 			elif Pets.in_pen(int(pt["id"])):
 				tag = "\nENCLOS"
-			b.text = "niv. %d%s" % [int(pt["lv"]), tag]
+			var nm := String(pt.get("name", "")).strip_edges()
+			b.text = "%sniv. %d%s" % [(nm.left(11) + "\n") if nm != "" else "", int(pt["lv"]), tag]
 			b.modulate = Color(1.15, 1.1, 0.95) if int(pt["id"]) == sel else Color.WHITE
 		else:
 			b.icon = null
@@ -152,7 +183,7 @@ func _pick(i: int) -> void:
 func _detail() -> void:
 	var pt := Pets.get_pet(sel)
 	var has := not pt.is_empty()
-	for c in [d_icon, d_lv, d_bar, d_xp, d_comp, d_free]:
+	for c in [d_icon, d_lv, d_bar, d_xp, d_comp, d_free, d_name_row]:
 		c.visible = has
 	if not has:
 		d_name.text = "Aucun animal"
@@ -160,8 +191,10 @@ func _detail() -> void:
 		return
 	var lv := int(pt["lv"])
 	d_icon.texture = load(Pets.icon(pt["sp"]))
-	d_name.text = Pets.species_name(pt["sp"])
-	d_lv.text = "NIVEAU %d / %d" % [lv, Pets.max_level()]
+	d_name.text = Pets.display_name(pt)
+	if not d_name_edit.has_focus():
+		d_name_edit.text = String(pt.get("name", ""))
+	d_lv.text = "%s · NIVEAU %d / %d" % [Pets.species_name(pt["sp"]), lv, Pets.max_level()]
 	if lv >= Pets.max_level():
 		d_bar.max_value = 1
 		d_bar.value = 1
@@ -183,6 +216,16 @@ func _detail() -> void:
 	d_comp.disabled = Pets.in_pen(sel)
 
 
+func _set_name(t: String, sound: bool) -> void:
+	if Pets.get_pet(sel).is_empty():
+		return
+	Pets.rename(sel, t)
+	d_name.text = Pets.display_name(Pets.get_pet(sel))
+	if sound:
+		Sfx.play("equip", -6.0, 1.4)
+		refresh()
+
+
 func _toggle_companion() -> void:
 	if Settings.companion == sel:
 		Pets.set_companion(-1)
@@ -199,7 +242,7 @@ func _ask_release() -> void:
 	if pt.is_empty() or p == null:
 		return
 	var id := sel
-	p.hud.confirm("RELÂCHER", "Relâcher ce %s niveau %d ?\nIl retourne à la forêt : tu le perds définitivement." % [Pets.species_name(pt["sp"]).to_lower(), int(pt["lv"])], func():
+	p.hud.confirm("RELÂCHER", "Relâcher %s (%s niveau %d) ?\nIl retourne à la forêt : tu le perds définitivement." % [Pets.display_name(pt), Pets.species_name(pt["sp"]).to_lower(), int(pt["lv"])], func():
 		Pets.release(id)
 		sel = int(Settings.pets[0]["id"]) if not Settings.pets.is_empty() else -1
 		p.hp = minf(p.hp, p.max_hp())

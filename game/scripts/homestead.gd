@@ -10,7 +10,6 @@ const Mats = preload("res://scripts/mats.gd")
 const TABLE_OFF := Vector3(-6.5, 0, 5.0)
 const PEN_OFF := Vector3(-11.0, 0, -6.0)
 const PEN_HALF := Vector2(5.0, 4.0)       # demi-largeur (x), demi-profondeur (z) de l'enclos
-const MODELS := {"moss": ["res://assets/creatures/moss.glb", 1.5], "fawn": ["res://assets/creatures/fawn.glb", 0.0]}
 
 var main
 var table: Node3D
@@ -196,7 +195,7 @@ func _process(delta: float) -> void:
 			var step := to.normalized() * minf(to.length(), delta * 1.2)
 			n.position.x += step.x
 			n.position.z += step.z
-			n.rotation.y = lerp_angle(n.rotation.y, atan2(step.x, step.z), delta * 4.0)
+			n.rotation.y = lerp_angle(n.rotation.y, atan2(-step.x, -step.z), delta * 4.0)   # les modèles regardent vers -Z
 		n.position.y = _ly(n.position) + (absf(sin(tm * 6.0 + float(id))) * 0.12 if a["sp"] == "moss" and to.length() > 0.2 else 0.0)
 
 
@@ -210,19 +209,12 @@ func _sync_animals() -> void:
 		if animals.has(id):
 			continue
 		var pt := Pets.get_pet(id)
-		if pt.is_empty() or not MODELS.has(pt["sp"]):
+		if pt.is_empty():
 			continue
-		var path: String = MODELS[pt["sp"]][0]
-		if not ResourceLoader.exists(path):
+		var inst := Pets.make_model(pt["sp"])
+		if inst == null:
 			continue
 		var holder := Node3D.new()
-		var inst := (load(path) as PackedScene).instantiate() as Node3D
-		Mats.fix_glb_textures(inst, path)
-		if pt["sp"] == "moss":
-			inst.rotation.y = PI
-			inst.scale = Vector3.ONE * float(MODELS["moss"][1])
-		else:
-			inst.scale = Vector3.ONE * float(load("res://scripts/adventure_data.gd").V["fawn.scale"]) * 0.8
 		holder.add_child(inst)
 		var start := Vector3(_rng.randf_range(-2.0, 2.0), 0, _rng.randf_range(-1.5, 1.5))
 		holder.position = Vector3(start.x, _ly(start), start.z)

@@ -293,7 +293,7 @@ func _choices(id: String) -> Array:
 	if id == "pet":   # animaux capturés (hors enclos)
 		for pt in Settings.pets:
 			if not Pets.in_pen(int(pt["id"])):
-				out.append([str(pt["id"]), "%s niv. %d" % [Pets.species_name(pt["sp"]), int(pt["lv"])], Pets.icon(pt["sp"])])
+				out.append([str(pt["id"]), "%s niv. %d" % [Pets.display_name(pt), int(pt["lv"])], Pets.icon(pt["sp"])])
 		return out
 	if id == "quick":   # consommables à boire (soin) ; la résurrection est automatique
 		for iid in Items.LIST:
@@ -387,7 +387,7 @@ func _special_slot(id: String, sname: String) -> void:
 			else "COMPAGNON : aucun animal disponible. Capture-en au filet (ARME 2) ; ceux de l'enclos n'y sont pas proposés.")
 		return
 	slot_info.text = ("ARME 2 : le filet se prend en main avec Y / 2 et se lance avec le tir." if id == "weapon2"
-		else "COMPAGNON : il gagne autant d'expérience que toi et te donne son bonus.") + "  (re-choisir le retire)"
+		else "COMPAGNON : il te suit partout (ni PV, ni attaquable), gagne autant d'expérience que toi et te donne son bonus.") + "  (re-choisir le retire)"
 	for o in ch:
 		var key: String = o[0]
 		var worn: bool = (Settings.weapon2 == key) if id == "weapon2" else (str(Settings.companion) == key)

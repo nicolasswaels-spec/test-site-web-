@@ -236,6 +236,12 @@ const V := {
 	"pets.moss.hp": 1.0,
 	"pets.fawn.loot": 0.2,
 	"pets.fawn.set_points": 1.0,
+	"pets.follow.side": 1.8,
+	"pets.follow.ahead": 2.6,
+	"pets.follow.speed": 3.0,
+	"pets.follow.teleport": 14.0,
+	"pets.moss.model_scale": 1.5,
+	"pets.fawn.model_scale": 0.8,
 	"pen.slots": 3.0,
 }
 
