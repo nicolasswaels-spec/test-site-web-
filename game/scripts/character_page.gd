@@ -16,7 +16,8 @@ const DIR := "res://assets/ui/perso/"
 const SLOTS := [  # id, nom, colonne (0 gauche / 1 droite), ligne, silhouette (case vide)
 	["weapon1", "ARME 1", 0, 0, ""], ["weapon2", "ARME 2", 0, 1, "slot_weapon2"], ["amulet", "AMULETTE", 0, 2, "slot_amulet"],
 	["ring", "ANNEAU", 1, 0, "slot_ring"], ["belt", "CEINTURE", 1, 1, "slot_belt"], ["cape", "CAPE", 1, 2, "slot_cape"],
-	["boots", "BOTTES", 1, 3, "slot_boots"]]
+	["boots", "BOTTES", 1, 3, "slot_boots"], ["quick", "RAPIDE", 0, 3, ""]]
+const QUICK_KEY := "[▶ / H]"   # emplacement rapide : croix droite (manette) ou H (clavier)
 const SLOT := 90.0
 const Equip = preload("res://scripts/equipment.gd")
 const Items = preload("res://scripts/items.gd")
@@ -103,6 +104,8 @@ func _init() -> void:
 		if s[4] != "":
 			ic.texture = load(DIR + s[4] + ".png")
 			ic.modulate = Color(1, 1, 1, 0.55)
+		elif s[0] == "quick":
+			ic.modulate = Color(1, 1, 1, 0.3)
 		else:
 			ic.texture = load("res://assets/ui/w_pistol_worn.png")
 		b.add_child(ic)
@@ -281,6 +284,11 @@ func _choices(id: String) -> Array:
 	if id == "weapon1":
 		return [["", "PISTOLET USÉ", "res://assets/ui/w_pistol_worn.png"]]
 	var out: Array = []
+	if id == "quick":   # consommables à boire (soin) ; la résurrection est automatique
+		for iid in Items.LIST:
+			if AD.V.has("items.%s.heal" % iid) and (Items.count(p, iid) > 0 or Settings.quick_slot == iid):
+				out.append([iid, "%s ×%d" % [Items.LIST[iid]["name"], Items.count(p, iid)], Items.LIST[iid]["icon"]])
+		return out
 	for iid in Items.LIST:
 		var it: Dictionary = Items.LIST[iid]
 		if it.get("equip", false) and Equip.def(iid).get("slot", "") == id and Items.count(p, iid) > 0:
@@ -289,6 +297,9 @@ func _choices(id: String) -> Array:
 
 
 func _slot(id: String, sname: String) -> void:
+	if id == "quick":
+		_quick_slot(sname)
+		return
 	if id != "weapon1" and id != "weapon2":
 		eq_filter = id
 		var worn := Equip.equipped(id)
@@ -348,6 +359,36 @@ func _slot(id: String, sname: String) -> void:
 		slot_info.text += "  (re-choisir l'objet porté le retire)"
 
 
+## Emplacement rapide : choisir la potion qu'on boit en jeu sans ouvrir l'inventaire.
+func _quick_slot(sname: String) -> void:
+	cur_slot = "quick"
+	cur_slot_name = sname
+	for k in slot_btns:
+		(slot_btns[k] as Control).modulate = Color(1.3, 1.25, 1.0) if k == "quick" else Color.WHITE
+	for c in pick_row.get_children():
+		c.queue_free()
+	var ch := _choices("quick")
+	if ch.is_empty():
+		slot_info.text = "RAPIDE : aucune potion. Fabrique-en à la sphère (CRÉATION), puis place-la ici pour la boire en jeu avec %s." % QUICK_KEY
+		return
+	slot_info.text = "RAPIDE : la potion choisie se boit en jeu avec %s (pas aux PV max). Re-choisir la retire." % QUICK_KEY
+	for o in ch:
+		var iid: String = o[0]
+		var b := Button.new()
+		b.text = " %s%s" % [o[1], "  ✓" if Settings.quick_slot == iid else ""]
+		b.icon = load(o[2])
+		b.expand_icon = false
+		b.add_theme_constant_override("icon_max_width", 34)
+		b.custom_minimum_size = Vector2(0, 46)
+		b.add_theme_font_size_override("font_size", 14)
+		b.pressed.connect(func():
+			Settings.quick_slot = "" if Settings.quick_slot == iid else iid
+			Sfx.play("equip", -4.0, 1.2)
+			refresh()
+			_quick_slot(sname))
+		pick_row.add_child(b)
+
+
 ## Bulle d'un équipement : caractéristiques à son niveau, objectif.
 func _item_tip(iid: String) -> String:
 	if iid == "":
@@ -363,6 +404,18 @@ func _item_tip(iid: String) -> String:
 ## Cases : icône de l'objet porté (sinon la silhouette), niveau ; BONUS PANOPLIE ; effets.
 func _refresh_equipment() -> void:
 	for sid in slot_icons:
+		if sid == "quick":
+			var qi: TextureRect = slot_icons[sid]
+			var q: String = Settings.quick_slot
+			if q != "" and Items.LIST.has(q):
+				qi.texture = load(Items.LIST[q]["icon"])
+				qi.modulate = Color.WHITE if Items.count(p, q) > 0 else Color(1, 1, 1, 0.45)
+				(slot_lv[sid] as Label).text = "×%d" % Items.count(p, q)
+			else:
+				qi.texture = load("res://assets/ui/potion_heal.png")
+				qi.modulate = Color(1, 1, 1, 0.22)
+				(slot_lv[sid] as Label).text = ""
+			continue
 		if sid == "weapon1" or sid == "weapon2":
 			continue
 		var ic: TextureRect = slot_icons[sid]

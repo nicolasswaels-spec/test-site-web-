@@ -21,6 +21,8 @@ const BASE := {
 		"desc": AD.ITEMS["key_ronce"]["desc"], "how": AD.ITEMS["key_ronce"]["how"], "use": false},
 	"silver_bullet": {"prop": "", "name": AD.ITEMS["silver_bullet"]["name"], "icon": "res://assets/ui/ammo_silver.png",
 		"desc": AD.ITEMS["silver_bullet"]["desc"], "how": AD.ITEMS["silver_bullet"]["how"], "use": false},
+	"potion_big": {"prop": "", "name": AD.ITEMS["potion_big"]["name"], "icon": "res://assets/ui/potion_big.png",
+		"desc": AD.ITEMS["potion_big"]["desc"], "how": AD.ITEMS["potion_big"]["how"], "use": true},
 	"potion_heal": {"prop": "potions", "name": AD.ITEMS["potion_heal"]["name"], "icon": "res://assets/ui/potion_heal.png",
 		"desc": AD.ITEMS["potion_heal"]["desc"], "how": AD.ITEMS["potion_heal"]["how"], "use": true},
 }
@@ -48,6 +50,12 @@ static func _build() -> Dictionary:
 
 ## Recettes de création (menu CRÉATION de la sphère) : objet créé, coût.
 const RECIPES: Array = AD.RECIPES
+const Jobs = preload("res://scripts/jobs.gd")
+
+
+## Coût réel d'une recette (métier d'herboriste : potions moins chères).
+static func cost(recipe: Dictionary) -> Dictionary:
+	return Jobs.cost(recipe)
 
 
 static func count(p, id: String) -> int:
@@ -72,15 +80,20 @@ static func max_craft(p, recipe: Dictionary) -> int:
 		if count(p, recipe["id"]) > 0:
 			return 0
 		m = 1
-	for k in recipe["cost"]:
-		m = mini(m, count(p, k) / int(recipe["cost"][k]))
+	if Jobs.recipe_lock(recipe) != "":
+		return 0
+	var c := cost(recipe)
+	for k in c:
+		m = mini(m, count(p, k) / int(c[k]))
 	return m
 
 
 static func craft(p, recipe: Dictionary, n: int) -> bool:
 	if n <= 0 or max_craft(p, recipe) < n:
 		return false
-	for k in recipe["cost"]:
-		add(p, k, -int(recipe["cost"][k]) * n)
+	var c := cost(recipe)
+	for k in c:
+		add(p, k, -int(c[k]) * n)
 	add(p, recipe["id"], n * int(recipe.get("qty", 1)))
+	Jobs.on_craft(recipe, n, p.get("hud"))
 	return true

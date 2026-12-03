@@ -679,7 +679,7 @@ func _spawn_chest(root: Node3D, k: Vector2i) -> void:
 		return
 
 
-func _add_creature(root: Node3D, script: GDScript, p: Vector3, props := {}) -> void:
+func _add_creature(root: Node3D, script: GDScript, p: Vector3, props := {}) -> Node3D:
 	var c: Node3D = script.new()
 	c.stream = self
 	c.home = Vector3(p.x, 0, p.z)
@@ -687,6 +687,7 @@ func _add_creature(root: Node3D, script: GDScript, p: Vector3, props := {}) -> v
 		c.set(k, props[k])
 	root.add_child(c)
 	c.global_position = Vector3(p.x, ground_y(p.x, p.z), p.z)
+	return c
 
 
 ## Maillage du sol (pas de GRID m) et sa forme de collision (même grille).

@@ -34,6 +34,7 @@ func _ready() -> void:
 	_key("edit", KEY_X)
 	_key("trap", KEY_B)
 	_key("skill", KEY_C)
+	_key("quick_use", KEY_H)       # aventure : emplacement rapide (potion) — même place en AZERTY
 	_mouse("fire", MOUSE_BUTTON_LEFT)
 	_mouse("aim", MOUSE_BUTTON_RIGHT)
 
@@ -59,6 +60,7 @@ func _ready() -> void:
 	_button("piece_next", JOY_BUTTON_DPAD_LEFT)
 	_button("skill", JOY_BUTTON_DPAD_LEFT)       # hors construction : compétence (boule de feu)
 	_button("edit", JOY_BUTTON_DPAD_RIGHT)
+	_button("quick_use", JOY_BUTTON_DPAD_RIGHT)   # aventure : potion rapide (edit ne sert qu'en défense)
 	_button("trap", JOY_BUTTON_RIGHT_STICK)   # clic stick droit : barbelés
 	_button("upgrade", JOY_BUTTON_DPAD_UP)
 	_button("map", JOY_BUTTON_DPAD_UP)           # aventure : carte (la croix ne sert pas en exploration)

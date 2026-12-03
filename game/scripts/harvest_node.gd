@@ -21,6 +21,7 @@ const AD = preload("res://scripts/adventure_data.gd")
 const Mats = preload("res://scripts/mats.gd")
 const Nature = preload("res://scripts/nature.gd")
 const Prog = preload("res://scripts/progression.gd")
+const Jobs = preload("res://scripts/jobs.gd")
 const KINDS := {
 	"bark": {"model": "res://assets/props/moon_birch.glb", "res": "bark", "reach": 3.2, "light": Color(0.4, 1.0, 0.9),
 		"verb": "PRÉLEVER DE L'ÉCORCE", "rot": true},
@@ -147,6 +148,9 @@ func reach() -> float:
 
 
 func verb() -> String:
+	var res: String = hdef(kind).get("item", KINDS[kind]["res"])
+	if not Jobs.can_harvest(res):   # métier de RÉCOLTE pas assez haut
+		return "%s (RÉCOLTE NIV. %d)" % [KINDS[kind]["verb"], Jobs.harvest_unlock(res)]
 	return KINDS[kind]["verb"]
 
 
@@ -169,12 +173,19 @@ func harvest(by: Node3D) -> void:
 		return
 	var h := hdef(kind)
 	var res: String = h.get("item", KINDS[kind]["res"])
-	var n := Prog.roll_drops(Prog.drop_rate(float(h.get("drop", 1.0))))
+	if not Jobs.can_harvest(res):   # métier de RÉCOLTE : ressource pas encore débloquée
+		if by.get("hud") and by.hud:
+			by.hud.flash_message("Métier RÉCOLTE niveau %d requis (tu es niveau %d)" % [Jobs.harvest_unlock(res), Jobs.level("harvest")])
+		return
+	# taux du classeur + bonus du métier de RÉCOLTE, × CHANCE
+	var n := Prog.roll_drops(Prog.drop_rate(float(h.get("drop", 1.0)) + Jobs.harvest_bonus(res)))
 	var got: int = by.add_resource(res, n) if n > 0 and by.has_method("add_resource") else 0
 	var main = _main()
 	if main:
 		main.harvested[key] = Time.get_unix_time_from_system() + float(h.get("regrow", 600.0))
 	_set_ready(false)
+	if by.has_method("add_resource"):
+		Jobs.on_harvest(by.get("hud"))
 	if by.get("hud") and by.hud:
 		if got > 0:
 			by.hud.loot_toast(res, got, "RÉCOLTE")

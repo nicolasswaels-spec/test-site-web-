@@ -25,6 +25,9 @@ var stat_points := {}          # monde ouvert : points de caractéristiques inve
 var weapon_upg := {}           # monde ouvert : améliorations du pistolet (branche -> niveau)
 var equipped := {}           # monde ouvert : emplacement -> équipement porté (equipment.gd)
 var equip_prog := {}         # monde ouvert : équipement -> {lv, n} (niveau, objectif rempli)
+var quick_slot := ""         # monde ouvert : objet de l'emplacement rapide (croix droite / H), ex. potion_heal
+var jobs := {}               # monde ouvert : métiers (jobs.gd) : id -> {lv, xp}
+var dungeon_run := {}        # monde ouvert : course du donjon en cours ({cleared: salles libérées}) ; {} = aucune
 var side_quests := {}        # monde ouvert : quêtes secondaires de la sphère (id -> {state: active / done / claimed})
 var revive_on := true         # monde ouvert : potion de résurrection activée (inventaire)
 var quests_done := {}          # monde ouvert : quêtes terminées (nom -> true), ex. « PREMIER VOYAGE »

@@ -629,7 +629,7 @@ func _refresh_text() -> void:
 				tr_step.text = "Étape 8 : %s\n%s %s" % [_sentence(String(d.get("name", ""))), "✔" if st != "active" else "▸", d.get("goal", "")]
 				var dctl = main.get("dungeon_ctl")
 				if st == "active" and dctl and dctl.active:
-					tr_step.text += "\nRonceux restants : %d" % dctl.monsters_left()
+					tr_step.text += "\n" + dctl.status_text()
 				if st == "done":
 					tr_step.text += "\n▸ Retourne à la sphère pour valider la quête (+%d réputation, +%d XP)" % [int(d["rep"]), int(d["xp"])]
 		9:

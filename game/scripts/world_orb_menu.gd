@@ -684,6 +684,9 @@ func _show_view(v: Control) -> void:
 		for b in craft_list.get_children():
 			var r: Dictionary = b.get_meta("recipe")
 			b.visible = not r.has("unlock") or Settings.unlocks.has(r["unlock"])
+			var lk: String = Items.Jobs.recipe_lock(r)
+			b.text = "  " + Items.LIST[r["id"]]["name"] + ("\n  VERROUILLÉ · %s" % lk.to_lower() if lk != "" else "")
+			b.modulate = Color(1, 1, 1, 0.6) if lk != "" else Color.WHITE
 		_update_recipe()
 		if craft_list.get_child_count() > 0:
 			(craft_list.get_child(0) as Button).call_deferred("grab_focus")
@@ -733,17 +736,25 @@ func _update_recipe() -> void:
 	craft_spin.set_range(1, maxi(1, Items.max_craft(p, recipe)))
 	var n := int(craft_spin.value)
 	var parts: Array[String] = []
-	for k in recipe["cost"]:
-		parts.append("%d × %s (tu en as %d)" % [int(recipe["cost"][k]) * n, Items.LIST[k]["name"].to_lower(), Items.count(p, k)])
+	var rc := Items.cost(recipe)
+	for k in rc:
+		parts.append("%d × %s (tu en as %d)" % [int(rc[k]) * n, Items.LIST[k]["name"].to_lower(), Items.count(p, k)])
 	craft_cost.text = "Coût : " + ", ".join(parts)
+	if rc != recipe["cost"]:
+		craft_cost.text += "\n(herboriste niveau %d : coût réduit)" % Items.Jobs.level("herb")
 	craft_make.disabled = Items.max_craft(p, recipe) < n
 	var q := int(recipe.get("qty", 1))
 	craft_make.text = "FABRIQUER ×%d" % n + ("  (%d %s)" % [n * q, it["name"].to_lower()] if q > 1 else "")
+	var lock: String = Items.Jobs.recipe_lock(recipe)
+	if lock != "":   # recette de métier pas encore ouverte (grande potion : herboriste niveau 20)
+		craft_make.text = "VERROUILLÉ"
+		craft_make.disabled = true
+		craft_cost.text += "\nVERROUILLÉ · " + lock.to_lower().capitalize()
 
 
 func _craft() -> void:
 	var n := int(craft_spin.value)
-	if Items.craft(p, recipe, n):
+	if Items.craft(p, recipe, n):   # (expérience d'herboriste : Items.craft)
 		craft_msg.text = "+%d %s · dans ton inventaire" % [n * int(recipe.get("qty", 1)), Items.LIST[recipe["id"]]["name"].to_lower()]
 		Sfx.play("coin", -2.0, 1.1)
 	else:

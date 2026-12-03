@@ -66,7 +66,8 @@ name_to_id = {}
 heal = V.get("items.potion_heal.heal", 10)
 for r in need("items"):
     ident = str(r[4]).strip()
-    items[ident] = {"name": str(r[0]).strip(), "desc": str(r[1] or "").replace("{soin}", "%g" % heal), "how": str(r[2] or "")}
+    items[ident] = {"name": str(r[0]).strip(), "desc": str(r[1] or "").replace("{soin}", "%g" % heal)
+                    .replace("{grand_soin}", "%g" % V.get("items.potion_big.heal", 30)), "how": str(r[2] or "")}
     name_to_id[str(r[0]).strip().upper()] = ident
 
 
@@ -88,7 +89,18 @@ for r in need("recipes"):
     rec = {"id": res, "cost": cost, "qty": out_n}
     if r[6] not in (None, ""):
         rec["unlock"] = res    # débloquée par la quête (Settings.unlocks)
+    if r[7] not in (None, ""):   # recette de métier (jobs.gd)
+        jn = {"herboriste": "herb", "récolte": "harvest", "ami des animaux": "pet"}.get(str(r[7]).strip().lower())
+        if jn is None:
+            raise SystemExit(f"Recette {r[0]} : métier inconnu « {r[7]} » (herboriste)")
+        rec["job"] = jn
+        rec["job_lv"] = int(num(r[8], f"Recette {r[0]} niveau du métier")) if r[8] not in (None, "") else 1
+        rec["job_xp"] = int(num(r[9], f"Recette {r[0]} XP du métier")) if r[9] not in (None, "") else 1
     recipes.append(rec)
+
+job_harvest = [{"item": item_id(r[0], "Métiers, récolte"), "lv": int(num(r[1], f"Métiers, récolte {r[0]}"))} for r in need("job_harvest")]
+job_pet = [{"name": str(r[0]).strip(), "id": str(r[1]).strip(), "from": int(num(r[2], f"Métiers, {r[0]}")),
+            "to": int(num(r[3], f"Métiers, {r[0]}"))} for r in need("job_pet")]
 
 def _rewards(txt, q):
     out = []
@@ -310,6 +322,10 @@ txt = ["extends RefCounted",
        "",
        "## Munitions (roue de sélection), dans l'ordre des emplacements.",
        "const AMMO := " + gd(ammo),
+       "",
+       "## Métiers (jobs.gd) : déblocage des récoltes, tranches de niveaux des animaux.",
+       "const JOB_HARVEST := " + gd(job_harvest),
+       "const JOB_PET := " + gd(job_pet),
        "",
        "## Recettes de la sphère (qty : exemplaires produits par fabrication).",
        "const RECIPES := " + gd(recipes),

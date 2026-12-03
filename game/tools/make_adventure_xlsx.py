@@ -429,6 +429,10 @@ r = params(ws, r, [
     ("Épines : rayon d'un cercle", 1.8, "m", "", "alpha.spike_radius"),
     ("Épines : délai avant de jaillir", 1.1, "s", "Temps pour sortir du cercle.", "alpha.spike_delay"),
     ("Épines : temps de recharge", 7, "s", "+ 0 à 3 s au hasard.", "alpha.spike_cd"),
+    ("RENFORTS : premier Ronceux après", 5, "s", "De combat contre le maître (niveau 1).", "alpha.add_first"),
+    ("Renforts : puis un toutes les", 10, "s", "Niveau +1 à chaque renfort (2, 3, 4...).", "alpha.add_every"),
+    ("Renforts : niveau maximum", 5, "niv.", "Atteint, tous les renforts suivants ont ce niveau.", "alpha.add_lv_max"),
+    ("Renforts : en vie au maximum", 6, "", "Au-delà, le suivant attend qu'un renfort tombe (évite l'emballement).", "alpha.adds_max"),
 ])
 r += 1
 
@@ -723,13 +727,16 @@ r = params(ws, r, [
     ("Ronceux par salle", 6, "", "5 salles : niveau 1 dans la première, puis 2, 3, 4, 5 (30 Ronceux).", "dungeon.per_room"),
     ("Niveau de la première salle", 1, "niv.", "", "dungeon.lv_first"),
     ("Niveau de la dernière salle", 5, "niv.", "Les salles intermédiaires sont réparties entre les deux.", "dungeon.lv_last"),
+    ("Délai avant le 1er Ronceux d'une salle", 1.5, "s", "Après la fermeture des portes.", "dungeon.first_spawn"),
+    ("Délai entre deux apparitions", 5, "s", "Les Ronceux d'une salle apparaissent un par un.", "dungeon.spawn_delay"),
     ("Taille d'une case du plan", 6, "m", "Le plan du donjon (salles et couloirs) est une grille ; murs de ronces de 7 m.", "dungeon.cell"),
 ])
 r += 1
 for t in ["Déroulé : entrée → 5 salles de Ronceux reliées par des couloirs → salle du maître (Ronceux alpha, onglet Monstres).",
-          "Le maître vaincu : un portail de sortie s'ouvre au centre de sa salle (retour devant l'entrée).",
-          "Mort dans le donjon : réveil à la stèle, comme ailleurs ; le donjon se referme (il faudra une autre clé).",
-          "Sauvegarde pendant le donjon : on reprend devant l'entrée."]:
+          "Chaque salle se ferme quand on y entre ; ses Ronceux apparaissent un par un ; tous vaincus : les portes s'ouvrent.",
+          "Le maître vaincu : un portail de sortie s'ouvre au centre de sa salle (retour devant l'entrée) ; ses renforts se fanent.",
+          "Mort ou sortie : réveil à la stèle ; la progression est gardée. À l'entrée : REPRENDRE (sans clé, à la salle en cours)",
+          "ou RECOMMENCER (une clé). Une salle quittée en plein combat est à refaire en entier."]:
     ws.cell(row=r, column=1, value=t).font = NOTE
     r += 1
 
@@ -965,6 +972,7 @@ ws = sheet("Créations & ressources", "CRÉATIONS ET RESSOURCES", "Inventaire de
 r = section(ws, 4, "Effets")
 ws.column_dimensions["A"].width = 40
 r = params(ws, r, [("Potion de soin : PV rendus", 10, "PV", "Sans dépasser le maximum. Le texte {soin} des descriptions est remplacé par cette valeur.", "items.potion_heal.heal"),
+                   ("Grande potion de soin : PV rendus", 30, "PV", "Recette d'herboriste (métier niveau 20). Le texte {grand_soin} des descriptions est remplacé par cette valeur.", "items.potion_big.heal"),
                    ("Potion de résurrection : vie au retour", 0.10, "%", "Activée dans l'inventaire : à la mort, on revit sur place avec cette part de la vie max (pas de retour à la stèle, pas de perte de réputation).", "items.potion_revive.hp"),
                    ("Potion de résurrection : invulnérabilité", 3, "s", "Juste après la résurrection.", "items.potion_revive.invuln")])
 r = section(ws, r, "Récolte dans la forêt (lue par le jeu) : touche d'action près d'un élément particulier")
@@ -1017,6 +1025,8 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
          ("POTION DE RÉSURRECTION", "Une fiole ailée de lumière dorée, où flotte une plume de phénix. Activée, elle te relève sur place quand tu tombes, avec un peu de vie.",
           "Pas encore obtenable (menu TEST).", "oui", "potion_revive"),
          ("POTION DE SOIN", "Restaure {soin} PV, sans dépasser le maximum.", "Création à la sphère.", "oui", "potion_heal"),
+         ("GRANDE POTION DE SOIN", "Une grande fiole de sève de chat mousse, épaissie d'écorce lunaire. Restaure {grand_soin} PV, sans dépasser le maximum.",
+          "Création à la sphère (métier HERBORISTE niveau 20).", "oui", "potion_big"),
          ("BALLES EN BOIS", "Taillées dans l'écorce lunaire, encore parcourues de sève : elles frappent plus fort que les balles ordinaires. Maintiens R / X pour les choisir.",
           "Création à la sphère (1 écorce lunaire = 10 balles).", "non", "wood_bullet"),
          ("CLÉ DE RONCE", "Une clé de bois noir et de ronces tressées, au cœur rougeoyant. Elle ouvre le passage vers le Domaine de la ronce, près du Grand Arbre Mort.",
@@ -1039,7 +1049,8 @@ ws.cell(row=r, column=1, value="Ajouter une ressource demande aussi une icône e
 r += 2
 r = section(ws, r, "Recettes de la sphère (lues par le jeu)")
 table_mark(ws, r, "recipes")
-header(ws, r, ["Objet créé", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2", "Quantité produite", "Débloquée par"])
+header(ws, r, ["Objet créé", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2", "Quantité produite", "Débloquée par",
+               "Métier", "Niveau du métier", "XP du métier"])
 for i, (res, i1, q1, n_out) in enumerate([("POTION DE SOIN", "FEUILLE DE CHAT MOUSSE", 5, 1), ("BALLES EN BOIS", "ÉCORCE LUNAIRE", 1, 10)]):
     put(ws, r + 1 + i, 7, "quête : préparation au combat" if i == 1 else "", BLUE)
     put(ws, r + 1 + i, 1, res, BLUE)
@@ -1048,6 +1059,9 @@ for i, (res, i1, q1, n_out) in enumerate([("POTION DE SOIN", "FEUILLE DE CHAT MO
     put(ws, r + 1 + i, 4, None, BLUE)
     put(ws, r + 1 + i, 5, None, BLUE)
     put(ws, r + 1 + i, 6, n_out, BLUE, align=Alignment(horizontal="center"))
+    if i == 0:   # potion de soin : recette d'herboriste (coût réduit avec le métier, expérience)
+        for c_, v in enumerate(["herboriste", 1, 1]):
+            put(ws, r + 1 + i, 8 + c_, v, BLUE, align=Alignment(horizontal="center"))
 for j, (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in enumerate(EQUIP):
     rr = r + 3 + j
     put(ws, rr, 1, n_, BLUE)
@@ -1062,8 +1076,62 @@ for c_, v in enumerate(["CLÉ DE RONCE", "RONCE", 3, "ÉCORCE LUNAIRE", 2, 1, ""
     put(ws, rr, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5) else None)
 for c_, v in enumerate(["BALLES EN ARGENT", "QUARTZ LUNAIRE", 1, "MINERAI DE BRAISE", 1, 10, "amélioration : balles en argent"]):
     put(ws, rr + 1, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5) else None)
-r += 6 + len(EQUIP)
+for c_, v in enumerate(["GRANDE POTION DE SOIN", "FEUILLE DE CHAT MOUSSE", 15, "ÉCORCE LUNAIRE", 3, 1, "", "herboriste", 20, 3]):
+    put(ws, rr + 2, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
+r += 7 + len(EQUIP)
+ws.cell(row=r, column=1, value="Métier « herboriste » : la recette coûte moins cher avec le niveau (onglet Métiers) ; « Niveau du métier » : niveau requis pour la fabriquer ; « XP du métier » : expérience par exemplaire fabriqué.").font = NOTE
+r += 1
 ws.cell(row=r, column=1, value="Les noms doivent être ceux du tableau des ressources. Chats mousse à caresser pour une potion = quantité ÷ feuilles par caresse.").font = NOTE
+
+# ================================================================== Métiers
+ws = sheet("Métiers", "MÉTIERS", "Onglet MÉTIERS de l'inventaire (entre PERSONNAGE et BESTIAIRE). Chaque métier monte en niveau avec l'expérience de son activité.",
+           [46, 16, 10, 70, 26, 4, 4, 4, 4, 4, 4, 22])
+r = section(ws, 4, "Expérience (tous les métiers)")
+r = params(ws, r, [
+    ("Expérience pour passer du niveau 1 au 2", 3, "pts", "", "jobs.xp_first"),
+    ("Expérience en plus à chaque niveau", 1, "pts", "Niveau L → L+1 : (niveau 1→2) + ce nombre × (L − 1). Ex. avec 3 et 1 : 3, 4, 5, 6... → niveau 10 en 63 points.", "jobs.xp_step"),
+])
+r = section(ws, r, "Récolte")
+r = params(ws, r, [
+    ("Niveau maximum", 70, "niv.", "", "jobs.harvest.max"),
+    ("Expérience par récolte", 1, "pts", "Chaque élément récolté (même si rien n'est obtenu).", "jobs.harvest.xp"),
+    ("Bonus de taux par niveau gagné", 0.10, "%", "Ajouté au taux d'obtention de la ressource (onglet Créations : 100 % → 110 % → ...), à partir de son niveau de déblocage et jusqu'au déblocage de la suivante.", "jobs.harvest.bonus"),
+])
+table_mark(ws, r, "job_harvest")
+header(ws, r, ["Ressource récoltable", "Niveau de déblocage"])
+JOB_HARVEST = [("ÉCORCE LUNAIRE", 1), ("MINERAI DE BRAISE", 10), ("FLEUR D'AURORE", 20), ("RÉSINE D'AMBRE", 30),
+               ("BAIES DE CRÉPUSCULE", 40), ("CHAMPIGNON LUMINESCENT", 50), ("QUARTZ LUNAIRE", 60)]
+for i_, (n_, lv_) in enumerate(JOB_HARVEST):
+    put(ws, r + 1 + i_, 1, n_, BLUE)
+    put(ws, r + 1 + i_, 2, lv_, BLUE, align=Alignment(horizontal="center"))
+r += len(JOB_HARVEST) + 2
+for t in ["Avant son niveau de déblocage, l'élément affiche le niveau requis et ne se récolte pas.",
+          "ATTENTION : le minerai de braise est demandé tôt (offrande VOYAGEUR, amélioration MANIEMENT 1, balles en argent).",
+          "Le bloquer au niveau 10 impose ~63 récoltes avant d'en avoir : baisser ce niveau ou ces coûts si c'est trop long."]:
+    ws.cell(row=r, column=1, value=t).font = NOTE
+    r += 1
+r += 1
+r = section(ws, r, "Ami des animaux")
+r = params(ws, r, [
+    ("Niveau maximum", 20, "niv.", "", "jobs.pet.max"),
+    ("Expérience par caresse", 1, "pts", "Tout animal caressable (chat mousse, faon lunaire...).", "jobs.pet.xp"),
+    ("Bonus de quantité par niveau gagné", 0.10, "%", "Sur ce que donne l'animal de la tranche (feuilles, velours, chance de bois de lune). Au-delà d'un entier : chance d'un de plus.", "jobs.pet.bonus"),
+])
+table_mark(ws, r, "job_pet")
+header(ws, r, ["Animal", "Identifiant", "Premier niveau", "Dernier niveau"])
+for i_, row_v in enumerate([("CHATS MOUSSE", "moss", 1, 11), ("FAONS LUNAIRES", "fawn", 11, 20)]):
+    for c_, v in enumerate(row_v):
+        put(ws, r + 1 + i_, c_ + 1, v, GREY if c_ == 1 else BLUE, align=Alignment(horizontal="center") if c_ >= 2 else None)
+r += 4
+ws.cell(row=r, column=1, value="Bonus = (niveau, borné à la tranche − premier niveau) × bonus par niveau : chats mousse +10 % au niveau 2 ... +100 % au niveau 11.").font = NOTE
+r += 2
+r = section(ws, r, "Herboriste")
+r = params(ws, r, [
+    ("Niveau maximum", 30, "niv.", "", "jobs.herb.max"),
+    ("Réduction : tous les", 5, "niv.", "Paliers aux niveaux 5, 10, 15... au-delà du niveau requis de la recette (grande potion, niveau 20 : 25, 30).", "jobs.herb.every"),
+    ("Réduction par palier", 0.15, "%", "Coût × (1 − paliers × ce taux), arrondi à l'inférieur, jamais sous 1. Potion de soin (5 feuilles) : 4, 3, 2...", "jobs.herb.cut"),
+])
+ws.cell(row=r, column=1, value="Recettes d'herboriste, niveau requis et expérience par fabrication : onglet Créations & ressources (colonnes Métier).").font = NOTE
 
 # ================================================================== Lieux
 ws = sheet("Lieux", "LIEUX À DÉCOUVRIR", "Zone de la première stèle. Info seulement (les positions sont dans le code).",

@@ -289,6 +289,9 @@ func _build_ui() -> void:
 			Settings.equipped = {}
 			Settings.equip_prog = {}
 			Settings.side_quests = {}
+			Settings.dungeon_run = {}
+			Settings.quick_slot = ""
+			Settings.jobs = {}
 			_on_start())
 	else:
 		first_button = _menu_button(col, "COMMENCER L'AVENTURE", true, func():
@@ -307,6 +310,9 @@ func _build_ui() -> void:
 			Settings.equipped = {}
 			Settings.equip_prog = {}
 			Settings.side_quests = {}
+			Settings.dungeon_run = {}
+			Settings.quick_slot = ""
+			Settings.jobs = {}
 			_on_start())
 	_menu_button(col, "DÉFENSE DES SPHÈRES", false, func(): _on_start())
 	_menu_button(col, "JOUER À DEUX", false, func():

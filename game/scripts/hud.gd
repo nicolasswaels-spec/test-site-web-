@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Interface en jeu : vie, munitions, bois, vagues, sphère, menus pause / fin.
 
 const UI = preload("res://scripts/ui.gd")
+const ItemsQ = preload("res://scripts/items.gd")
 const HpBar = preload("res://scripts/hp_bar.gd")
 ## intérieur du verre de la fiole (fraction de la hauteur de l'image), mesuré par tools/key_vial.py
 const VIAL_Y_TOP := 0.2204
@@ -237,6 +238,8 @@ var enemy_bar_mat: ShaderMaterial
 var enemy_ref = null
 var enemy_lag := 1.0
 var confirm_panel: Control
+var confirm_btns: Array[Button] = []   # CONFIRMER, 2e choix (caché sauf choice()), ANNULER
+var confirm_alt_cb := Callable()
 var confirm_title: Label
 var confirm_text: Label
 var confirm_cb: Callable
@@ -416,6 +419,36 @@ func _ready() -> void:
 	shield_vial = shv[1]
 	shield_num = _label(root, "0", 16, Color(0.72, 0.87, 1.0))
 	_place(shield_num, 0.0, 0.5, 0.0, 0.5, 106, 116, 176, 140)
+	# aventure : emplacement rapide (potion choisie dans PERSONNAGE), bu avec croix droite / H
+	quick_box = Control.new()
+	quick_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(quick_box, 0.0, 1.0, 0.0, 1.0, 196, -150, 264, -82)
+	root.add_child(quick_box)
+	var qfr := TextureRect.new()
+	qfr.texture = load("res://assets/ui/perso/slot_frame.png")
+	qfr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	qfr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	qfr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quick_box.add_child(qfr)
+	quick_icon = TextureRect.new()
+	quick_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	quick_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	quick_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	quick_icon.offset_left = 10
+	quick_icon.offset_top = 10
+	quick_icon.offset_right = -10
+	quick_icon.offset_bottom = -10
+	quick_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quick_box.add_child(quick_icon)
+	quick_num = _label(quick_box, "", 16, Color(1.0, 0.92, 0.7))
+	quick_num.position = Vector2(36, 44)
+	quick_num.size = Vector2(34, 22)
+	quick_num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var qk := _label(quick_box, "▶ / H", 13, Color(0.8, 0.85, 0.95))
+	qk.position = Vector2(-10, 68)
+	qk.size = Vector2(88, 18)
+	qk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	quick_box.visible = false
 
 	# --- bas droite : armes, munitions, bois
 	var br := VBoxContainer.new()
@@ -600,7 +633,9 @@ func _ready() -> void:
 	end_panel = end
 	end_title = end.get_meta("title")
 	end_sub = end.get_meta("sub")
-	confirm_panel = _overlay("", "", ["CONFIRMER", "ANNULER"], [func(): _close_confirm(true), func(): _close_confirm(false)])
+	confirm_panel = _overlay("", "", ["CONFIRMER", "AUTRE", "ANNULER"], [func(): _close_confirm(true), func(): _close_confirm_alt(), func(): _close_confirm(false)])
+	confirm_btns.assign(confirm_panel.find_children("*", "Button", true, false))
+	confirm_btns[1].visible = false
 	confirm_title = confirm_panel.get_meta("title")
 	confirm_text = confirm_panel.get_meta("sub")
 	confirm_title.add_theme_font_size_override("font_size", 52)
@@ -740,6 +775,12 @@ func _stick_nav(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_stick_nav(delta)
+	# jeu en pause sous un menu : le bandeau d'action et l'invite ne sont plus remis à jour -> masqués ici
+	var mo := menu_open()
+	if action_box and action_box.visible and mo:
+		action_box.visible = false
+	if prompt_label:
+		prompt_label.visible = not mo
 	# écran scindé : bandeau du haut resserré pour ne pas passer sous la mini-carte
 	var w := get_viewport().get_visible_rect().size.x
 	if (w < 1300.0) != narrow:
@@ -816,6 +857,14 @@ func update_player(p) -> void:
 	var extra := ""
 	if p.has_skill("A7"):
 		extra += "   FEU %s" % ("PRÊT (C / ◀)" if p.fireball_cd <= 0.0 else "%d s" % int(ceil(p.fireball_cd)))
+	if quick_box:
+		var q: String = Settings.quick_slot
+		quick_box.visible = Settings.world_mode and q != "" and ItemsQ.LIST.has(q)
+		if quick_box.visible:
+			var nq: int = ItemsQ.count(p, q)
+			quick_icon.texture = load(ItemsQ.LIST[q]["icon"])
+			quick_icon.modulate = Color.WHITE if nq > 0 and p.hp < p.max_hp() else Color(1, 1, 1, 0.4)
+			quick_num.text = "×%d" % nq
 	if Settings.world_mode:
 		# aventure : pas de vies ; l'encadré montre la potion de résurrection si on en a
 		var nrv: int = int(p.loot.get("potion_revive", 0))
@@ -1095,6 +1144,9 @@ func set_action(text: String, key: String) -> void:
 
 
 var action_box: Control
+var quick_box: Control
+var quick_icon: TextureRect
+var quick_num: Label
 var action_key: Label
 var action_text: Label
 
@@ -1493,7 +1545,26 @@ var _confirm_focus: Control = null
 var _confirm_bb: BackBufferCopy
 
 
+## Choix à deux options (+ ANNULER) : boîte de confirmation avec un 2e bouton.
+func choice(title: String, text: String, label_a: String, label_b: String, on_a: Callable, on_b: Callable) -> void:
+	confirm(title, text, on_a)
+	confirm_btns[0].text = label_a
+	confirm_btns[1].text = label_b
+	confirm_btns[1].visible = true
+	confirm_alt_cb = on_b
+
+
+func _close_confirm_alt() -> void:
+	var cb := confirm_alt_cb
+	_close_confirm(false)
+	if cb.is_valid():
+		cb.call()
+
+
 func confirm(title: String, text: String, on_yes: Callable) -> void:
+	confirm_btns[0].text = "CONFIRMER"
+	confirm_btns[1].visible = false
+	confirm_alt_cb = Callable()
 	confirm_title.text = title
 	confirm_text.text = text
 	confirm_cb = on_yes

@@ -33,8 +33,10 @@ var slot_ids: Array[String] = []   # objet de chaque case remplie (repéré par 
 const Items = preload("res://scripts/items.gd")
 const CharacterPage = preload("res://scripts/character_page.gd")
 const CodexPage = preload("res://scripts/codex_page.gd")
-const TABS := ["OBJETS", "PERSONNAGE", "BESTIAIRE", "RESSOURCES"]
-const TAB_IMG := ["obj", "perso", "beast", "res"]
+const TABS := ["OBJETS", "PERSONNAGE", "MÉTIERS", "BESTIAIRE", "RESSOURCES"]
+const TAB_IMG := ["obj", "perso", "jobs", "beast", "res"]
+const JobsPage = preload("res://scripts/jobs_page.gd")
+var jobs_page
 var beast_page
 var res_page
 var tab_btns: Array[Button] = []
@@ -75,7 +77,7 @@ func _ready() -> void:
 		tb.toggle_mode = true
 		tb.flat = true
 		tb.tooltip_text = TABS[i]
-		tb.custom_minimum_size = Vector2(244, 60)
+		tb.custom_minimum_size = Vector2(232, 58)
 		tb.focus_mode = Control.FOCUS_NONE
 		var tt := TextureRect.new()
 		tt.texture = load("res://assets/ui/inv/tab_%s.png" % TAB_IMG[i])
@@ -94,6 +96,9 @@ func _ready() -> void:
 	char_page = CharacterPage.new()
 	char_page.visible = false
 	col.add_child(char_page)
+	jobs_page = JobsPage.new()
+	jobs_page.visible = false
+	col.add_child(jobs_page)
 	beast_page = CodexPage.new("beasts")
 	beast_page.visible = false
 	col.add_child(beast_page)
@@ -319,19 +324,24 @@ func _fill_detail() -> void:
 ## Nombre d'exemplaires utiles d'un coup (potion : pas plus que ce qu'il faut pour être au maximum).
 func _max_use() -> int:
 	var n := Items.count(p, selected)
-	if selected == "potion_heal":
+	if _heal(selected) > 0.0:
 		var missing: float = p.max_hp() - p.hp
-		return mini(n, int(ceil(missing / p.POTION_HEAL)))
+		return mini(n, int(ceil(missing / _heal(selected))))
 	return n
+
+
+## PV rendus par une potion de soin (AD.V « items.<id>.heal »), 0 sinon.
+func _heal(id: String) -> float:
+	return float(AD.V.get("items.%s.heal" % id, 0.0))
 
 
 func _refresh_use() -> void:
 	if selected == "" or not Items.LIST[selected]["use"]:
 		return
 	var k := int(qty.value)
-	if selected == "potion_heal":
-		var gain := minf(k * p.POTION_HEAL, p.max_hp() - p.hp)
-		d_effect.text = "Effet : +%d PV par potion · PV : %d / %d" % [int(p.POTION_HEAL), int(ceil(p.hp)), int(p.max_hp())]
+	if _heal(selected) > 0.0:
+		var gain := minf(k * _heal(selected), p.max_hp() - p.hp)
+		d_effect.text = "Effet : +%d PV par potion · PV : %d / %d" % [int(_heal(selected)), int(ceil(p.hp)), int(p.max_hp())]
 		if gain > 0.0:
 			d_effect.text += "  →  %d / %d" % [int(ceil(p.hp + gain)), int(p.max_hp())]
 		else:
@@ -409,11 +419,11 @@ func _use() -> void:
 		Sfx.play("equip", -4.0, 1.3)
 		_refresh_use()
 		return
-	if selected == "potion_heal":
+	if _heal(selected) > 0.0:
 		var before: float = p.hp
 		var used := 0
 		for i in int(qty.value):
-			if not p.use_potion():
+			if not p.drink(selected):
 				break
 			used += 1
 		if used > 0 and p.hud:
@@ -440,8 +450,9 @@ func _show_page(k: int) -> void:
 		tab_btns[i].scale = Vector2.ONE * (1.06 if i == k else 0.96)
 	obj_page.visible = k == 0
 	char_page.visible = k == 1
-	beast_page.visible = k == 2
-	res_page.visible = k == 3
+	jobs_page.visible = k == 2
+	beast_page.visible = k == 3
+	res_page.visible = k == 4
 	if k != 0:
 		selected = ""
 		_refresh()
@@ -450,9 +461,12 @@ func _show_page(k: int) -> void:
 			char_page.refresh()
 			char_page.focus_first()
 		2:
+			jobs_page.open(p)
+			jobs_page.focus_first()
+		3:
 			beast_page.open(p)
 			beast_page.focus_first()
-		3:
+		4:
 			res_page.open(p)
 			res_page.focus_first()
 		_:

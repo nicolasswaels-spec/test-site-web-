@@ -71,6 +71,10 @@ const V := {
 	"alpha.spike_radius": 1.8,
 	"alpha.spike_delay": 1.1,
 	"alpha.spike_cd": 7.0,
+	"alpha.add_first": 5.0,
+	"alpha.add_every": 10.0,
+	"alpha.add_lv_max": 5.0,
+	"alpha.adds_max": 6.0,
 	"bramble.lv_dist_min": 350.0,
 	"bramble.lv_dist_max": 1700.0,
 	"bramble.lv_spread": 0.6,
@@ -170,6 +174,8 @@ const V := {
 	"dungeon.per_room": 6.0,
 	"dungeon.lv_first": 1.0,
 	"dungeon.lv_last": 5.0,
+	"dungeon.first_spawn": 1.5,
+	"dungeon.spawn_delay": 5.0,
 	"dungeon.cell": 6.0,
 	"equip.pct_res_cap": 60.0,
 	"equip.poison_time": 3.0,
@@ -179,8 +185,20 @@ const V := {
 	"rep.rank_cap": 5.0,
 	"rep.death_loss": 0.2,
 	"items.potion_heal.heal": 10.0,
+	"items.potion_big.heal": 30.0,
 	"items.potion_revive.hp": 0.1,
 	"items.potion_revive.invuln": 3.0,
+	"jobs.xp_first": 3.0,
+	"jobs.xp_step": 1.0,
+	"jobs.harvest.max": 70.0,
+	"jobs.harvest.xp": 1.0,
+	"jobs.harvest.bonus": 0.1,
+	"jobs.pet.max": 20.0,
+	"jobs.pet.xp": 1.0,
+	"jobs.pet.bonus": 0.1,
+	"jobs.herb.max": 30.0,
+	"jobs.herb.every": 5.0,
+	"jobs.herb.cut": 0.15,
 }
 
 ## Ronceux : un élément par niveau (1 à N).
@@ -361,6 +379,11 @@ const ITEMS := {
 		"name": "POTION DE SOIN",
 		"desc": "Restaure 10 PV, sans dépasser le maximum.",
 		"how": "Création à la sphère.",
+	},
+	"potion_big": {
+		"name": "GRANDE POTION DE SOIN",
+		"desc": "Une grande fiole de sève de chat mousse, épaissie d'écorce lunaire. Restaure 30 PV, sans dépasser le maximum.",
+		"how": "Création à la sphère (métier HERBORISTE niveau 20).",
 	},
 	"wood_bullet": {
 		"name": "BALLES EN BOIS",
@@ -4339,6 +4362,52 @@ const AMMO := [
 	},
 ]
 
+## Métiers (jobs.gd) : déblocage des récoltes, tranches de niveaux des animaux.
+const JOB_HARVEST := [
+	{
+		"item": "bark",
+		"lv": 1,
+	},
+	{
+		"item": "ore",
+		"lv": 10,
+	},
+	{
+		"item": "flower",
+		"lv": 20,
+	},
+	{
+		"item": "resin",
+		"lv": 30,
+	},
+	{
+		"item": "berry",
+		"lv": 40,
+	},
+	{
+		"item": "mushroom",
+		"lv": 50,
+	},
+	{
+		"item": "quartz",
+		"lv": 60,
+	},
+]
+const JOB_PET := [
+	{
+		"name": "CHATS MOUSSE",
+		"id": "moss",
+		"from": 1,
+		"to": 11,
+	},
+	{
+		"name": "FAONS LUNAIRES",
+		"id": "fawn",
+		"from": 11,
+		"to": 20,
+	},
+]
+
 ## Recettes de la sphère (qty : exemplaires produits par fabrication).
 const RECIPES := [
 	{
@@ -4347,6 +4416,9 @@ const RECIPES := [
 			"moss_leaf": 5,
 		},
 		"qty": 1,
+		"job": "herb",
+		"job_lv": 1,
+		"job_xp": 1,
 	},
 	{
 		"id": "wood_bullet",
@@ -4488,5 +4560,16 @@ const RECIPES := [
 		},
 		"qty": 10,
 		"unlock": "silver_bullet",
+	},
+	{
+		"id": "potion_big",
+		"cost": {
+			"moss_leaf": 15,
+			"bark": 3,
+		},
+		"qty": 1,
+		"job": "herb",
+		"job_lv": 20,
+		"job_xp": 3,
 	},
 ]

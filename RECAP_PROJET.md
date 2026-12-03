@@ -423,6 +423,32 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   (non possédés grisés, niveau requis en coin, ✓ porté), fiche : niveau requis, défi + barre, aperçu des niveaux 1-5,
   aperçu du bonus de panoplie (porté, en l'équipant, panoplie complète niv. 1/3/5), ÉQUIPER / RETIRER. Un clic sur
   une case du héros filtre par emplacement.
+- Donjon salle par salle (dungeon.gd) : portes KayKit (assets/dungeon/wall_doorway.glb, battant animé) entre chaque
+  salle et son couloir. Entrer dans la salle suivante (ROOMS[cleared]) la ferme ; ses Ronceux apparaissent un par un
+  (dungeon.first_spawn, puis dungeon.spawn_delay = 5 s) ; tous vaincus : portes ouvertes, course sauvegardée
+  (Settings.dungeon_run = {cleared}, « progression/donjon_course »). À l'entrée avec une course en cours : choix
+  REPRENDRE (sans clé, au centre de la dernière salle libérée) / RECOMMENCER (une clé) via hud.choice(). Une salle
+  quittée en plein combat (mort) est à refaire en entière. Maître : renforts alpha.add_first = 5 s (niv. 1), puis toutes
+  les alpha.add_every = 10 s un niveau de plus jusqu'à alpha.add_lv_max = 5, puis niv. 5 ; au plus alpha.adds_max = 6
+  en vie à la fois ; ils se fanent quand le maître tombe (course terminée : Settings.dungeon_run = {}).
+- Ancien titre texte du donjon retiré (flash_message à l'entrée ; le titre peint de la zone reste). hud._process :
+  bandeau d'action et invites cachés quand un menu est ouvert (le jeu en pause ne les mettait pas à jour).
+- Emplacement rapide : case RAPIDE sur la page PERSONNAGE (Settings.quick_slot, sauvegardé « emplacement_rapide ») ;
+  action quick_use = croix droite (manette) / H (clavier). player.quick_use() refuse aux PV max ou sans potion
+  (message) ; player.drink(id) boit toute potion ayant un paramètre items.<id>.heal. Indicateur en bas à gauche du HUD.
+- MÉTIERS (scripts/jobs.gd, onglet MÉTIERS de l'inventaire = jobs_page.gd, entre PERSONNAGE et BESTIAIRE ; onglet
+  « Métiers » du classeur ; Settings.jobs = {id: {lv, xp}}, sauvegardé « metiers ») ; XP pour L→L+1 =
+  jobs.xp_first + jobs.xp_step × (L−1).
+  · RÉCOLTE : +1 XP par récolte ; ressources débloquées par niveau (AD.JOB_HARVEST : écorce 1, minerai 10, fleur 20,
+    résine 30, baies 40, champignon 50, quartz 60) ; +10 points de taux par niveau gagné depuis le déblocage, jusqu'au
+    déblocage suivant (harvest_node : verbe « (RÉCOLTE NIV. n) » et refus si verrouillé).
+  · AMI DES ANIMAUX : +1 XP par caresse ; tranches AD.JOB_PET (chats mousse 1-11, faons 11-20) : +10 % par niveau sur
+    ce que donne l'animal (Jobs.scale_qty).
+  · HERBORISTE : XP par potion fabriquée (colonnes Métier / Niveau du métier / XP du métier des recettes) ; coût
+    × (1 − 0,15 × paliers), paliers aux niveaux multiples de 5 au-delà du niveau requis, arrondi bas, min 1
+    (Items.cost / Jobs.cost). GRANDE POTION DE SOIN (potion_big, 15 feuilles + 3 écorces, +30 PV, herboriste 20,
+    icône OpenArt assets/ui/potion_big.png). Icônes des métiers assets/ui/job_*.png, onglet peint inv/tab_jobs.png.
+  · Attention signalée : minerai verrouillé au niveau 10 de récolte alors qu'il est demandé tôt (VOYAGEUR, MANIEMENT 1).
 
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 

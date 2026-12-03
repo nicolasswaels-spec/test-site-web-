@@ -153,6 +153,7 @@ var wood_bullets := 0     # monde ouvert : balles en bois (création à la sphè
 var loot := {}            # monde ouvert : butin des monstres (ronce, cœur de ronce...) id -> nombre
 var move_lock := false    # immobilisé (ex. pendant une caresse)
 const AD = preload("res://scripts/adventure_data.gd")   # classeur de l'aventure
+const Items = preload("res://scripts/items.gd")
 const Prog = preload("res://scripts/progression.gd")
 const Equip = preload("res://scripts/equipment.gd")
 const EXPLORE_MAX_HP: float = AD.V["player.max_hp"]     # aventure : PV max (au lieu de 100)
@@ -755,12 +756,38 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Boit une potion de soin : +POTION_HEAL PV, sans dépasser le maximum. Vrai si bue.
 func use_potion() -> bool:
-	if potions <= 0 or dead or hp >= max_hp():
+	return drink("potion_heal")
+
+
+## Boit une potion de soin quelconque (soin : AD.V « items.<id>.heal »). Refusé aux PV max.
+func drink(id: String) -> bool:
+	if dead or hp >= max_hp() or Items.count(self, id) <= 0 or not AD.V.has("items.%s.heal" % id):
 		return false
-	potions -= 1
-	hp = minf(hp + POTION_HEAL, max_hp())
+	Items.add(self, id, -1)
+	hp = minf(hp + float(AD.V["items.%s.heal" % id]), max_hp())
 	Sfx.play("coin", -4.0, 0.7)
+	if main and main.has_method("on_potion_drunk"):
+		main.on_potion_drunk(self, id)
 	return true
+
+
+## Emplacement rapide (page PERSONNAGE) : croix droite / H. Refusé aux PV max (pas de potion gâchée).
+func quick_use() -> void:
+	var id: String = Settings.quick_slot
+	if hud == null:
+		return
+	if id == "" or not Items.LIST.has(id):
+		hud.flash_message("Emplacement rapide vide : choisis une potion dans PERSONNAGE")
+		return
+	var nm: String = Items.LIST[id]["name"]
+	if Items.count(self, id) <= 0:
+		hud.flash_message("Plus de %s" % nm.to_lower())
+	elif hp >= max_hp():
+		hud.flash_message("PV déjà au maximum : potion gardée")
+	else:
+		var before := hp
+		if drink(id):
+			hud.flash_message("%s · +%d PV" % [nm, int(round(hp - before))])
 
 
 ## Monde ouvert : seules quelques actions existent pour l'instant.
@@ -774,6 +801,8 @@ func _explore_input(event: InputEvent) -> void:
 		if hud:
 			hud.open_map(self)
 			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(a("quick_use")) and not dead:
+		quick_use()
 	elif event.is_action_pressed(a("sprint_toggle")):
 		sprint_toggle = true
 

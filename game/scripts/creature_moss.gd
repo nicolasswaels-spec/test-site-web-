@@ -133,9 +133,12 @@ func pet(by: Node3D) -> void:
 	state = "joy"
 	Sfx.play("equip", -4.0, 1.6)
 	if by.has_method("add_resource"):
-		var n: int = by.add_resource("moss_leaf", LEAVES_ON_PET)
+		# métier AMI DES ANIMAUX : plus de feuilles (tranche des chats mousse), puis expérience
+		var Jobs = load("res://scripts/jobs.gd")
+		var n: int = by.add_resource("moss_leaf", Jobs.scale_qty(LEAVES_ON_PET, Jobs.pet_bonus("moss")))
 		if n > 0 and by.hud:
 			by.hud.loot_toast("moss_leaf", n, "CARESSE")
+		Jobs.on_pet(by.hud)
 
 
 ## Touchée par un tir : à 0 PV, la créature meurt et laisse ses feuilles au sol.

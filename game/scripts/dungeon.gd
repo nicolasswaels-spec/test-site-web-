@@ -5,11 +5,17 @@ extends Node
 ##  - Le donjon est construit loin du monde (ORIGIN) : un plan en grille (PLAN) de salles et de couloirs,
 ##    fermé par des murs de ronces de WALL_H m. world_stream.ground_y() renvoie le sol du donjon (floor_y)
 ##    tant qu'il existe : les créatures s'y déplacent comme dehors, les murs comptent comme de l'eau profonde.
-##  - 5 salles de Ronceux (dungeon.per_room chacune, niveau 1 dans la première ... 5 dans la dernière),
-##    puis la salle du maître : le RONCEUX ALPHA (creature_bramble.gd, alpha = true).
+##  - Salles fermées une à une (ROOMS) : chaque passage couloir / salle a une porte (KayKit wall_doorway).
+##    On entre dans la salle suivante : ses portes se ferment, les Ronceux apparaissent UN PAR UN
+##    (dungeon.per_room, un toutes les dungeon.spawn_delay s, niveau 1 dans la 1re salle ... 5 dans la 5e) ;
+##    tous vaincus : les portes s'ouvrent vers la salle suivante.
+##  - Salle du maître : le RONCEUX ALPHA (creature_bramble.gd, alpha = true) ; pendant le combat, renforts :
+##    un Ronceux niv. 1 après alpha.add_first s, puis un toutes les alpha.add_every s, niveau +1 à chaque fois
+##    jusqu'à alpha.add_lv_max (puis toujours ce niveau) ; au plus alpha.adds_max en vie.
 ##  - Le maître vaincu : quête secondaire « Infiltrer le domaine des ronces » remplie, portail de sortie
-##    au centre de sa salle. Un portail de sortie existe aussi dans la salle d'entrée (on peut renoncer).
-##  - Mort dans le donjon : réveil à la stèle (main.gd), le donjon se referme. Sauvegarde : devant l'entrée.
+##    au centre de sa salle ; les renforts se fanent. Portail de sortie aussi dans la salle d'entrée.
+##  - Progression sauvegardée (Settings.dungeon_run = {cleared}) : mort ou sortie, on peut REPRENDRE
+##    (sans clé, à la dernière salle libérée) ou RECOMMENCER (une clé). Maître vaincu : course terminée.
 
 const AD = preload("res://scripts/adventure_data.gd")
 const Items = preload("res://scripts/items.gd")
@@ -55,6 +61,18 @@ var cell: float = AD.V["dungeon.cell"]
 var _env: Environment = null
 var _env_saved := {}
 var _boss_announced := false
+const ROOMS := ["1", "2", "3", "4", "5", "B"]
+var cleared := 0                 # salles libérées dans cette course
+var fight := ""                  # salle en cours de combat ("" : aucune)
+var to_spawn := 0                # Ronceux encore à faire apparaître dans la salle
+var spawn_t := 0.0
+var fight_lv := 1
+var mobs: Array = []             # Ronceux de la salle (ou renforts du maître)
+var boss_t := 0.0                # durée du combat contre le maître
+var next_add := 0.0
+var add_lv := 1
+var doors: Array = []            # {tag, leaf, block, cell, pos, open}
+var closed_cells := {}           # case de couloir derrière une porte fermée -> true (infranchissable)
 
 
 # ------------------------------------------------------------------ plan
@@ -80,7 +98,7 @@ func cell_center(cx: int, cz: int) -> Vector3:
 ## Sol du donjon (world_stream.ground_y / height_at quand x > X_MIN).
 func floor_y(x: float, z: float) -> float:
 	var c := _cell_of(x, z)
-	return FLOOR_Y if _is_floor(c.x, c.y) else WALL_Y
+	return FLOOR_Y if _is_floor(c.x, c.y) and not closed_cells.has(c) else WALL_Y
 
 
 func contains(x: float, _z: float) -> bool:
@@ -137,6 +155,19 @@ func prompt(p) -> String:
 		return ""
 	var keys: int = Items.count(p, "key_ronce")
 	var cost := int(AD.V["dungeon.key_cost"])
+	if has_run():
+		var n := int(Settings.dungeon_run.get("cleared", 0))
+		if act and not p.hud.confirm_panel.visible:
+			p.hud.choice(String(AD.V["dungeon.name"]),
+				"Ta progression est gardée : %d salle%s libérée%s sur %d.\nREPRENDRE : sans clé, là où tu t'étais arrêté.\nRECOMMENCER : tout depuis le début, contre une clé de ronce (tu en as %d)." % [n, "s" if n > 1 else "", "s" if n > 1 else "", ROOMS.size(), keys],
+				"REPRENDRE (SALLE %d)" % mini(n + 1, ROOMS.size()), "RECOMMENCER (1 CLÉ)",
+				func(): enter(p, true),
+				func():
+					if keys < maxi(1, cost):
+						p.hud.show_center("IL TE FAUT UNE CLÉ", "Recommencer demande une CLÉ DE RONCE (création à la sphère).", 3.0)
+					else:
+						enter(p, false))
+		return "[E / X] %s : REPRENDRE ou RECOMMENCER" % String(AD.V["dungeon.name"])
 	if keys < maxi(1, cost):
 		if act:
 			p.hud.show_center("LE PASSAGE EST SCELLÉ", "Il faut une CLÉ DE RONCE (création à la sphère, ou quête de la sphère).", 3.0)
@@ -147,22 +178,35 @@ func prompt(p) -> String:
 	return "[E / X] ENTRER : %s   (clé de ronce : %d)" % [String(AD.V["dungeon.name"]), keys]
 
 
-func enter(p) -> void:
+## Course en cours (progression sauvegardée) ?
+func has_run() -> bool:
+	return Settings.dungeon_run.has("cleared")
+
+
+## resume : reprendre la course sauvegardée (sans clé) ; sinon nouvelle course (clé consommée).
+func enter(p, resume := false) -> void:
 	if active:
 		return
-	var cost := int(AD.V["dungeon.key_cost"])
-	if cost > 0:
-		Items.add(p, "key_ronce", -cost)
+	if resume and has_run():
+		cleared = clampi(int(Settings.dungeon_run["cleared"]), 0, ROOMS.size() - 1)
+	else:
+		var cost := int(AD.V["dungeon.key_cost"])
+		if cost > 0:
+			Items.add(p, "key_ronce", -cost)
+		cleared = 0
+	Settings.dungeon_run = {"cleared": cleared}
 	main.stream.dungeon = self   # avant la construction : les monstres se posent sur le sol du donjon
 	_build()
 	active = true
-	var start := room_center("E")
-	p.global_position = start + Vector3(-3.0, 0.4, 0)
+	var start := room_center("E") + Vector3(-3.0, 0, 0)
+	if cleared > 0:   # reprise : au centre de la dernière salle libérée
+		start = room_center(ROOMS[cleared - 1])
+	p.global_position = start + Vector3(0, 0.4, 0)
 	p.velocity = Vector3.ZERO
 	p.rotation.y = -PI * 0.5      # regard vers +X : le premier couloir
 	_set_mood(true)
 	Sfx.play("coin", -4.0, 0.5)
-	p.hud.show_center(String(AD.V["dungeon.name"]), "Les ronces se referment derrière toi...", 3.0)
+	p.hud.flash_message(("Reprise : salle %d" % (cleared + 1)) if cleared > 0 else "Les ronces se referment derrière toi...")
 	if main.has_method("save_now"):
 		main.save_now()
 
@@ -195,6 +239,10 @@ func close() -> void:
 	root = null
 	boss = null
 	exits.clear()
+	doors.clear()
+	closed_cells.clear()
+	mobs.clear()
+	fight = ""
 	_set_mood(false)
 
 
@@ -314,7 +362,8 @@ func _build() -> void:
 	_vines(vine_xf)
 	_lights()
 	_portals()
-	_spawn_monsters(rng)
+	_doors()
+	_spawn_boss()
 
 
 # ------------------------------------------------------------------ modèles KayKit (CC0) en MultiMesh
@@ -556,39 +605,181 @@ func _portal(pos: Vector3, col: Color) -> Node3D:
 	return n
 
 
-func _spawn_monsters(rng: RandomNumberGenerator) -> void:
-	var per := int(AD.V["dungeon.per_room"])
-	var lv0 := int(AD.V["dungeon.lv_first"])
-	var lv1 := int(AD.V["dungeon.lv_last"])
-	for i in 5:
-		var tag := str(i + 1)
-		var lv := int(round(lerpf(lv0, lv1, i / 4.0)))
-		var cs := room_cells(tag)
-		cs.shuffle()
-		for k in mini(per, cs.size()):
-			var c := cell_center(cs[k].x, cs[k].y) + Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-1.5, 1.5))
-			main.stream._add_creature(root, BrambleScript, c, {"level": lv})
-	# le maître, au fond de sa salle
+# ------------------------------------------------------------------ portes et salles fermées
+
+## Une porte (cadre de pierre + battant KayKit) à chaque passage salle / couloir des salles de ROOMS.
+func _doors() -> void:
+	doors.clear()
+	closed_cells.clear()
+	var k := cell / 4.0
+	var scn := load(KK_DIR + "wall_doorway.glb") as PackedScene
+	for tag in ROOMS:
+		for c in room_cells(tag):
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if _ch(c.x + d.x, c.y + d.y) != ".":
+					continue
+				var dv := Vector3(d.x, 0, d.y)
+				var yaw := atan2(-dv.x, -dv.z)
+				var pos := cell_center(c.x, c.y) + dv * cell * 0.5 + dv * 0.5 * k
+				var n := Node3D.new()
+				n.position = pos
+				n.rotation.y = yaw
+				root.add_child(n)
+				var leaf: Node3D = null
+				if scn:
+					var inst := scn.instantiate() as Node3D
+					inst.scale = Vector3(k, k, k)
+					n.add_child(inst)
+					leaf = inst.find_child("wall_doorway_door", true, false) as Node3D
+				# collisions : montants, linteau (toujours) ; battant (porte fermée)
+				var body := StaticBody3D.new()
+				n.add_child(body)
+				var hw := 2.0 * k      # demi-largeur du cadre
+				var ho := 1.0 * k      # demi-largeur de l'ouverture
+				var th := 1.0 * k
+				var hh := WALL_H + 6.0
+				for sx in [-1.0, 1.0]:
+					_box(body, Vector3(sx * (ho + hw) * 0.5, hh * 0.5, 0), Vector3(hw - ho, hh, th))
+				_box(body, Vector3(0, 2.75 * k + (hh - 2.75 * k) * 0.5, 0), Vector3(ho * 2.0, hh - 2.75 * k, th))
+				var block := _box(body, Vector3(0, 2.75 * k * 0.5, 0), Vector3(ho * 2.0, 2.75 * k, th))
+				doors.append({"tag": tag, "leaf": leaf, "block": block, "cell": c + d, "pos": pos, "open": true})
+	_update_doors(true)
+
+
+func _box(body: StaticBody3D, at: Vector3, size: Vector3) -> CollisionShape3D:
+	var cs := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = size
+	cs.shape = b
+	cs.position = at
+	body.add_child(cs)
+	return cs
+
+
+func _room_index(tag: String) -> int:
+	return ROOMS.find(tag)
+
+
+## Portes ouvertes : salles libérées, et salle suivante tant qu'on n'y est pas entré.
+func _update_doors(instant := false) -> void:
+	closed_cells.clear()
+	for dr in doors:
+		var i := _room_index(dr["tag"])
+		var want: bool = i < cleared or (i == cleared and fight == "")
+		if not want:
+			closed_cells[dr["cell"]] = true
+		if want == dr["open"] and not instant:
+			continue
+		dr["open"] = want
+		(dr["block"] as CollisionShape3D).set_deferred("disabled", want)
+		var leaf: Node3D = dr["leaf"]
+		if leaf:
+			var ang := -PI * 0.55 if want else 0.0
+			if instant:
+				leaf.rotation.y = ang
+			else:
+				var tw := leaf.create_tween()
+				tw.tween_property(leaf, "rotation:y", ang, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				Sfx.play_3d("hit", dr["pos"], -4.0, 0.45)
+
+
+func _spawn_boss() -> void:
+	boss = null
+	if cleared >= ROOMS.size():
+		return
 	var bc := room_center("B") + Vector3(cell * 2.5, 0, 0)
-	main.stream._add_creature(root, BrambleScript, bc, {"alpha": true})
-	for ch in root.get_children():
-		if ch.get("alpha"):
-			boss = ch
-			ch.slain.connect(_on_boss_slain)
-			ch.yaw = PI * 0.5   # face à l'entrée de la salle (-X)
+	boss = main.stream._add_creature(root, BrambleScript, bc, {"alpha": true})
+	boss.slain.connect(_on_boss_slain)
+	boss.yaw = PI * 0.5   # face à l'entrée de la salle (-X)
 
 
-func monsters_left() -> int:
+## Un Ronceux apparaît dans la salle, à l'écart du joueur (gerbe d'épines).
+func _spawn_in(tag: String, lv: int, p) -> void:
+	var cs := room_cells(tag)
+	cs.shuffle()
+	var pick := cs[0]
+	for c in cs:
+		var d := cell_center(c.x, c.y).distance_to(p.global_position)
+		if d > 8.0 and d < 20.0:
+			pick = c
+			break
+	var pos := cell_center(pick.x, pick.y) + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
+	var m: Node3D = main.stream._add_creature(root, BrambleScript, pos, {"level": lv})
+	mobs.append(m)
+	if main.has_method("spawn_impact"):
+		main.spawn_impact(pos + Vector3(0, 0.3, 0), Vector3.UP, Color(0.75, 0.12, 0.08), 16, 1.4)
+	Sfx.play_3d("hit", pos, -2.0, 0.55)
+
+
+func _alive_mobs() -> int:
 	var n := 0
-	if root:
-		for ch in root.get_children():
-			if ch is BrambleScript and not ch.dead:
-				n += 1
+	for m in mobs:
+		if is_instance_valid(m) and not m.dead:
+			n += 1
 	return n
+
+
+## Ronceux restants dans la salle en cours (à venir + en vie).
+func monsters_left() -> int:
+	if fight == "" or fight == "B":
+		return 0
+	return to_spawn + _alive_mobs()
+
+
+## Ligne d'état pour la quête : « Salle 2 / 6 · Ronceux restants : 4 ».
+func status_text() -> String:
+	if not active:
+		return ""
+	if boss_dead:
+		return "Maître vaincu : prends le portail de sortie"
+	if fight == "B":
+		return "Salle du maître : terrasse le Ronceux alpha"
+	if fight != "":
+		return "Salle %d / %d · Ronceux restants : %d" % [_room_index(fight) + 1, ROOMS.size(), monsters_left()]
+	return "Salles libérées : %d / %d · avance vers la salle suivante" % [cleared, ROOMS.size()]
+
+
+func _start_fight(tag: String, p) -> void:
+	fight = tag
+	mobs.clear()
+	_update_doors()
+	if tag == "B":
+		boss_t = 0.0
+		next_add = float(AD.V["alpha.add_first"])
+		add_lv = 1
+		_boss_announced = true
+		p.hud.show_center(String(AD.V["alpha.name"]), "Le maître du Domaine de la ronce · les portes se referment", 2.5)
+		return
+	var i := _room_index(tag)
+	fight_lv = int(round(lerpf(float(AD.V["dungeon.lv_first"]), float(AD.V["dungeon.lv_last"]), i / 4.0)))
+	to_spawn = int(AD.V["dungeon.per_room"])
+	spawn_t = float(AD.V["dungeon.first_spawn"])
+	p.hud.show_center("SALLE %d" % (i + 1), "Les portes se referment : vaincs les Ronceux (niveau %d) pour passer." % fight_lv, 2.5)
+
+
+func _room_cleared(p) -> void:
+	cleared += 1
+	fight = ""
+	Settings.dungeon_run = {"cleared": cleared}
+	_update_doors()
+	p.hud.show_center("SALLE LIBÉRÉE", "Les portes s'ouvrent vers la salle suivante.", 2.5)
+	Sfx.play("coin", -3.0, 0.9)
+	if main.has_method("save_now"):
+		main.save_now()
 
 
 func _on_boss_slain() -> void:
 	boss_dead = true
+	fight = ""
+	cleared = ROOMS.size()
+	Settings.dungeon_run = {}   # course terminée : la prochaine demande une clé
+	for m in mobs:   # les renforts se fanent
+		if is_instance_valid(m) and not m.dead:
+			if main.has_method("spawn_impact"):
+				main.spawn_impact(m.global_position + Vector3(0, 0.6, 0), Vector3.UP, Color(0.4, 0.1, 0.08), 10, 1.0)
+			m.queue_free()
+	mobs.clear()
+	_update_doors()
 	if Settings.side_quests.get(QUEST, {}).get("state", "") == "active":
 		Settings.side_quests[QUEST]["state"] = "done"
 	var pos := room_center("B")
@@ -603,13 +794,42 @@ func _on_boss_slain() -> void:
 		main.save_now()
 
 
-func _process(_d: float) -> void:
-	if not active or main == null or main.players.is_empty():
+func _process(delta: float) -> void:
+	if not active or main == null or main.players.is_empty() or root == null:
 		return
 	var p = main.players[0]
-	if not _boss_announced and is_instance_valid(boss) and not boss.dead and p.global_position.distance_to(room_center("B")) < cell * 4.0:
-		_boss_announced = true
-		p.hud.show_center(String(AD.V["alpha.name"]), "Le maître du Domaine de la ronce", 2.5)
+	if p.dead:
+		return
+	if fight == "":
+		if cleared >= ROOMS.size():
+			return
+		var tag: String = ROOMS[cleared]
+		var c := _cell_of(p.global_position.x, p.global_position.z)
+		if _ch(c.x, c.y) != tag:
+			return
+		for dr in doors:   # bien entré (pas dans l'embrasure)
+			if dr["tag"] == tag and Vector2(p.global_position.x - dr["pos"].x, p.global_position.z - dr["pos"].z).length() < 3.0:
+				return
+		_start_fight(tag, p)
+		return
+	if fight == "B":
+		if not is_instance_valid(boss) or boss.dead:
+			return
+		boss_t += delta
+		if boss_t >= next_add:
+			if _alive_mobs() < int(AD.V["alpha.adds_max"]):
+				_spawn_in("B", add_lv, p)
+				add_lv = mini(add_lv + 1, int(AD.V["alpha.add_lv_max"]))
+				next_add += float(AD.V["alpha.add_every"])
+		return
+	if to_spawn > 0:
+		spawn_t -= delta
+		if spawn_t <= 0.0:
+			_spawn_in(fight, fight_lv, p)
+			to_spawn -= 1
+			spawn_t = float(AD.V["dungeon.spawn_delay"])
+	elif _alive_mobs() == 0:
+		_room_cleared(p)
 
 
 # ------------------------------------------------------------------ ambiance (brouillard rouge)
