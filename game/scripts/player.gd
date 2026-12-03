@@ -1287,11 +1287,21 @@ func _process(delta: float) -> void:
 	# Visée au stick droit (courbe quadratique pour la précision)
 	if not dead and not get_tree().paused and not input_blocked():
 		var look := Input.get_vector(a("look_left"), a("look_right"), a("look_up"), a("look_down"))
+		var assist := _aim_assist_target() if explore and GameInput.last_kind == "pad" else {}
+		var stick_len := look.length()   # avant la courbe : « le joueur bouge le stick »
 		if look.length() > 0.0:
 			look = look * look.length()
 			var spd := STICK_LOOK_SPEED * ((0.2 if weapon == W.SNIPER else 0.45) if aiming else 1.0)
+			# aide à la visée (manette) : le stick ralentit quand le viseur passe sur un monstre
+			if not assist.is_empty() and float(assist["ang"]) < float(assist["slow_ang"]):
+				spd *= float(AD.V["aim.slow"])
 			rotate_y(-look.x * spd * delta)
 			head.rotation.x = clampf(head.rotation.x - look.y * spd * 0.75 * delta, -1.5, 1.5)
+		# ... et glisse doucement vers lui quand on bouge le stick ou qu'on vise (attraction légère)
+		if not assist.is_empty() and (stick_len > 0.1 or aiming) and float(assist["ang"]) < deg_to_rad(float(AD.V["aim.pull_angle"])):
+			var pull := float(AD.V["aim.pull_ads"] if aiming else AD.V["aim.pull"]) * delta
+			rotate_y(clampf(float(assist["dyaw"]), -pull, pull))
+			head.rotation.x = clampf(head.rotation.x + clampf(float(assist["dpitch"]), -pull, pull), -1.5, 1.5)
 	# Animations de l'arme en main (balancement, recul, visée)
 	cam.fov = lerpf(cam.fov, (18.0 if weapon == W.SNIPER else 55.0) if aiming else 80.0, minf(14.0 * delta, 1.0))
 	# lunette : l'arme disparaît quand on vise (vue à travers la lunette, voir l'interface)
@@ -1997,6 +2007,59 @@ class Poison extends Node:
 		ticks -= 1
 		if ticks <= 0:
 			queue_free()
+
+
+## Aide à la visée : monstre hostile le plus proche du centre de l'écran (angle), à portée et visible.
+## {ang, slow_ang, dyaw, dpitch} ou {} s'il n'y en a pas.
+var _assist_cache := {}
+var _assist_t := 0.0
+
+func _aim_assist_target() -> Dictionary:
+	_assist_t -= get_process_delta_time()
+	if _assist_t > 0.0 and (_assist_cache.is_empty() or is_instance_valid(_assist_cache.get("c"))):
+		return _refresh_assist(_assist_cache)
+	_assist_t = 0.1
+	var from := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	var best := {}
+	var best_ang := deg_to_rad(maxf(float(AD.V["aim.pull_angle"]), float(AD.V["aim.slow_angle"])) * 2.5)
+	var rng_max := float(AD.V["aim.range"])
+	for c in get_tree().get_nodes_in_group("creature_hostile"):
+		if not is_instance_valid(c) or c.dead:
+			continue
+		var pt: Vector3 = (c as Node3D).global_position + Vector3(0, 0.55 * float(c.get("size") if c.get("size") != null else 1.4), 0)
+		var to := pt - from
+		var d := to.length()
+		if d > rng_max or d < 0.5:
+			continue
+		var ang := fwd.angle_to(to)
+		if ang < best_ang:
+			best_ang = ang
+			best = {"c": c, "pt": pt, "d": d}
+	if not best.is_empty():
+		var q := PhysicsRayQueryParameters3D.create(from, best["pt"], 1)
+		q.exclude = [get_rid()]
+		if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			best = {}   # caché derrière un obstacle
+	_assist_cache = best
+	return _refresh_assist(best)
+
+
+func _refresh_assist(b: Dictionary) -> Dictionary:
+	if b.is_empty() or not is_instance_valid(b.get("c")) or b["c"].dead:
+		return {}
+	var c: Node3D = b["c"]
+	var pt: Vector3 = c.global_position + Vector3(0, 0.55 * float(c.get("size") if c.get("size") != null else 1.4), 0)
+	var from := cam.global_position
+	var to := pt - from
+	var fwd := -cam.global_transform.basis.z
+	var flat_to := Vector2(to.x, to.z)
+	var flat_fwd := Vector2(fwd.x, fwd.z)
+	var dyaw := -flat_fwd.angle_to(flat_to)
+	var dpitch := atan2(to.y, flat_to.length()) - atan2(fwd.y, flat_fwd.length())
+	# angle du ralentissement : plus large pour un gros monstre proche (sa silhouette)
+	var size_ang := atan2(0.5 * float(c.get("size") if c.get("size") != null else 1.4), to.length())
+	return {"ang": fwd.angle_to(to), "slow_ang": maxf(deg_to_rad(float(AD.V["aim.slow_angle"])), size_ang), "dyaw": dyaw, "dpitch": dpitch}
 
 
 ## Point touché dans le haut du corps d'une créature (28 % supérieurs de sa forme de collision) ?

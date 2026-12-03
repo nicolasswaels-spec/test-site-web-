@@ -116,38 +116,43 @@ class MapView extends Control:
 			return
 		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
 		var col: Color = hl.get("color", Color(0.75, 0.35, 1.0))
-		var zid: String = hl.get("zone", "")
+		var zids: Array = hl.get("zones", [])
+		if hl.has("zone") and String(hl["zone"]) != "":
+			zids = [hl["zone"]]
 		var label: String = hl.get("label", "")
-		if zid == "":
+		if zids.is_empty():
 			draw_rect(Rect2(Vector2.ZERO, size), Color(col.r, col.g, col.b, 0.12 + 0.06 * pulse))
 			draw_rect(Rect2(Vector2(3, 3), size - Vector2(6, 6)), Color(col.r, col.g, col.b, 0.8), false, 6.0)
 			_banner(font, Vector2(size.x * 0.5, 40.0), label + " : partout dans la forêt", col)
 			return
 		var Z = load("res://scripts/zones.gd")
-		var pts := PackedVector2Array()
-		for q in Z.poly(zid):
-			pts.append(w2v(q.x, q.y, center, span))
-		if pts.size() < 3:
-			return
-		# extérieur assombri, intérieur teinté, contour lumineux qui pulse
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35))
-		var tris := Geometry2D.triangulate_polygon(pts)
-		if not tris.is_empty():
-			var cols := PackedColorArray()
-			cols.resize(pts.size())
-			cols.fill(Color(col.r, col.g, col.b, 0.22 + 0.1 * pulse))
-			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), tris, pts, cols)
-		var closed := pts.duplicate()
-		closed.append(pts[0])
-		draw_polyline(closed, Color(0, 0, 0, 0.6), 7.0, true)
-		draw_polyline(closed, Color(col.r, col.g, col.b, 0.75 + 0.25 * pulse), 4.0, true)
-		var c := Vector2.ZERO
-		for q in pts:
-			c += q
-		c /= pts.size()
-		_banner(font, c, label, col)
+		for zid in zids:
+			var pts := PackedVector2Array()
+			for q in Z.poly(zid):
+				pts.append(w2v(q.x, q.y, center, span))
+			if pts.size() < 3:
+				continue
+			# intérieur teinté, contour lumineux qui pulse
+			var tris := Geometry2D.triangulate_polygon(pts)
+			if not tris.is_empty():
+				var cols := PackedColorArray()
+				cols.resize(pts.size())
+				cols.fill(Color(col.r, col.g, col.b, 0.22 + 0.1 * pulse))
+				RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), tris, pts, cols)
+			var closed := pts.duplicate()
+			closed.append(pts[0])
+			draw_polyline(closed, Color(0, 0, 0, 0.6), 7.0, true)
+			draw_polyline(closed, Color(col.r, col.g, col.b, 0.75 + 0.25 * pulse), 4.0, true)
+			var c := Vector2.ZERO
+			for q in pts:
+				c += q
+			c /= pts.size()
+			_banner(font, c, label + "  ·  " + String(Z.zone_name(zid)).to_lower(), col)
 	func _banner(font: Font, at: Vector2, t: String, col: Color) -> void:
 		var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		at.x = clampf(at.x, w * 0.5 + 16.0, size.x - w * 0.5 - 16.0)   # reste dans le cadre de la carte
+		at.y = clampf(at.y, 34.0, size.y - 16.0)
 		draw_rect(Rect2(at - Vector2(w * 0.5 + 12, 24), Vector2(w + 24, 34)), Color(0.05, 0.03, 0.1, 0.85))
 		draw_rect(Rect2(at - Vector2(w * 0.5 + 12, 24), Vector2(w + 24, 34)), Color(col.r, col.g, col.b, 0.9), false, 2.0)
 		draw_string(font, at + Vector2(-w * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.95, 1))

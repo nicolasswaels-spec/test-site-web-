@@ -48,7 +48,7 @@ const RING_TIME: float = AD.V["champi.ring_time"]
 const RING_R: float = AD.V["champi.ring_r"]
 const RING_JOIN_R: float = AD.V["champi.ring_join_r"]
 const RING_CD: float = AD.V["champi.ring_cd"]
-const MAX_LEVEL := 20
+const MAX_LEVEL := 40   # = AD.CHAMPI_LEVELS.size() (Bois tortueux)
 const SPORE_COL := Color(0.75, 0.3, 1.0)
 
 ## Fiche affichée quand on le vise (hud.gd).

@@ -64,6 +64,7 @@ func _ready() -> void:
 	if not ResourceLoader.exists(MODEL):
 		queue_free()
 		return
+	add_to_group("creature_hostile")   # aide à la visée
 	rng.seed = hash(home) + 13
 	var lv: Dictionary = AD.BRAMBLE_LEVELS[clampi(level, 1, MAX_LEVEL) - 1]
 	level = clampi(level, 1, MAX_LEVEL)

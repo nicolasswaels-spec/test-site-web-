@@ -170,6 +170,15 @@ for r in need("equip_levels"):
     if eid not in equipment:
         raise SystemExit(f"Niveau d'équipement : objet {eid} inconnu")
     equipment[eid]["levels"].append({"v1": num(r[2], "carac 1"), "v2": num(r[3] or 0, "carac 2"), "next": int(num(r[4] or 0, "objectif"))})
+zone_spawns = []
+for r in need("zone_spawns"):
+    zone_spawns.append({"zone": str(r[0]).strip(), "monster": str(r[1]).strip(), "chance": num(r[2], "chance"),
+                        "min": int(num(r[3], "groupe min")), "max": int(num(r[4], "groupe max")),
+                        "lv_min": int(num(r[5], "niveau min")), "lv_max": int(num(r[6], "niveau max"))})
+beast_levels = {}
+for mid in ["wolf", "boar"]:
+    beast_levels[mid] = [{"level": int(num(row[0], mid)), "hp": num(row[1], "PV"), "dmg": num(row[2], "dégâts"), "speed": num(row[3], "vitesse"),
+                          "size": num(row[4], "taille"), "rep": int(num(row[5], "rep")), "xp": int(num(row[6], "xp"))} for row in need(mid + "_levels")]
 chests = []
 for r in need("chests"):
     chests.append({"id": str(r[6]).strip(), "name": str(r[0]).strip(), "chance": num(r[1], f"Coffre {r[0]} chance"),
@@ -261,6 +270,11 @@ txt = ["extends RefCounted",
        "const EQUIP_STATS := " + gd(equip_stats),
        "const EQUIP_SETS := " + gd(equip_sets),
        "const EQUIPMENT := " + gd(equipment),
+       "",
+       "## Apparitions par zone : monstre, chance d'un groupe par morceau, taille, niveaux.",
+       "const ZONE_SPAWNS := " + gd(zone_spawns),
+       "## Loup-garou et sanglier-racine : niveaux 1 à 40.",
+       "const BEAST_LEVELS := " + gd(beast_levels),
        "",
        "## Coffres de la forêt : raretés (chance, expérience, contenu).",
        "const CHESTS := " + gd(chests),

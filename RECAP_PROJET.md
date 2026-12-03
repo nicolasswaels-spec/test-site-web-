@@ -366,6 +366,21 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   où l'on sera), lancée plus souvent (2-4 s) avec une préparation plus courte (0,55 s) ; coup de chapeau : préparation
   0,2 s, bond 0,22 s ; nuage : préparation 0,45 s ; ronde : 3 s, anneau de 5 m. Réglages dans l'onglet Monstres.
 
+- Nouvelles zones (tracées par l'utilisateur, enveloppe convexe des traits) : BOIS TORTUEUX (nord-ouest : champignards,
+  loups-garous, sangliers, niveaux 15 à 40), LA COMBE DES LOUPS (sud-ouest : loups-garous 12 à 30), LA BAUGE DES
+  SANGLIERS (autour du moulin : sangliers 8 à 20). Titres peints (OpenArt) assets/ui/zones/<id>.png. Apparitions par
+  zone dans le tableau « Qui apparaît où » (onglet Zones, AD.ZONE_SPAWNS : chance, taille de groupe, niveaux min/max ;
+  niveau = min + (max − min) × avancement vers le sommet = centre de la zone). Ronceux partout, plus rares dans ces zones
+  (bramble.reduced_zone : liste). Champignard : niveaux 1 à 40 (croissance plus douce après 20).
+- Loup-garou et sanglier-racine (`scripts/creature_beast.gd`, kind wolf / boar ; modèles Meshy wolf.glb / boar.glb sans
+  squelette, animation en code) : beaucoup de vie, corps à corps, course un peu sous notre sprint ; ruée / charge
+  annoncée (accroupi ou tête baissée pendant rush_windup) puis foncée tout droit ; souffle entre deux coups. Loup
+  toujours seul, sanglier seul ou à deux. Niveaux 1 à 40 (AD.BEAST_LEVELS), butin croc d'écorce / œil d'ambre et
+  racine noueuse / défense ancestrale. Bestiaire : fiches, niveaux selon les zones, carte avec plusieurs zones.
+- Aide à la visée (manette seulement, aventure) : ralentissement du stick ×0,6 sur un monstre (angle 4° ou sa
+  silhouette), attraction légère (0,25 rad/s, 0,5 en visant) dans 7°, portée 60 m, jamais à travers un obstacle
+  (player._aim_assist_target). Réglages aim.* (onglet Personnage).
+
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 
 - 1. Chat mousse givré : resource:Q6QLKptGIHKXhudt9e4P

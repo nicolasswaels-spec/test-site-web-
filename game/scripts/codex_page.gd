@@ -15,7 +15,11 @@ const BEASTS := [
 	{"id": "bramble", "corrupt": true, "desc": "Un amas de ronces noires animé par la corruption. Il lance des rochers, griffe et bondit sur sa proie. Plus on s'éloigne de la stèle, plus il est fort.",
 		"where": "Forêt dense, loin de l'eau, à plus de %d m de la stèle ; deux fois moins nombreux dans la zone aux champignons. Il s'attaque aussi aux chats mousse."},
 	{"id": "champi", "corrupt": true, "desc": "Un champignon corrompu sur pattes de racines, toujours en bande. Au repos, à moitié enterré, on le prend pour un champignon. Coup de chapeau, spores lancées, nuage toxique... et en groupe, la ronde mycélienne : un anneau qui grandit sous vos pieds et explose, d'autant plus fort qu'ils sont nombreux.",
-		"where": "Zone aux champignons uniquement. Petits et vifs à l'entrée de la zone, énormes près du sanctuaire de la Sphère Rouge (niveau 20)."},
+		"where": "Zone aux champignons (niveaux 1 à 20 : petits et vifs à l'entrée, énormes près du sanctuaire de la Sphère Rouge) et Bois tortueux (niveaux 15 à 40)."},
+	{"id": "wolf", "corrupt": true, "desc": "Un loup dressé sur ses pattes arrière, l'échine hérissée d'écorce et de cristaux rouges. Énormément de vie, corps à corps seulement. Il court un peu moins vite que toi, mais quand il s'accroupit, il va bondir : écarte-toi de sa trajectoire.",
+		"where": "Toujours seul. La Combe des loups (sud-ouest) et le Bois tortueux (nord-ouest)."},
+	{"id": "boar", "corrupt": true, "desc": "Un sanglier couvert de racines, des cristaux rouges sur le dos. Un peu moins de vie que le loup-garou. Tête baissée, il gratte le sol : la charge arrive, tout droit.",
+		"where": "Seul ou à deux. La Bauge des sangliers (autour du moulin) et le Bois tortueux (nord-ouest)."},
 	{"id": "moss", "corrupt": false, "desc": "Une boule de mousse tiède et curieuse. Caressé, il offre une feuille et suit le voyageur un moment. Le tuer coûte de la réputation.",
 		"where": "Partout, surtout dans la Prairie des chats autour de la stèle. Ronceux et champignards le chassent : s'il est attaqué, il s'enfuit en bondissant."},
 	{"id": "fawn", "corrupt": false, "desc": "Un faon pâle aux bois couverts de petits champignons lumineux. Craintif : il fuit qui court vers lui ou le bruit d'un tir. En s'approchant en marchant, on peut le caresser (une fois par faon).",
@@ -214,17 +218,36 @@ func focus_first() -> void:
 
 
 ## Zone où trouver l'entrée choisie ("" : partout).
-func _zone_of(id: String) -> String:
+const MONSTER_OF := {"champi": "champignard", "wolf": "wolf", "boar": "boar"}
+
+## Zones où trouver l'entrée choisie ([] : partout).
+func _zones_of(id: String) -> Array:
+	var out: Array = []
 	if mode == "beasts":
-		return String(AD.V["champi.zone"]) if id == "champi" else ""
-	return String(_harv(id).get("zone", ""))
+		for sp in AD.ZONE_SPAWNS:
+			if sp["monster"] == MONSTER_OF.get(id, "") and not out.has(sp["zone"]):
+				out.append(sp["zone"])
+		return out
+	var z := String(_harv(id).get("zone", ""))
+	return [z] if z != "" else []
+
+
+## Niveaux possibles d'un monstre des zones : [min, max] (d'après le tableau « Qui apparaît où »).
+func _level_range(id: String) -> Array:
+	var lo := 999
+	var hi := 0
+	for sp in AD.ZONE_SPAWNS:
+		if sp["monster"] == MONSTER_OF.get(id, ""):
+			lo = mini(lo, int(sp["lv_min"]))
+			hi = maxi(hi, int(sp["lv_max"]))
+	return [lo, hi] if hi > 0 else [1, 1]
 
 
 func _show_map() -> void:
 	if p == null or sel == "":
 		return
 	var col := Color(1.0, 0.35, 0.3) if mode == "beasts" and _beast(sel)["corrupt"] else (Color(0.4, 1.0, 0.6) if mode == "beasts" else Color(0.45, 0.8, 1.0))
-	p.hud.show_on_map(p, {"zone": _zone_of(sel), "label": _title(sel), "color": col})
+	p.hud.show_on_map(p, {"zones": _zones_of(sel), "label": _title(sel), "color": col})
 
 
 ## Ligne groupée des équipements que lâche une créature : icônes + taux réel de chacun.
@@ -336,15 +359,18 @@ func select(id: String) -> void:
 					var q := "×%d" % int(e["min"]) if int(e["min"]) == int(e["max"]) else "×%d à %d" % [int(e["min"]), int(e["max"])]
 					_drop_row(e["item"], float(e["chance"]), q + " par obtention")
 				_equip_row("bramble")
-			"champi":
-				var lo: Dictionary = AD.CHAMPI_LEVELS[0]
-				var hi: Dictionary = AD.CHAMPI_LEVELS[AD.CHAMPI_LEVELS.size() - 1]
-				d_stats.text = "Niveaux : 1 à %d\nPV : %d à %d\nTaille : %s à %s m" % [AD.CHAMPI_LEVELS.size(), int(lo["hp"]), int(hi["hp"]),
+			"champi", "wolf", "boar":
+				var rg := _level_range(id)
+				var tab: Array = AD.CHAMPI_LEVELS if id == "champi" else AD.BEAST_LEVELS[id]
+				var lo: Dictionary = tab[int(rg[0]) - 1]
+				var hi: Dictionary = tab[int(rg[1]) - 1]
+				d_stats.text = "Niveaux : %d à %d\nPV : %d à %d\nTaille : %s à %s m" % [rg[0], rg[1], int(lo["hp"]), int(hi["hp"]),
 					String.num(float(lo["size"]), 2), String.num(float(hi["size"]), 1)]
-				for e in AD.LOOT.get("champignard", []):
-					var q := "×%d" % int(e["min"]) if int(e["min"]) == int(e["max"]) else "×%d à %d" % [int(e["min"]), int(e["max"])]
-					_drop_row(e["item"], float(e["chance"]), q + " par obtention")
-				_equip_row("champignard")
+				var mon: String = MONSTER_OF[id]
+				for e in AD.LOOT.get(mon, []):
+					var q2 := "×%d" % int(e["min"]) if int(e["min"]) == int(e["max"]) else "×%d à %d" % [int(e["min"]), int(e["max"])]
+					_drop_row(e["item"], float(e["chance"]), q2 + " par obtention")
+				_equip_row(mon)
 			"moss":
 				d_stats.text = "Niveau : —\nPV : %d" % int(AD.V["moss.hp"])
 				_drop_row("moss_leaf", 1.0, "×%d" % int(AD.V["moss.leaves_death"]), "s'il est tué (−réputation)")

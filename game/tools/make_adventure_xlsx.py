@@ -214,6 +214,12 @@ r = params(ws, r, [
 r = section(ws, r, "Interactions")
 r = params(ws, r, [
     ("Durée d'une caresse", 2, "s", "Joueur et chat mousse immobiles pendant la caresse (barre de progression).", "player.pet_time"),
+    ("Aide à la visée (manette) : ralentissement", 0.6, "×", "Vitesse du stick quand le viseur passe sur un monstre (1 = aucun effet).", "aim.slow"),
+    ("Aide à la visée : angle du ralentissement", 4, "°", "Autour du centre du monstre (agrandi pour les gros monstres proches).", "aim.slow_angle"),
+    ("Aide à la visée : attraction", 0.25, "rad/s", "Le viseur glisse doucement vers le monstre quand on bouge le stick (0 = aucune).", "aim.pull"),
+    ("Aide à la visée : attraction en visant (LT)", 0.5, "rad/s", "", "aim.pull_ads"),
+    ("Aide à la visée : angle de l'attraction", 7, "°", "", "aim.pull_angle"),
+    ("Aide à la visée : portée", 60, "m", "Jamais à travers un obstacle ; seulement à la manette.", "aim.range"),
 ])
 r = section(ws, r, "Déplacement (info : réglé dans le classeur du mini-jeu, commun aux deux modes)")
 header(ws, r, ["Paramètre", "Valeur", "Unité", "Notes"])
@@ -367,7 +373,7 @@ r = params(ws, r, [
     ("Jamais à plus de (de la stèle)", 99999, "m", "Pour limiter le Ronceux à un anneau autour de la stèle (99999 = partout).", "bramble.max_dist"),
     ("Densité de forêt minimale", 0.55, "", "0 = n'importe où, 1 = cœur des forêts les plus denses seulement.", "bramble.min_density"),
     ("Hauteur minimale au-dessus de l'eau", 3, "m", "Le tient loin des berges.", "bramble.water_margin"),
-    ("Zone où il est plus rare", "mushroom_zone", "", "Domaine des champignards : moins de Ronceux (voir ci-dessous). Vide = aucune.", "bramble.reduced_zone"),
+    ("Zones où il est plus rare", "mushroom_zone, twisted_wood, wolf_den, boar_wallow", "", "Domaines des autres monstres : moins de Ronceux (voir ci-dessous). Identifiants séparés par des virgules.", "bramble.reduced_zone"),
     ("… chance d'apparition multipliée par", 0.5, "×", "0,5 = deux fois moins de Ronceux dans cette zone.", "bramble.reduced_mult"),
     ("Chasse aux chats mousse : rayon", 14, "m", "Ronceux et champignards attaquent un chat mousse qui passe à cette distance (le joueur reste prioritaire).", "monsters.hunt_r"),
 ])
@@ -424,7 +430,7 @@ r = section(ws, r, "Butin des monstres (lu par le jeu ; tiré à chaque monstre 
 table_mark(ws, r, "loot")
 header(ws, r, ["Monstre", "Ressource", "Chance", "Quantité min", "Quantité max", "Type", "Identifiant monstre"])
 LOOT_ROWS = [("RONCEUX", "bramble", [("RONCE", 0), ("CŒUR DE RONCE", 1)]), ("CHAMPIGNARD", "champignard", [("SPORES DE CHAMPIGNARD", 0), ("CŒUR DE MYCÉLIUM", 1)]),
-             ("LOUP-ÉCORCE", "wolf", [("CROC D'ÉCORCE", 0), ("ŒIL D'AMBRE", 1)]), ("SANGLIER-RACINE", "boar", [("RACINE NOUEUSE", 0), ("DÉFENSE ANCESTRALE", 1)])]
+             ("LOUP-GAROU", "wolf", [("CROC D'ÉCORCE", 0), ("ŒIL D'AMBRE", 1)]), ("SANGLIER-RACINE", "boar", [("RACINE NOUEUSE", 0), ("DÉFENSE ANCESTRALE", 1)])]
 for (_i, _n, _rr, _mid, _mn, _d, _en) in LOOT_DEFS:
     for row_ in LOOT_ROWS:
         if row_[1] == _mid:
@@ -464,10 +470,6 @@ r += 2
 r = section(ws, r, "CHAMPIGNARD (zone aux champignons) : toujours en groupe")
 r = params(ws, r, [
     ("Nom affiché", "CHAMPIGNARD", "", "", "champi.name"),
-    ("Zone d'apparition", "mushroom_zone", "", "Identifiant d'une zone (onglet Zones). Vide = partout.", "champi.zone"),
-    ("Chance d'un groupe par zone de 128 m", 0.6, "%", "Présence forte : une soixantaine de groupes dans la zone.", "champi.group_chance"),
-    ("Taille d'un groupe : minimum", 3, "", "", "champi.group_min"),
-    ("Taille d'un groupe : maximum", 5, "", "", "champi.group_max"),
     ("Rayon de réveil", 11, "m", "Au repos, à moitié enterrés (on les prend pour des champignons) ; ils surgissent si on approche.", "champi.wake_r"),
     ("Rayon d'alerte", 18, "m", "Un champignard qui nous voit (ou qu'on touche) alerte tout son groupe.", "champi.aggro_r"),
     ("Abandon de la poursuite", 60, "m", "", "champi.leash_r"),
@@ -502,11 +504,15 @@ r = section(ws, r, "Niveaux du champignard (1 à 20) : niveau 20 au sanctuaire, 
 table_mark(ws, r, "champi_levels")
 header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "Taille (m)", "Réputation gagnée", "Expérience gagnée", "Coup de chapeau", "Spore", "Nuage /s", "Tirs de pistolet"])
 lv_first = r + 1
-for i in range(20):
+for i in range(40):
     lv = i + 1
     row = lv_first + i
-    hp = int(round(30 * 1.2 ** i / 5.0) * 5)
-    vals = [lv, hp, round(1 + 0.27 * i, 2), round(1.35 - 0.6 * i / 19, 2), round(0.55 + 0.1 * i, 2), 2 + i, 5 + 3 * i]
+    if i < 20:
+        hp = int(round(30 * 1.2 ** i / 5.0) * 5)
+        vals = [lv, hp, round(1 + 0.27 * i, 2), round(1.35 - 0.6 * i / 19, 2), round(0.55 + 0.1 * i, 2), 2 + i, 5 + 3 * i]
+    else:   # au-delà de 20 (Bois tortueux) : croissance plus douce
+        k_ = i - 19
+        vals = [lv, int(round(960 * 1.06 ** k_ / 5.0) * 5), round(6.13 + 0.15 * k_, 2), 0.75, round(2.45 + 0.03 * k_, 2), 2 + i, 5 + 3 * i]
     fm = [None, None, '"×"0.00', '"×"0.00', '0.00', None, None]
     for c_, v in enumerate(vals):
         put(ws, row, c_ + 1, v, BLUE, fm[c_], align=Alignment(horizontal="center"))
@@ -514,10 +520,42 @@ for i in range(20):
     put(ws, row, 9, "=ROUND(%s*C%d,1)" % (REF["champi.spore_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
     put(ws, row, 10, "=ROUND(%s*C%d,1)" % (REF["champi.cloud_dps"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
     put(ws, row, 11, "=ROUNDUP(B%d/%s,0)" % (row, REF["weapon.pistol.damage"]), BLACK, "0", align=Alignment(horizontal="center"))
-r = lv_first + 21
+r = lv_first + 41
 ws.cell(row=r, column=1, value=("Niveau selon la position : t = 1 − (distance au sommet de la zone) / (distance du sommet au bord de la zone dans la même direction) ; "
                                 "niveau = 1 + 19 × t, ± 1 au hasard. Dans le rayon du sommet (onglet Zones) : niveau 20.")).font = NOTE
 r += 2
+
+for (mid, mname, solo, prm, lvf) in [
+        ("wolf", "LOUP-GAROU", "toujours seul",
+         [("Rayon d'alerte", 22, "m", "", "aggro_r"), ("Abandon de la poursuite", 70, "m", "", "leash_r"),
+          ("Vitesse au pas", 2.0, "m/s", "", "walk"), ("Vitesse de course", 8.5, "m/s", "Un peu moins que notre sprint (10 m/s).", "run"),
+          ("Griffes : dégâts", 6, "PV", "Corps à corps seulement.", "claw_dmg"), ("Griffes : portée", 2.3, "m", "× taille / 2 m.", "claw_range"),
+          ("Ruée : dégâts", 10, "PV", "Il s'accroupit (on le voit venir) puis bondit vers l'avant.", "rush_dmg"),
+          ("Ruée : préparation (accroupi)", 0.7, "s", "", "rush_windup"), ("Ruée : vitesse", 22, "m/s", "", "rush_speed"),
+          ("Ruée : longueur", 11, "m", "", "rush_dist"), ("Ruée : distance min", 4, "m", "Il ne lance la ruée qu'entre ces deux distances.", "rush_min"),
+          ("Ruée : distance max", 13, "m", "", "rush_max"), ("Ruée : recharge", 6, "s", "+ 0 à 3 s au hasard.", "rush_cd")],
+         lambda l: [l, int(80 + 30 * (l - 1) + (l - 1) ** 2), round(1 + 0.12 * (l - 1), 2), 1.0, round(2.0 + 0.02 * (l - 1), 2), 3 + l, 8 + 4 * l]),
+        ("boar", "SANGLIER-RACINE", "seul ou à deux",
+         [("Rayon d'alerte", 18, "m", "", "aggro_r"), ("Abandon de la poursuite", 60, "m", "", "leash_r"),
+          ("Vitesse au pas", 1.6, "m/s", "", "walk"), ("Vitesse de course", 8.0, "m/s", "", "run"),
+          ("Coup de défenses : dégâts", 5, "PV", "Corps à corps.", "claw_dmg"), ("Coup de défenses : portée", 2.0, "m", "× taille / 1 m.", "claw_range"),
+          ("Charge : dégâts", 8, "PV", "Il gratte le sol tête baissée (on le voit venir) puis charge.", "rush_dmg"),
+          ("Charge : préparation", 0.6, "s", "", "rush_windup"), ("Charge : vitesse", 20, "m/s", "", "rush_speed"),
+          ("Charge : longueur", 10, "m", "", "rush_dist"), ("Charge : distance min", 3, "m", "", "rush_min"),
+          ("Charge : distance max", 12, "m", "", "rush_max"), ("Charge : recharge", 5, "s", "+ 0 à 3 s au hasard.", "rush_cd")],
+         lambda l: [l, int(50 + 20 * (l - 1) + 0.6 * (l - 1) ** 2), round(1 + 0.1 * (l - 1), 2), 1.0, round(0.9 + 0.015 * (l - 1), 2), 2 + l, 6 + 3 * l])]:
+    r = section(ws, r, "%s (%s) : beaucoup de vie, corps à corps et ruée" % (mname, solo))
+    r = params(ws, r, [("Nom affiché", mname, "", "", mid + ".name")] + [(a_, b_, c_, d_, mid + "." + e_) for (a_, b_, c_, d_, e_) in prm])
+    r = section(ws, r, "Niveaux du %s (1 à 40)" % mname.lower())
+    table_mark(ws, r, mid + "_levels")
+    header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "Taille (m)", "Réputation gagnée", "Expérience gagnée", "", "", "", "Tirs de pistolet"])
+    for i in range(40):
+        vals = lvf(i + 1)
+        row = r + 1 + i
+        for c_, v in enumerate(vals):
+            put(ws, row, c_ + 1, v, BLUE, '"×"0.00' if c_ in (2, 3) else None, align=Alignment(horizontal="center"))
+        put(ws, row, 11, "=ROUNDUP(B%d/%s,0)" % (row, REF["weapon.pistol.damage"]), BLACK, "0", align=Alignment(horizontal="center"))
+    r += 42
 
 r = section(ws, r, "Monstres à venir (modèles 3D prêts, pas encore en jeu)")
 header(ws, r, ["Monstre", "Statut", "Idée", "", "", "", "Attaques", "", "", "Où"])
@@ -711,11 +749,37 @@ put(ws, r + 1, 4, 921, BLUE, align=Alignment(horizontal="center"))
 put(ws, r + 1, 5, -528, BLUE, align=Alignment(horizontal="center"))
 put(ws, r + 1, 6, 40, BLUE, align=Alignment(horizontal="center"))
 ws.row_dimensions[r + 1].height = 60
+NEW_ZONES = [("twisted_wood", "BOIS TORTUEUX", "-426,-1794; -425,-1792; -436,-1667; -440,-1650; -506,-1444; -579,-1250; -585,-1236; -696,-1042; -704,-1030; -719,-1010; -729,-998; -761,-979; -1038,-814; -1119,-779; -1157,-765; -1186,-757; -1489,-719; -1578,-710; -1654,-704; -1683,-702; -1739,-700; -1760,-706; -1772,-711; -1774,-715; -1766,-1072; -1733,-1349; -1654,-1721; -1646,-1725; -1628,-1731; -1602,-1735; -1582,-1737; -991,-1792; -482,-1794", -1152, -1191),
+             ("wolf_den", "LA COMBE DES LOUPS", "-650,1790; -660,1792; -1442,1792; -1448,1790; -1466,1782; -1469,1772; -1739,824; -1741,816; -1547,741; -1509,735; -1347,735; -1327,737; -1161,767; -1139,771; -1093,785; -981,820; -945,842; -907,876; -892,892; -866,925; -799,1014; -791,1030; -765,1084; -757,1101; -733,1169; -713,1242; -686,1347; -656,1638; -654,1659", -1064, 1147),
+             ("boar_wallow", "LA BAUGE DES SANGLIERS", "-47,1169; -47,983; -41,824; -39,797; -37,785; -33,769; 88,607; 100,591; 126,577; 215,539; 221,537; 270,521; 290,518; 428,514; 460,516; 474,518; 1054,644; 1210,765; 1216,773; 1272,852; 1264,866; 1212,947; 1196,965; 1123,1022; 872,1206; 822,1236; 789,1254; 729,1278; 676,1297; 292,1396; 270,1396; 252,1394; 242,1390; -13,1276; -21,1268; -35,1232; -39,1220; -45,1184", 441, 937)]
+for j_, (zid, zn, zp, zx, zz) in enumerate(NEW_ZONES):
+    rr = r + 2 + j_
+    put(ws, rr, 1, zid, GREY)
+    put(ws, rr, 2, zn, BLUE)
+    put(ws, rr, 3, zp, BLUE).alignment = WRAP
+    put(ws, rr, 4, zx, BLUE, align=Alignment(horizontal="center"))
+    put(ws, rr, 5, zz, BLUE, align=Alignment(horizontal="center"))
+    put(ws, rr, 6, 40, BLUE, align=Alignment(horizontal="center"))
+    ws.row_dimensions[rr].height = 60
+r += len(NEW_ZONES)
 for i_, t_ in enumerate(["Contour : tracé sur la carte (concepts/carte_reperes.png) puis converti en points ; pour une nouvelle zone, envoyer la carte annotée.",
                          "Sommet : là où les monstres de la zone ont leur niveau maximum (ici le sanctuaire de la Sphère Rouge) ; rayon du sommet : niveau max garanti.",
                          "En entrant dans une zone, son nom s'affiche en grand puis reste en haut à gauche de l'écran.",
+                         "Sommet des nouvelles zones : leur centre (niveaux les plus hauts au centre, les plus bas sur les bords).",
                          "Cercle : contour vide + rayon = cercle autour du sommet (Prairie des chats : autour de la stèle, même rayon que la zone sans Ronceux, onglet Monstres)."]):
     ws.cell(row=r + 3 + i_, column=1, value=t_).font = NOTE
+r += 9
+r = section(ws, r, "Qui apparaît où (lu par le jeu) : niveau = min + (max − min) × avancement vers le sommet, ± 1")
+table_mark(ws, r, "zone_spawns")
+header(ws, r, ["Zone", "Monstre", "Chance d'un groupe par zone de 128 m", "Groupe : min", "Groupe : max", "Niveau min", "Niveau max"])
+ZSP = [("mushroom_zone", "champignard", 0.6, 3, 5, 1, 20), ("twisted_wood", "champignard", 0.35, 3, 5, 15, 40),
+       ("twisted_wood", "wolf", 0.3, 1, 1, 15, 40), ("twisted_wood", "boar", 0.3, 1, 2, 15, 40),
+       ("wolf_den", "wolf", 0.45, 1, 1, 12, 30), ("boar_wallow", "boar", 0.5, 1, 2, 8, 20)]
+for j_, row_v in enumerate(ZSP):
+    for c_, v in enumerate(row_v):
+        put(ws, r + 1 + j_, c_ + 1, v, GREY if c_ < 2 else BLUE, "0%" if c_ == 2 else None, align=Alignment(horizontal="center") if c_ >= 2 else None)
+r += len(ZSP) + 2
+ws.cell(row=r, column=1, value="Monstres : champignard, wolf (loup-garou), boar (sanglier-racine). Les Ronceux restent partout (moins nombreux dans les zones : onglet Monstres).").font = NOTE
 
 # ================================================================== Coffres
 ws = sheet("Coffres", "COFFRES DE LA FORÊT", "Coffres posés au hasard sur la carte (aventure). On les ouvre avec E / X ; ils reviennent après un long délai.",

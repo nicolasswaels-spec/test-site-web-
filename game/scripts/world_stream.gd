@@ -16,6 +16,7 @@ const BrambleScript = preload("res://scripts/creature_bramble.gd")
 const AD = preload("res://scripts/adventure_data.gd")
 const CreatureLevel = preload("res://scripts/creature_level.gd")
 const ChampiScript = preload("res://scripts/creature_champignard.gd")
+const BeastScript = preload("res://scripts/creature_beast.gd")
 const Zones = preload("res://scripts/zones.gd")
 const HarvestScript = preload("res://scripts/harvest_node.gd")
 const ChestScript = preload("res://scripts/world_chest.gd")
@@ -520,7 +521,11 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 	# Ronceux : au cœur des forêts denses, loin de l'eau et de la stèle
 	var c_dist := Vector2(center.x - clear_center.x, center.z - clear_center.z).length()
 	var b_chance := BRAMBLE_CHANCE
-	if String(AD.V.get("bramble.reduced_zone", "")) != "" and Zones.contains(AD.V["bramble.reduced_zone"], center.x, center.z):
+	var in_reduced := false
+	for rz in String(AD.V.get("bramble.reduced_zone", "")).split(","):
+		if rz.strip_edges() != "" and Zones.contains(rz.strip_edges(), center.x, center.z):
+			in_reduced = true
+	if in_reduced:
 		b_chance *= float(AD.V["bramble.reduced_mult"])   # zone aux champignons : moins de Ronceux
 	if c_dist > BRAMBLE_SAFE_R and c_dist < BRAMBLE_MAX_DIST and r.randf() < b_chance:
 		var n_b := r.randi_range(BRAMBLE_COUNT.x, BRAMBLE_COUNT.y)
@@ -541,7 +546,7 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 				var dist := Vector2(best.x - clear_center.x, best.z - clear_center.z).length()
 				var lv := CreatureLevel.roll("bramble", dist, BrambleScript.MAX_LEVEL, r.randf())
 				_add_creature(root, BrambleScript, best, {"level": lv})
-	_spawn_champignards(root, k, r)
+	_spawn_zone_monsters(root, k, r)
 	# faon lunaire
 	if Vector2(center.x - clear_center.x, center.z - clear_center.z).length() > FAWN_MIN_DIST:
 		var chance := FAWN_CHANCE_SHORE if not shores.is_empty() else FAWN_CHANCE
@@ -552,37 +557,46 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 				_add_creature(root, FawnScript, p)
 
 
-## Champignards (creature_champignard.gd) : groupes de 3 à 5 dans leur zone (champi.zone), niveau selon
-## la position (zones.gd level_t : 1 à l'entrée de la zone, 20 au sommet = sanctuaire), ± 1 au hasard.
-func _spawn_champignards(root: Node3D, k: Vector2i, r: RandomNumberGenerator) -> void:
-	var zone := String(AD.V["champi.zone"])
+## Monstres des zones (classeur, onglet Zones, tableau « Qui apparaît où » : AD.ZONE_SPAWNS) : pour chaque ligne
+## dont la zone touche ce morceau, un groupe (chance) de min à max monstres, niveau = min + (max − min) ×
+## avancement vers le sommet de la zone (zones.gd level_t), ± 1. Champignards en bande, loups-garous seuls,
+## sangliers seuls ou à deux.
+func _spawn_zone_monsters(root: Node3D, k: Vector2i, r: RandomNumberGenerator) -> void:
 	var center := Vector3((k.x + 0.5) * CHUNK, 0, (k.y + 0.5) * CHUNK)
-	if r.randf() >= float(AD.V["champi.group_chance"]):
-		return
-	var gc := Vector3.INF
-	for tries in 12:
-		var q := center + Vector3(r.randf_range(-58, 58), 0, r.randf_range(-58, 58))
-		if not Zones.contains(zone, q.x, q.z):
+	for sp in AD.ZONE_SPAWNS:
+		var zone: String = sp["zone"]
+		if r.randf() >= float(sp["chance"]):
 			continue
-		if ground_y(q.x, q.z) < WATER_Y + 1.0 or ground_slope(q.x, q.z) > 0.55 or Pois.blocks(q) or on_path(q, 3.0):
-			continue
-		gc = q
-		break
-	if gc == Vector3.INF:
-		return
-	var base_t := Zones.level_t(zone, gc.x, gc.z) if zone != "" else 0.0
-	var grp := {}
-	var n := r.randi_range(int(AD.V["champi.group_min"]), int(AD.V["champi.group_max"]))
-	for i in n:
-		for tries in 6:
-			var p := gc + Vector3(r.randf_range(-6, 6), 0, r.randf_range(-6, 6))
-			if ground_y(p.x, p.z) < WATER_Y + 0.6 or not Zones.contains(zone, p.x, p.z):
+		var gc := Vector3.INF
+		for tries in 12:
+			var q := center + Vector3(r.randf_range(-58, 58), 0, r.randf_range(-58, 58))
+			if not Zones.contains(zone, q.x, q.z):
 				continue
-			var lv := clampi(int(round(1.0 + 19.0 * base_t)) + r.randi_range(-1, 1), 1, ChampiScript.MAX_LEVEL)
-			if base_t >= 0.999:
-				lv = ChampiScript.MAX_LEVEL
-			_add_creature(root, ChampiScript, p, {"level": lv, "group": grp})
+			if ground_y(q.x, q.z) < WATER_Y + 1.0 or ground_slope(q.x, q.z) > 0.55 or Pois.blocks(q) or on_path(q, 3.0):
+				continue
+			gc = q
 			break
+		if gc == Vector3.INF:
+			continue
+		var base_t := Zones.level_t(zone, gc.x, gc.z)
+		var lv_min := int(sp["lv_min"])
+		var lv_max := int(sp["lv_max"])
+		var grp := {}
+		var n := r.randi_range(int(sp["min"]), int(sp["max"]))
+		for i in n:
+			for tries in 6:
+				var p := gc + Vector3(r.randf_range(-6, 6), 0, r.randf_range(-6, 6)) * (1.0 if i > 0 else 0.0)
+				if ground_y(p.x, p.z) < WATER_Y + 0.6 or not Zones.contains(zone, p.x, p.z):
+					continue
+				var lv := clampi(int(round(lv_min + (lv_max - lv_min) * base_t)) + r.randi_range(-1, 1), lv_min, lv_max)
+				if base_t >= 0.999:
+					lv = lv_max
+				match String(sp["monster"]):
+					"champignard":
+						_add_creature(root, ChampiScript, p, {"level": lv, "group": grp})
+					"wolf", "boar":
+						_add_creature(root, BeastScript, p, {"kind": sp["monster"], "level": lv, "group": grp})
+				break
 
 
 ## Éléments récoltables (harvest_node.gd) : quelques-uns seulement, au dessin particulier.
