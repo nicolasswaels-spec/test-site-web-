@@ -214,11 +214,12 @@ r = params(ws, r, [
 r = section(ws, r, "Interactions")
 r = params(ws, r, [
     ("Durée d'une caresse", 2, "s", "Joueur et chat mousse immobiles pendant la caresse (barre de progression).", "player.pet_time"),
-    ("Aide à la visée (manette) : ralentissement", 0.6, "×", "Vitesse du stick quand le viseur passe sur un monstre (1 = aucun effet).", "aim.slow"),
+    ("Aide à la visée (manette) : ralentissement", 0.8, "×", "Vitesse du stick quand le viseur passe sur un monstre (1 = aucun effet).", "aim.slow"),
     ("Aide à la visée : angle du ralentissement", 4, "°", "Autour du centre du monstre (agrandi pour les gros monstres proches).", "aim.slow_angle"),
-    ("Aide à la visée : attraction", 0.25, "rad/s", "Le viseur glisse doucement vers le monstre quand on bouge le stick (0 = aucune).", "aim.pull"),
-    ("Aide à la visée : attraction en visant (LT)", 0.5, "rad/s", "", "aim.pull_ads"),
-    ("Aide à la visée : angle de l'attraction", 7, "°", "", "aim.pull_angle"),
+    ("Aide à la visée : attraction", 0.12, "rad/s", "Le viseur glisse doucement vers le monstre quand on bouge le stick (0 = aucune). Coupée dès que le viseur est sur sa silhouette : on vise librement la tête.", "aim.pull"),
+    ("Aide à la visée : attraction en visant (LT)", 0.2, "rad/s", "", "aim.pull_ads"),
+    ("Aide à la visée : part verticale de l'attraction", 0.0, "×", "0 = attraction horizontale seulement (ne force jamais vers le corps : la tête reste visable) ; 1 = aussi en hauteur.", "aim.pull_vertical"),
+    ("Aide à la visée : angle de l'attraction", 5, "°", "", "aim.pull_angle"),
     ("Aide à la visée : portée", 60, "m", "Jamais à travers un obstacle ; seulement à la manette.", "aim.range"),
 ])
 r = section(ws, r, "Déplacement (info : réglé dans le classeur du mini-jeu, commun aux deux modes)")

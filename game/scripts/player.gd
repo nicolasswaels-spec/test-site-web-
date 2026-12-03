@@ -1327,10 +1327,13 @@ func _process(delta: float) -> void:
 			rotate_y(-look.x * spd * delta)
 			head.rotation.x = clampf(head.rotation.x - look.y * spd * 0.75 * delta, -1.5, 1.5)
 		# ... et glisse doucement vers lui quand on bouge le stick ou qu'on vise (attraction légère)
-		if not assist.is_empty() and (stick_len > 0.1 or aiming) and float(assist["ang"]) < deg_to_rad(float(AD.V["aim.pull_angle"])):
+		# (rien une fois le viseur sur sa silhouette : on vise librement la tête ; vertical réglable, 0 par défaut)
+		if not assist.is_empty() and (stick_len > 0.1 or aiming) and float(assist["ang"]) < deg_to_rad(float(AD.V["aim.pull_angle"])) \
+				and float(assist["ang"]) > float(assist["slow_ang"]):
 			var pull := float(AD.V["aim.pull_ads"] if aiming else AD.V["aim.pull"]) * delta
 			rotate_y(clampf(float(assist["dyaw"]), -pull, pull))
-			head.rotation.x = clampf(head.rotation.x + clampf(float(assist["dpitch"]), -pull, pull), -1.5, 1.5)
+			var pv := pull * float(AD.V.get("aim.pull_vertical", 0.0))
+			head.rotation.x = clampf(head.rotation.x + clampf(float(assist["dpitch"]), -pv, pv), -1.5, 1.5)
 	# Animations de l'arme en main (balancement, recul, visée)
 	cam.fov = lerpf(cam.fov, (18.0 if weapon == W.SNIPER else 55.0) if aiming else 80.0, minf(14.0 * delta, 1.0))
 	# lunette : l'arme disparaît quand on vise (vue à travers la lunette, voir l'interface)

@@ -377,9 +377,10 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   annoncée (accroupi ou tête baissée pendant rush_windup) puis foncée tout droit ; souffle entre deux coups. Loup
   toujours seul, sanglier seul ou à deux. Niveaux 1 à 40 (AD.BEAST_LEVELS), butin croc d'écorce / œil d'ambre et
   racine noueuse / défense ancestrale. Bestiaire : fiches, niveaux selon les zones, carte avec plusieurs zones.
-- Aide à la visée (manette seulement, aventure) : ralentissement du stick ×0,6 sur un monstre (angle 4° ou sa
-  silhouette), attraction légère (0,25 rad/s, 0,5 en visant) dans 7°, portée 60 m, jamais à travers un obstacle
-  (player._aim_assist_target). Réglages aim.* (onglet Personnage).
+- Aide à la visée (manette seulement, aventure) : ralentissement du stick ×0,8 sur un monstre (angle 4° ou sa
+  silhouette), attraction légère (0,12 rad/s, 0,2 en visant) dans 5°, HORIZONTALE seulement (aim.pull_vertical = 0)
+  et coupée dès que le viseur est sur la silhouette : la tête reste visable. Portée 60 m, jamais à travers un
+  obstacle (player._aim_assist_target). Réglages aim.* (onglet Personnage).
 - Donjon « LE DOMAINE DE LA RONCE » (`scripts/dungeon.gd`, onglet Donjon du classeur) : arche de ronces au portail
   rouge près du Grand Arbre Mort (pois.gd _bramble_gate, dungeon.entrance_x/z) ; entrer consomme une CLÉ DE RONCE
   (objet key_ronce, recette 10 ronces + 2 écorces lunaires, icône OpenArt assets/ui/key_ronce.png). Le donjon est
