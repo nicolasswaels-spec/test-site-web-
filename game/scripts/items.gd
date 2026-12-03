@@ -34,6 +34,11 @@ static var LIST: Dictionary = _build()
 
 static func _build() -> Dictionary:
 	var d := BASE.duplicate(true)
+	for n in range(1, 7):   # potions de réinitialisation I à VI (caractéristiques) : assets/ui/potion_reset<n>.png
+		var rid := "potion_reset%d" % n
+		if AD.ITEMS.has(rid):
+			d[rid] = {"prop": "", "name": AD.ITEMS[rid]["name"], "icon": "res://assets/ui/potion_reset%d.png" % n,
+				"desc": AD.ITEMS[rid]["desc"], "how": AD.ITEMS[rid]["how"], "use": true, "reset": n}
 	for id in AD.ITEMS:
 		var it: Dictionary = AD.ITEMS[id]
 		if it.get("equip", false) and not d.has(id):   # équipements : assets/ui/equip/<id>.png (fiche : ÉQUIPER)

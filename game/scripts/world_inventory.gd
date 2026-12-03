@@ -31,6 +31,7 @@ var back_b: Button
 const QtyPicker = preload("res://scripts/qty_picker.gd")
 var slot_ids: Array[String] = []   # objet de chaque case remplie (repéré par la quête)
 const Items = preload("res://scripts/items.gd")
+const ProgR = preload("res://scripts/progression.gd")
 const CharacterPage = preload("res://scripts/character_page.gd")
 const CodexPage = preload("res://scripts/codex_page.gd")
 const TABS := ["OBJETS", "PERSONNAGE", "MÉTIERS", "BESTIAIRE", "RESSOURCES"]
@@ -330,6 +331,20 @@ func _max_use() -> int:
 	return n
 
 
+## Niveau maximum d'une potion de réinitialisation (classeur : items.<id>.max_level).
+func _reset_max(id: String) -> int:
+	return int(AD.V.get("items.%s.max_level" % id, 0))
+
+
+## Raison pour laquelle la potion de réinitialisation ne peut pas être bue ("" : elle peut).
+func _reset_block(id: String) -> String:
+	if int(ProgR.level_info()[0]) > _reset_max(id):
+		return "Trop tard : réservée aux niveaux %d et moins." % _reset_max(id)
+	if ProgR.points_spent() <= 0:
+		return "Aucun point investi : rien à réinitialiser."
+	return ""
+
+
 ## PV rendus par une potion de soin (AD.V « items.<id>.heal »), 0 sinon.
 func _heal(id: String) -> float:
 	return float(AD.V.get("items.%s.heal" % id, 0.0))
@@ -373,6 +388,16 @@ func _refresh_use() -> void:
 			else "DÉSACTIVÉE : si tu tombes, tu te réveilles à la stèle (perte de réputation) et la potion est gardée.") % int(round(float(AD.V["items.potion_revive.hp"]) * 100))
 		use_b.text = "DÉSACTIVER" if Settings.revive_on else "ACTIVER"
 		use_b.disabled = false
+		return
+	if int(Items.LIST[selected].get("reset", 0)) > 0:   # potion de réinitialisation des caractéristiques
+		qty.visible = false
+		var why := _reset_block(selected)
+		d_effect.text = "Rend les %d points investis (caractéristiques remises à 0) · ton niveau : %d · utilisable jusqu'au niveau %d" % [
+			ProgR.points_spent(), int(ProgR.level_info()[0]), _reset_max(selected)]
+		if why != "":
+			d_effect.text += "\n" + why
+		use_b.text = "BOIRE"
+		use_b.disabled = why != ""
 		return
 	qty.visible = true
 	use_b.text = "UTILISER ×%d" % k
@@ -418,6 +443,20 @@ func _use() -> void:
 		Settings.revive_on = not Settings.revive_on
 		Sfx.play("equip", -4.0, 1.3)
 		_refresh_use()
+		return
+	if int(Items.LIST.get(selected, {}).get("reset", 0)) > 0:
+		var rid := selected
+		if _reset_block(rid) != "":
+			return
+		p.hud.confirm(Items.LIST[rid]["name"], "Tous tes points de caractéristiques (%d) te seront rendus et tes caractéristiques remises à 0.\nLa potion est consommée." % ProgR.points_spent(), func():
+			Settings.stat_points = {}
+			Items.add(p, rid, -1)
+			p.hp = minf(p.hp, p.max_hp())
+			Sfx.play("coin", -2.0, 0.6)
+			p.hud.flash_message("Caractéristiques réinitialisées : %d points à répartir (PERSONNAGE)" % ProgR.points_free())
+			if Items.count(p, rid) <= 0:
+				selected = ""
+			_refresh())
 		return
 	if _heal(selected) > 0.0:
 		var before: float = p.hp

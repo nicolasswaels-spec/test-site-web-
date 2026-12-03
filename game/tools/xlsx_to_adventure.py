@@ -12,7 +12,7 @@ from openpyxl import load_workbook
 
 src, out = sys.argv[1], sys.argv[2]
 wb = load_workbook(src, data_only=False)
-KEY_RE = re.compile(r"^[a-z_]+(\.[a-z_]+)+$")
+KEY_RE = re.compile(r"^[a-z_][a-z0-9_]*(\.[a-z0-9_]+)+$")
 
 V = {}
 tables = {}
@@ -68,6 +68,8 @@ for r in need("items"):
     ident = str(r[4]).strip()
     items[ident] = {"name": str(r[0]).strip(), "desc": str(r[1] or "").replace("{soin}", "%g" % heal)
                     .replace("{grand_soin}", "%g" % V.get("items.potion_big.heal", 30)), "how": str(r[2] or "")}
+    for n_ in range(1, 7):
+        items[ident]["desc"] = items[ident]["desc"].replace("{reset%d}" % n_, "%g" % V.get("items.potion_reset%d.max_level" % n_, 0))
     name_to_id[str(r[0]).strip().upper()] = ident
 
 

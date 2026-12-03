@@ -455,6 +455,11 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   (rush_turn 1,2 rad/s, 1re moitié) ; 3e attaque SILLON DE RACINES : cabré root_windup 0,8 s avec bande orange au sol
   (direction figée au début), puis ligne de racines (classe RootLine) à 14 m/s sur 18 m, touche à 1,2 m de la ligne
   (root_dmg 7 × dégâts du niveau), lancée entre 5 et 16 m, recharge 7 s + 0-3 s. On l'esquive de côté (ou en sautant).
+- POTIONS DE RÉINITIALISATION I à VI (potion_reset1..6, Items._build ; icônes OpenArt assets/ui/potion_reset<n>.png) :
+  rendent tous les points de caractéristiques investis (Settings.stat_points = {}), avec confirmation, si niveau ≤
+  items.potion_reset<n>.max_level (20 / 50 / 100 / 150 / 190 / 200, onglet Créations du classeur). Pas encore de
+  recette (menu TEST seulement). Logique : world_inventory._reset_block / _use. xlsx_to_adventure accepte maintenant
+  des chiffres dans les clés (items.potion_reset1.max_level).
 
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 
