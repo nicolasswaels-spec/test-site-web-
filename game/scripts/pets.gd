@@ -2,7 +2,7 @@ extends RefCounted
 ## Animaux capturés (onglet ANIMAUX de l'inventaire), compagnon et enclos. Réglages : classeur, onglet « Animaux ».
 ##  - Settings.pets : [{id, sp ("moss" / "fawn"), lv, xp, t}] (au plus pets.slots) ; capturé au niveau 1 au filet (nets.gd).
 ##  - Settings.companion : id de l'animal équipé en COMPAGNON (-1 : aucun). Il gagne autant d'expérience que le
-##    joueur (Prog.add_xp), même courbe (AD.XP_LEVELS) sans plafond de rang, jusqu'au niveau pets.max_level.
+##    joueur (Prog.add_xp), courbe propre (pets.xp_first + pets.xp_step × (niv − 1)), jusqu'au niveau pets.max_level.
 ##    Chat mousse : +pets.moss.hp × (niveau − 1) PV max. Faon lunaire : +pets.fawn.loot × (niveau − 1) % de butin
 ##    et +pets.fawn.set_points point(s) de panoplie du faon (equipment.gd).
 ##  - Settings.pen : ids des animaux dans l'enclos (pen.slots places). Chacun produit sa ressource (AD.PETS) toutes
@@ -140,9 +140,9 @@ static func pen_take(id: int) -> void:
 # ---------------------------------------------------------------- niveaux
 
 ## Expérience pour passer du niveau lv au suivant (courbe du personnage).
+## XP pour passer du niveau lv à lv+1 : courbe propre aux animaux (pets.xp_first + pets.xp_step × (lv − 1)).
 static func need(lv: int) -> int:
-	var n: int = AD.XP_LEVELS.size()
-	return int(AD.XP_LEVELS[clampi(lv - 1, 0, n - 1)])
+	return maxi(1, int(AD.V["pets.xp_first"]) + int(AD.V["pets.xp_step"]) * maxi(0, lv - 1))
 
 
 ## Le joueur gagne n points d'expérience : le compagnon aussi. Renvoie les niveaux gagnés.

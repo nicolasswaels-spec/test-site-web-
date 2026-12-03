@@ -426,7 +426,7 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   une case du héros filtre par emplacement.
 - Donjon salle par salle (dungeon.gd) : portes KayKit (assets/dungeon/wall_doorway.glb, battant animé) entre chaque
   salle et son couloir. Entrer dans la salle suivante (ROOMS[cleared]) la ferme ; ses Ronceux apparaissent un par un
-  (dungeon.first_spawn, puis dungeon.spawn_delay = 5 s) ; tous vaincus : portes ouvertes, course sauvegardée
+  (dungeon.first_spawn, puis dungeon.spawn_delay = 5 s) ; tous vaincus : SEULE la porte vers la salle suivante s'ouvre (sortie de la salle libérée + entrée de la suivante, dr.out calculé par dungeon._leads_to ; pas de retour en arrière), course sauvegardée
   (Settings.dungeon_run = {cleared}, « progression/donjon_course »). À l'entrée avec une course en cours : choix
   REPRENDRE (sans clé, au centre de la dernière salle libérée) / RECOMMENCER (une clé) via hud.choice(). Une salle
   quittée en plein combat (mort) est à refaire en entière. Maître : renforts alpha.add_first = 5 s (niv. 1), puis toutes
@@ -599,7 +599,7 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - ANIMAUX (scripts/pets.gd ; Settings.pets « animaux », pet_next « animal_suivant ») : pets.slots 15 places, capturés
   niveau 1, onglet ANIMAUX de l'inventaire (pets_page.gd : compagnon, relâcher avec confirmation). Case COMPAGNON
   (Settings.companion « compagnon ») : gagne la même XP que le joueur (Prog.add_xp → Pets.on_player_xp) jusqu'au
-  niveau pets.max_level (100), courbe AD.XP_LEVELS. Chat mousse : +pets.moss.hp PV par niveau au-delà du 1er.
+  niveau pets.max_level (100), courbe propre bien plus douce que celle du personnage (XP L→L+1 = pets.xp_first 20 + pets.xp_step 8 × (L−1) : niv. 10 ≈ 470 XP, niv. 100 ≈ 41 000 XP). Chat mousse : +pets.moss.hp PV par niveau au-delà du 1er.
   Faon : +1 point de panoplie « faon » (pets.fawn.set_points) quel que soit le niveau, +pets.fawn.loot % de butin par
   niveau au-delà du 1er.
 - Le COMPAGNON équipé marche à côté du joueur 1 (scripts/companion_follow.gd, posé par main._start_world) : visuel

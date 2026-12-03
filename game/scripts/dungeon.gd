@@ -8,7 +8,7 @@ extends Node
 ##  - Salles fermées une à une (ROOMS) : chaque passage couloir / salle a une porte (KayKit wall_doorway).
 ##    On entre dans la salle suivante : ses portes se ferment, les Ronceux apparaissent UN PAR UN
 ##    (dungeon.per_room, un toutes les dungeon.spawn_delay s, niveau 1 dans la 1re salle ... 5 dans la 5e) ;
-##    tous vaincus : les portes s'ouvrent vers la salle suivante.
+##    tous vaincus : seule la porte vers la salle suivante s'ouvre (celles de derrière restent fermées).
 ##  - Salle du maître : le RONCEUX ALPHA (creature_bramble.gd, alpha = true) ; pendant le combat, renforts :
 ##    un Ronceux niv. 1 après alpha.add_first s, puis un toutes les alpha.add_every s, niveau +1 à chaque fois
 ##    jusqu'à alpha.add_lv_max (puis toujours ce niveau) ; au plus alpha.adds_max en vie.
@@ -642,8 +642,33 @@ func _doors() -> void:
 					_box(body, Vector3(sx * (ho + hw) * 0.5, hh * 0.5, 0), Vector3(hw - ho, hh, th))
 				_box(body, Vector3(0, 2.75 * k + (hh - 2.75 * k) * 0.5, 0), Vector3(ho * 2.0, hh - 2.75 * k, th))
 				var block := _box(body, Vector3(0, 2.75 * k * 0.5, 0), Vector3(ho * 2.0, 2.75 * k, th))
-				doors.append({"tag": tag, "leaf": leaf, "block": block, "cell": c + d, "pos": pos, "open": true})
+				doors.append({"tag": tag, "leaf": leaf, "block": block, "cell": c + d, "pos": pos, "open": true,
+					"out": _leads_to(c + d, tag) == _next_tag(tag)})
 	_update_doors(true)
+
+
+func _next_tag(tag: String) -> String:
+	var i := ROOMS.find(tag)
+	return ROOMS[i + 1] if i >= 0 and i + 1 < ROOMS.size() else ""
+
+
+## Salle où mène le couloir qui part de la case `start` (en tournant le dos à la salle `from`).
+func _leads_to(start: Vector2i, from: String) -> String:
+	var seen := {start: true}
+	var todo: Array[Vector2i] = [start]
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_front()
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if seen.has(n):
+				continue
+			seen[n] = true
+			var ch := _ch(n.x, n.y)
+			if ch == ".":
+				todo.append(n)
+			elif ch != "#" and ch != from:
+				return ch
+	return ""
 
 
 func _box(body: StaticBody3D, at: Vector3, size: Vector3) -> CollisionShape3D:
@@ -660,12 +685,14 @@ func _room_index(tag: String) -> int:
 	return ROOMS.find(tag)
 
 
-## Portes ouvertes : salles libérées, et salle suivante tant qu'on n'y est pas entré.
+## Portes ouvertes (hors combat) : seulement le chemin vers la salle suivante, c.-à-d. la porte de SORTIE de la
+## dernière salle libérée et la porte d'ENTRÉE de la salle à faire. Tout ce qui est derrière reste fermé :
+## pas de retour en arrière (sortie : portail du maître, potion de sphère ou mort).
 func _update_doors(instant := false) -> void:
 	closed_cells.clear()
 	for dr in doors:
 		var i := _room_index(dr["tag"])
-		var want: bool = i < cleared or (i == cleared and fight == "")
+		var want: bool = fight == "" and ((i == cleared and not dr["out"]) or (i == cleared - 1 and dr["out"]))
 		if not want:
 			closed_cells[dr["cell"]] = true
 		if want == dr["open"] and not instant:
@@ -762,7 +789,7 @@ func _room_cleared(p) -> void:
 	fight = ""
 	Settings.dungeon_run = {"cleared": cleared}
 	_update_doors()
-	p.hud.show_center("SALLE LIBÉRÉE", "Les portes s'ouvrent vers la salle suivante.", 2.5)
+	p.hud.show_center("SALLE LIBÉRÉE", "La porte vers la salle suivante s'ouvre.", 2.5)
 	Sfx.play("coin", -3.0, 0.9)
 	if main.has_method("save_now"):
 		main.save_now()

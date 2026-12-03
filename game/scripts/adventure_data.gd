@@ -233,6 +233,8 @@ const V := {
 	"nets.life": 2.5,
 	"pets.slots": 15.0,
 	"pets.max_level": 100.0,
+	"pets.xp_first": 20.0,
+	"pets.xp_step": 8.0,
 	"pets.moss.hp": 1.0,
 	"pets.fawn.loot": 0.2,
 	"pets.fawn.set_points": 1.0,

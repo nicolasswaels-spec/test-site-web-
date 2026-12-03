@@ -1204,7 +1204,9 @@ r = params(ws, r, [
 r = section(ws, r, "Animaux capturés et compagnon")
 r = params(ws, r, [
     ("Places pour les animaux", 15, "places", "Onglet ANIMAUX de l'inventaire (enclos compris). Plein : la capture est refusée.", "pets.slots"),
-    ("Niveau maximum d'un animal", 100, "niv.", "Capturé au niveau 1. Équipé en COMPAGNON, il gagne autant d'expérience que toi (même courbe que le personnage, sans plafond de rang).", "pets.max_level"),
+    ("Niveau maximum d'un animal", 100, "niv.", "Capturé au niveau 1. Équipé en COMPAGNON, il gagne autant d'expérience que toi (courbe propre aux animaux, ci-dessous).", "pets.max_level"),
+    ("XP du niveau 1 au niveau 2 (animal)", 20, "XP", "Courbe des animaux, bien plus douce que celle du personnage : XP pour passer de L à L+1 = ce nombre + pas × (L − 1).", "pets.xp_first"),
+    ("Pas de la courbe d'XP (animal)", 8, "XP", "Avec 20 et 8 : niveau 10 en ~470 XP, niveau 50 en ~10 400 XP, niveau 100 en ~41 000 XP (le personnage : 100 XP pour son niveau 2, ~105 000 XP pour son niveau 21).", "pets.xp_step"),
     ("Chat mousse : PV par niveau", 1, "PV", "Compagnon : + ce nombre × (niveau − 1) PV maximum (niveau 2 : +1 ... niveau 100 : +99).", "pets.moss.hp"),
     ("Faon lunaire : butin par niveau", 0.2, "% butin", "Compagnon : + ce nombre × (niveau − 1) % de butin.", "pets.fawn.loot"),
     ("Faon lunaire : points de panoplie du faon", 1, "pts", "Compagnon : compte comme ce nombre de points dans la panoplie du faon lunaire (quel que soit son niveau).", "pets.fawn.set_points"),
