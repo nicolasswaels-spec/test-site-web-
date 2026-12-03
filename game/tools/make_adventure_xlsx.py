@@ -271,17 +271,21 @@ for i, (a, f, u, n) in enumerate([
 r += 5
 r = section(ws, r, "Munitions (roue de sélection : maintenir R / X)")
 table_mark(ws, r, "ammo")
-header(ws, r, ["Munition", "Dégâts en plus", "Objet consommé", "Description", "Identifiant"])
-for i, (nm, bonus, item, desc, ident) in enumerate([
-        ("BALLES ORDINAIRES", 0, "", "Infinies.", "base"),
-        ("BALLES EN BOIS", 10, "BALLES EN BOIS", "Plus de dégâts. Le chargeur se remplit avec ce qu'il reste ; à court, retour aux balles ordinaires.", "wood")]):
+header(ws, r, ["Munition", "Dégâts en plus", "Objet consommé", "Description", "Identifiant", "Débloquée par (amélioration)", "Cible favorite", "× dégâts contre elle"])
+for i, (nm, bonus, item, desc, ident, unl, vs, vsm) in enumerate([
+        ("BALLES ORDINAIRES", 0, "", "Infinies.", "base", "", "", None),
+        ("BALLES EN BOIS", 10, "BALLES EN BOIS", "Plus de dégâts. Le chargeur se remplit avec ce qu'il reste ; à court, retour aux balles ordinaires.", "wood", "", "", None),
+        ("BALLES EN ARGENT", 15, "BALLES EN ARGENT", "Argent poli gravé de runes lunaires : plus de dégâts, et ×1,5 contre les loups-garous.", "silver", "ammo", "wolf", 1.5)]):
     put(ws, r + 1 + i, 1, nm, BLUE)
     put(ws, r + 1 + i, 2, bonus, BLUE, align=Alignment(horizontal="center"))
     put(ws, r + 1 + i, 3, item, BLUE)
     put(ws, r + 1 + i, 4, desc, NOTE).alignment = WRAP
     put(ws, r + 1 + i, 5, ident, GREY)
-r += 4
-ws.cell(row=r, column=1, value="Dégâts en plus : ajoutés aux dégâts de l'arme (pistolet usé 20 -> 30 avec des balles en bois). 6 emplacements dans la roue.").font = NOTE
+    put(ws, r + 1 + i, 6, unl, BLUE)
+    put(ws, r + 1 + i, 7, vs, BLUE)
+    put(ws, r + 1 + i, 8, vsm, BLUE, align=Alignment(horizontal="center"))
+r += 5
+ws.cell(row=r, column=1, value="Cible favorite : wolf (loup-garou), boar, bramble, champi, moss... Dégâts en plus : ajoutés aux dégâts de l'arme (pistolet usé 20 -> 30 avec des balles en bois). 6 emplacements dans la roue.").font = NOTE
 r += 2
 r = section(ws, r, "Améliorations du pistolet usé (menu de la sphère, AMÉLIORATIONS)")
 table_mark(ws, r, "weapon_upgrades")
@@ -289,13 +293,17 @@ header(ws, r, ["Branche", "Nom", "Niveau", "Effet", "Unité", "Rang requis", "Qu
 for i, row_v in enumerate([
         ("mag", "CHARGEUR", 1, 2, "balles en plus", "VOYAGEUR", "", "RONCE", 15, "FEUILLE DE CHAT MOUSSE", 20),
         ("handling", "MANIABILITÉ", 1, 0.15, "rechargement plus rapide (%)", "VOYAGEUR", "", "MINERAI DE BRAISE", 5, "ÉCORCE LUNAIRE", 15),
-        ("power", "PUISSANCE MAGIQUE", 1, 5, "dégâts en plus", "VOYAGEUR", "PREMIER VOYAGE", "CŒUR DE RONCE", 1, "", None)]):
+        ("power", "PUISSANCE MAGIQUE", 1, 5, "dégâts en plus", "VOYAGEUR", "INFILTRER LE DOMAINE DES RONCES", "CŒUR DE RONCE", 1, "", None),
+        ("mag", "CHARGEUR", 2, 3, "balles en plus", "GARDIEN DES SPHÈRES", "", "RONCE", 40, "CROC D'ÉCORCE", 10),
+        ("handling", "MANIABILITÉ", 2, 0.15, "rechargement plus rapide (%)", "GARDIEN DES SPHÈRES", "", "MINERAI DE BRAISE", 20, "RÉSINE D'AMBRE", 10),
+        ("power", "PUISSANCE MAGIQUE", 2, 8, "dégâts en plus", "GARDIEN DES SPHÈRES", "", "CŒUR DE RONCE", 3, "ÉPINE MAÎTRESSE", 1),
+        ("ammo", "BALLES EN ARGENT", 1, 0, "débloque la fabrication des balles en argent", "GARDIEN DES SPHÈRES", "", "QUARTZ LUNAIRE", 10, "MINERAI DE BRAISE", 10)]):
     for c, v in enumerate(row_v):
         f_ = GREY if c == 0 else BLUE
         put(ws, r + 1 + i, c + 1, v, f_, "0%" if (c == 3 and isinstance(v, float)) else None,
             align=Alignment(horizontal="center") if isinstance(v, (int, float)) else None)
-r += 5
-ws.cell(row=r, column=1, value="Un niveau par ligne (ajouter « CHARGEUR niveau 2 »... plus tard). Rang requis : palier débloqué par le passage de rang. Quête requise : bloque l'amélioration tant que la quête n'est pas finie (PREMIER VOYAGE : à venir).").font = NOTE
+r += 9
+ws.cell(row=r, column=1, value="Un niveau par ligne. Rang requis : rang de réputation à atteindre (GARDIEN DES SPHÈRES = niveau 5 ; il débloque aussi le palier 2). Quête requise : nom d'une quête secondaire (à VALIDER à la sphère). Branche ammo : débloque la munition dont la colonne « Débloquée par » vaut ammo (tableau Munitions).").font = NOTE
 r += 2
 r = section(ws, r, "Armes à venir (à définir)")
 header(ws, r, ["Arme", "Dégâts", "Intervalle (s)", "Chargeur", "Comment l'obtenir"])
@@ -685,7 +693,9 @@ STEPS = [(1, "Lire le livre devant la stèle", "", "Chemin lumineux + repère ju
          (6, "Un défi pour de la réputation : « À bas les Ronceux »", 5, "Compteur ; puis la sphère est indiquée, onglet DÉFIS, bouton VALIDER.", "Défi (onglet Défis)"),
          (7, "Une réputation grandissante : passer au rang suivant", "", "Sphère indiquée, OFFRANDE : dons puis passage de rang.", "Rang VOYAGEUR"),
          (8, "Accepter une quête de la sphère, puis la réussir et la valider", "", "Sphère indiquée, onglet QUÊTES (débloqué ici), ACCEPTER ; puis le Grand Arbre Mort.", "Quête « Infiltrer le domaine des ronces »"),
-         (9, "Étape à venir", "", "", "")]
+         (9, "Amélioration d'arme : améliorer toutes les pièces du pistolet au niveau 1", 3, "Sphère indiquée, AMÉLIORATIONS, puis chaque AMÉLIORER (chargeur, maniabilité, puissance magique).", ""),
+         (10, "Une réputation remarquable : atteindre le niveau 5 de réputation (GARDIEN DES SPHÈRES)", "", "Réputation affichée ; offrandes de passage à la sphère.", "Améliorations du pistolet niveau 2 (dont les balles en argent)"),
+         (11, "Étape à venir", "", "", "")]
 for i, (n, obj, q, aid, rew) in enumerate(STEPS):
     row = r + 1 + i
     put(ws, row, 1, n, align=Alignment(horizontal="center"))
@@ -764,15 +774,17 @@ ws.cell(row=r, column=1, value=("Points de panoplie = somme des niveaux des obje
                                 "1 objet niveau 3 = 3 points ; 1 niveau 3 + 2 niveau 1 = 5 points). Bonus entiers pour les points fixes "
                                 "(arrondi à l'inférieur), au dixième pour les %.")).font = NOTE
 r += 1
-ws.cell(row=r, column=1, value="Objectifs possibles : kill_bramble (Ronceux vaincus), kill_champi (Champignards vaincus), harvest (récoltes réussies). Ils ne comptent que si l'objet est porté.").font = NOTE
+ws.cell(row=r, column=1, value="Niveau requis : niveau du personnage à partir duquel l'objet peut être équipé. Objectifs possibles : kill_bramble (Ronceux vaincus), kill_champi (Champignards vaincus), harvest (récoltes réussies). Ils ne comptent que si l'objet est porté.").font = NOTE
 r += 2
 r = section(ws, r, "Objets (lus par le jeu)")
 table_mark(ws, r, "equipment")
-header(ws, r, ["Identifiant", "Nom", "Panoplie", "Emplacement", "Carac 1", "Carac 2", "", "Description"])
+header(ws, r, ["Identifiant", "Nom", "Panoplie", "Emplacement", "Carac 1", "Carac 2", "Niveau requis", "Description"])
+EQ_REQ = {"ronce": 1, "faon": 3, "myc": 6}    # niveau requis du 1er objet ; puis +1 par emplacement (amulette, anneau, ceinture, bottes, cape)
+SLOT_ORDER = ["amulet", "ring", "belt", "boots", "cape"]
 for i, (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in enumerate(EQUIP):
     rr = r + 1 + i
-    for c_, v in enumerate([i_, n_, pn, sl, c1, c2, "", d_]):
-        put(ws, rr, c_ + 1, v, GREY if c_ in (0, 2, 3, 4, 5) else BLUE)
+    for c_, v in enumerate([i_, n_, pn, sl, c1, c2, EQ_REQ[pn] + SLOT_ORDER.index(sl), d_]):
+        put(ws, rr, c_ + 1, v, GREY if c_ in (0, 2, 3, 4, 5) else BLUE, align=Alignment(horizontal="center") if c_ == 6 else None)
 r += len(EQUIP) + 2
 r = section(ws, r, "Niveaux des objets (lus par le jeu) : valeurs des caractéristiques et objectif pour passer au niveau suivant")
 table_mark(ws, r, "equip_levels")
@@ -887,17 +899,17 @@ ws = sheet("Réputation", "RÉPUTATION", "Affichée dans le menu de la sphère. 
 r = section(ws, 4, "Rangs de réputation (lus par le jeu)")
 table_mark(ws, r, "reputation")
 header(ws, r, ["Rang", "Réputation requise", "Ce que ça apporte"])
-REP = [("INCONNU", 0, "Départ."), ("VOYAGEUR", 100, "À définir"), ("AMI DE LA FORÊT", 300, "À définir"),
-       ("PROTECTEUR", 700, "À définir"), ("GARDIEN DES SPHÈRES", 1500, "À définir"), ("HÉROS DES SPHÈRES", 3000, "À définir")]
+REP = [("INCONNU", 0, "Départ. Niveau 1."), ("VOYAGEUR", 100, "Niveau 2 : niveau max 10, améliorations du pistolet niveau 1"), ("AMI DE LA FORÊT", 300, "Niveau 3 : à définir"),
+       ("PROTECTEUR", 700, "Niveau 4 : à définir"), ("GARDIEN DES SPHÈRES", 1500, "Niveau 5 : améliorations du pistolet niveau 2 (dont les balles en argent)"), ("HÉROS DES SPHÈRES", 3000, "Niveau 6 : à définir")]
 for i, (n, need, eff) in enumerate(REP):
     row = r + 1 + i
     put(ws, row, 1, n, BLUE)
     put(ws, row, 2, need, BLUE, "#,##0", align=Alignment(horizontal="center"))
-    put(ws, row, 3, eff, BLACK, fill=None if eff == "Départ." else TODO_FILL)
+    put(ws, row, 3, eff, BLACK, fill=TODO_FILL if "à définir" in eff else None)
 r += len(REP) + 3
 r = section(ws, r, "Limite actuelle (lue par le jeu)")
 r = params(ws, r, [
-    ("Rang maximum pour l'instant", 2, "rang", "2 = VOYAGEUR. Pour passer au rang suivant : réputation au maximum PUIS offrande de passage (ci-dessous).", "rep.rank_cap"),
+    ("Rang maximum pour l'instant", 5, "rang", "5 = GARDIEN DES SPHÈRES (niveau 5). 2 = VOYAGEUR. Pour passer au rang suivant : réputation au maximum PUIS offrande de passage (ci-dessous).", "rep.rank_cap"),
     ("Perte à la mort", 0.2, "%", "Part de la réputation TOTALE du rang en cours (INCONNU : 20 % de 100 = 20), même si l'on en a moins ; jamais sous 0.", "rep.death_loss"),
 ])
 r = section(ws, r, "Offrande à la sphère : dons (lus par le jeu)")
@@ -912,11 +924,16 @@ r = section(ws, r, "Offrande à la sphère : passage de rang (lu par le jeu)")
 table_mark(ws, r, "rankups")
 header(ws, r, ["Rang atteint", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2", "Ingrédient 3", "Quantité 3",
                "Récompense : niveau max d'expérience", "Récompense : améliorations d'armes (palier)"])
-for i, row_v in enumerate([("VOYAGEUR", "FEUILLE DE CHAT MOUSSE", 10, "ÉCORCE LUNAIRE", 3, "MINERAI DE BRAISE", 1, 10, 1)]):
+RANKS_UP = [("VOYAGEUR", "FEUILLE DE CHAT MOUSSE", 10, "ÉCORCE LUNAIRE", 3, "MINERAI DE BRAISE", 1, 10, 1),
+            ("AMI DE LA FORÊT", "FEUILLE DE CHAT MOUSSE", 20, "ÉCORCE LUNAIRE", 8, "MINERAI DE BRAISE", 3, None, None),
+            ("PROTECTEUR", "RONCE", 20, "SPORES DE CHAMPIGNARD", 15, "QUARTZ LUNAIRE", 3, None, None),
+            ("GARDIEN DES SPHÈRES", "CŒUR DE RONCE", 3, "CŒUR DE MYCÉLIUM", 2, "ÉPINE MAÎTRESSE", 1, None, 2)]
+for i, row_v in enumerate(RANKS_UP):
     for c, v in enumerate(row_v):
-        put(ws, r + 1 + i, c + 1, v, BLUE, align=Alignment(horizontal="center") if isinstance(v, int) else None)
-r += 3
-ws.cell(row=r, column=1, value="Possible seulement quand la réputation est au maximum du rang. La réserve des défis est versée au passage. Les récompenses sont affichées dans la confirmation.").font = NOTE
+        put(ws, r + 1 + i, c + 1, v, BLUE, align=Alignment(horizontal="center") if isinstance(v, int) else None,
+            fill=TODO_FILL if (i in (1, 2) and c in (7, 8)) or (i >= 1 and 1 <= c <= 6) else None)
+r += len(RANKS_UP) + 2
+ws.cell(row=r, column=1, value="Coûts des rangs 3 à 5 et récompenses des rangs 3 et 4 : provisoires (en jaune), à définir. Possible seulement quand la réputation est au maximum du rang. La réserve des défis est versée au passage. Les récompenses sont affichées dans la confirmation.").font = NOTE
 r += 2
 r = section(ws, r, "Gagner de la réputation")
 header(ws, r, ["Action", "Réputation", "Notes"])
@@ -1003,7 +1020,9 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
          ("BALLES EN BOIS", "Taillées dans l'écorce lunaire, encore parcourues de sève : elles frappent plus fort que les balles ordinaires. Maintiens R / X pour les choisir.",
           "Création à la sphère (1 écorce lunaire = 10 balles).", "non", "wood_bullet"),
          ("CLÉ DE RONCE", "Une clé de bois noir et de ronces tressées, au cœur rougeoyant. Elle ouvre le passage vers le Domaine de la ronce, près du Grand Arbre Mort.",
-          "Création à la sphère, ou quête « Infiltrer le domaine des ronces ».", "non", "key_ronce")]
+          "Création à la sphère, ou quête « Infiltrer le domaine des ronces ».", "non", "key_ronce"),
+         ("BALLES EN ARGENT", "Argent poli gravé de runes lunaires. Plus de dégâts que le bois, et les loups-garous les craignent (×1,5). Maintiens R / X pour les choisir.",
+          "Création à la sphère (amélioration BALLES EN ARGENT du pistolet).", "non", "silver_bullet")]
 # butin des créatures (commun / rare) : 4 premiers monstres + tools/loot_defs.py
 ITEMS += [(n, d, "%s (%s)." % (mn, "rare" if rr else "commun"), "non", i) for (i, n, rr, mid, mn, d, en) in LOOT_DEFS]
 ITEMS += [(n, d, h, "non", i) for (n, d, h, i) in [('RONCE', 'Une bouture de ronce noire aux épines encore rougies. Souple et coriace.', 'Ronceux (commun).', 'bramble_thorn'), ('CŒUR DE RONCE', "Un cœur d'épines tressées, où bat encore une lueur rouge. Rare.", 'Ronceux (rare).', 'bramble_heart'), ('SPORES DE CHAMPIGNARD', 'Une petite bourse de spores luminescentes. Ne pas respirer.', 'Champignard (commun).', 'spores'), ('CŒUR DE MYCÉLIUM', 'Un noyau de filaments blancs où poussent de minuscules champignons lumineux. Rare.', 'Champignard (rare).', 'mycelium_heart'), ("CROC D'ÉCORCE", "Un croc de bois dur, aussi tranchant qu'une lame.", 'Loup-écorce (commun).', 'bark_fang'), ("ŒIL D'AMBRE", "Une gemme d'ambre en forme d'œil, tiède, qui semble encore regarder. Rare.", 'Loup-écorce (rare).', 'amber_eye'), ('RACINE NOUEUSE', 'Un morceau de racine épais et noueux, encore plein de terre.', 'Sanglier-racine (commun).', 'knotted_root'), ('DÉFENSE ANCESTRALE', 'Une défense de racine polie, veinée de sève dorée et gravée de runes. Rare.', 'Sanglier-racine (rare).', 'ancestral_tusk')]]
@@ -1039,9 +1058,11 @@ for j, (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in enumerate(EQUIP):
     put(ws, rr, 6, 1, BLUE, align=Alignment(horizontal="center"))
     put(ws, rr, 7, "", BLUE)
 rr = r + 3 + len(EQUIP)
-for c_, v in enumerate(["CLÉ DE RONCE", "RONCE", 10, "ÉCORCE LUNAIRE", 2, 1, ""]):
+for c_, v in enumerate(["CLÉ DE RONCE", "RONCE", 3, "ÉCORCE LUNAIRE", 2, 1, ""]):
     put(ws, rr, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5) else None)
-r += 5 + len(EQUIP)
+for c_, v in enumerate(["BALLES EN ARGENT", "QUARTZ LUNAIRE", 1, "MINERAI DE BRAISE", 1, 10, "amélioration : balles en argent"]):
+    put(ws, rr + 1, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5) else None)
+r += 6 + len(EQUIP)
 ws.cell(row=r, column=1, value="Les noms doivent être ceux du tableau des ressources. Chats mousse à caresser pour une potion = quantité ÷ feuilles par caresse.").font = NOTE
 
 # ================================================================== Lieux

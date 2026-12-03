@@ -425,9 +425,10 @@ func _rank_up() -> void:
 ## MAGIQUE, chargeur : CHARGEUR, culasse : MANIABILITÉ) et, au bout, la fiche de l'amélioration (niveau,
 ## effet, coût, condition, AMÉLIORER avec confirmation). Données : AD.WEAPON_UPGRADES (onglet Armes).
 const UPG_LAYOUT := {   # branche -> [position de la fiche, point visé sur l'image du pistolet (640 × 412)]
-	"power": [Vector2(0, 10), Vector2(145, 190)],
-	"mag": [Vector2(0, 290), Vector2(92, 388)],
-	"handling": [Vector2(960, 120), Vector2(430, 42)],
+	"power": [Vector2(0, 0), Vector2(145, 190)],
+	"mag": [Vector2(0, 262), Vector2(92, 388)],
+	"handling": [Vector2(960, 0), Vector2(430, 42)],
+	"ammo": [Vector2(960, 282), Vector2(612, 82)],
 }
 const PISTOL_POS := Vector2(300, 60)
 
@@ -476,25 +477,26 @@ func _build_upgrades(col: VBoxContainer) -> void:
 		st.border_color = RUNE_DIM
 		st.set_border_width_all(2)
 		st.set_corner_radius_all(6)
-		st.set_content_margin_all(12)
+		st.set_content_margin_all(10)
 		pc.add_theme_stylebox_override("panel", st)
 		canvas.add_child(pc)
 		var c := VBoxContainer.new()
 		c.add_theme_constant_override("separation", 4)
 		pc.add_child(c)
-		var nm := _label("", 22, Color(1.0, 0.85, 0.5), false)
+		var nm := _label("", 19, Color(1.0, 0.85, 0.5), false)
 		c.add_child(nm)
-		var lv := _label("", 15, Color(0.7, 0.75, 0.85), false)
+		var lv := _label("", 14, Color(0.7, 0.75, 0.85), false)
 		c.add_child(lv)
-		var ef := _label("", 16, Color(0.6, 1.0, 0.75), false)
+		var ef := _label("", 14, Color(0.6, 1.0, 0.75), false)
 		ef.custom_minimum_size = Vector2(256, 0)
 		c.add_child(ef)
 		var cost := VBoxContainer.new()
 		c.add_child(cost)
-		var lock := _label("", 15, Color(1.0, 0.55, 0.45), false)
+		var lock := _label("", 14, Color(1.0, 0.55, 0.45), false)
 		lock.custom_minimum_size = Vector2(256, 0)
 		c.add_child(lock)
-		var buy := _button("AMÉLIORER", 18, true)
+		var buy := _button("AMÉLIORER", 17, true)
+		buy.custom_minimum_size = Vector2(0, 40)
 		var bid: String = b
 		buy.pressed.connect(func(): _ask_upgrade(bid))
 		c.add_child(buy)
@@ -520,6 +522,13 @@ func _upg_effect(u: Dictionary, b: String) -> String:
 		"power":
 			var d: float = p.gun_damage(0)
 			return "+%d dégâts par balle (%d → %d)" % [int(v), int(d), int(d + v * Prog.damage_mult())]
+		"ammo":
+			for a in AD.AMMO:
+				if String(a.get("upgrade", "")) == b:
+					var t := "Débloque la fabrication des %s (+%d dégâts" % [String(a["name"]), int(a["bonus"])]
+					if float(a.get("vs_mult", 1.0)) > 1.0:
+						t += ", ×%s contre les %s" % [String.num(float(a["vs_mult"]), 1).replace(".", ","), "loups-garous" if a["vs"] == "wolf" else String(a["vs"])]
+					return t + ")"
 	return ""
 
 
@@ -539,7 +548,7 @@ func _refresh_upgrades() -> void:
 		for k in (c["cost"] as Control).get_children():
 			k.queue_free()
 		if u.is_empty():
-			(c["effect"] as Label).text = "Amélioration au maximum."
+			(c["effect"] as Label).text = "Débloquées : à fabriquer à la sphère (CRÉATION)." if b == "ammo" else "Amélioration au maximum."
 			(c["lock"] as Label).text = ""
 			(c["buy"] as Button).visible = false
 			continue
@@ -562,7 +571,7 @@ func _refresh_upgrades() -> void:
 			r.add_child(l)
 			(c["cost"] as Control).add_child(r)
 		var lock := Prog.upgrade_lock(u)
-		(c["lock"] as Label).text = ("🔒 " + lock) if lock != "" else ""
+		(c["lock"] as Label).text = ("VERROUILLÉ · " + lock) if lock != "" else ""
 		(c["buy"] as Button).visible = true
 		(c["buy"] as Button).disabled = lock != "" or not Prog.upgrade_affordable(p, u)
 

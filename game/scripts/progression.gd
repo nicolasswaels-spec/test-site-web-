@@ -362,10 +362,44 @@ static func upgrade_lock(u: Dictionary) -> String:
 		if AD.REPUTATION[i][0] == u["rank"]:
 			need = i
 	if rank() < need or upgrade_tier() < int(u["level"]):
-		return "Débloqué au rang %s" % u["rank"]
-	if u["quest"] != "" and not Settings.quests_done.has(u["quest"]):
-		return "Terminer la quête « %s »" % String(u["quest"]).capitalize()
+		return "réputation niveau %d (%s)" % [need + 1, String(u["rank"]).to_lower()]
+	var q := String(u["quest"])
+	if q != "" and not quest_ok(q):
+		var l := q.to_lower()
+		return "Valider la quête « %s »" % (l.substr(0, 1).to_upper() + l.substr(1))
 	return ""
+
+
+## Quête requise remplie : quête secondaire (id ou nom) validée à la sphère, sinon quête nommée terminée.
+static func quest_ok(q: String) -> bool:
+	for d in AD.SIDE_QUESTS:
+		if d["id"] == q or String(d["name"]).to_upper() == q.to_upper():
+			return side_state(d["id"]) == "claimed"
+	return Settings.quests_done.has(q)
+
+
+## Branches dont le niveau 1 est accessible dès le rang VOYAGEUR (étape 9 : toutes au niveau 1).
+static func tier1_branches() -> Array:
+	var out := []
+	for u in AD.WEAPON_UPGRADES:
+		if int(u["level"]) != 1:
+			continue
+		var need := 0
+		for i in AD.REPUTATION.size():
+			if AD.REPUTATION[i][0] == u["rank"]:
+				need = i
+		if need <= 1 and not out.has(u["id"]):
+			out.append(u["id"])
+	return out
+
+
+## Nombre de branches de tier1_branches() au niveau 1 ou plus.
+static func tier1_done() -> int:
+	var n := 0
+	for b in tier1_branches():
+		if upgrade_level(b) >= 1:
+			n += 1
+	return n
 
 
 static func upgrade_affordable(p, u: Dictionary) -> bool:
@@ -383,4 +417,7 @@ static func buy_upgrade(p, u: Dictionary) -> bool:
 	for k in u["cost"]:
 		Items.add(p, k, -int(u["cost"][k]))
 	Settings.weapon_upg[u["id"]] = int(u["level"])
+	for a in AD.AMMO:   # munition débloquée par cette branche (balles en argent) : recette de la sphère
+		if String(a.get("upgrade", "")) == u["id"] and a["item"] != "":
+			Settings.unlocks[a["item"]] = true
 	return true

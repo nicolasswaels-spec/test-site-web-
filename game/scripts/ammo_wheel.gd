@@ -7,7 +7,8 @@ extends Control
 const AD = preload("res://scripts/adventure_data.gd")
 const SLOTS := 6
 const BG := "res://assets/ui/ammo_wheel.png"
-const ICONS := {"base": "res://assets/ui/ammo_base.png", "wood": "res://assets/ui/ammo_wood.png"}
+const ICONS := {"base": "res://assets/ui/ammo_base.png", "wood": "res://assets/ui/ammo_wood.png", "silver": "res://assets/ui/ammo_silver.png",
+	"rock": "res://assets/ui/ammo_rock.png", "lava": "res://assets/ui/ammo_lava.png", "lightning": "res://assets/ui/ammo_lightning.png"}
 const RADIUS := 250.0
 
 var p
@@ -100,6 +101,12 @@ func _draw() -> void:
 		if i >= AD.AMMO.size():
 			continue
 		var d: Dictionary = AD.AMMO[i]
+		if String(d.get("upgrade", "")) != "" and not Settings.unlocks.has(d["item"]):
+			var tex0: Texture2D = icons.get(d["id"])
+			if tex0:
+				draw_texture_rect(tex0, Rect2(sc - Vector2(46, 52), Vector2(92, 92)), false, Color(0.25, 0.25, 0.3, 0.6 * k))
+			_text(font, sc + Vector2(0, 58), "VERROUILLÉ", 14, Color(0.75, 0.75, 0.8, k))
+			continue
 		var stock: int = p.ammo_stock(d["id"]) if p else -1
 		var empty := stock == 0
 		var tex: Texture2D = icons.get(d["id"])
@@ -116,6 +123,8 @@ func _draw() -> void:
 		_text(font, c + Vector2(0, -6), d["name"], 20, Color(1.0, 0.88, 0.5, k))
 		var b := float(d["bonus"])
 		_text(font, c + Vector2(0, 20), ("+%d dégâts" % int(b)) if b > 0 else "dégâts normaux", 16, Color(0.75, 0.95, 0.85, k))
+		if float(d.get("vs_mult", 1.0)) > 1.0:
+			_text(font, c + Vector2(0, 42), "×%s contre les %s" % [String.num(float(d["vs_mult"]), 1).replace(".", ","), _vs_name(String(d["vs"]))], 15, Color(0.75, 0.85, 1.0, k))
 	_text(font, c + Vector2(0, RADIUS * 1.12 + 10), "Relâche pour choisir", 16, Color(1, 1, 1, 0.6 * k))
 
 
@@ -125,3 +134,10 @@ func _text(font: Font, at: Vector2, t: String, sz: int, col: Color) -> void:
 	for o in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
 		draw_string(font, pos + o * 1.6, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, Color(0.05, 0.03, 0.02, col.a))
 	draw_string(font, pos, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)
+
+
+static func _vs_name(id: String) -> String:
+	match id:
+		"wolf": return "loups-garous"
+		"boar": return "sangliers"
+	return id

@@ -11,6 +11,7 @@ extends RefCounted
 ## poison (% des dégâts réinfligés sur equip.poison_time s), hp (vie), loot (% de butin).
 
 const AD = preload("res://scripts/adventure_data.gd")
+const Prog = preload("res://scripts/progression.gd")
 const MAX_LEVEL := 5
 const SLOTS := ["amulet", "ring", "belt", "boots", "cape"]
 const SLOT_NAMES := {"amulet": "AMULETTE", "ring": "ANNEAU", "belt": "CEINTURE", "boots": "BOTTES", "cape": "CAPE",
@@ -81,13 +82,34 @@ static func is_equipped(id: String) -> bool:
 	return Settings.equipped.values().has(id)
 
 
-static func equip(id: String) -> void:
+## Niveau du personnage requis pour équiper l'objet (classeur : « Niveau requis »).
+static func req(id: String) -> int:
+	return int(def(id).get("req", 1))
+
+
+static func can_equip(id: String) -> bool:
+	return Prog.level_info()[0] >= req(id)
+
+
+## Retire les objets portés dont le niveau requis n'est pas atteint (ancienne sauvegarde). Renvoie leurs noms.
+static func enforce_levels() -> Array:
+	var off := []
+	for slot in Settings.equipped.keys():
+		var id: String = Settings.equipped[slot]
+		if not def(id).is_empty() and not can_equip(id):
+			Settings.equipped.erase(slot)
+			off.append(def(id)["name"])
+	return off
+
+
+static func equip(id: String) -> bool:
 	var d := def(id)
-	if d.is_empty():
-		return
+	if d.is_empty() or not can_equip(id):
+		return false
 	Settings.equipped[d["slot"]] = id
 	if not Settings.equip_prog.has(id):
 		Settings.equip_prog[id] = {"lv": 1, "n": 0}
+	return true
 
 
 static func unequip(slot: String) -> void:

@@ -184,7 +184,8 @@ for r in need("equipment"):
         raise SystemExit(f"Équipement {eid} : absent du tableau des ressources")
     items[eid]["equip"] = True
     equipment[eid] = {"name": str(r[1]).strip(), "set": str(r[2]).strip(), "slot": str(r[3]).strip(),
-                      "stat1": str(r[4] or "").strip(), "stat2": str(r[5] or "").strip(), "desc": str(r[7] or ""), "levels": []}
+                      "stat1": str(r[4] or "").strip(), "stat2": str(r[5] or "").strip(), "desc": str(r[7] or ""),
+                      "req": int(num(r[6], f"Équipement {eid} niveau requis")) if r[6] not in (None, "") else 1, "levels": []}
 for r in need("equip_levels"):
     eid = str(r[0]).strip()
     if eid not in equipment:
@@ -214,7 +215,9 @@ for r in need("challenges"):
 ammo = []
 for r in need("ammo"):
     ammo.append({"id": str(r[4]).strip(), "name": str(r[0]).strip(), "bonus": num(r[1], f"Munition {r[0]}"),
-                 "item": item_id(r[2], f"Munition {r[0]}") if r[2] not in (None, "") else "", "desc": str(r[3] or "")})
+                 "item": item_id(r[2], f"Munition {r[0]}") if r[2] not in (None, "") else "", "desc": str(r[3] or ""),
+                 "upgrade": str(r[5] or "").strip(), "vs": str(r[6] or "").strip(),
+                 "vs_mult": num(r[7], f"Munition {r[0]} multiplicateur") if r[7] not in (None, "") else 1.0})
 
 
 def gd(v, ind=0):

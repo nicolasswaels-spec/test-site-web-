@@ -1387,13 +1387,24 @@ static func ammo_def(id: String) -> Dictionary:
 ## Réserve d'une munition (-1 : infinie).
 func ammo_stock(id: String) -> int:
 	var item: String = ammo_def(id)["item"]
-	return -1 if item == "" else int(get(RES_PROPS[item]))
+	return -1 if item == "" else load("res://scripts/items.gd").count(self, item)
 
 
 func _add_ammo_stock(id: String, n: int) -> void:
 	var item: String = ammo_def(id)["item"]
 	if item != "":
-		set(RES_PROPS[item], maxi(0, int(get(RES_PROPS[item])) + n))
+		load("res://scripts/items.gd").add(self, item, n)
+
+
+## Multiplicateur de la munition du chargeur contre une créature (balles en argent : ×1,5 contre les loups-garous).
+func ammo_vs(cr) -> float:
+	if not explore or cr == null:
+		return 1.0
+	var d := ammo_def(mag_type)
+	var vs := String(d.get("vs", ""))
+	if vs == "" or cr.get("kind") != vs:
+		return 1.0
+	return float(d.get("vs_mult", 1.0))
 
 
 ## Dégâts en plus de la munition du chargeur (balles en bois...).
@@ -1493,6 +1504,7 @@ func _shoot() -> void:
 			var dmg := gun_damage(weapon) + ammo_bonus() + (Equip.stat("flat_dmg") if explore else 0.0)   # dommages fixes
 			var crit := explore and randf() < Prog.crit_chance()
 			var head := explore and _creature_head(c, r.position)
+			dmg *= ammo_vs(c.get_meta("creature"))
 			if crit:
 				dmg *= float(AD.V["stats.crit_mult"])
 			if head:

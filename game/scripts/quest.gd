@@ -31,6 +31,7 @@ const BARK_GOAL: int = int(AD.V["quest.bark_goal"])
 const PREP_REWARD: int = int(AD.V["quest.prep_reward"])
 const CHALLENGE := "a_bas_ronceux"
 const SIDE := "infiltrer_ronce"
+const GOAL_RANK := 4            # étape 10 : niveau 5 de réputation (GARDIEN DES SPHÈRES, index 4)
 const Prog = preload("res://scripts/progression.gd")
 const PATH_STEP := 1.4          # écart entre deux lumières du chemin (m)
 const PATH_MAX := 110           # nombre max de lumières
@@ -453,6 +454,72 @@ func _process(delta: float) -> void:
 					target = main.orb.global_position + Vector3(0, 3.4, 0)
 					if st == "done":
 						guide_hint = "Maître vaincu : retourne à la sphère pour valider la quête"
+		9:
+			var om = hud.world_orb_panel
+			var brs := Prog.tier1_branches()
+			if Prog.tier1_done() >= brs.size():
+				_next()
+			elif hud.confirm_panel.visible:
+				guide_hint = "Confirme l'amélioration"
+				hl = [hud.confirm_panel.get_meta("first")]
+			elif in_orb_or(om):
+				if om.offer_view.visible:
+					guide_hint = "Reviens en arrière"
+					hl = [om.offer_back_btn]
+				elif om.craft_view.visible:
+					guide_hint = "Reviens en arrière"
+					hl = [om.craft_back_btn]
+				elif om.main_view.visible:
+					guide_hint = "Ouvre AMÉLIORATIONS"
+					hl = [om.upg_btn]
+				elif om.upgrade_view.visible:
+					hl = []
+					for b in brs:
+						if Prog.upgrade_level(b) < 1 and om.upg_cards.has(b):
+							var bb: Button = om.upg_cards[b]["buy"]
+							if not bb.disabled:
+								hl = [bb]
+								break
+					if hl.is_empty():
+						var lk := ""
+						for b in brs:
+							if Prog.upgrade_level(b) < 1:
+								lk = Prog.upgrade_lock(Prog.upgrade_next(b))
+								if lk != "":
+									break
+						guide_hint = lk if lk != "" else "Il te manque des ressources : regarde le coût de chaque pièce"
+					else:
+						guide_hint = "Clique sur AMÉLIORER"
+			else:
+				target = main.orb.global_position + Vector3(0, 3.4, 0)
+		10:
+			var om = hud.world_orb_panel
+			if Prog.rank() >= GOAL_RANK:
+				_next()
+			elif not Prog.rank_full():
+				if in_orb_or(om):
+					guide_hint = "Gagne de la réputation : monstres, défis, quêtes, dons (OFFRANDE)"
+			elif hud.confirm_panel.visible:
+				guide_hint = "Confirme l'offrande"
+				hl = [hud.confirm_panel.get_meta("first")]
+			elif in_orb_or(om):
+				if om.craft_view.visible:
+					guide_hint = "Reviens en arrière"
+					hl = [om.craft_back_btn]
+				elif om.upgrade_view.visible:
+					guide_hint = "Reviens en arrière"
+					hl = [om.upg_back_btn]
+				elif om.main_view.visible:
+					guide_hint = "Ouvre OFFRANDE"
+					hl = [om.offer_btn]
+				elif om.rankup_btn != null and not om.rankup_btn.disabled:
+					guide_hint = "Passe au rang supérieur"
+					hl = [om.rankup_btn]
+				else:
+					guide_hint = "Il te manque des ressources pour l'offrande de passage"
+			else:
+				target = main.orb.global_position + Vector3(0, 3.4, 0)
+				guide_hint = "Réputation au maximum : fais l'offrande de passage à la sphère"
 	_last_rep = Settings.reputation
 	if step >= 4:
 		_txt_t -= delta
@@ -565,6 +632,12 @@ func _refresh_text() -> void:
 					tr_step.text += "\nRonceux restants : %d" % dctl.monsters_left()
 				if st == "done":
 					tr_step.text += "\n▸ Retourne à la sphère pour valider la quête (+%d réputation, +%d XP)" % [int(d["rep"]), int(d["xp"])]
+		9:
+			tr_step.text = "Étape 9 : amélioration d'arme\nÀ la sphère (AMÉLIORATIONS), améliore toutes les pièces du pistolet au niveau 1   %d / %d" % [Prog.tier1_done(), Prog.tier1_branches().size()]
+		10:
+			tr_step.text = "Étape 10 : une réputation remarquable\nAtteins le niveau %d de réputation (%s)\nNiveau %d / %d  ·  réputation %d / %d" % [GOAL_RANK + 1, AD.REPUTATION[GOAL_RANK][0], Prog.rank() + 1, GOAL_RANK + 1, Settings.reputation, Prog.rep_max()]
+			if Prog.rank_full():
+				tr_step.text += "\n▸ Réputation au maximum : offrande de passage à la sphère"
 		_:
 			tr_step.text = "Étape à venir"
 

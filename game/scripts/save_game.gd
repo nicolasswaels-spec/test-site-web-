@@ -108,6 +108,7 @@ static func apply(main) -> bool:
 	Settings.revive_on = d.get("progression/resurrection_active", true)
 	Settings.equipped = d.get("progression/equipement_porte", {})
 	Settings.equip_prog = d.get("progression/equipement_niveaux", {})
+	load("res://scripts/equipment.gd").enforce_levels()   # niveau requis (sauvegardes d'avant)
 	Settings.side_quests = d.get("progression/quetes_secondaires", {})
 	Settings.moss_kills = d.get("progression/chats_mousse_tues", 0)
 	main.waypoint = d.get("progression/repere", null)

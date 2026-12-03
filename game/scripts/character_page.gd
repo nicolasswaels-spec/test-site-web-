@@ -37,6 +37,26 @@ var rows := {}             # élément -> {tiers, bonus, cost, plus, minus}
 var summary: Label
 var validate_b: Button
 var cancel_b: Button
+var tab_stats: Button
+var tab_equip: Button
+var stats_box: VBoxContainer
+var equip_box: VBoxContainer
+var eq_grid: VBoxContainer   # une ligne par panoplie
+var eq_btns := {}            # objet -> Button
+var eq_filter := ""          # emplacement filtré ("" : tous)
+var filter_l: Label
+var filter_b: Button
+var sel := ""                # objet sélectionné (fiche)
+var d_icon: TextureRect
+var d_name: Label
+var d_info: Label
+var d_desc: Label
+var d_goal: Label
+var d_bar: ProgressBar
+var d_levels: GridContainer
+var d_set: Label
+var d_act: Button
+var cur_tab := 0
 
 
 func _init() -> void:
@@ -135,9 +155,23 @@ func _init() -> void:
 	right.add_theme_stylebox_override("panel", st)
 	right.custom_minimum_size = Vector2(600, 0)
 	add_child(right)
+	var rcol := VBoxContainer.new()
+	rcol.add_theme_constant_override("separation", 10)
+	right.add_child(rcol)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	rcol.add_child(tabs)
+	tab_stats = _btn(tabs, "CARACTÉRISTIQUES")
+	tab_stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tab_stats.pressed.connect(func(): _set_tab(0))
+	tab_equip = _btn(tabs, "ÉQUIPEMENTS")
+	tab_equip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tab_equip.pressed.connect(func(): _set_tab(1))
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
-	right.add_child(col)
+	rcol.add_child(col)
+	stats_box = col
+	_build_equip_box(rcol)
 	var t := Label.new()
 	t.text = "CARACTÉRISTIQUES"
 	UI.style_title(t, 30)
@@ -233,7 +267,9 @@ func _btn(parent: Control, t: String) -> Button:
 func open(player) -> void:
 	p = player
 	pending.clear()
+	Equip.enforce_levels()
 	refresh()
+	_set_tab(cur_tab)
 
 
 func focus_first() -> void:
@@ -253,6 +289,27 @@ func _choices(id: String) -> Array:
 
 
 func _slot(id: String, sname: String) -> void:
+	if id != "weapon1" and id != "weapon2":
+		eq_filter = id
+		var worn := Equip.equipped(id)
+		_set_tab(1)
+		_fill_grid()
+		if worn != "":
+			_select(worn)
+		var first := worn
+		if first == "":
+			for iid in eq_btns:
+				first = iid
+				break
+		if first != "" and eq_btns.has(first):
+			(eq_btns[first] as Control).call_deferred("grab_focus")
+		cur_slot = id
+		for k in slot_btns:
+			(slot_btns[k] as Control).modulate = Color(1.3, 1.25, 1.0) if k == id else Color.WHITE
+		for c in pick_row.get_children():
+			c.queue_free()
+		slot_info.text = "%s : choisis l'objet dans l'onglet ÉQUIPEMENTS à droite." % sname
+		return
 	cur_slot = id
 	cur_slot_name = sname
 	for k in slot_btns:
@@ -434,3 +491,374 @@ func _ask_validate() -> void:
 		pending.clear()
 		Sfx.play("coin", -2.0, 1.2)
 		refresh())
+
+
+# ---------------------------------------------------------------- onglet ÉQUIPEMENTS
+## Tous les équipements (possédés en clair, les autres grisés), rangés par panoplie ; fiche de l'objet choisi :
+## niveau requis, défi et progression, aperçu des niveaux 1 à 5, aperçu du bonus de panoplie, ÉQUIPER / RETIRER.
+func _build_equip_box(parent: Control) -> void:
+	equip_box = VBoxContainer.new()
+	equip_box.add_theme_constant_override("separation", 8)
+	equip_box.visible = false
+	parent.add_child(equip_box)
+	var fr := HBoxContainer.new()
+	fr.add_theme_constant_override("separation", 10)
+	equip_box.add_child(fr)
+	filter_l = _lbl(fr, 15, Color(0.8, 0.85, 0.95))
+	filter_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	filter_b = _btn(fr, "TOUT AFFICHER")
+	filter_b.custom_minimum_size = Vector2(170, 40)
+	filter_b.add_theme_font_size_override("font_size", 15)
+	filter_b.pressed.connect(func():
+		eq_filter = ""
+		_fill_grid())
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(560, 214)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.follow_focus = true
+	equip_box.add_child(sc)
+	eq_grid = VBoxContainer.new()
+	eq_grid.add_theme_constant_override("separation", 6)
+	eq_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(eq_grid)
+	equip_box.add_child(HSeparator.new())
+	# fiche
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	equip_box.add_child(top)
+	d_icon = TextureRect.new()
+	d_icon.custom_minimum_size = Vector2(60, 60)
+	d_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	d_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top.add_child(d_icon)
+	var tc := VBoxContainer.new()
+	tc.add_theme_constant_override("separation", 2)
+	tc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(tc)
+	d_name = _lbl(tc, 18, Color(1.0, 0.88, 0.55))
+	d_info = _lbl(tc, 13, Color(0.8, 0.85, 0.95))
+	d_desc = _lbl(tc, 12, Color(0.65, 0.68, 0.78))
+	d_act = _btn(top, "ÉQUIPER")
+	d_act.custom_minimum_size = Vector2(140, 48)
+	d_act.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	d_act.pressed.connect(_toggle_sel)
+	d_goal = _lbl(equip_box, 13, Color(0.6, 1.0, 0.75))
+	d_bar = ProgressBar.new()
+	d_bar.custom_minimum_size = Vector2(0, 10)
+	d_bar.show_percentage = false
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.12, 0.12, 0.2)
+	bg.set_corner_radius_all(4)
+	var fg := StyleBoxFlat.new()
+	fg.bg_color = Color(0.35, 0.95, 0.7)
+	fg.set_corner_radius_all(4)
+	d_bar.add_theme_stylebox_override("background", bg)
+	d_bar.add_theme_stylebox_override("fill", fg)
+	equip_box.add_child(d_bar)
+	var two := HBoxContainer.new()
+	two.add_theme_constant_override("separation", 14)
+	equip_box.add_child(two)
+	var lc := VBoxContainer.new()
+	lc.add_theme_constant_override("separation", 2)
+	lc.custom_minimum_size = Vector2(270, 0)
+	two.add_child(lc)
+	var lt := _lbl(lc, 14, Color(1.0, 0.85, 0.5))
+	lt.text = "APERÇU DES NIVEAUX"
+	lt.add_theme_font_size_override("font_size", 13)
+	d_levels = GridContainer.new()
+	d_levels.columns = 4
+	d_levels.add_theme_constant_override("h_separation", 10)
+	d_levels.add_theme_constant_override("v_separation", 1)
+	lc.add_child(d_levels)
+	var rc := VBoxContainer.new()
+	rc.add_theme_constant_override("separation", 2)
+	rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	two.add_child(rc)
+	var st := _lbl(rc, 14, Color(1.0, 0.85, 0.5))
+	st.text = "APERÇU DU BONUS DE PANOPLIE"
+	st.add_theme_font_size_override("font_size", 13)
+	d_set = _lbl(rc, 12, Color(0.8, 0.85, 0.95))
+
+
+func _set_tab(t: int) -> void:
+	cur_tab = t
+	stats_box.visible = t == 0
+	equip_box.visible = t == 1
+	tab_stats.modulate = Color.WHITE if t == 0 else Color(1, 1, 1, 0.5)
+	tab_equip.modulate = Color.WHITE if t == 1 else Color(1, 1, 1, 0.5)
+	if t == 1:
+		_fill_grid()
+
+
+## Couleur d'une panoplie (bordure des cases).
+static func _set_col(sid: String) -> Color:
+	match sid:
+		"ronce": return Color(0.95, 0.35, 0.3)
+		"myc": return Color(0.75, 0.5, 1.0)
+		"faon": return Color(0.6, 0.85, 1.0)
+	return Color(0.8, 0.8, 0.8)
+
+
+func _fill_grid() -> void:
+	if p == null or eq_grid == null:
+		return
+	for c in eq_grid.get_children():
+		c.queue_free()
+	eq_btns.clear()
+	var owned := 0
+	var total := 0
+	var lvl: int = Prog.level_info()[0]
+	for sd in AD.EQUIP_SETS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		eq_grid.add_child(row)
+		var nl := _lbl(row, 14, _set_col(sd["id"]))
+		nl.text = Equip.set_short(sd["id"]).to_upper()
+		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nl.custom_minimum_size = Vector2(96, 0)
+		nl.add_theme_font_size_override("font_size", 13)
+		nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var n_in := 0
+		for slot in Equip.SLOTS:
+			for iid in AD.EQUIPMENT:
+				var d: Dictionary = AD.EQUIPMENT[iid]
+				if d["set"] != sd["id"] or d["slot"] != slot:
+					continue
+				if eq_filter != "" and slot != eq_filter:
+					continue
+				total += 1
+				n_in += 1
+				var have := Items.count(p, iid) > 0
+				if have:
+					owned += 1
+				row.add_child(_eq_button(iid, have, lvl, sd["id"]))
+		if n_in == 0:
+			row.queue_free()
+	filter_l.text = ("Emplacement : %s · %d possédé%s sur %d" % [Equip.SLOT_NAMES.get(eq_filter, eq_filter), owned, "s" if owned > 1 else "", total]) if eq_filter != "" \
+		else "Tous les équipements · %d possédé%s sur %d" % [owned, "s" if owned > 1 else "", total]
+	filter_b.visible = eq_filter != ""
+	if sel == "" or not eq_btns.has(sel):
+		sel = ""
+		for iid in eq_btns:
+			if Items.count(p, iid) > 0:
+				sel = iid
+				break
+		if sel == "" and not eq_btns.is_empty():
+			sel = eq_btns.keys()[0]
+	_show_detail()
+
+
+func _eq_button(iid: String, have: bool, lvl: int, sid: String) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(66, 66)
+	b.focus_mode = Control.FOCUS_ALL
+	b.tooltip_text = _item_tip(iid) if have else String(Equip.def(iid)["name"]) + "\n(non possédé)"
+	var col := _set_col(sid)
+	for stn in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.08, 0.07, 0.16, 0.95) if stn in ["normal", "pressed"] else Color(0.18, 0.16, 0.3, 0.95)
+		sb.border_color = col if stn in ["normal", "pressed"] else Color(1.0, 0.9, 0.55)
+		sb.border_color.a = 0.75 if have else 0.3
+		sb.set_border_width_all(2 if stn in ["normal", "pressed"] else 4)
+		sb.set_corner_radius_all(8)
+		b.add_theme_stylebox_override(stn, sb)
+	var ic := TextureRect.new()
+	ic.texture = load(Items.LIST[iid]["icon"])
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ic.offset_left = 6
+	ic.offset_top = 6
+	ic.offset_right = -6
+	ic.offset_bottom = -6
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not have:
+		ic.modulate = Color(0.35, 0.35, 0.42, 0.7)
+	elif lvl < Equip.req(iid):
+		ic.modulate = Color(1.0, 0.55, 0.5, 0.85)
+	b.add_child(ic)
+	var tl := Label.new()   # coin : niveau de l'objet / niveau requis
+	tl.add_theme_font_size_override("font_size", 13)
+	tl.add_theme_constant_override("outline_size", 5)
+	tl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.05))
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tl.position = Vector2(5, 2)
+	if have:
+		tl.text = "N%d" % Equip.level(iid)
+		tl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.5))
+	b.add_child(tl)
+	var rl := Label.new()
+	rl.add_theme_font_size_override("font_size", 12)
+	rl.add_theme_constant_override("outline_size", 5)
+	rl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.05))
+	rl.add_theme_color_override("font_color", Color(0.6, 1.0, 0.7) if lvl >= Equip.req(iid) else Color(1.0, 0.45, 0.4))
+	rl.text = "niv.%d" % Equip.req(iid)
+	rl.position = Vector2(26, 47)
+	rl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(rl)
+	if have and Equip.is_equipped(iid):
+		var ck := Label.new()
+		ck.text = "✓"
+		ck.add_theme_font_size_override("font_size", 22)
+		ck.add_theme_color_override("font_color", Color(0.4, 1.0, 0.6))
+		ck.add_theme_constant_override("outline_size", 6)
+		ck.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.05))
+		ck.position = Vector2(44, -4)
+		ck.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(ck)
+	b.focus_entered.connect(func(): _select(iid))
+	b.mouse_entered.connect(func(): _select(iid))
+	b.pressed.connect(func():
+		_select(iid)
+		if not d_act.disabled:
+			d_act.grab_focus())
+	eq_btns[iid] = b
+	return b
+
+
+func _select(iid: String) -> void:
+	if sel == iid:
+		return
+	sel = iid
+	_show_detail()
+
+
+## Valeurs d'un objet à un niveau : « +3 dommages fixes, +1 renvoi de dommages ».
+func _vals_text(iid: String, lv: int) -> String:
+	var d := Equip.def(iid)
+	var v := Equip.values(iid, lv)
+	var parts: Array[String] = [Equip.fmt(d["stat1"], v[0])]
+	if d["stat2"] != "" and v[1] > 0.0:
+		parts.append(Equip.fmt(d["stat2"], v[1]))
+	return ", ".join(parts)
+
+
+## Bonus d'une panoplie à un nombre de points, en texte.
+func _bonus_text(sid: String, pts: int) -> String:
+	var b := Equip.set_bonus(sid, pts)
+	if b.is_empty():
+		return "aucun (dès 2 points)"
+	var parts: Array[String] = []
+	for k in b:
+		parts.append(Equip.fmt(k, b[k]))
+	return ", ".join(parts)
+
+
+func _show_detail() -> void:
+	if d_name == null:
+		return
+	for c in d_levels.get_children():
+		c.queue_free()
+	if sel == "":
+		d_name.text = "Aucun équipement"
+		d_info.text = ""
+		d_desc.text = ""
+		d_goal.text = ""
+		d_set.text = ""
+		d_bar.visible = false
+		d_act.visible = false
+		d_icon.texture = null
+		return
+	var d := Equip.def(sel)
+	var sd := Equip.set_def(d["set"])
+	var have := Items.count(p, sel) > 0
+	var worn := Equip.is_equipped(sel)
+	var lvl: int = Prog.level_info()[0]
+	var ok := lvl >= Equip.req(sel)
+	var cur := Equip.level(sel)
+	d_icon.texture = load(Items.LIST[sel]["icon"])
+	d_icon.modulate = Color.WHITE if have else Color(0.45, 0.45, 0.5)
+	d_name.text = String(d["name"]) + ("   ✓ PORTÉ" if worn else "")
+	d_info.text = "%s · %s · Niveau requis : %d%s" % [Equip.set_short(d["set"]), Equip.SLOT_NAMES.get(d["slot"], d["slot"]).to_lower().capitalize(),
+		Equip.req(sel), "" if ok else "  (tu es niveau %d)" % lvl]
+	d_info.add_theme_color_override("font_color", Color(0.8, 0.85, 0.95) if ok else Color(1.0, 0.5, 0.45))
+	d_desc.text = String(d.get("desc", "")) if have else "Non possédé : se fabrique à la sphère (CRÉATION)."
+	# défi
+	var goal := Equip.next_goal(sel)
+	if not have:
+		d_goal.text = "DÉFI : %s (ne progresse que si l'objet est porté)" % String(sd.get("goal_name", "")).to_lower()
+		d_bar.visible = false
+	elif goal <= 0:
+		d_goal.text = "Niveau %d / %d : niveau maximum atteint" % [cur, Equip.MAX_LEVEL]
+		d_bar.visible = false
+	else:
+		d_goal.text = "Niveau %d / %d · DÉFI : %s  %d / %d vers le niveau %d%s" % [cur, Equip.MAX_LEVEL, String(sd.get("goal_name", "")).to_lower(),
+			Equip.progress(sel), goal, cur + 1, "" if worn else "  (à porter pour progresser)"]
+		d_bar.visible = true
+		d_bar.max_value = goal
+		d_bar.value = Equip.progress(sel)
+	# aperçu des niveaux 1 à 5
+	var heads := ["NIV.", _short(d["stat1"]), _short(d["stat2"]) if d["stat2"] != "" else "", "DÉFI"]
+	for h in heads:
+		var hl := _lbl(d_levels, 11, Color(0.6, 0.65, 0.78))
+		hl.text = h
+		hl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	for lv in range(1, Equip.MAX_LEVEL + 1):
+		var now := have and lv == cur
+		var col := Color(1.0, 0.9, 0.5) if now else (Color(0.75, 0.8, 0.9) if lv > cur or not have else Color(0.5, 0.55, 0.62))
+		var v := Equip.values(sel, lv)
+		var nx := int(d["levels"][lv - 1]["next"])
+		var cells := [("▶ %d" if now else "   %d") % lv, _num(d["stat1"], v[0]), _num(d["stat2"], v[1]) if d["stat2"] != "" else "",
+			(str(nx) + " " + String(sd.get("goal_name", "")).split(" ")[0].to_lower()) if nx > 0 else "max"]
+		for t in cells:
+			var l := _lbl(d_levels, 13, col)
+			l.text = t
+			l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	# aperçu du bonus de panoplie
+	var pts: int = int(Equip.set_points().get(d["set"], 0))
+	var lines: Array[String] = []
+	lines.append("Portée : %d pt%s → %s" % [pts, "s" if pts > 1 else "", _bonus_text(d["set"], pts)])
+	if have and not worn:
+		var other := Equip.equipped(d["slot"])
+		var np := pts + cur
+		if other != "" and Equip.def(other).get("set", "") == d["set"]:
+			np -= Equip.level(other)
+		lines.append("En l'équipant : %d pt%s → %s" % [np, "s" if np > 1 else "", _bonus_text(d["set"], np)])
+		if other != "":
+			lines.append("(remplace %s)" % String(Equip.def(other)["name"]).to_lower())
+	lines.append("5 objets niv. 1 (5 pts) → %s" % _bonus_text(d["set"], 5))
+	lines.append("5 objets niv. 3 (15 pts) → %s" % _bonus_text(d["set"], 15))
+	lines.append("5 objets niv. 5 (25 pts) → %s" % _bonus_text(d["set"], 25))
+	lines.append("(points = somme des niveaux des objets portés)")
+	d_set.text = "\n".join(lines)
+	# action
+	d_act.visible = have
+	d_act.text = "RETIRER" if worn else "ÉQUIPER"
+	d_act.disabled = not worn and not ok
+	d_act.tooltip_text = "" if ok or worn else "Niveau %d requis" % Equip.req(sel)
+
+
+func _toggle_sel() -> void:
+	if sel == "" or Items.count(p, sel) <= 0:
+		return
+	var d := Equip.def(sel)
+	if Equip.is_equipped(sel):
+		Equip.unequip(d["slot"])
+	elif not Equip.equip(sel):
+		Sfx.play("empty", -6.0)
+		return
+	Sfx.play("equip", -4.0, 1.2)
+	var keep := sel
+	refresh()
+	_fill_grid()
+	sel = ""
+	_select(keep)
+	d_act.call_deferred("grab_focus")
+
+
+## En-tête court d'une caractéristique : « DOMMAGES FIXES » -> « DOMMAGES FIXES », « RENVOI DE DOMMAGES » -> « RENVOI ».
+static func _short(key: String) -> String:
+	var n := String(Equip.stat_def(key).get("name", key))
+	match key:
+		"thorns": return "RENVOI"
+		"flat_res": return "RÉS. FIXE"
+		"pct_res": return "RÉS. %"
+		"poison": return "POISON %"
+		"flat_dmg": return "DOMMAGES"
+		"loot": return "BUTIN %"
+	return n
+
+
+static func _num(key: String, v: float) -> String:
+	var t := ("%d" % int(v)) if absf(v - round(v)) < 0.05 else String.num(v, 1)
+	return "+" + t + (" %" if Equip.stat_def(key).get("unit", "") == "%" else "")

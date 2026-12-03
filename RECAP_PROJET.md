@@ -404,6 +404,25 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
 - Ressource du Ronceux alpha : ÉPINE MAÎTRESSE (alpha_thorn, icône OpenArt assets/ui/loot/alpha_thorn.png), butin
   « bramble_alpha » à 10 % (non doublé par alpha.loot_mult). Récompense de la quête « Infiltrer le domaine des
   ronces » : colonne « Objets en récompense » (RONCE ×5, CŒUR DE RONCE ×1, ÉPINE MAÎTRESSE ×1).
+- Clé de ronce : RONCE ×3 + ÉCORCE LUNAIRE ×2. PUISSANCE MAGIQUE niv. 1 : quête requise = la quête secondaire
+  « INFILTRER LE DOMAINE DES RONCES » (validée ; Prog.quest_ok accepte un id/nom de quête secondaire).
+- Quête principale : étape 9 « Amélioration d'arme » (toutes les branches dont le niveau 1 est au rang VOYAGEUR au
+  niveau 1 : Prog.tier1_branches / tier1_done ; guidage sphère > AMÉLIORATIONS > AMÉLIORER) ; étape 10 « Une
+  réputation remarquable » (rang index 4 = GARDIEN DES SPHÈRES = niveau 5 ; quest.GOAL_RANK) ; étape 11 à venir.
+- Réputation : rep.rank_cap = 5 ; passages AMI DE LA FORÊT / PROTECTEUR / GARDIEN DES SPHÈRES avec coûts provisoires
+  (jaune dans le classeur). GARDIEN : palier d'améliorations 2 (CHARGEUR 2, MANIABILITÉ 2, PUISSANCE MAGIQUE 2,
+  BALLES EN ARGENT). Récompenses des niveaux 3 et 4 : à définir par l'utilisateur.
+- Munitions : colonnes « Débloquée par (amélioration) », « Cible favorite », « × dégâts contre elle ». BALLES EN ARGENT
+  (silver_bullet, +15, ×1,5 contre les loups-garous : player.ammo_vs) ; l'amélioration « ammo » met
+  Settings.unlocks[silver_bullet] (recette QUARTZ LUNAIRE + MINERAI DE BRAISE = 10 balles). Fiche « BALLES EN ARGENT »
+  reliée au canon dans AMÉLIORATIONS. Icônes OpenArt assets/ui/ammo_{rock,silver,lava,lightning}.png (roche, lave,
+  éclair : pas encore en jeu). Roue : munition verrouillée = cadenas. Réserve des munitions via Items.count/add.
+- Équipements : « Niveau requis » (AD.EQUIPMENT[id].req ; Ronce 1-5, Faon 3-7, Mycélium 6-10 dans l'ordre amulette,
+  anneau, ceinture, bottes, cape). Equip.can_equip / equip() refuse ; enforce_levels() au chargement et à l'ouverture.
+  Onglet PERSONNAGE : sous-onglets CARACTÉRISTIQUES / ÉQUIPEMENTS ; ÉQUIPEMENTS = tous les objets par panoplie
+  (non possédés grisés, niveau requis en coin, ✓ porté), fiche : niveau requis, défi + barre, aperçu des niveaux 1-5,
+  aperçu du bonus de panoplie (porté, en l'équipant, panoplie complète niv. 1/3/5), ÉQUIPER / RETIRER. Un clic sur
+  une case du héros filtre par emplacement.
 
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 

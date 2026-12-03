@@ -176,7 +176,7 @@ const V := {
 	"chest.chance": 0.05,
 	"chest.respawn": 3600.0,
 	"chest.reach": 2.6,
-	"rep.rank_cap": 2.0,
+	"rep.rank_cap": 5.0,
 	"rep.death_loss": 0.2,
 	"items.potion_heal.heal": 10.0,
 	"items.potion_revive.hp": 0.1,
@@ -371,6 +371,11 @@ const ITEMS := {
 		"name": "CLÉ DE RONCE",
 		"desc": "Une clé de bois noir et de ronces tressées, au cœur rougeoyant. Elle ouvre le passage vers le Domaine de la ronce, près du Grand Arbre Mort.",
 		"how": "Création à la sphère, ou quête « Infiltrer le domaine des ronces ».",
+	},
+	"silver_bullet": {
+		"name": "BALLES EN ARGENT",
+		"desc": "Argent poli gravé de runes lunaires. Plus de dégâts que le bois, et les loups-garous les craignent (×1,5). Maintiens R / X pour les choisir.",
+		"how": "Création à la sphère (amélioration BALLES EN ARGENT du pistolet).",
 	},
 	"alpha_thorn": {
 		"name": "ÉPINE MAÎTRESSE",
@@ -871,6 +876,21 @@ const RANKUPS := {
 		"moss_leaf": 10,
 		"bark": 3,
 		"ore": 1,
+	},
+	"AMI DE LA FORÊT": {
+		"moss_leaf": 20,
+		"bark": 8,
+		"ore": 3,
+	},
+	"PROTECTEUR": {
+		"bramble_thorn": 20,
+		"spores": 15,
+		"quartz": 3,
+	},
+	"GARDIEN DES SPHÈRES": {
+		"bramble_heart": 3,
+		"mycelium_heart": 2,
+		"alpha_thorn": 1,
 	},
 }
 
@@ -1407,6 +1427,18 @@ const RANK_REWARDS := {
 		"level_cap": 10,
 		"upgrade_tier": 1,
 	},
+	"AMI DE LA FORÊT": {
+		"level_cap": 0,
+		"upgrade_tier": 0,
+	},
+	"PROTECTEUR": {
+		"level_cap": 0,
+		"upgrade_tier": 0,
+	},
+	"GARDIEN DES SPHÈRES": {
+		"level_cap": 0,
+		"upgrade_tier": 2,
+	},
 }
 
 ## Caractéristiques (éléments) et coût des paliers : id -> [[à partir de, points par palier]...].
@@ -1526,9 +1558,61 @@ const WEAPON_UPGRADES := [
 		"value": 5.0,
 		"unit": "dégâts en plus",
 		"rank": "VOYAGEUR",
-		"quest": "PREMIER VOYAGE",
+		"quest": "INFILTRER LE DOMAINE DES RONCES",
 		"cost": {
 			"bramble_heart": 1,
+		},
+	},
+	{
+		"id": "mag",
+		"name": "CHARGEUR",
+		"level": 2,
+		"value": 3.0,
+		"unit": "balles en plus",
+		"rank": "GARDIEN DES SPHÈRES",
+		"quest": "",
+		"cost": {
+			"bramble_thorn": 40,
+			"bark_fang": 10,
+		},
+	},
+	{
+		"id": "handling",
+		"name": "MANIABILITÉ",
+		"level": 2,
+		"value": 0.15,
+		"unit": "rechargement plus rapide (%)",
+		"rank": "GARDIEN DES SPHÈRES",
+		"quest": "",
+		"cost": {
+			"ore": 20,
+			"resin": 10,
+		},
+	},
+	{
+		"id": "power",
+		"name": "PUISSANCE MAGIQUE",
+		"level": 2,
+		"value": 8.0,
+		"unit": "dégâts en plus",
+		"rank": "GARDIEN DES SPHÈRES",
+		"quest": "",
+		"cost": {
+			"bramble_heart": 3,
+			"alpha_thorn": 1,
+		},
+	},
+	{
+		"id": "ammo",
+		"name": "BALLES EN ARGENT",
+		"level": 1,
+		"value": 0.0,
+		"unit": "débloque la fabrication des balles en argent",
+		"rank": "GARDIEN DES SPHÈRES",
+		"quest": "",
+		"cost": {
+			"quartz": 10,
+			"ore": 10,
 		},
 	},
 ]
@@ -2830,6 +2914,7 @@ const EQUIPMENT := {
 		"stat1": "flat_dmg",
 		"stat2": "",
 		"desc": "Un nœud de ronces noires serré autour d'un cœur d'épines qui rougeoie.",
+		"req": 1,
 		"levels": [
 			{
 				"v1": 2.0,
@@ -2865,6 +2950,7 @@ const EQUIPMENT := {
 		"stat1": "flat_dmg",
 		"stat2": "thorns",
 		"desc": "Une tige de ronce enroulée sur elle-même ; ses épines piquent qui s'approche trop.",
+		"req": 2,
 		"levels": [
 			{
 				"v1": 1.0,
@@ -2900,6 +2986,7 @@ const EQUIPMENT := {
 		"stat1": "thorns",
 		"stat2": "",
 		"desc": "Des ronces tressées serré, fermées par un nœud d'épines encore chaud.",
+		"req": 3,
 		"levels": [
 			{
 				"v1": 2.0,
@@ -2935,6 +3022,7 @@ const EQUIPMENT := {
 		"stat1": "thorns",
 		"stat2": "flat_dmg",
 		"desc": "Du cuir d'écorce hérissé d'épines rougies : on ne les frappe pas impunément.",
+		"req": 4,
 		"levels": [
 			{
 				"v1": 1.0,
@@ -2970,6 +3058,7 @@ const EQUIPMENT := {
 		"stat1": "flat_dmg",
 		"stat2": "thorns",
 		"desc": "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.",
+		"req": 5,
 		"levels": [
 			{
 				"v1": 1.0,
@@ -3005,6 +3094,7 @@ const EQUIPMENT := {
 		"stat1": "poison",
 		"stat2": "pct_res",
 		"desc": "Un petit chapeau violet serti de racines ; il souffle des spores à chaque tir.",
+		"req": 6,
 		"levels": [
 			{
 				"v1": 5.0,
@@ -3040,6 +3130,7 @@ const EQUIPMENT := {
 		"stat1": "pct_res",
 		"stat2": "flat_res",
 		"desc": "Une racine pâle cerclée de mycélium luisant.",
+		"req": 7,
 		"levels": [
 			{
 				"v1": 2.0,
@@ -3075,6 +3166,7 @@ const EQUIPMENT := {
 		"stat1": "flat_res",
 		"stat2": "",
 		"desc": "Des racines tressées où poussent de petits champignons en console.",
+		"req": 8,
 		"levels": [
 			{
 				"v1": 1.0,
@@ -3110,6 +3202,7 @@ const EQUIPMENT := {
 		"stat1": "flat_res",
 		"stat2": "pct_res",
 		"desc": "Des pieds de racine solides comme ceux d'un champignard.",
+		"req": 9,
 		"levels": [
 			{
 				"v1": 1.0,
@@ -3145,6 +3238,7 @@ const EQUIPMENT := {
 		"stat1": "poison",
 		"stat2": "pct_res",
 		"desc": "Un grand chapeau violet en guise de capuche, des lamelles pour manteau.",
+		"req": 10,
 		"levels": [
 			{
 				"v1": 3.0,
@@ -3180,6 +3274,7 @@ const EQUIPMENT := {
 		"stat1": "loot",
 		"stat2": "hp",
 		"desc": "Un fragment de bois de faon et un croissant d'argent ; il guide vers les trésors.",
+		"req": 3,
 		"levels": [
 			{
 				"v1": 8.0,
@@ -3215,6 +3310,7 @@ const EQUIPMENT := {
 		"stat1": "hp",
 		"stat2": "loot",
 		"desc": "Du bois de faon poli, incrusté de velours lilas.",
+		"req": 4,
 		"levels": [
 			{
 				"v1": 14.0,
@@ -3250,6 +3346,7 @@ const EQUIPMENT := {
 		"stat1": "hp",
 		"stat2": "",
 		"desc": "Un velours lilas tacheté de blanc, boucle en croissant de lune.",
+		"req": 5,
 		"levels": [
 			{
 				"v1": 16.0,
@@ -3285,6 +3382,7 @@ const EQUIPMENT := {
 		"stat1": "hp",
 		"stat2": "loot",
 		"desc": "Légères comme des sabots de faon : on court vers ce qui brille.",
+		"req": 6,
 		"levels": [
 			{
 				"v1": 8.0,
@@ -3320,6 +3418,7 @@ const EQUIPMENT := {
 		"stat1": "hp",
 		"stat2": "loot",
 		"desc": "Un velours lunaire, et deux petits bois sur la capuche.",
+		"req": 7,
 		"levels": [
 			{
 				"v1": 12.0,
@@ -4214,6 +4313,9 @@ const AMMO := [
 		"bonus": 0.0,
 		"item": "",
 		"desc": "Infinies.",
+		"upgrade": "",
+		"vs": "",
+		"vs_mult": 1.0,
 	},
 	{
 		"id": "wood",
@@ -4221,6 +4323,19 @@ const AMMO := [
 		"bonus": 10.0,
 		"item": "wood_bullet",
 		"desc": "Plus de dégâts. Le chargeur se remplit avec ce qu'il reste ; à court, retour aux balles ordinaires.",
+		"upgrade": "",
+		"vs": "",
+		"vs_mult": 1.0,
+	},
+	{
+		"id": "silver",
+		"name": "BALLES EN ARGENT",
+		"bonus": 15.0,
+		"item": "silver_bullet",
+		"desc": "Argent poli gravé de runes lunaires : plus de dégâts, et ×1,5 contre les loups-garous.",
+		"upgrade": "ammo",
+		"vs": "wolf",
+		"vs_mult": 1.5,
 	},
 ]
 
@@ -4360,9 +4475,18 @@ const RECIPES := [
 	{
 		"id": "key_ronce",
 		"cost": {
-			"bramble_thorn": 10,
+			"bramble_thorn": 3,
 			"bark": 2,
 		},
 		"qty": 1,
+	},
+	{
+		"id": "silver_bullet",
+		"cost": {
+			"quartz": 1,
+			"ore": 1,
+		},
+		"qty": 10,
+		"unlock": "silver_bullet",
 	},
 ]
