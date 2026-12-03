@@ -2898,8 +2898,9 @@ func orb_potion_teleport(p) -> void:
 		p.set_meta("orb_tp", false)
 		if not is_instance_valid(p) or p.dead:
 			return
-		if dungeon_ctl and dungeon_ctl.active:
-			dungeon_ctl.close()
+		var was_dg: bool = dungeon_ctl != null and dungeon_ctl.active
+		if was_dg:
+			dungeon_ctl.close()   # Settings.dungeon_run (salles franchies) est gardé : REPRENDRE à l'arche
 		stream.preload_around(orb.global_position)
 		var spot: Vector3 = orb.global_position + Vector3(1.2, 0.0, 6.0)
 		p.global_position = Vector3(spot.x, stream.ground_y(spot.x, spot.z) + 0.5, spot.z)
@@ -2907,7 +2908,7 @@ func orb_potion_teleport(p) -> void:
 		p.rotation.y = atan2(p.global_position.x - orb.global_position.x, p.global_position.z - orb.global_position.z)
 		spawn_impact(p.global_position + Vector3(0, 1.0, 0), Vector3.UP, Color(0.3, 0.95, 0.9), 30, 1.6)
 		Sfx.play("win", -6.0, 1.4)
-		p.hud.show_center("LA SPHÈRE", "Te voilà de retour auprès de la sphère.", 2.0)
+		p.hud.show_center("LA SPHÈRE", "Te voilà de retour auprès de la sphère." + ("  Donjon sauvegardé : tu pourras reprendre." if was_dg else ""), 2.5)
 		save_now())
 
 

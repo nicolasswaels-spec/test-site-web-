@@ -991,7 +991,7 @@ r = params(ws, r, [("Potion de soin : PV rendus", 10, "PV", "Sans dépasser le m
                    ("Potion de réinitialisation VI : niveau maximum", 200, "niv.", "Rend tous les points de caractéristiques investis (caractéristiques remises à 0). Utilisable jusqu'à ce niveau inclus.", "items.potion_reset6.max_level"),
                    ("Potion de résurrection : vie au retour", 0.10, "%", "Activée dans l'inventaire : à la mort, on revit sur place avec cette part de la vie max (pas de retour à la stèle, pas de perte de réputation).", "items.potion_revive.hp"),
                    ("Potion de résurrection : invulnérabilité", 3, "s", "Juste après la résurrection.", "items.potion_revive.invuln"),
-                   ("Potion de sphère : délai avant téléportation", 1.5, "s", "Bue dans l'inventaire (confirmation) : on réapparaît devant la sphère après ce délai, PV conservés. Dans le donjon, il se referme.", "items.potion_orb.cast"),
+                   ("Potion de sphère : délai avant téléportation", 1.5, "s", "Bue dans l'inventaire (confirmation) : on réapparaît devant la sphère après ce délai, PV conservés. Depuis le donjon : il se referme, mais la progression (salles franchies) est gardée pour REPRENDRE plus tard.", "items.potion_orb.cast"),
                    ("Potion de sphère : distance minimale", 15, "m", "Refusée si on est déjà plus près que ça de la sphère (pour ne pas gâcher la potion).", "items.potion_orb.min_dist")])
 r = section(ws, r, "Récolte dans la forêt (lue par le jeu) : touche d'action près d'un élément particulier")
 table_mark(ws, r, "harvest")

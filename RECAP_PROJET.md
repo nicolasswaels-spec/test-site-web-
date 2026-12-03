@@ -458,7 +458,7 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   (root_dmg 7 × dégâts du niveau), lancée entre 5 et 16 m, recharge 7 s + 0-3 s. On l'esquive de côté (ou en sautant).
 - POTION DE SPHÈRE (potion_orb, items.gd BASE ; icône OpenArt assets/ui/potion_orb.png) : BOIRE dans sa fiche
   (confirmation) -> lueur turquoise, puis après items.potion_orb.cast (1,5 s) on réapparaît devant la sphère, PV
-  conservés ; dans le donjon, il se referme (comme à la mort). Refusée à moins de items.potion_orb.min_dist (15 m) de la
+  conservés ; depuis le donjon, il se referme mais Settings.dungeon_run est gardé (REPRENDRE à la même salle). Refusée à moins de items.potion_orb.min_dist (15 m) de la
   sphère, à terre ou pendant une téléportation (main.orb_potion_block / orb_potion_teleport). Pas encore de recette
   (menu TEST seulement).
 - POTIONS DE RÉINITIALISATION I à VI (potion_reset1..6, Items._build ; icônes OpenArt assets/ui/potion_reset<n>.png) :

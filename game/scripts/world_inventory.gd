@@ -392,7 +392,7 @@ func _refresh_use() -> void:
 	if selected == "potion_orb":   # potion de sphère : téléportation devant la sphère
 		qty.visible = false
 		var why_o: String = p.main.orb_potion_block(p) if p.main else "Seulement dans l'aventure."
-		d_effect.text = "Te ramène devant la sphère au bout de %s s (tes PV sont conservés ; dans le donjon, il se referme)." % ("%g" % float(AD.V["items.potion_orb.cast"])).replace(".", ",")
+		d_effect.text = "Te ramène devant la sphère au bout de %s s (tes PV sont conservés ; depuis le donjon, ta progression est gardée : tu pourras REPRENDRE à la même salle)." % str(snappedf(float(AD.V["items.potion_orb.cast"]), 0.1)).replace(".", ",")
 		if why_o != "":
 			d_effect.text += "\n" + why_o
 		use_b.text = "BOIRE"
@@ -457,7 +457,7 @@ func _use() -> void:
 		if p.main == null or p.main.orb_potion_block(p) != "":
 			return
 		var in_dg: bool = p.main.dungeon_ctl != null and p.main.dungeon_ctl.active
-		p.hud.confirm(Items.LIST["potion_orb"]["name"], "Boire la potion et retourner devant la sphère ?" + ("\nTu quittes le Domaine de la ronce : il se refermera." if in_dg else "") + "\nLa potion est consommée.", func():
+		p.hud.confirm(Items.LIST["potion_orb"]["name"], "Boire la potion et retourner devant la sphère ?" + ("\nTu quittes le Domaine de la ronce : ta progression est gardée, tu pourras reprendre à la même salle." if in_dg else "") + "\nLa potion est consommée.", func():
 			if p.main.orb_potion_block(p) != "" or Items.count(p, "potion_orb") <= 0:
 				return
 			Items.add(p, "potion_orb", -1)
