@@ -23,6 +23,8 @@ const BASE := {
 		"desc": AD.ITEMS["silver_bullet"]["desc"], "how": AD.ITEMS["silver_bullet"]["how"], "use": false},
 	"potion_big": {"prop": "", "name": AD.ITEMS["potion_big"]["name"], "icon": "res://assets/ui/potion_big.png",
 		"desc": AD.ITEMS["potion_big"]["desc"], "how": AD.ITEMS["potion_big"]["how"], "use": true},
+	"potion_orb": {"prop": "", "name": AD.ITEMS["potion_orb"]["name"], "icon": "res://assets/ui/potion_orb.png",
+		"desc": AD.ITEMS["potion_orb"]["desc"], "how": AD.ITEMS["potion_orb"]["how"], "use": true},
 	"potion_heal": {"prop": "potions", "name": AD.ITEMS["potion_heal"]["name"], "icon": "res://assets/ui/potion_heal.png",
 		"desc": AD.ITEMS["potion_heal"]["desc"], "how": AD.ITEMS["potion_heal"]["how"], "use": true},
 }

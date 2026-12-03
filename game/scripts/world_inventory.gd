@@ -389,6 +389,15 @@ func _refresh_use() -> void:
 		use_b.text = "DÉSACTIVER" if Settings.revive_on else "ACTIVER"
 		use_b.disabled = false
 		return
+	if selected == "potion_orb":   # potion de sphère : téléportation devant la sphère
+		qty.visible = false
+		var why_o: String = p.main.orb_potion_block(p) if p.main else "Seulement dans l'aventure."
+		d_effect.text = "Te ramène devant la sphère au bout de %s s (tes PV sont conservés ; dans le donjon, il se referme)." % ("%g" % float(AD.V["items.potion_orb.cast"])).replace(".", ",")
+		if why_o != "":
+			d_effect.text += "\n" + why_o
+		use_b.text = "BOIRE"
+		use_b.disabled = why_o != ""
+		return
 	if int(Items.LIST[selected].get("reset", 0)) > 0:   # potion de réinitialisation des caractéristiques
 		qty.visible = false
 		var why := _reset_block(selected)
@@ -443,6 +452,18 @@ func _use() -> void:
 		Settings.revive_on = not Settings.revive_on
 		Sfx.play("equip", -4.0, 1.3)
 		_refresh_use()
+		return
+	if selected == "potion_orb":
+		if p.main == null or p.main.orb_potion_block(p) != "":
+			return
+		var in_dg: bool = p.main.dungeon_ctl != null and p.main.dungeon_ctl.active
+		p.hud.confirm(Items.LIST["potion_orb"]["name"], "Boire la potion et retourner devant la sphère ?" + ("\nTu quittes le Domaine de la ronce : il se refermera." if in_dg else "") + "\nLa potion est consommée.", func():
+			if p.main.orb_potion_block(p) != "" or Items.count(p, "potion_orb") <= 0:
+				return
+			Items.add(p, "potion_orb", -1)
+			selected = ""
+			p.hud.close_inventory()
+			p.main.orb_potion_teleport(p))
 		return
 	if int(Items.LIST.get(selected, {}).get("reset", 0)) > 0:
 		var rid := selected

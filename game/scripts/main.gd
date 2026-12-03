@@ -2873,6 +2873,44 @@ func _revive_with_potion(p) -> void:
 	p.hud.show_center("DE RETOUR !", "%d %% de vie · invulnérable %d s · potions de résurrection : %d" % [int(round(float(ADr.V["items.potion_revive.hp"]) * 100)), int(ADr.V["items.potion_revive.invuln"]), left], 2.5)
 
 
+## Potion de sphère : "" si on peut la boire, sinon la raison (affichée dans la fiche de l'inventaire).
+func orb_potion_block(p) -> String:
+	if not world or orb == null or not is_instance_valid(orb):
+		return "Seulement dans l'aventure."
+	if p.dead:
+		return "Impossible pendant que tu es à terre."
+	if p.get_meta("orb_tp", false):
+		return "Téléportation déjà en cours..."
+	if not (dungeon_ctl and dungeon_ctl.active) and p.global_position.distance_to(orb.global_position) < float(AD.V["items.potion_orb.min_dist"]):
+		return "Tu es déjà près de la sphère."
+	return ""
+
+
+## Potion de sphère (bue dans l'inventaire, déjà consommée) : lueur turquoise pendant items.potion_orb.cast s,
+## puis on réapparaît devant la sphère, PV conservés (le donjon se referme si on y était).
+func orb_potion_teleport(p) -> void:
+	p.set_meta("orb_tp", true)
+	var cast: float = float(AD.V["items.potion_orb.cast"])
+	spawn_impact(p.global_position + Vector3(0, 1.0, 0), Vector3.UP, Color(0.3, 0.95, 0.9), 24, 1.2)
+	Sfx.play("equip", -3.0, 0.7)
+	p.hud.show_center("POTION DE SPHÈRE", "La sphère t'appelle...", maxf(cast, 0.8))
+	get_tree().create_timer(cast).timeout.connect(func():
+		p.set_meta("orb_tp", false)
+		if not is_instance_valid(p) or p.dead:
+			return
+		if dungeon_ctl and dungeon_ctl.active:
+			dungeon_ctl.close()
+		stream.preload_around(orb.global_position)
+		var spot: Vector3 = orb.global_position + Vector3(1.2, 0.0, 6.0)
+		p.global_position = Vector3(spot.x, stream.ground_y(spot.x, spot.z) + 0.5, spot.z)
+		p.velocity = Vector3.ZERO
+		p.rotation.y = atan2(p.global_position.x - orb.global_position.x, p.global_position.z - orb.global_position.z)
+		spawn_impact(p.global_position + Vector3(0, 1.0, 0), Vector3.UP, Color(0.3, 0.95, 0.9), 30, 1.6)
+		Sfx.play("win", -6.0, 1.4)
+		p.hud.show_center("LA SPHÈRE", "Te voilà de retour auprès de la sphère.", 2.0)
+		save_now())
+
+
 ## Lancer la vague en avance : la moitié du temps restant est reportée à la pause suivante.
 ## Texte du bouton de lancement du menu de la sphère ("" = rien à lancer maintenant).
 func orb_launch_text() -> String:

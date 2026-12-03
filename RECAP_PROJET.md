@@ -456,6 +456,11 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   (rush_turn 1,2 rad/s, 1re moitié) ; 3e attaque SILLON DE RACINES : cabré root_windup 0,8 s avec bande orange au sol
   (direction figée au début), puis ligne de racines (classe RootLine) à 14 m/s sur 18 m, touche à 1,2 m de la ligne
   (root_dmg 7 × dégâts du niveau), lancée entre 5 et 16 m, recharge 7 s + 0-3 s. On l'esquive de côté (ou en sautant).
+- POTION DE SPHÈRE (potion_orb, items.gd BASE ; icône OpenArt assets/ui/potion_orb.png) : BOIRE dans sa fiche
+  (confirmation) -> lueur turquoise, puis après items.potion_orb.cast (1,5 s) on réapparaît devant la sphère, PV
+  conservés ; dans le donjon, il se referme (comme à la mort). Refusée à moins de items.potion_orb.min_dist (15 m) de la
+  sphère, à terre ou pendant une téléportation (main.orb_potion_block / orb_potion_teleport). Pas encore de recette
+  (menu TEST seulement).
 - POTIONS DE RÉINITIALISATION I à VI (potion_reset1..6, Items._build ; icônes OpenArt assets/ui/potion_reset<n>.png) :
   rendent tous les points de caractéristiques investis (Settings.stat_points = {}), avec confirmation, si niveau ≤
   items.potion_reset<n>.max_level (20 / 50 / 100 / 150 / 190 / 200, onglet Créations du classeur). Pas encore de

@@ -990,7 +990,9 @@ r = params(ws, r, [("Potion de soin : PV rendus", 10, "PV", "Sans dépasser le m
                    ("Potion de réinitialisation V : niveau maximum", 190, "niv.", "Rend tous les points de caractéristiques investis (caractéristiques remises à 0). Utilisable jusqu'à ce niveau inclus.", "items.potion_reset5.max_level"),
                    ("Potion de réinitialisation VI : niveau maximum", 200, "niv.", "Rend tous les points de caractéristiques investis (caractéristiques remises à 0). Utilisable jusqu'à ce niveau inclus.", "items.potion_reset6.max_level"),
                    ("Potion de résurrection : vie au retour", 0.10, "%", "Activée dans l'inventaire : à la mort, on revit sur place avec cette part de la vie max (pas de retour à la stèle, pas de perte de réputation).", "items.potion_revive.hp"),
-                   ("Potion de résurrection : invulnérabilité", 3, "s", "Juste après la résurrection.", "items.potion_revive.invuln")])
+                   ("Potion de résurrection : invulnérabilité", 3, "s", "Juste après la résurrection.", "items.potion_revive.invuln"),
+                   ("Potion de sphère : délai avant téléportation", 1.5, "s", "Bue dans l'inventaire (confirmation) : on réapparaît devant la sphère après ce délai, PV conservés. Dans le donjon, il se referme.", "items.potion_orb.cast"),
+                   ("Potion de sphère : distance minimale", 15, "m", "Refusée si on est déjà plus près que ça de la sphère (pour ne pas gâcher la potion).", "items.potion_orb.min_dist")])
 r = section(ws, r, "Récolte dans la forêt (lue par le jeu) : touche d'action près d'un élément particulier")
 table_mark(ws, r, "harvest")
 header(ws, r, ["Identifiant", "Élément", "Ressource obtenue", "Chance par zone de 128 m", "Taux d'obtention", "Repousse (s)", "Où le trouver", "Famille", "Zone"])
@@ -1040,6 +1042,8 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
           "Rocher de quartz (hauteurs).", "non", "quartz"),
          ("POTION DE RÉSURRECTION", "Une fiole ailée de lumière dorée, où flotte une plume de phénix. Activée, elle te relève sur place quand tu tombes, avec un peu de vie.",
           "Pas encore obtenable (menu TEST).", "oui", "potion_revive"),
+         ("POTION DE SPHÈRE", "Une fiole ronde où flotte une petite sphère turquoise. À peine bue, la sphère de la stèle t'appelle et tu réapparais devant elle.",
+          "Pas encore obtenable (menu TEST).", "oui", "potion_orb"),
          ("POTION DE SOIN", "Restaure {soin} PV, sans dépasser le maximum.", "Création à la sphère.", "oui", "potion_heal"),
          ("POTION DE RÉINITIALISATION I", "Une fiole au liquide tourbillonnant qui efface ce que ton corps a appris : tous les points de caractéristiques investis te sont rendus. Jusqu'au niveau {reset1}.",
           "Pas encore obtenable (menu TEST).", "oui", "potion_reset1"),

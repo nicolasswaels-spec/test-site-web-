@@ -206,6 +206,8 @@ const V := {
 	"items.potion_reset6.max_level": 200.0,
 	"items.potion_revive.hp": 0.1,
 	"items.potion_revive.invuln": 3.0,
+	"items.potion_orb.cast": 1.5,
+	"items.potion_orb.min_dist": 15.0,
 	"jobs.xp_first": 3.0,
 	"jobs.xp_step": 1.0,
 	"jobs.harvest.max": 70.0,
@@ -391,6 +393,11 @@ const ITEMS := {
 	"potion_revive": {
 		"name": "POTION DE RÉSURRECTION",
 		"desc": "Une fiole ailée de lumière dorée, où flotte une plume de phénix. Activée, elle te relève sur place quand tu tombes, avec un peu de vie.",
+		"how": "Pas encore obtenable (menu TEST).",
+	},
+	"potion_orb": {
+		"name": "POTION DE SPHÈRE",
+		"desc": "Une fiole ronde où flotte une petite sphère turquoise. À peine bue, la sphère de la stèle t'appelle et tu réapparais devant elle.",
 		"how": "Pas encore obtenable (menu TEST).",
 	},
 	"potion_heal": {
