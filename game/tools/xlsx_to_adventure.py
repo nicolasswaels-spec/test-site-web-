@@ -90,6 +90,14 @@ for r in need("recipes"):
         rec["unlock"] = res    # débloquée par la quête (Settings.unlocks)
     recipes.append(rec)
 
+side_quests = []
+for r in need("side_quests"):
+    side_quests.append({"id": str(r[0]).strip(), "name": str(r[1]).strip(), "desc": str(r[2] or "").strip(),
+                        "goal": str(r[3] or "").strip(), "rep": int(num(r[4], f"Quête {r[0]} réputation")),
+                        "xp": int(num(r[5], f"Quête {r[0]} expérience")),
+                        "item": (item_id(r[6], f"Quête {r[0]}") if r[6] not in (None, "") and str(r[6]).strip() not in items else (str(r[6]).strip() if r[6] else "")),
+                        "item_n": int(num(r[7], f"Quête {r[0]} quantité")) if r[7] not in (None, "") else 0})
+
 donations = {}
 for r in need("donations"):
     donations[item_id(r[0], "Don")] = int(num(r[1], f"Don {r[0]}"))
@@ -278,6 +286,9 @@ txt = ["extends RefCounted",
        "",
        "## Coffres de la forêt : raretés (chance, expérience, contenu).",
        "const CHESTS := " + gd(chests),
+       "",
+       "## Quêtes secondaires de la sphère (onglet QUÊTES).",
+       "const SIDE_QUESTS := " + gd(side_quests),
        "",
        "## Défis de la sphère.",
        "const CHALLENGES := " + gd(challenges),

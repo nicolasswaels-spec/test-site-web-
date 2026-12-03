@@ -37,6 +37,8 @@ static func contains(id: String, x: float, z: float) -> bool:
 
 ## Première zone contenant ce point ("" : aucune).
 static func zone_at(x: float, z: float) -> String:
+	if x > 4000.0:
+		return "bramble_domain"   # donjon (dungeon.gd), loin du monde
 	for zd in AD.ZONES:
 		if contains(zd["id"], x, z):
 			return zd["id"]
@@ -44,6 +46,8 @@ static func zone_at(x: float, z: float) -> String:
 
 
 static func zone_name(id: String) -> String:
+	if id == "bramble_domain":
+		return String(AD.V["dungeon.name"])
 	return String(def(id).get("name", ""))
 
 

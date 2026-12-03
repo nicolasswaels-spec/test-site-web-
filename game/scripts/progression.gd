@@ -211,6 +211,41 @@ static func claim_challenge(id: String) -> Array:
 	return add_rep_reserve(int(challenge_def(id)["rep"]))
 
 
+# ------------------------------------------------------------------ quêtes secondaires (onglet QUÊTES de la sphère)
+## Settings.side_quests : id -> {state} ; « active » (acceptée), « done » (objectif rempli), « claimed » (validée).
+
+static func side_def(id: String) -> Dictionary:
+	for d in AD.SIDE_QUESTS:
+		if d["id"] == id:
+			return d
+	return {}
+
+
+static func side_state(id: String) -> String:
+	return String(Settings.side_quests.get(id, {}).get("state", ""))
+
+
+## Accepter : la quête devient active et son objet est donné (ex. une clé de ronce).
+static func accept_side(id: String, p) -> bool:
+	var d := side_def(id)
+	if d.is_empty() or side_state(id) != "":
+		return false
+	Settings.side_quests[id] = {"state": "active"}
+	if String(d.get("item", "")) != "" and int(d.get("item_n", 0)) > 0 and p != null:
+		load("res://scripts/items.gd").add(p, d["item"], int(d["item_n"]))
+	return true
+
+
+## Valider (objectif rempli) : réputation (au-delà du maximum : réserve) et expérience. [rep versée, rep en réserve, xp].
+static func claim_side(id: String) -> Array:
+	var d := side_def(id)
+	if d.is_empty() or side_state(id) != "done":
+		return []
+	Settings.side_quests[id]["state"] = "claimed"
+	var r := add_rep_reserve(int(d["rep"]))
+	return [r[0], r[1], add_xp(int(d["xp"]))]
+
+
 # ------------------------------------------------------------------ caractéristiques (onglet PERSONNAGE)
 ## Settings.stat_points : élément -> points investis. Un « palier » = un +1 de l'effet ; son coût en points
 ## augmente avec les paliers déjà obtenus (AD.STAT_COSTS, comme les paliers de Dofus).

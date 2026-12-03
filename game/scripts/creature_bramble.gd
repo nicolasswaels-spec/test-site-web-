@@ -28,6 +28,16 @@ const LEAP_RADIUS: float = AD.V["bramble.leap_radius"]
 const LEAP_CD: float = AD.V["bramble.leap_cd"]
 const SCALE: float = AD.V["bramble.scale"]
 const MAX_LEVEL: int = AD.BRAMBLE_MAX_LEVEL
+const WORLD_MAX: int = int(AD.V["bramble.world_max_level"])   # niveaux au-delà : Domaine de la ronce
+
+## Le Ronceux alpha (maître du Domaine de la ronce) : bien plus gros, plus lent, butin doublé,
+## et deux attaques à lui (onglet Monstres, « Ronceux alpha ») :
+##  - ONDE DE RONCES : plante ses griffes en rougeoyant, puis un anneau d'épines s'étend au sol (sauter par-dessus) ;
+##  - ÉPINES SURGISSANTES : des cercles rouges sous le joueur et autour, d'où jaillissent des épines peu après.
+signal slain
+var alpha := false
+var wave_cd := 4.0
+var spike_cd := 7.0
 
 ## Fiche affichée quand on le vise (hud.gd) : nom, niveau, barre rouge.
 var display_name: String = AD.V["bramble.name"]
@@ -58,6 +68,7 @@ var glow: OmniLight3D
 var cur_anim := ""
 var hunting := false     # poursuit un chat mousse (pas un joueur)
 var hunt_check := 0.0
+var size := 1.0          # × taille (alpha)
 
 
 func _ready() -> void:
@@ -66,15 +77,20 @@ func _ready() -> void:
 		return
 	add_to_group("creature_hostile")   # aide à la visée
 	rng.seed = hash(home) + 13
+	if alpha:
+		level = int(AD.V["alpha.level"])
+		display_name = AD.V["alpha.name"]
+		add_to_group("boss")
 	var lv: Dictionary = AD.BRAMBLE_LEVELS[clampi(level, 1, MAX_LEVEL) - 1]
 	level = clampi(level, 1, MAX_LEVEL)
-	max_hp = lv["hp"]
+	max_hp = lv["hp"] * (float(AD.V["alpha.hp_mult"]) if alpha else 1.0)
 	hp = max_hp
 	dmg_k = lv["dmg"]
-	spd_k = lv["speed"]
+	spd_k = lv["speed"] * (float(AD.V["alpha.speed"]) if alpha else 1.0)
+	size = float(AD.V["alpha.scale"]) if alpha else 1.0
 	model = (load(MODEL) as PackedScene).instantiate() as Node3D
 	Mats.fix_glb_textures(model, MODEL)
-	model.scale = Vector3.ONE * SCALE * float(lv["scale"])   # ~1,5 m au niveau 1 : lisible au-dessus des hautes herbes
+	model.scale = Vector3.ONE * SCALE * float(lv["scale"]) * size   # ~1,5 m au niveau 1 : lisible au-dessus des hautes herbes
 	model.rotation.y = PI   # le modèle Meshy regarde vers +Z : on le tourne vers l'avant (-Z), face au joueur
 	add_child(model)
 	var found := model.find_children("*", "AnimationPlayer", true, false)
@@ -92,17 +108,17 @@ func _ready() -> void:
 	body.set_meta("creature", self)
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
-	cap.radius = 0.42
-	cap.height = 1.55
+	cap.radius = 0.42 * size
+	cap.height = 1.55 * size
 	cs.shape = cap
-	cs.position.y = 0.78
+	cs.position.y = 0.78 * size
 	body.add_child(cs)
 	add_child(body)
 	glow = OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.15, 0.08)
 	glow.light_energy = 0.0
-	glow.omni_range = 3.5
-	glow.position.y = 0.8
+	glow.omni_range = 3.5 * size
+	glow.position.y = 0.8 * size
 	add_child(glow)
 	yaw = rng.randf() * TAU
 	_play("Idle")
@@ -144,7 +160,7 @@ func shot(_by: Node3D, dmg := 20.0) -> void:
 	if state in ["wander", "idle"]:
 		state = "chase"   # on l'a provoqué
 		foe = _by
-	if state in ["chase", "retreat"] and rng.randf() < 0.5:
+	if state in ["chase", "retreat"] and rng.randf() < (0.08 if alpha else 0.5):
 		_play("Hit", 0.05)
 		t = maxf(t, 0.35)
 		state = "stagger"
@@ -159,7 +175,7 @@ func _give_loot(by: Node3D) -> void:
 		if _is_owned_equip(by, e["item"]):
 			continue   # équipement déjà possédé : un seul exemplaire
 		# taux × CHANCE ; au-delà de 100 % : obtention sûre + chance d'une de plus (Prog.roll_drops)
-		var k := Prog.roll_drops(Prog.drop_rate(float(e["chance"])))
+		var k := Prog.roll_drops(Prog.drop_rate(float(e["chance"]) * (float(AD.V["alpha.loot_mult"]) if alpha else 1.0)))
 		var q := 0
 		for j in k:
 			q += randi_range(int(e["min"]), int(e["max"]))
@@ -177,8 +193,9 @@ func _die(by: Node3D = null) -> void:
 	if by and by.has_method("add_resource"):   # objectif des équipements portés (panoplie de la Ronce Noire)
 		load("res://scripts/equipment.gd").on_event("kill_bramble", by.get("hud"))
 	_give_loot(by)
-	var rep := Prog.add_rep(int(lv["rep"]))
-	var xp := Prog.add_xp(int(lv["xp"]))
+	var rep := Prog.add_rep(int(AD.V["alpha.rep"]) if alpha else int(lv["rep"]))
+	var xp := Prog.add_xp(int(AD.V["alpha.xp"]) if alpha else int(lv["xp"]))
+	slain.emit()
 	if by and by.get("hud") and by.hud:
 		var parts: Array[String] = []
 		if rep > 0:
@@ -207,6 +224,8 @@ func _process(delta: float) -> void:
 		return
 	t -= delta
 	leap_cd -= delta
+	wave_cd -= delta
+	spike_cd -= delta
 	var want := 0.0
 	match state:
 		"wander", "idle":
@@ -252,14 +271,28 @@ func _process(delta: float) -> void:
 				fd = pd
 			_face(foe.global_position, delta, 7.0)
 			# choix de l'attaque (contre un chat : la griffe seulement)
-			if not hunting and leap_cd <= 0.0 and fd > 4.0 and fd < 11.0 and rng.randf() < 0.35:
+			if alpha and wave_cd <= 0.0 and fd < float(AD.V["alpha.wave_radius"]) * 0.8 and rng.randf() < 0.05:
+				state = "wave_charge"
+				t = float(AD.V["alpha.wave_windup"])
+				wave_cd = float(AD.V["alpha.wave_cd"]) + rng.randf_range(0.0, 3.0)
+				spike_cd = maxf(spike_cd, 2.5)
+				_play("Idle", 0.1)
+				Sfx.play_3d("equip", global_position, 2.0, 0.3)
+			elif alpha and spike_cd <= 0.0 and fd > 4.0 and fd < 26.0 and rng.randf() < 0.05:
+				state = "spike_cast"
+				t = 0.9
+				spike_cd = float(AD.V["alpha.spike_cd"]) + rng.randf_range(0.0, 3.0)
+				wave_cd = maxf(wave_cd, 2.5)
+				_play("Throw", 0.1, 0.8)
+				_cast_spikes()
+			elif not alpha and not hunting and leap_cd <= 0.0 and fd > 4.0 and fd < 11.0 and rng.randf() < 0.35:
 				_start_leap()
 			elif not hunting and fd > ROCK_MIN and fd < ROCK_MAX and rng.randf() < 0.012:
 				state = "throw"
 				t = 1.6
 				hit_done = false
 				_play("Throw", 0.1)
-			elif fd < 1.8:
+			elif fd < (float(AD.V["alpha.claw_range"]) - 0.6 if alpha else 1.8):
 				state = "claw"
 				t = 0.9
 				hit_done = false
@@ -272,13 +305,19 @@ func _process(delta: float) -> void:
 				_face(foe.global_position, delta, 8.0)
 				if not hit_done and t < 0.5:
 					hit_done = true
-					if foe.global_position.distance_to(global_position) < CLAW_RANGE:
+					if foe.global_position.distance_to(global_position) < (float(AD.V["alpha.claw_range"]) if alpha else CLAW_RANGE):
 						_hurt(CLAW_DMG * dmg_k)
 			if t <= 0.0:
-				# griffe donnée : il repart en courant avant de revenir
+				# griffe donnée : il repart en courant avant de revenir (l'alpha, lui, souffle un instant)
 				state = "retreat"
-				t = rng.randf_range(1.4, 2.4)
+				t = rng.randf_range(0.5, 0.9) if alpha else rng.randf_range(1.4, 2.4)
 		"retreat":
+			if alpha:
+				_play("Idle")
+				if t <= 0.0:
+					state = "chase"
+				_settle(delta)
+				return
 			want = RUN * spd_k
 			_play("Run")
 			if _foe_ok():
@@ -317,14 +356,36 @@ func _process(delta: float) -> void:
 		"stagger":
 			if t <= 0.0:
 				state = "chase"
-	glow.light_energy = lerpf(glow.light_energy, 0.0, delta * 3.0) if state != "leap_charge" else glow.light_energy
+		"wave_charge":
+			# griffes plantées au sol, il rougeoie de plus en plus : l'onde part à la fin
+			glow.light_energy = lerpf(glow.light_energy, 6.0, delta * 3.0)
+			model.position.y = -0.15 * size * (1.0 - clampf(t, 0.0, 1.0))
+			if t <= 0.0:
+				model.position.y = 0.0
+				state = "retreat"
+				t = 1.2
+				_release_wave()
+		"spike_cast":
+			if _foe_ok():
+				_face(foe.global_position, delta, 6.0)
+			if t <= 0.0:
+				state = "chase"
+	glow.light_energy = lerpf(glow.light_energy, 0.0, delta * 3.0) if not state in ["leap_charge", "wave_charge"] else glow.light_energy
 	speed = lerpf(speed, want, clampf(delta * 6.0, 0.0, 1.0))
 	if speed > 0.05:
 		var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
-		var np := global_position + fwd * speed * delta
-		if _ground(np) > stream.WATER_Y + 0.2:
-			global_position.x = np.x
-			global_position.z = np.z
+		var step := fwd * speed * delta
+		# bloqué (eau, mur de ronces du donjon) : il glisse le long de l'obstacle
+		for st in [step, Vector3(step.x, 0, 0), Vector3(0, 0, step.z)]:
+			var np: Vector3 = global_position + st * (1.0 if st == step else 1.4)
+			if _ground(np) > stream.WATER_Y + 0.2 and _ground(np + st.normalized() * 0.5 * size) > stream.WATER_Y + 0.2:
+				global_position.x = np.x
+				global_position.z = np.z
+				break
+	_settle(delta)
+
+
+func _settle(_delta: float) -> void:
 	global_position.y = _ground(global_position)
 	rotation.y = yaw
 
@@ -428,6 +489,168 @@ func _hurt(amount: float) -> void:
 		foe.take_damage(amount, self)
 	elif foe.has_method("shot"):
 		foe.shot(self, amount)
+
+
+# ------------------------------------------------------------------ attaques de l'alpha
+func _release_wave() -> void:
+	var w := Wave.new()
+	w.stream = stream
+	w.foe = foe if _foe_ok() else null
+	w.src = self
+	w.dmg = float(AD.V["alpha.wave_dmg"])
+	w.max_r = float(AD.V["alpha.wave_radius"])
+	w.speed = float(AD.V["alpha.wave_speed"])
+	stream.add_child(w)
+	w.global_position = Vector3(global_position.x, _ground(global_position) + 0.05, global_position.z)
+	Sfx.play_3d("hit", global_position, 3.0, 0.4)
+
+
+func _cast_spikes() -> void:
+	if not _foe_ok():
+		return
+	var n := int(AD.V["alpha.spike_count"])
+	for i in n:
+		var c: Vector3 = foe.global_position
+		if i > 0:
+			var a := TAU * i / float(n - 1) + rng.randf_range(-0.5, 0.5)
+			c += Vector3(cos(a), 0, sin(a)) * rng.randf_range(2.6, 4.2)
+		if _ground(c) < stream.WATER_Y + 0.2:
+			continue
+		var s := Spikes.new()
+		s.stream = stream
+		s.foe = foe
+		s.src = self
+		s.dmg = float(AD.V["alpha.spike_dmg"])
+		s.radius = float(AD.V["alpha.spike_radius"])
+		s.delay = float(AD.V["alpha.spike_delay"]) + i * 0.08
+		stream.add_child(s)
+		s.global_position = Vector3(c.x, _ground(c) + 0.04, c.z)
+
+
+## Onde de ronces : anneau d'épines qui s'étend au sol ; on l'évite en sautant au bon moment.
+class Wave extends Node3D:
+	var stream
+	var foe: Node3D
+	var src: Node
+	var dmg := 18.0
+	var max_r := 14.0
+	var speed := 9.0
+	var r := 0.6
+	var hit := false
+	var mm: MultiMeshInstance3D
+	const N := 56
+	func _ready() -> void:
+		mm = MultiMeshInstance3D.new()
+		var m := MultiMesh.new()
+		m.transform_format = MultiMesh.TRANSFORM_3D
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 0.22
+		cone.height = 1.1
+		cone.radial_segments = 5
+		cone.rings = 1
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.16, 0.05, 0.05)
+		mat.emission_enabled = true
+		mat.emission = Color(1.0, 0.15, 0.05)
+		mat.emission_energy_multiplier = 1.4
+		cone.material = mat
+		m.mesh = cone
+		m.instance_count = N
+		mm.multimesh = m
+		mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mm)
+		mm.top_level = true
+	func _process(delta: float) -> void:
+		r += speed * delta
+		var c := global_position
+		for i in N:
+			var a := TAU * i / N
+			var p := c + Vector3(cos(a) * r, 0, sin(a) * r)
+			var gy: float = stream.ground_y(p.x, p.z)
+			var h := 0.6 + 0.4 * sin(i * 2.3)
+			var low: bool = gy < stream.WATER_Y + 0.2
+			mm.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * (0.0 if low else h)), Vector3(p.x, gy + 0.45 * h, p.z)))
+		if not hit and is_instance_valid(foe) and not foe.dead:
+			var d := Vector2(foe.global_position.x - c.x, foe.global_position.z - c.z).length()
+			var air: bool = foe.has_method("is_on_floor") and not foe.is_on_floor() and foe.global_position.y - stream.ground_y(foe.global_position.x, foe.global_position.z) > 0.45
+			if absf(d - r) < 0.7 and not air:
+				hit = true
+				foe.take_damage(dmg, src)
+		if r >= max_r:
+			queue_free()
+
+
+## Épines surgissantes : cercle rouge au sol (avertissement), puis des épines jaillissent.
+class Spikes extends Node3D:
+	var stream
+	var foe: Node3D
+	var src: Node
+	var dmg := 20.0
+	var radius := 1.8
+	var delay := 1.1
+	var t := 0.0
+	var fired := false
+	var disc: MeshInstance3D
+	var dmat: StandardMaterial3D
+	var spikes: Node3D
+	func _ready() -> void:
+		disc = MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = radius
+		cm.bottom_radius = radius
+		cm.height = 0.04
+		cm.radial_segments = 28
+		disc.mesh = cm
+		dmat = StandardMaterial3D.new()
+		dmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		dmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		dmat.albedo_color = Color(1.0, 0.12, 0.05, 0.25)
+		disc.material_override = dmat
+		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(disc)
+	func _process(delta: float) -> void:
+		t += delta
+		if not fired:
+			var k := clampf(t / delay, 0.0, 1.0)
+			dmat.albedo_color.a = 0.2 + 0.45 * k + 0.15 * sin(t * 18.0)
+			if t >= delay:
+				_fire()
+			return
+		var e := t - delay
+		spikes.scale = Vector3.ONE * clampf(e / 0.08, 0.05, 1.0) * (1.0 if e < 0.6 else maxf(0.01, 1.0 - (e - 0.6) / 0.3))
+		dmat.albedo_color.a = maxf(0.0, 0.6 - e)
+		if e > 0.9:
+			queue_free()
+	func _fire() -> void:
+		fired = true
+		spikes = Node3D.new()
+		add_child(spikes)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.14, 0.05, 0.05)
+		mat.emission_enabled = true
+		mat.emission = Color(0.9, 0.1, 0.04)
+		mat.emission_energy_multiplier = 1.0
+		for i in 9:
+			var mi := MeshInstance3D.new()
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.bottom_radius = 0.2
+			cone.height = 1.7
+			cone.radial_segments = 5
+			cone.rings = 1
+			mi.mesh = cone
+			mi.material_override = mat
+			var a := TAU * i / 9.0
+			var rr := 0.0 if i == 0 else radius * 0.6
+			mi.position = Vector3(cos(a) * rr, 0.8, sin(a) * rr)
+			mi.rotation = Vector3(sin(a) * 0.3 * (1 if i else 0), 0, cos(a) * 0.3 * (1 if i else 0))
+			spikes.add_child(mi)
+		Sfx.play_3d("hit", global_position, -2.0, 0.6)
+		if is_instance_valid(foe) and not foe.dead:
+			var d := Vector2(foe.global_position.x - global_position.x, foe.global_position.z - global_position.z).length()
+			if d < radius + 0.3:
+				foe.take_damage(dmg, src)
 
 
 class Rock extends Node3D:

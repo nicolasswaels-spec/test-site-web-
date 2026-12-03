@@ -351,10 +351,13 @@ func select(id: String) -> void:
 			"bramble":
 				var hp_min := INF
 				var hp_max := 0.0
-				for lv in AD.BRAMBLE_LEVELS:
+				var wmax := int(AD.V["bramble.world_max_level"])
+				for lv in AD.BRAMBLE_LEVELS.slice(0, wmax):
 					hp_min = minf(hp_min, float(lv["hp"]))
 					hp_max = maxf(hp_max, float(lv["hp"]))
-				d_stats.text = "Niveaux : 1 à %d\nPV : %d à %d" % [AD.BRAMBLE_MAX_LEVEL, int(hp_min), int(hp_max)]
+				var alv: Dictionary = AD.BRAMBLE_LEVELS[int(AD.V["alpha.level"]) - 1]
+				d_stats.text = "Niveaux : 1 à %d\nPV : %d à %d\n%s (Domaine de la ronce) : niveau %d, %d PV" % [wmax, int(hp_min), int(hp_max),
+					String(AD.V["alpha.name"]).capitalize(), int(AD.V["alpha.level"]), int(float(alv["hp"]) * float(AD.V["alpha.hp_mult"]))]
 				for e in AD.LOOT.get("bramble", []):
 					var q := "×%d" % int(e["min"]) if int(e["min"]) == int(e["max"]) else "×%d à %d" % [int(e["min"]), int(e["max"])]
 					_drop_row(e["item"], float(e["chance"]), q + " par obtention")

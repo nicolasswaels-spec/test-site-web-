@@ -23,7 +23,9 @@ static func save(main) -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("meta", "version", VERSION)
 	cf.set_value("meta", "date", Time.get_datetime_string_from_system(false, true))
-	cf.set_value("joueur", "position", p.global_position)
+	# dans le donjon : on reprendra devant son entrée
+	var dctl = main.get("dungeon_ctl")
+	cf.set_value("joueur", "position", dctl.exit_spot() if dctl and dctl.active else p.global_position)
 	cf.set_value("joueur", "yaw", p.rotation.y)
 	cf.set_value("joueur", "pitch", p.head.rotation.x)
 	cf.set_value("joueur", "pv", p.hp)
@@ -48,6 +50,7 @@ static func save(main) -> void:
 	cf.set_value("progression", "resurrection_active", Settings.revive_on)
 	cf.set_value("progression", "equipement_porte", Settings.equipped)
 	cf.set_value("progression", "equipement_niveaux", Settings.equip_prog)
+	cf.set_value("progression", "quetes_secondaires", Settings.side_quests)
 	cf.set_value("progression", "chats_mousse_tues", Settings.moss_kills)
 	cf.set_value("progression", "repere", main.waypoint)
 	cf.set_value("progression", "lieux", main.discovered.keys())
@@ -105,6 +108,7 @@ static func apply(main) -> bool:
 	Settings.revive_on = d.get("progression/resurrection_active", true)
 	Settings.equipped = d.get("progression/equipement_porte", {})
 	Settings.equip_prog = d.get("progression/equipement_niveaux", {})
+	Settings.side_quests = d.get("progression/quetes_secondaires", {})
 	Settings.moss_kills = d.get("progression/chats_mousse_tues", 0)
 	main.waypoint = d.get("progression/repere", null)
 	for id in d.get("progression/lieux", []):

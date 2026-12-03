@@ -48,9 +48,29 @@ const V := {
 	"bramble.max_dist": 99999.0,
 	"bramble.min_density": 0.55,
 	"bramble.water_margin": 3.0,
+	"bramble.world_max_level": 5.0,
 	"bramble.reduced_zone": "mushroom_zone, twisted_wood, wolf_den, boar_wallow",
 	"bramble.reduced_mult": 0.5,
 	"monsters.hunt_r": 14.0,
+	"alpha.name": "RONCEUX ALPHA",
+	"alpha.level": 7.0,
+	"alpha.scale": 2.0,
+	"alpha.speed": 0.7,
+	"alpha.hp_mult": 3.0,
+	"alpha.loot_mult": 2.0,
+	"alpha.rep": 40.0,
+	"alpha.xp": 60.0,
+	"alpha.claw_range": 3.6,
+	"alpha.wave_dmg": 18.0,
+	"alpha.wave_windup": 1.1,
+	"alpha.wave_radius": 14.0,
+	"alpha.wave_speed": 9.0,
+	"alpha.wave_cd": 9.0,
+	"alpha.spike_dmg": 20.0,
+	"alpha.spike_count": 4.0,
+	"alpha.spike_radius": 1.8,
+	"alpha.spike_delay": 1.1,
+	"alpha.spike_cd": 7.0,
 	"bramble.lv_dist_min": 350.0,
 	"bramble.lv_dist_max": 1700.0,
 	"bramble.lv_spread": 0.6,
@@ -143,6 +163,14 @@ const V := {
 	"quest.potions_goal": 2.0,
 	"quest.bark_goal": 1.0,
 	"quest.prep_reward": 10.0,
+	"dungeon.name": "DOMAINE DE LA RONCE",
+	"dungeon.entrance_x": -684.0,
+	"dungeon.entrance_z": -190.0,
+	"dungeon.key_cost": 1.0,
+	"dungeon.per_room": 6.0,
+	"dungeon.lv_first": 1.0,
+	"dungeon.lv_last": 5.0,
+	"dungeon.cell": 6.0,
 	"equip.pct_res_cap": 60.0,
 	"equip.poison_time": 3.0,
 	"chest.chance": 0.05,
@@ -202,8 +230,26 @@ const BRAMBLE_LEVELS := [
 		"rep": 5,
 		"xp": 5,
 	},
+	{
+		"level": 6,
+		"hp": 500.0,
+		"dmg": 2.0,
+		"speed": 1.2,
+		"scale": 1.25,
+		"rep": 5,
+		"xp": 5,
+	},
+	{
+		"level": 7,
+		"hp": 620.0,
+		"dmg": 2.2,
+		"speed": 1.24,
+		"scale": 1.3,
+		"rep": 5,
+		"xp": 5,
+	},
 ]
-const BRAMBLE_MAX_LEVEL := 5
+const BRAMBLE_MAX_LEVEL := 7
 
 ## Expérience pour passer au niveau suivant (index 0 = du niveau 1 au 2).
 const XP_LEVELS := [
@@ -320,6 +366,11 @@ const ITEMS := {
 		"name": "BALLES EN BOIS",
 		"desc": "Taillées dans l'écorce lunaire, encore parcourues de sève : elles frappent plus fort que les balles ordinaires. Maintiens R / X pour les choisir.",
 		"how": "Création à la sphère (1 écorce lunaire = 10 balles).",
+	},
+	"key_ronce": {
+		"name": "CLÉ DE RONCE",
+		"desc": "Une clé de bois noir et de ronces tressées, au cœur rougeoyant. Elle ouvre le passage vers le Domaine de la ronce, près du Grand Arbre Mort.",
+		"how": "Création à la sphère, ou quête « Infiltrer le domaine des ronces ».",
 	},
 	"moss_pearl": {
 		"name": "PERLE DE MOUSSE",
@@ -4099,6 +4150,20 @@ const CHESTS := [
 	},
 ]
 
+## Quêtes secondaires de la sphère (onglet QUÊTES).
+const SIDE_QUESTS := [
+	{
+		"id": "infiltrer_ronce",
+		"name": "INFILTRER LE DOMAINE DES RONCES",
+		"desc": "La sphère sent une ronce maîtresse grandir sous le Grand Arbre Mort. Prends cette clé de ronce, entre dans le Domaine de la ronce et terrasse son maître.",
+		"goal": "Va au Domaine de la ronce (Grand Arbre Mort) et vaincs le maître du donjon",
+		"rep": 150,
+		"xp": 200,
+		"item": "key_ronce",
+		"item_n": 1,
+	},
+]
+
 ## Défis de la sphère.
 const CHALLENGES := [
 	{
@@ -4259,6 +4324,14 @@ const RECIPES := [
 		"id": "eq_faon_cape",
 		"cost": {
 			"moon_velvet": 3,
+		},
+		"qty": 1,
+	},
+	{
+		"id": "key_ronce",
+		"cost": {
+			"bramble_thorn": 10,
+			"bark": 2,
 		},
 		"qty": 1,
 	},

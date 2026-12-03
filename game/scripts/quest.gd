@@ -11,7 +11,10 @@ extends Node
 ##  Étape 5 : vaincre une créature agressive (rien n'est indiqué : il faut explorer).
 ##  Étape 6 : défi « À bas les Ronceux » (5 Ronceux), puis le valider à la sphère (onglet DÉFIS).
 ##  Étape 7 : réputation au maximum puis passage au rang suivant (OFFRANDE : dons, passage de rang).
-##  Étape 8 : « Étape à venir ».
+##  Étape 8 : accepter une quête de la sphère (onglet QUÊTES, débloqué ici) : « Infiltrer le domaine des ronces »
+##            (clé de ronce offerte) ; vaincre le maître du Domaine de la ronce (dungeon.gd), puis VALIDER à la
+##            sphère (+réputation, +XP : onglet Quêtes du classeur).
+##  Étape 9 : « Étape à venir ».
 ## Pendant les étapes 1 à 3 : un chemin lumineux au sol relie le joueur à la cible, et un losange
 ## flotte au-dessus d'elle. Progression sauvegardée (save_game.gd).
 
@@ -27,6 +30,7 @@ const POTIONS_GOAL: int = int(AD.V["quest.potions_goal"])
 const BARK_GOAL: int = int(AD.V["quest.bark_goal"])
 const PREP_REWARD: int = int(AD.V["quest.prep_reward"])
 const CHALLENGE := "a_bas_ronceux"
+const SIDE := "infiltrer_ronce"
 const Prog = preload("res://scripts/progression.gd")
 const PATH_STEP := 1.4          # écart entre deux lumières du chemin (m)
 const PATH_MAX := 110           # nombre max de lumières
@@ -416,6 +420,39 @@ func _process(delta: float) -> void:
 				target = main.orb.global_position + Vector3(0, 3.4, 0)
 			if tr_step and _last_rep != Settings.reputation:
 				_refresh_text()
+		8:
+			var om = hud.world_orb_panel
+			var st := Prog.side_state(SIDE)
+			var dctl = main.get("dungeon_ctl")
+			var in_dungeon: bool = dctl != null and dctl.active
+			if st == "claimed":
+				_next()
+			elif st == "active":
+				if in_orb_or(om):
+					var g := _orb_leave(om)
+					guide_hint = g[0]
+					hl = g[1]
+				elif not in_dungeon and dctl:
+					target = dctl.entrance() + Vector3(0, 5.2, 0)
+			else:
+				# à accepter, ou à valider (maître vaincu)
+				if in_orb_or(om):
+					if om.offer_view.visible:
+						guide_hint = "Reviens en arrière"
+						hl = [om.offer_back_btn]
+					elif om.craft_view.visible:
+						guide_hint = "Reviens en arrière"
+						hl = [om.craft_back_btn]
+					elif om.tab != 0:
+						guide_hint = "Ouvre l'onglet QUÊTES"
+						hl = [om.tab_quests]
+					else:
+						guide_hint = "Accepte la quête « Infiltrer le domaine des ronces »" if st == "" else "Clique sur VALIDER"
+						hl = [om.side_btns.get(SIDE)]
+				elif not in_dungeon:
+					target = main.orb.global_position + Vector3(0, 3.4, 0)
+					if st == "done":
+						guide_hint = "Maître vaincu : retourne à la sphère pour valider la quête"
 	_last_rep = Settings.reputation
 	if step >= 4:
 		_txt_t -= delta
@@ -431,6 +468,16 @@ func _process(delta: float) -> void:
 
 var _last_rep := -1
 var _txt_t := 0.0
+
+
+## « INFILTRER LE DOMAINE DES RONCES » -> « Infiltrer le domaine des ronces ».
+func _sentence(t: String) -> String:
+	var l := t.to_lower()
+	return l.substr(0, 1).to_upper() + l.substr(1)
+
+
+func in_orb_or(om) -> bool:
+	return om != null and om.visible
 
 
 ## Dans le menu de la sphère alors qu'il n'y a rien à y faire : en sortir.
@@ -506,6 +553,18 @@ func _refresh_text() -> void:
 				tr_step.text += "\nRetourne à la sphère pour valider le défi"
 		7:
 			tr_step.text = "Étape 7 : une réputation grandissante\nRemplis ta réputation (%d / %d) puis fais l'offrande de passage à la sphère" % [Settings.reputation, Prog.rep_max()]
+		8:
+			var st := Prog.side_state(SIDE)
+			var d := Prog.side_def(SIDE)
+			if st == "":
+				tr_step.text = "Étape 8 : accepter une quête de la sphère\nL'onglet QUÊTES de la sphère est débloqué"
+			else:
+				tr_step.text = "Étape 8 : %s\n%s %s" % [_sentence(String(d.get("name", ""))), "✔" if st != "active" else "▸", d.get("goal", "")]
+				var dctl = main.get("dungeon_ctl")
+				if st == "active" and dctl and dctl.active:
+					tr_step.text += "\nRonceux restants : %d" % dctl.monsters_left()
+				if st == "done":
+					tr_step.text += "\n▸ Retourne à la sphère pour valider la quête (+%d réputation, +%d XP)" % [int(d["rep"]), int(d["xp"])]
 		_:
 			tr_step.text = "Étape à venir"
 

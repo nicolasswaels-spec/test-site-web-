@@ -42,6 +42,7 @@ const WORLD_RESPAWN_TIME: float = AD.V["player.respawn_time"]  # aventure : dél
 const SaveGame = preload("res://scripts/save_game.gd")
 const QuestScript = preload("res://scripts/quest.gd")
 var quest: Node = null
+var dungeon_ctl: Node = null   # donjon « Domaine de la ronce » (dungeon.gd)
 var autosave_t := 0.0
 const LECTERN_YAW := 0.0         # orientation du lutrin (le livre face au joueur qui arrive)
 var world := false
@@ -515,6 +516,9 @@ func _start_world() -> void:
 	add_child(waypoint_node)
 	quest = QuestScript.new()
 	quest.main = self
+	dungeon_ctl = load("res://scripts/dungeon.gd").new()
+	dungeon_ctl.main = self
+	add_child(dungeon_ctl)
 	if Settings.load_save and SaveGame.apply(self):
 		hud.show_center("REPRISE", "Te revoilà, voyageur.", 3.0)
 	Settings.load_save = false
@@ -915,6 +919,8 @@ func objective_pos() -> Vector3:
 ## Ramène une position dans la zone jouable (zones et couloirs débloqués).
 func clamp_to_area(p: Vector3) -> Vector3:
 	if world:
+		if dungeon_ctl and dungeon_ctl.active:
+			return p   # donjon : ses murs de ronces arrêtent le joueur
 		var lim := WORLD_SIZE * 0.5 - 30.0   # monde ouvert : seul le bord du monde arrête
 		return Vector3(clampf(p.x, -lim, lim), p.y, clampf(p.z, -lim, lim))
 	if sky_unlocked and p.y > SKY_Y - 6.0:
@@ -1359,9 +1365,10 @@ func _process(delta: float) -> void:
 			hud.set_wave("", "")
 			# bord du monde : on ne sort pas de la forêt
 			var lim := WORLD_SIZE * 0.5 - 30.0
-			for pl in players:
-				pl.global_position.x = clampf(pl.global_position.x, -lim, lim)
-				pl.global_position.z = clampf(pl.global_position.z, -lim, lim)
+			if not (dungeon_ctl and dungeon_ctl.active):   # donjon : loin du monde, ses murs suffisent
+				for pl in players:
+					pl.global_position.x = clampf(pl.global_position.x, -lim, lim)
+					pl.global_position.z = clampf(pl.global_position.z, -lim, lim)
 			# filet de sécurité : jamais sous le sol (ex. téléportation avant que le terrain n'existe)
 			for pl in players:
 				var gyv: float = stream.ground_y(pl.global_position.x, pl.global_position.z)
@@ -1491,6 +1498,10 @@ func _process(delta: float) -> void:
 					if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
 						ch.open(p)
 					break
+			if dungeon_ctl:
+				var dpr: String = dungeon_ctl.prompt(p)
+				if dpr != "":
+					pr = dpr
 		if p.dead and state != "lost":
 			if p.can_revive:
 				# il reste des vies : retour immédiat sur place (X / E)
@@ -1509,6 +1520,9 @@ func _process(delta: float) -> void:
 				if p.respawn_t <= 0.0:
 					var spot := respawn_anchor()
 					if world:
+						if dungeon_ctl and dungeon_ctl.active:
+							dungeon_ctl.close()   # mort dans le donjon : il se referme
+							stream.preload_around(orb.global_position)
 						# devant la stèle, avec un seul point de vie
 						spot = orb.global_position + Vector3(1.2, 0.0, 6.0)
 						p.respawn(Vector3(spot.x, stream.ground_y(spot.x, spot.z) + 0.5, spot.z))

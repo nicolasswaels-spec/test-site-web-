@@ -57,6 +57,7 @@ const LAKES := [Vector3(260, -180, 90), Vector3(-900, 900, 140), Vector3(1100, -
 	Vector3(-520, -1100, 110), Vector3(700, 1000, 60), Vector3(-1350, -300, 90)]
 
 var size := 3600.0
+var dungeon = null           # donjon ouvert (dungeon.gd) : son sol remplace le relief au-delà de X_MIN
 var clear_center := Vector3.ZERO
 var high := true
 var targets: Array = []      # nœuds autour desquels charger (les joueurs)
@@ -119,6 +120,8 @@ func _ready() -> void:
 
 ## Hauteur du sol en (x, z). Fonction pure : le terrain, les arbres, les lieux et le joueur s'y fient.
 func height_at(x: float, z: float) -> float:
+	if dungeon != null and dungeon.contains(x, z):
+		return dungeon.floor_y(x, z)
 	var h := _raw_height(x, z)
 	# lieux remarquables : terre-plein à la hauteur de leur centre (sauf le ponton, au bord du lac)
 	for poi in Pois.LIST:
@@ -175,6 +178,8 @@ func slope_at(x: float, z: float) -> float:
 
 ## Hauteur rapide : interpolée dans la grille du morceau déjà calculé (sinon calcul complet).
 func ground_y(x: float, z: float) -> float:
+	if dungeon != null and dungeon.contains(x, z):
+		return dungeon.floor_y(x, z)
 	var k := Vector2i(floori(x / CHUNK), floori(z / CHUNK))
 	if not _hcache.has(k):
 		return height_at(x, z)
@@ -478,7 +483,7 @@ func _build_chunk(k: Vector2i) -> Node3D:
 				var q := pp + Vector3(cos(a), 0, sin(a)) * float(poi["r"]) * gr.randf_range(1.05, 1.5)
 				if ground_y(q.x, q.z) < WATER_Y + 0.5:
 					continue
-				var lv := CreatureLevel.roll("bramble", Vector2(q.x - clear_center.x, q.z - clear_center.z).length(), BrambleScript.MAX_LEVEL, gr.randf())
+				var lv := CreatureLevel.roll("bramble", Vector2(q.x - clear_center.x, q.z - clear_center.z).length(), BrambleScript.WORLD_MAX, gr.randf())
 				_add_creature(root, BrambleScript, q, {"level": lv})
 	return root
 
@@ -544,7 +549,7 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 			if best_d > BRAMBLE_DENSITY and Vector2(best.x - clear_center.x, best.z - clear_center.z).length() > BRAMBLE_SAFE_R:
 				# niveau 1 à 5 selon la distance à la stèle (tirage reproductible : même morceau, même niveau)
 				var dist := Vector2(best.x - clear_center.x, best.z - clear_center.z).length()
-				var lv := CreatureLevel.roll("bramble", dist, BrambleScript.MAX_LEVEL, r.randf())
+				var lv := CreatureLevel.roll("bramble", dist, BrambleScript.WORLD_MAX, r.randf())
 				_add_creature(root, BrambleScript, best, {"level": lv})
 	_spawn_zone_monsters(root, k, r)
 	# faon lunaire

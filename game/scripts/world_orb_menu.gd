@@ -60,6 +60,7 @@ var rank_box: VBoxContainer    # passage de rang
 var rankup_btn: Button = null
 var offer_msg: Label
 var chal_box: VBoxContainer    # cartes des défis (onglet DÉFIS)
+var side_btns := {}             # boutons ACCEPTER / VALIDER des quêtes secondaires (onglet QUÊTES)
 var chal_btns := {}            # défi -> bouton VALIDER
 var chal_msg := ""
 var upgrade_view: VBoxContainer
@@ -830,10 +831,19 @@ func _set_tab(t: int) -> void:
 		chal_box.remove_child(c)
 		c.queue_free()
 	chal_btns.clear()
+	side_btns.clear()
 	if t == 0:
 		var q = p.main.quest if p and p.get("main") else null
 		var qt: String = q.tr_step.text if q and q.tr_step else ""
 		tab_body.text = ("[color=#ffd98a]Chapitre 1 · Une stèle, une forêt[/color]\n" + qt) if qt != "" else "[i]Aucune quête pour l'instant.[/i]"
+		if not quests_unlocked():
+			tab_body.text += "\n\n[i]Les quêtes de la sphère se débloqueront plus tard.[/i]"
+		else:
+			chal_box.add_child(_label("QUÊTES DE LA SPHÈRE", 18, Color(1.0, 0.85, 0.5), false))
+			for d in AD.SIDE_QUESTS:
+				chal_box.add_child(_side_card(d))
+		if chal_msg != "":
+			chal_box.add_child(_label(chal_msg, 17, Color(0.6, 1.0, 0.7), true))
 		return
 	var any := false
 	for d in AD.CHALLENGES:
@@ -879,6 +889,78 @@ func _challenge_card(d: Dictionary) -> Control:
 		r.add_child(b)
 		chal_btns[id] = b
 	return pc
+
+
+## Onglet QUÊTES débloqué par la quête principale (étape 8) ou dès qu'une quête secondaire existe.
+func quests_unlocked() -> bool:
+	var q = p.main.quest if p and p.get("main") else null
+	return not Settings.side_quests.is_empty() or (q != null and int(q.step) >= 8)
+
+
+func _side_card(d: Dictionary) -> Control:
+	var pc := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.08, 0.04, 0.05, 0.92)
+	st.border_color = Color(0.9, 0.35, 0.25, 0.7)
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(4)
+	st.set_content_margin_all(10)
+	pc.add_theme_stylebox_override("panel", st)
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override("separation", 12)
+	pc.add_child(r)
+	var c := VBoxContainer.new()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.add_child(c)
+	var id: String = d["id"]
+	var state := Prog.side_state(id)
+	var nm := _label(String(d["name"]) + "   ·   quête secondaire", 20, Color(1.0, 0.7, 0.55), false)
+	nm.autowrap_mode = TextServer.AUTOWRAP_OFF
+	c.add_child(nm)
+	c.add_child(_label(String(d["desc"]) if state == "" else "▸ " + String(d["goal"]) + ("   ✔" if state in ["done", "claimed"] else ""), 16, Color(0.8, 0.8, 0.88), true))
+	var rew := "Récompense : +%d réputation · +%d XP" % [int(d["rep"]), int(d["xp"])]
+	if state == "" and String(d.get("item", "")) != "":
+		rew = "Reçu en acceptant : %s ×%d   ·   %s" % [Items.LIST[d["item"]]["name"], int(d["item_n"]), rew]
+	c.add_child(_label(rew, 15, Color(1.0, 0.85, 0.5), true))
+	if state == "claimed":
+		var ok := _label("TERMINÉE ✔", 18, Color(0.6, 1.0, 0.7), false)
+		ok.autowrap_mode = TextServer.AUTOWRAP_OFF
+		r.add_child(ok)
+	else:
+		var b := _button("ACCEPTER" if state == "" else ("VALIDER" if state == "done" else "EN COURS"), 18, true)
+		b.custom_minimum_size = Vector2(140, 48)
+		b.disabled = state == "active"
+		b.pressed.connect(func(): _side_action(id))
+		r.add_child(b)
+		side_btns[id] = b
+	return pc
+
+
+func _side_action(id: String) -> void:
+	var d := Prog.side_def(id)
+	match Prog.side_state(id):
+		"":
+			if Prog.accept_side(id, p):
+				chal_msg = "Quête acceptée : %s." % d["name"]
+				if String(d.get("item", "")) != "":
+					chal_msg += "  Tu reçois : %s ×%d." % [Items.LIST[d["item"]]["name"], int(d["item_n"])]
+				if p and p.hud:
+					p.hud.show_center(String(d["name"]), String(d["goal"]), 3.0)
+		"done":
+			var res := Prog.claim_side(id)
+			if res.is_empty():
+				return
+			chal_msg = "Quête terminée : +%d réputation · +%d XP" % [res[0] + res[1], res[2]]
+			if res[1] > 0:
+				chal_msg += " (%d gardés en réserve pour le rang suivant)" % res[1]
+		_:
+			return
+	Sfx.play("coin", 0.0, 1.2)
+	if p and p.main and p.main.has_method("save_now"):
+		p.main.save_now()
+	_refresh()
+	chal_msg = ""
+	close_btn.call_deferred("grab_focus")
 
 
 func _claim(id: String) -> void:

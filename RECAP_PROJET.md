@@ -380,6 +380,21 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
 - Aide à la visée (manette seulement, aventure) : ralentissement du stick ×0,6 sur un monstre (angle 4° ou sa
   silhouette), attraction légère (0,25 rad/s, 0,5 en visant) dans 7°, portée 60 m, jamais à travers un obstacle
   (player._aim_assist_target). Réglages aim.* (onglet Personnage).
+- Donjon « LE DOMAINE DE LA RONCE » (`scripts/dungeon.gd`, onglet Donjon du classeur) : arche de ronces au portail
+  rouge près du Grand Arbre Mort (pois.gd _bramble_gate, dungeon.entrance_x/z) ; entrer consomme une CLÉ DE RONCE
+  (objet key_ronce, recette 10 ronces + 2 écorces lunaires, icône OpenArt assets/ui/key_ronce.png). Le donjon est
+  construit loin du monde (x = 5000) : plan en grille (PLAN, cases de 6 m), murs de ronces de 7 m (collision),
+  brouillard rouge ; world_stream.dungeon -> ground_y/height_at renvoient son sol (murs = −20 : infranchissables pour
+  les créatures, qui glissent le long). 5 salles × 6 Ronceux (niveaux 1 → 5), puis le RONCEUX ALPHA (creature_bramble.gd,
+  alpha = true ; onglet Monstres « Ronceux alpha ») : niveau 7 (niveaux 6-7 ajoutés au tableau, monde ouvert limité à
+  bramble.world_max_level = 5), taille ×2, vitesse ×0,7, PV ×3, butin ×2 ; ONDE DE RONCES (anneau d'épines qui
+  s'étend, on saute par-dessus) et ÉPINES SURGISSANTES (cercles rouges puis épines). Vaincu : portail de sortie.
+  Portail de sortie aussi dans la salle d'entrée. Mort : réveil à la stèle, donjon refermé. Sauvegarde : devant l'entrée.
+  Titre de zone peint assets/ui/zones/bramble_domain.png (Zones.zone_at renvoie « bramble_domain » au-delà de x 4000).
+- Quête principale, étape 8 : accepter une quête de la sphère ; l'onglet QUÊTES de la sphère liste les quêtes
+  secondaires (AD.SIDE_QUESTS, onglet Quêtes du classeur ; Settings.side_quests, sauvegardé) : « INFILTRER LE DOMAINE
+  DES RONCES » (ACCEPTER : clé de ronce offerte ; maître vaincu -> VALIDER : +150 réputation, réserve au-delà du
+  maximum, +200 XP dans la limite du niveau max du rang). Validée : étape 9 « Étape à venir ».
 
 ### Concepts de créatures en attente de validation (OpenArt, projet Zone Zéro)
 

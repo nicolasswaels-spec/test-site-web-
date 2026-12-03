@@ -3,6 +3,7 @@ extends RefCounted
 ## (world_stream.gd) et annoncé à l'écran la première fois qu'on s'en approche (main.gd).
 ## Formes simples (boîtes, cylindres) dans les couleurs du jeu, avec collisions.
 
+const AD = preload("res://scripts/adventure_data.gd")
 const Mats = preload("res://scripts/mats.gd")
 const Nature = preload("res://scripts/nature.gd")
 
@@ -12,7 +13,7 @@ const LIST := [
 	{"id": "tour", "name": "LA TOUR ABANDONNÉE", "sub": "Une tour de guet en bois, désertée depuis longtemps.", "pos": Vector3(661, 0, 489), "r": 14.0},
 	{"id": "cercle", "name": "LE CERCLE DE PIERRES", "sub": "Au centre, une rune turquoise brille encore faiblement.", "pos": Vector3(-370, 0, -679), "r": 16.0},
 	{"id": "camp", "name": "LE CAMP ABANDONNÉ", "sub": "Les braises sont encore tièdes... quelqu'un est passé ici.", "pos": Vector3(150, 0, 420), "r": 14.0},
-	{"id": "arbre", "name": "LE GRAND ARBRE MORT", "sub": "Un arbre immense, foudroyé, au milieu de la forêt.", "pos": Vector3(-700, 0, -200), "r": 16.0},
+	{"id": "arbre", "name": "LE GRAND ARBRE MORT", "sub": "Un arbre immense, foudroyé, au milieu de la forêt.", "pos": Vector3(-700, 0, -200), "r": 23.0},
 	# --- lieux en bordure de zone (mêmes décors, « kind » = modèle de lieu)
 	{"id": "ruines_n", "kind": "ruines", "name": "LES RUINES DU NORD", "sub": "D'autres colonnes runiques... la stèle n'était pas seule.", "pos": Vector3(398, 0, -1395), "r": 20.0},
 	{"id": "tour_e", "kind": "tour", "name": "LA TOUR DE L'EST", "sub": "D'ici, on devine la lisière de la forêt.", "pos": Vector3(1457, 0, 59), "r": 14.0},
@@ -88,7 +89,67 @@ static func build(poi: Dictionary, stream) -> Node3D:
 			mi.rotation.y = 0.7
 			root.add_child(mi)
 			_solid(body, Vector3(0, 6, 0), Vector3(3.2, 12, 3.2))
+			# entrée du Domaine de la ronce (dungeon.gd) : arche envahie de ronces, portail rouge
+			var e := Vector3(float(AD.V["dungeon.entrance_x"]), 0, float(AD.V["dungeon.entrance_z"]))
+			var l := (e - c).rotated(Vector3.UP, -yaw)
+			_bramble_gate(root, body, gy, l, atan2(2.0 - e.x, 2.0 - e.z) - yaw)
 	return root
+
+
+## Arche du Domaine de la ronce : ouverture face à la stèle, portail rouge qui pulse, épines autour.
+static func _bramble_gate(root: Node3D, body: StaticBody3D, gy: Callable, l: Vector3, rot: float) -> void:
+	var g := Node3D.new()
+	g.name = "BrambleGate"
+	g.position = Vector3(l.x, gy.call(l.x, l.z) - 0.1, l.z)
+	g.rotation.y = rot
+	root.add_child(g)
+	g.add_to_group("dungeon_gate")
+	_prop(g, "arch", Vector3.ZERO, 0.0, 1.0)
+	for sx in [-2.3, 2.3]:
+		var w := Vector3(sx, 3.0, 0).rotated(Vector3.UP, rot) + g.position
+		_solid(body, w, Vector3(1.4, 6.0, 2.2), rot)
+	# voile rouge dans l'ouverture
+	var disc := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.75
+	cm.bottom_radius = 1.75
+	cm.height = 0.03
+	cm.radial_segments = 32
+	disc.mesh = cm
+	disc.rotation.x = PI * 0.5
+	disc.position = Vector3(0, 2.3, 0)
+	disc.scale = Vector3(1.0, 1.0, 1.35)
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	dm.albedo_color = Color(0.9, 0.12, 0.06, 0.55)
+	disc.material_override = dm
+	g.add_child(disc)
+	var tw := disc.create_tween().set_loops()
+	tw.tween_property(dm, "albedo_color:a", 0.8, 1.2)
+	tw.tween_property(dm, "albedo_color:a", 0.45, 1.2)
+	var li := OmniLight3D.new()
+	li.light_color = Color(1.0, 0.2, 0.1)
+	li.light_energy = 2.0
+	li.omni_range = 9.0
+	li.position = Vector3(0, 2.3, 1.0)
+	g.add_child(li)
+	# épines noires qui sortent du sol et grimpent sur l'arche
+	var thorn := StandardMaterial3D.new()
+	thorn.albedo_color = Color(0.1, 0.04, 0.05)
+	thorn.emission_enabled = true
+	thorn.emission = Color(0.6, 0.05, 0.03)
+	thorn.emission_energy_multiplier = 0.5
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for i in 26:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var pos := Vector3(side * rng.randf_range(1.6, 3.4), rng.randf_range(0.0, 5.5) if i < 14 else 0.0, rng.randf_range(-1.4, 1.4))
+		if i >= 14:
+			pos = Vector3(rng.randf_range(-3.5, 3.5), 0.0, rng.randf_range(-1.5, 2.5) * (1.0 if absf(pos.x) > 1.8 else 0.0) - (rng.randf_range(1.6, 2.6) if absf(pos.x) <= 1.8 else 0.0))
+		var k := rng.randf_range(0.6, 1.5)
+		Mats.cylinder(g, 0.0, 0.13 * k, 1.1 * k, thorn, pos + Vector3(0, 0.5 * k, 0), Vector3(rng.randf_range(-35, 35), 0, rng.randf_range(-35, 35)), 5)
 
 
 ## Décor Meshy (assets/props) : pied au sol, centré.

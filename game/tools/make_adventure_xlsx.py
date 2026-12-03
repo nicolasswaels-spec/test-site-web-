@@ -373,6 +373,7 @@ r = params(ws, r, [
     ("Jamais à plus de (de la stèle)", 99999, "m", "Pour limiter le Ronceux à un anneau autour de la stèle (99999 = partout).", "bramble.max_dist"),
     ("Densité de forêt minimale", 0.55, "", "0 = n'importe où, 1 = cœur des forêts les plus denses seulement.", "bramble.min_density"),
     ("Hauteur minimale au-dessus de l'eau", 3, "m", "Le tient loin des berges.", "bramble.water_margin"),
+    ("Niveau max dans le monde ouvert", 5, "niv.", "Les niveaux au-delà (6, 7) sont réservés au Domaine de la ronce (Ronceux alpha).", "bramble.world_max_level"),
     ("Zones où il est plus rare", "mushroom_zone, twisted_wood, wolf_den, boar_wallow", "", "Domaines des autres monstres : moins de Ronceux (voir ci-dessous). Identifiants séparés par des virgules.", "bramble.reduced_zone"),
     ("… chance d'apparition multipliée par", 0.5, "×", "0,5 = deux fois moins de Ronceux dans cette zone.", "bramble.reduced_mult"),
     ("Chasse aux chats mousse : rayon", 14, "m", "Ronceux et champignards attaquent un chat mousse qui passe à cette distance (le joueur reste prioritaire).", "monsters.hunt_r"),
@@ -381,7 +382,8 @@ r = section(ws, r, "Niveaux du Ronceux")
 table_mark(ws, r, "bramble_levels")
 header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "× taille", "Réputation gagnée", "Expérience gagnée", "Griffe", "Caillou", "Bond", "Tirs de pistolet"])
 lv_first = r + 1
-LEVELS = [(1, 100, 1.0, 1.0, 1.0), (2, 160, 1.2, 1.04, 1.05), (3, 230, 1.4, 1.08, 1.1), (4, 310, 1.6, 1.12, 1.15), (5, 400, 1.8, 1.16, 1.2)]
+LEVELS = [(1, 100, 1.0, 1.0, 1.0), (2, 160, 1.2, 1.04, 1.05), (3, 230, 1.4, 1.08, 1.1), (4, 310, 1.6, 1.12, 1.15), (5, 400, 1.8, 1.16, 1.2),
+          (6, 500, 2.0, 1.2, 1.25), (7, 620, 2.2, 1.24, 1.3)]
 for i, (lv, hp, dm, sp, sc) in enumerate(LEVELS):
     row = lv_first + i
     put(ws, row, 1, lv, BLUE, align=Alignment(horizontal="center"))
@@ -398,6 +400,29 @@ for i, (lv, hp, dm, sp, sc) in enumerate(LEVELS):
 r = lv_first + len(LEVELS) + 1
 ws.cell(row=r, column=1, value="Réputation et expérience : gagnées quand on le bat. Colonnes noires : dégâts réels par niveau et balles de pistolet usé pour le tuer.").font = NOTE
 r += 2
+r = section(ws, r, "Ronceux alpha — maître du Domaine de la ronce (au fond du donjon)")
+r = params(ws, r, [
+    ("Nom affiché", "RONCEUX ALPHA", "", "", "alpha.name"),
+    ("Niveau", 7, "niv.", "Ligne du tableau des niveaux du Ronceux utilisée (PV, dégâts, vitesse).", "alpha.level"),
+    ("Taille", 2.0, "×", "En plus de la taille de son niveau : beaucoup plus gros.", "alpha.scale"),
+    ("Vitesse", 0.7, "×", "Il se déplace plus lentement qu'un Ronceux.", "alpha.speed"),
+    ("PV", 3, "×", "Multiplie les PV de son niveau.", "alpha.hp_mult"),
+    ("Butin", 2, "×", "Taux de butin du Ronceux multipliés (doublés pour l'instant).", "alpha.loot_mult"),
+    ("Réputation gagnée", 40, "", "", "alpha.rep"),
+    ("Expérience gagnée", 60, "", "", "alpha.xp"),
+    ("Griffe : portée", 3.6, "m", "Plus grand, il frappe de plus loin.", "alpha.claw_range"),
+    ("ONDE DE RONCES : dégâts", 18, "PV", "Il plante les griffes au sol en rougeoyant, puis un anneau d'épines s'étend : saute par-dessus !", "alpha.wave_dmg"),
+    ("Onde : préparation", 1.1, "s", "Temps pour la voir venir.", "alpha.wave_windup"),
+    ("Onde : rayon max", 14, "m", "", "alpha.wave_radius"),
+    ("Onde : vitesse", 9, "m/s", "", "alpha.wave_speed"),
+    ("Onde : temps de recharge", 9, "s", "+ 0 à 3 s au hasard.", "alpha.wave_cd"),
+    ("ÉPINES SURGISSANTES : dégâts", 20, "PV", "Des cercles rouges apparaissent sous toi et autour : des épines en jaillissent peu après.", "alpha.spike_dmg"),
+    ("Épines : nombre de cercles", 4, "", "Le premier sous le joueur, les autres autour.", "alpha.spike_count"),
+    ("Épines : rayon d'un cercle", 1.8, "m", "", "alpha.spike_radius"),
+    ("Épines : délai avant de jaillir", 1.1, "s", "Temps pour sortir du cercle.", "alpha.spike_delay"),
+    ("Épines : temps de recharge", 7, "s", "+ 0 à 3 s au hasard.", "alpha.spike_cd"),
+])
+r += 1
 
 r = section(ws, r, "Niveau du Ronceux selon la distance à la stèle (chaque monstre aura son propre réglage)")
 r = params(ws, r, [
@@ -632,6 +657,18 @@ r = params(ws, r, [
     ("Écorces lunaires à avoir (étape 4, préparation au combat)", 1, "écorces", "Le bouleau lunaire le plus proche est indiqué.", "quest.bark_goal"),
     ("Réputation gagnée à la fin de la préparation au combat", 10, "", "", "quest.prep_reward"),
 ])
+r = section(ws, r, "Quêtes secondaires (onglet QUÊTES de la sphère, lues par le jeu)")
+table_mark(ws, r, "side_quests")
+header(ws, r, ["Identifiant", "Nom", "Description", "Objectif (suivi)", "Réputation", "Expérience", "Objet donné", "Quantité"])
+SIDE = [("infiltrer_ronce", "INFILTRER LE DOMAINE DES RONCES",
+         "La sphère sent une ronce maîtresse grandir sous le Grand Arbre Mort. Prends cette clé de ronce, entre dans le Domaine de la ronce et terrasse son maître.",
+         "Va au Domaine de la ronce (Grand Arbre Mort) et vaincs le maître du donjon", 150, 200, "key_ronce", 1)]
+for i, row_v in enumerate(SIDE):
+    for c_, v in enumerate(row_v):
+        put(ws, r + 1 + i, c_ + 1, v, GREY if c_ in (0, 6) else BLUE, align=Alignment(horizontal="center") if c_ in (4, 5, 7) else (WRAP if c_ in (2, 3) else None))
+r += len(SIDE) + 2
+ws.cell(row=r, column=1, value="Accepter : l'objet est donné. Objectif rempli : revenir à la sphère, onglet QUÊTES, VALIDER (réputation : au-delà du max, gardée en réserve, comme les défis).").font = NOTE
+r += 2
 r = section(ws, r, "Déroulé du chapitre 1")
 header(ws, r, ["Étape", "Objectif", "Quantité", "Aide à l'écran", "Récompense"])
 STEPS = [(1, "Lire le livre devant la stèle", "", "Chemin lumineux + repère jusqu'au livre.", "À définir"),
@@ -644,7 +681,8 @@ STEPS = [(1, "Lire le livre devant la stèle", "", "Chemin lumineux + repère ju
          (5, "Chasser : vaincre une créature agressive", 1, "Rien n'est indiqué : il faut explorer.", "XP + réputation du Ronceux"),
          (6, "Un défi pour de la réputation : « À bas les Ronceux »", 5, "Compteur ; puis la sphère est indiquée, onglet DÉFIS, bouton VALIDER.", "Défi (onglet Défis)"),
          (7, "Une réputation grandissante : passer au rang suivant", "", "Sphère indiquée, OFFRANDE : dons puis passage de rang.", "Rang VOYAGEUR"),
-         (8, "Étape à venir", "", "", "")]
+         (8, "Accepter une quête de la sphère, puis la réussir et la valider", "", "Sphère indiquée, onglet QUÊTES (débloqué ici), ACCEPTER ; puis le Grand Arbre Mort.", "Quête « Infiltrer le domaine des ronces »"),
+         (9, "Étape à venir", "", "", "")]
 for i, (n, obj, q, aid, rew) in enumerate(STEPS):
     row = r + 1 + i
     put(ws, row, 1, n, align=Alignment(horizontal="center"))
@@ -659,6 +697,28 @@ for i in range(4):
     put(ws, r + 1 + i, 1, i + 2, align=Alignment(horizontal="center"))
     for c in range(2, 6):
         put(ws, r + 1 + i, c, None, fill=TODO_FILL)
+
+# ================================================================== Donjon
+ws = sheet("Donjon", "DONJON : LE DOMAINE DE LA RONCE", "Entrée près du Grand Arbre Mort ; une clé de ronce est consommée à chaque entrée.",
+           [46, 16, 10, 70, 26])
+r = section(ws, 4, "Réglages (lus par le jeu)")
+r = params(ws, r, [
+    ("Nom affiché", "DOMAINE DE LA RONCE", "", "", "dungeon.name"),
+    ("Entrée : X", -684, "m", "Près du Grand Arbre Mort (-700, -200), côté stèle.", "dungeon.entrance_x"),
+    ("Entrée : Z", -190, "m", "", "dungeon.entrance_z"),
+    ("Clés consommées à l'entrée", 1, "", "0 = la clé n'est que montrée (jamais consommée).", "dungeon.key_cost"),
+    ("Ronceux par salle", 6, "", "5 salles : niveau 1 dans la première, puis 2, 3, 4, 5 (30 Ronceux).", "dungeon.per_room"),
+    ("Niveau de la première salle", 1, "niv.", "", "dungeon.lv_first"),
+    ("Niveau de la dernière salle", 5, "niv.", "Les salles intermédiaires sont réparties entre les deux.", "dungeon.lv_last"),
+    ("Taille d'une case du plan", 6, "m", "Le plan du donjon (salles et couloirs) est une grille ; murs de ronces de 7 m.", "dungeon.cell"),
+])
+r += 1
+for t in ["Déroulé : entrée → 5 salles de Ronceux reliées par des couloirs → salle du maître (Ronceux alpha, onglet Monstres).",
+          "Le maître vaincu : un portail de sortie s'ouvre au centre de sa salle (retour devant l'entrée).",
+          "Mort dans le donjon : réveil à la stèle, comme ailleurs ; le donjon se referme (il faudra une autre clé).",
+          "Sauvegarde pendant le donjon : on reprend devant l'entrée."]:
+    ws.cell(row=r, column=1, value=t).font = NOTE
+    r += 1
 
 # ================================================================== Défis
 ws = sheet("Défis", "DÉFIS DE LA SPHÈRE", "Onglet DÉFIS du menu de la sphère. Une fois l'objectif atteint, revenir à la sphère pour VALIDER.",
@@ -938,7 +998,9 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
           "Pas encore obtenable (menu TEST).", "oui", "potion_revive"),
          ("POTION DE SOIN", "Restaure {soin} PV, sans dépasser le maximum.", "Création à la sphère.", "oui", "potion_heal"),
          ("BALLES EN BOIS", "Taillées dans l'écorce lunaire, encore parcourues de sève : elles frappent plus fort que les balles ordinaires. Maintiens R / X pour les choisir.",
-          "Création à la sphère (1 écorce lunaire = 10 balles).", "non", "wood_bullet")]
+          "Création à la sphère (1 écorce lunaire = 10 balles).", "non", "wood_bullet"),
+         ("CLÉ DE RONCE", "Une clé de bois noir et de ronces tressées, au cœur rougeoyant. Elle ouvre le passage vers le Domaine de la ronce, près du Grand Arbre Mort.",
+          "Création à la sphère, ou quête « Infiltrer le domaine des ronces ».", "non", "key_ronce")]
 # butin des créatures (commun / rare) : 4 premiers monstres + tools/loot_defs.py
 ITEMS += [(n, d, "%s (%s)." % (mn, "rare" if rr else "commun"), "non", i) for (i, n, rr, mid, mn, d, en) in LOOT_DEFS]
 ITEMS += [(n, d, h, "non", i) for (n, d, h, i) in [('RONCE', 'Une bouture de ronce noire aux épines encore rougies. Souple et coriace.', 'Ronceux (commun).', 'bramble_thorn'), ('CŒUR DE RONCE', "Un cœur d'épines tressées, où bat encore une lueur rouge. Rare.", 'Ronceux (rare).', 'bramble_heart'), ('SPORES DE CHAMPIGNARD', 'Une petite bourse de spores luminescentes. Ne pas respirer.', 'Champignard (commun).', 'spores'), ('CŒUR DE MYCÉLIUM', 'Un noyau de filaments blancs où poussent de minuscules champignons lumineux. Rare.', 'Champignard (rare).', 'mycelium_heart'), ("CROC D'ÉCORCE", "Un croc de bois dur, aussi tranchant qu'une lame.", 'Loup-écorce (commun).', 'bark_fang'), ("ŒIL D'AMBRE", "Une gemme d'ambre en forme d'œil, tiède, qui semble encore regarder. Rare.", 'Loup-écorce (rare).', 'amber_eye'), ('RACINE NOUEUSE', 'Un morceau de racine épais et noueux, encore plein de terre.', 'Sanglier-racine (commun).', 'knotted_root'), ('DÉFENSE ANCESTRALE', 'Une défense de racine polie, veinée de sève dorée et gravée de runes. Rare.', 'Sanglier-racine (rare).', 'ancestral_tusk')]]
@@ -973,7 +1035,10 @@ for j, (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in enumerate(EQUIP):
     put(ws, rr, 5, rec[3], BLUE, align=Alignment(horizontal="center"))
     put(ws, rr, 6, 1, BLUE, align=Alignment(horizontal="center"))
     put(ws, rr, 7, "", BLUE)
-r += 4 + len(EQUIP)
+rr = r + 3 + len(EQUIP)
+for c_, v in enumerate(["CLÉ DE RONCE", "RONCE", 10, "ÉCORCE LUNAIRE", 2, 1, ""]):
+    put(ws, rr, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5) else None)
+r += 5 + len(EQUIP)
 ws.cell(row=r, column=1, value="Les noms doivent être ceux du tableau des ressources. Chats mousse à caresser pour une potion = quantité ÷ feuilles par caresse.").font = NOTE
 
 # ================================================================== Lieux

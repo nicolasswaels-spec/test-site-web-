@@ -17,6 +17,8 @@ const BASE := {
 		"desc": AD.ITEMS["wood_bullet"]["desc"], "how": AD.ITEMS["wood_bullet"]["how"], "use": false},
 	"potion_revive": {"prop": "", "name": AD.ITEMS["potion_revive"]["name"], "icon": "res://assets/ui/potion_revive.png",
 		"desc": AD.ITEMS["potion_revive"]["desc"], "how": AD.ITEMS["potion_revive"]["how"], "use": true},
+	"key_ronce": {"prop": "", "name": AD.ITEMS["key_ronce"]["name"], "icon": "res://assets/ui/key_ronce.png",
+		"desc": AD.ITEMS["key_ronce"]["desc"], "how": AD.ITEMS["key_ronce"]["how"], "use": false},
 	"potion_heal": {"prop": "potions", "name": AD.ITEMS["potion_heal"]["name"], "icon": "res://assets/ui/potion_heal.png",
 		"desc": AD.ITEMS["potion_heal"]["desc"], "how": AD.ITEMS["potion_heal"]["how"], "use": true},
 }
