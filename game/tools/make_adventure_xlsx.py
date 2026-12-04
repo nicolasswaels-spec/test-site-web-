@@ -353,7 +353,34 @@ ws.cell(row=r, column=1, value="Ex. FORCE : 1 point par palier jusqu'à 15 palie
 ws = sheet("Monstres", "MONSTRES (créatures hostiles)", "Barre de vie ROUGE avec niveau quand on les vise.",
            [44, 12, 12, 12, 12, 12, 12, 12, 12, 12, 4, 22])
 ws.column_dimensions["D"].width = 14
-r = section(ws, 4, "Ronceux — gobelin de ronces corrompu par la sphère rouge (forêts denses, loin de l'eau)")
+r = section(ws, 4, "EXPÉRIENCE GAGNÉE EN TUANT UN MONSTRE (type × niveau du monstre × écart de niveau avec toi)")
+XP_MON = [("bramble", "Ronceux", 5, 2.5), ("champi", "Champignard", 10, 5), ("wolf", "Loup-garou", 12, 4),
+          ("boar", "Sanglier-racine", 9, 3), ("alpha", "Ronceux alpha (maître du donjon, niveau alpha.level)", 60, 0)]
+rows_ = []
+for mid_, mn_, b_, pl_ in XP_MON:
+    rows_.append(("%s : XP au niveau 1" % mn_, b_, "XP", "XP d'un monstre de ton niveau = ce nombre + (XP par niveau) × (niveau du monstre − 1), arrondi à l'entier inférieur." if mid_ == "bramble" else "", "xp.%s.base" % mid_))
+    rows_.append(("%s : XP en plus par niveau" % mn_, pl_, "XP", "Ex. Ronceux 5 et 2,5 : niv. 1 → 5, niv. 2 → 7, niv. 5 → 15." if mid_ == "bramble" else "", "xp.%s.per_level" % mid_))
+r = params(ws, r, rows_ + [
+    ("Écart de niveau sans pénalité", 2, "niv.", "Jusqu'à ce nombre de niveaux d'écart (au-dessus ou en dessous de toi) : 100 % de l'XP.", "xp.gap.free"),
+    ("Perte par niveau d'écart : monstre PLUS FAIBLE", 0.08, "%", "Au-delà de l'écart libre, chaque niveau d'écart retire ce pourcentage. Ex. toi niv. 10, Ronceux niv. 1 : 9 − 2 = 7 niveaux → −56 % → 2 XP au lieu de 5.", "xp.gap.below_step"),
+    ("Perte par niveau d'écart : monstre PLUS FORT", 0.1, "%", "Même principe pour un monstre bien plus fort que toi (évite les gros gains si une faille permet de le tuer).", "xp.gap.above_step"),
+    ("Part minimale de l'XP", 0.05, "%", "L'écart ne descend jamais sous cette part.", "xp.gap.min"),
+    ("XP minimale par monstre", 1, "XP", "Un monstre tué rapporte toujours au moins ceci.", "xp.min"),
+])
+ws.cell(row=r, column=1, value="Exemples (calculés par le classeur avec les valeurs ci-dessus) : XP reçue selon TON niveau (lignes) et le monstre (colonnes).").font = NOTE
+r += 1
+XP_EX = [("bramble", 1), ("bramble", 5), ("champi", 1), ("champi", 10), ("champi", 20), ("wolf", 20), ("boar", 30)]
+header(ws, r, ["Ton niveau"] + ["%s niv. %d" % ({"bramble": "Ronceux", "champi": "Champi.", "wolf": "Loup", "boar": "Sanglier"}[m_], l_) for m_, l_ in XP_EX])
+for i_, pl in enumerate([1, 3, 5, 10, 15, 20, 30]):
+    row = r + 1 + i_
+    put(ws, row, 1, pl, BOLD, align=Alignment(horizontal="center"))
+    for j_, (m_, l_) in enumerate(XP_EX):
+        base_ = "ROUNDDOWN(%s+%s*(%d-1),0)" % (REF["xp.%s.base" % m_], REF["xp.%s.per_level" % m_], l_)
+        d_ = "(%d-A%d)" % (l_, row)
+        f_ = "IF(ABS(%s)<=%s,1,MAX(%s,1-IF(%s<0,%s,%s)*(ABS(%s)-%s)))" % (d_, REF["xp.gap.free"], REF["xp.gap.min"], d_, REF["xp.gap.below_step"], REF["xp.gap.above_step"], d_, REF["xp.gap.free"])
+        put(ws, row, 2 + j_, "=MAX(%s,ROUNDDOWN(%s*%s,0))" % (REF["xp.min"], base_, f_), BLACK, "0", align=Alignment(horizontal="center"))
+r += 9
+r = section(ws, r, "Ronceux — gobelin de ronces corrompu par la sphère rouge (forêts denses, loin de l'eau)")
 r = params(ws, r, [
     ("Nom affiché", "RONCEUX", "", "", "bramble.name"),
     ("Distance de détection", 24, "m", "Il attaque si on s'approche à moins de cette distance.", "bramble.aggro_r"),
@@ -390,7 +417,7 @@ r = params(ws, r, [
 ])
 r = section(ws, r, "Niveaux du Ronceux")
 table_mark(ws, r, "bramble_levels")
-header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "× taille", "Réputation gagnée", "Expérience gagnée", "Griffe", "Caillou", "Bond", "Tirs de pistolet"])
+header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "× taille", "Réputation gagnée", "XP (même niveau)", "Griffe", "Caillou", "Bond", "Tirs de pistolet"])
 lv_first = r + 1
 LEVELS = [(1, 100, 1.0, 1.0, 1.0), (2, 160, 1.2, 1.04, 1.05), (3, 230, 1.4, 1.08, 1.1), (4, 310, 1.6, 1.12, 1.15), (5, 400, 1.8, 1.16, 1.2),
           (6, 500, 2.0, 1.2, 1.25), (7, 620, 2.2, 1.24, 1.3)]
@@ -402,13 +429,13 @@ for i, (lv, hp, dm, sp, sc) in enumerate(LEVELS):
     put(ws, row, 4, sp, BLUE, '"×"0.00', align=Alignment(horizontal="center"))
     put(ws, row, 5, sc, BLUE, '"×"0.00', align=Alignment(horizontal="center"))
     put(ws, row, 6, 5, BLUE, align=Alignment(horizontal="center"))
-    put(ws, row, 7, 5, BLUE, align=Alignment(horizontal="center"))
+    put(ws, row, 7, "=ROUNDDOWN(%s+%s*(A%d-1),0)" % (REF["xp.bramble.base"], REF["xp.bramble.per_level"], row), BLACK, "0", align=Alignment(horizontal="center"))
     put(ws, row, 8, "=ROUND(%s*C%d,1)" % (REF["bramble.claw_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
     put(ws, row, 9, "=ROUND(%s*C%d,1)" % (REF["bramble.rock_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
     put(ws, row, 10, "=ROUND(%s*C%d,1)" % (REF["bramble.leap_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
     put(ws, row, 11, "=ROUNDUP(B%d/%s,0)" % (row, REF["weapon.pistol.damage"]), BLACK, "0", align=Alignment(horizontal="center"))
 r = lv_first + len(LEVELS) + 1
-ws.cell(row=r, column=1, value="Réputation et expérience : gagnées quand on le bat. Colonnes noires : dégâts réels par niveau et balles de pistolet usé pour le tuer.").font = NOTE
+ws.cell(row=r, column=1, value="Réputation : gagnée quand on le bat. Colonnes noires : expérience pour un joueur du même niveau (réglages en haut de l'onglet), dégâts réels par niveau et balles de pistolet usé pour le tuer.").font = NOTE
 r += 2
 r = section(ws, r, "Ronceux alpha — maître du Domaine de la ronce (au fond du donjon)")
 r = params(ws, r, [
@@ -419,7 +446,6 @@ r = params(ws, r, [
     ("PV", 3, "×", "Multiplie les PV de son niveau.", "alpha.hp_mult"),
     ("Butin", 2, "×", "Taux de butin du Ronceux multipliés (doublés pour l'instant).", "alpha.loot_mult"),
     ("Réputation gagnée", 40, "", "", "alpha.rep"),
-    ("Expérience gagnée", 60, "", "", "alpha.xp"),
     ("Griffe : portée", 3.6, "m", "Plus grand, il frappe de plus loin.", "alpha.claw_range"),
     ("ONDE DE RONCES : dégâts", 18, "PV", "Il plante les griffes au sol en rougeoyant, puis un anneau d'épines s'étend : saute par-dessus !", "alpha.wave_dmg"),
     ("Onde : préparation", 1.1, "s", "Temps pour la voir venir.", "alpha.wave_windup"),
@@ -543,20 +569,21 @@ r = params(ws, r, [
 ])
 r = section(ws, r, "Niveaux du champignard (1 à 20) : niveau 20 au sanctuaire, 1 à l'entrée de la zone")
 table_mark(ws, r, "champi_levels")
-header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "Taille (m)", "Réputation gagnée", "Expérience gagnée", "Coup de chapeau", "Spore", "Nuage /s", "Tirs de pistolet"])
+header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "Taille (m)", "Réputation gagnée", "XP (même niveau)", "Coup de chapeau", "Spore", "Nuage /s", "Tirs de pistolet"])
 lv_first = r + 1
 for i in range(40):
     lv = i + 1
     row = lv_first + i
     if i < 20:
         hp = int(round(30 * 1.2 ** i / 5.0) * 5)
-        vals = [lv, hp, round(1 + 0.27 * i, 2), round(1.35 - 0.6 * i / 19, 2), round(0.55 + 0.1 * i, 2), 2 + i, 5 + 3 * i]
+        vals = [lv, hp, round(1 + 0.27 * i, 2), round(1.35 - 0.6 * i / 19, 2), round(0.55 + 0.1 * i, 2), 2 + i]
     else:   # au-delà de 20 (Bois tortueux) : croissance plus douce
         k_ = i - 19
-        vals = [lv, int(round(960 * 1.06 ** k_ / 5.0) * 5), round(6.13 + 0.15 * k_, 2), 0.75, round(2.45 + 0.03 * k_, 2), 2 + i, 5 + 3 * i]
+        vals = [lv, int(round(960 * 1.06 ** k_ / 5.0) * 5), round(6.13 + 0.15 * k_, 2), 0.75, round(2.45 + 0.03 * k_, 2), 2 + i]
     fm = [None, None, '"×"0.00', '"×"0.00', '0.00', None, None]
     for c_, v in enumerate(vals):
         put(ws, row, c_ + 1, v, BLUE, fm[c_], align=Alignment(horizontal="center"))
+    put(ws, row, 7, "=ROUNDDOWN(%s+%s*(A%d-1),0)" % (REF["xp.champi.base"], REF["xp.champi.per_level"], row), BLACK, "0", align=Alignment(horizontal="center"))
     put(ws, row, 8, "=ROUND(%s*C%d,1)" % (REF["champi.bonk_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
     put(ws, row, 9, "=ROUND(%s*C%d,1)" % (REF["champi.spore_dmg"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
     put(ws, row, 10, "=ROUND(%s*C%d,1)" % (REF["champi.cloud_dps"], row), BLACK, "0.#", align=Alignment(horizontal="center"))
@@ -575,7 +602,7 @@ for (mid, mname, solo, prm, lvf) in [
           ("Ruée : préparation (accroupi)", 0.7, "s", "", "rush_windup"), ("Ruée : vitesse", 22, "m/s", "", "rush_speed"),
           ("Ruée : longueur", 11, "m", "", "rush_dist"), ("Ruée : distance min", 4, "m", "Il ne lance la ruée qu'entre ces deux distances.", "rush_min"),
           ("Ruée : distance max", 13, "m", "", "rush_max"), ("Ruée : recharge", 6, "s", "+ 0 à 3 s au hasard.", "rush_cd")],
-         lambda l: [l, int(80 + 30 * (l - 1) + (l - 1) ** 2), round(1 + 0.12 * (l - 1), 2), 1.0, round(2.0 + 0.02 * (l - 1), 2), 3 + l, 8 + 4 * l]),
+         lambda l: [l, int(80 + 30 * (l - 1) + (l - 1) ** 2), round(1 + 0.12 * (l - 1), 2), 1.0, round(2.0 + 0.02 * (l - 1), 2), 3 + l]),
         ("boar", "SANGLIER-RACINE", "seul ou à deux",
          [("Rayon d'alerte", 18, "m", "", "aggro_r"), ("Abandon de la poursuite", 60, "m", "", "leash_r"),
           ("Vitesse au pas", 1.2, "m/s", "", "walk"), ("Vitesse de course", 6.8, "m/s", "En combat. À peine plus que notre marche (6,5 m/s) : on le distance en sprintant.", "run"),
@@ -592,17 +619,18 @@ for (mid, mname, solo, prm, lvf) in [
           ("Charge : préparation", 0.6, "s", "", "rush_windup"), ("Charge : vitesse", 20, "m/s", "", "rush_speed"),
           ("Charge : longueur", 10, "m", "", "rush_dist"), ("Charge : distance min", 3, "m", "", "rush_min"),
           ("Charge : distance max", 12, "m", "", "rush_max"), ("Charge : recharge", 5, "s", "+ 0 à 3 s au hasard.", "rush_cd")],
-         lambda l: [l, int(50 + 20 * (l - 1) + 0.6 * (l - 1) ** 2), round(1 + 0.1 * (l - 1), 2), 1.0, round(0.9 + 0.015 * (l - 1), 2), 2 + l, 6 + 3 * l])]:
+         lambda l: [l, int(50 + 20 * (l - 1) + 0.6 * (l - 1) ** 2), round(1 + 0.1 * (l - 1), 2), 1.0, round(0.9 + 0.015 * (l - 1), 2), 2 + l])]:
     r = section(ws, r, "%s (%s) : beaucoup de vie, corps à corps et ruée" % (mname, solo))
     r = params(ws, r, [("Nom affiché", mname, "", "", mid + ".name")] + [(a_, b_, c_, d_, mid + "." + e_) for (a_, b_, c_, d_, e_) in prm])
     r = section(ws, r, "Niveaux du %s (1 à 40)" % mname.lower())
     table_mark(ws, r, mid + "_levels")
-    header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "Taille (m)", "Réputation gagnée", "Expérience gagnée", "", "", "", "Tirs de pistolet"])
+    header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "Taille (m)", "Réputation gagnée", "XP (même niveau)", "", "", "", "Tirs de pistolet"])
     for i in range(40):
         vals = lvf(i + 1)
         row = r + 1 + i
         for c_, v in enumerate(vals):
             put(ws, row, c_ + 1, v, BLUE, '"×"0.00' if c_ in (2, 3) else None, align=Alignment(horizontal="center"))
+        put(ws, row, 7, "=ROUNDDOWN(%s+%s*(A%d-1),0)" % (REF["xp.%s.base" % mid], REF["xp.%s.per_level" % mid], row), BLACK, "0", align=Alignment(horizontal="center"))
         put(ws, row, 11, "=ROUNDUP(B%d/%s,0)" % (row, REF["weapon.pistol.damage"]), BLACK, "0", align=Alignment(horizontal="center"))
     r += 42
 

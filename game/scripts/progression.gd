@@ -134,6 +134,31 @@ static func add_xp(n: int) -> int:
 	return Settings.xp - before
 
 
+## Niveau actuel du personnage.
+static func level() -> int:
+	return int(level_info()[0])
+
+
+## Part de l'XP gardée selon l'écart de niveau (monstre − joueur) : 100 % jusqu'à xp.gap.free niveaux d'écart,
+## puis −xp.gap.below_step (monstre plus faible) ou −xp.gap.above_step (plus fort) par niveau, jamais sous xp.gap.min.
+static func xp_gap_mult(monster_lv: int, player_lv := -1) -> float:
+	if player_lv < 0:
+		player_lv = level()
+	var d := monster_lv - player_lv
+	var over := absi(d) - int(AD.V["xp.gap.free"])
+	if over <= 0:
+		return 1.0
+	var step := float(AD.V["xp.gap.below_step"]) if d < 0 else float(AD.V["xp.gap.above_step"])
+	return maxf(float(AD.V["xp.gap.min"]), 1.0 - step * over)
+
+
+## XP d'un monstre tué (classeur, onglet Monstres) : type (xp.<kind>.base / per_level) × niveau × écart de niveau.
+## kind : bramble, champi, wolf, boar, alpha.
+static func kill_xp(kind: String, monster_lv: int, player_lv := -1) -> int:
+	var base := floori(float(AD.V["xp.%s.base" % kind]) + float(AD.V["xp.%s.per_level" % kind]) * maxi(0, monster_lv - 1))
+	return maxi(int(AD.V["xp.min"]), floori(base * xp_gap_mult(monster_lv, player_lv)))
+
+
 ## [niveau, expérience dans ce niveau, expérience pour le suivant, bloqué ?]
 static func level_info() -> Array:
 	var xp: int = Settings.xp

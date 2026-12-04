@@ -222,7 +222,7 @@ func _die(by: Node3D = null) -> void:
 	if by and by.has_method("add_resource"):   # objectif des équipements portés (panoplie du Mycélium)
 		load("res://scripts/equipment.gd").on_event("kill_champi", by.get("hud"))
 	var rep := Prog.add_rep(int(lv["rep"]))
-	var xp := Prog.add_xp(int(lv["xp"]))
+	var xp := Prog.add_xp(Prog.kill_xp("champi", level))
 	if by and by.get("hud") and by.hud:
 		var parts: Array[String] = []
 		if rep > 0:

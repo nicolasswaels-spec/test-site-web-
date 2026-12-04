@@ -28,6 +28,21 @@ const V := {
 	"stats.crit_base": 0.05,
 	"stats.crit_mult": 1.5,
 	"stats.head_mult": 1.5,
+	"xp.bramble.base": 5.0,
+	"xp.bramble.per_level": 2.5,
+	"xp.champi.base": 10.0,
+	"xp.champi.per_level": 5.0,
+	"xp.wolf.base": 12.0,
+	"xp.wolf.per_level": 4.0,
+	"xp.boar.base": 9.0,
+	"xp.boar.per_level": 3.0,
+	"xp.alpha.base": 60.0,
+	"xp.alpha.per_level": 0.0,
+	"xp.gap.free": 2.0,
+	"xp.gap.below_step": 0.08,
+	"xp.gap.above_step": 0.1,
+	"xp.gap.min": 0.05,
+	"xp.min": 1.0,
 	"bramble.name": "RONCEUX",
 	"bramble.aggro_r": 24.0,
 	"bramble.leash_r": 55.0,
@@ -61,7 +76,6 @@ const V := {
 	"alpha.hp_mult": 3.0,
 	"alpha.loot_mult": 2.0,
 	"alpha.rep": 40.0,
-	"alpha.xp": 60.0,
 	"alpha.claw_range": 3.6,
 	"alpha.wave_dmg": 18.0,
 	"alpha.wave_windup": 1.1,
@@ -256,7 +270,6 @@ const BRAMBLE_LEVELS := [
 		"speed": 1.0,
 		"scale": 1.0,
 		"rep": 5,
-		"xp": 5,
 	},
 	{
 		"level": 2,
@@ -265,7 +278,6 @@ const BRAMBLE_LEVELS := [
 		"speed": 1.04,
 		"scale": 1.05,
 		"rep": 5,
-		"xp": 5,
 	},
 	{
 		"level": 3,
@@ -274,7 +286,6 @@ const BRAMBLE_LEVELS := [
 		"speed": 1.08,
 		"scale": 1.1,
 		"rep": 5,
-		"xp": 5,
 	},
 	{
 		"level": 4,
@@ -283,7 +294,6 @@ const BRAMBLE_LEVELS := [
 		"speed": 1.12,
 		"scale": 1.15,
 		"rep": 5,
-		"xp": 5,
 	},
 	{
 		"level": 5,
@@ -292,7 +302,6 @@ const BRAMBLE_LEVELS := [
 		"speed": 1.16,
 		"scale": 1.2,
 		"rep": 5,
-		"xp": 5,
 	},
 	{
 		"level": 6,
@@ -301,7 +310,6 @@ const BRAMBLE_LEVELS := [
 		"speed": 1.2,
 		"scale": 1.25,
 		"rep": 5,
-		"xp": 5,
 	},
 	{
 		"level": 7,
@@ -310,7 +318,6 @@ const BRAMBLE_LEVELS := [
 		"speed": 1.24,
 		"scale": 1.3,
 		"rep": 5,
-		"xp": 5,
 	},
 ]
 const BRAMBLE_MAX_LEVEL := 7
@@ -2588,7 +2595,6 @@ const CHAMPI_LEVELS := [
 		"speed": 1.35,
 		"size": 0.55,
 		"rep": 2,
-		"xp": 5,
 	},
 	{
 		"level": 2,
@@ -2597,7 +2603,6 @@ const CHAMPI_LEVELS := [
 		"speed": 1.32,
 		"size": 0.65,
 		"rep": 3,
-		"xp": 8,
 	},
 	{
 		"level": 3,
@@ -2606,7 +2611,6 @@ const CHAMPI_LEVELS := [
 		"speed": 1.29,
 		"size": 0.75,
 		"rep": 4,
-		"xp": 11,
 	},
 	{
 		"level": 4,
@@ -2615,7 +2619,6 @@ const CHAMPI_LEVELS := [
 		"speed": 1.26,
 		"size": 0.85,
 		"rep": 5,
-		"xp": 14,
 	},
 	{
 		"level": 5,
@@ -2624,7 +2627,6 @@ const CHAMPI_LEVELS := [
 		"speed": 1.22,
 		"size": 0.95,
 		"rep": 6,
-		"xp": 17,
 	},
 	{
 		"level": 6,
@@ -2633,7 +2635,6 @@ const CHAMPI_LEVELS := [
 		"speed": 1.19,
 		"size": 1.05,
 		"rep": 7,
-		"xp": 20,
 	},
 	{
 		"level": 7,
@@ -2642,7 +2643,6 @@ const CHAMPI_LEVELS := [
 		"speed": 1.16,
 		"size": 1.15,
 		"rep": 8,
-		"xp": 23,
 	},
 	{
 		"level": 8,
@@ -2651,7 +2651,6 @@ const CHAMPI_LEVELS := [
 		"speed": 1.13,
 		"size": 1.25,
 		"rep": 9,
-		"xp": 26,
 	},
 	{
 		"level": 9,
@@ -2660,7 +2659,6 @@ const CHAMPI_LEVELS := [
 		"speed": 1.1,
 		"size": 1.35,
 		"rep": 10,
-		"xp": 29,
 	},
 	{
 		"level": 10,
@@ -2669,7 +2667,6 @@ const CHAMPI_LEVELS := [
 		"speed": 1.07,
 		"size": 1.45,
 		"rep": 11,
-		"xp": 32,
 	},
 	{
 		"level": 11,
@@ -2678,7 +2675,6 @@ const CHAMPI_LEVELS := [
 		"speed": 1.03,
 		"size": 1.55,
 		"rep": 12,
-		"xp": 35,
 	},
 	{
 		"level": 12,
@@ -2687,7 +2683,6 @@ const CHAMPI_LEVELS := [
 		"speed": 1.0,
 		"size": 1.65,
 		"rep": 13,
-		"xp": 38,
 	},
 	{
 		"level": 13,
@@ -2696,7 +2691,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.97,
 		"size": 1.75,
 		"rep": 14,
-		"xp": 41,
 	},
 	{
 		"level": 14,
@@ -2705,7 +2699,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.94,
 		"size": 1.85,
 		"rep": 15,
-		"xp": 44,
 	},
 	{
 		"level": 15,
@@ -2714,7 +2707,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.91,
 		"size": 1.95,
 		"rep": 16,
-		"xp": 47,
 	},
 	{
 		"level": 16,
@@ -2723,7 +2715,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.88,
 		"size": 2.05,
 		"rep": 17,
-		"xp": 50,
 	},
 	{
 		"level": 17,
@@ -2732,7 +2723,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.84,
 		"size": 2.15,
 		"rep": 18,
-		"xp": 53,
 	},
 	{
 		"level": 18,
@@ -2741,7 +2731,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.81,
 		"size": 2.25,
 		"rep": 19,
-		"xp": 56,
 	},
 	{
 		"level": 19,
@@ -2750,7 +2739,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.78,
 		"size": 2.35,
 		"rep": 20,
-		"xp": 59,
 	},
 	{
 		"level": 20,
@@ -2759,7 +2747,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.45,
 		"rep": 21,
-		"xp": 62,
 	},
 	{
 		"level": 21,
@@ -2768,7 +2755,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.48,
 		"rep": 22,
-		"xp": 65,
 	},
 	{
 		"level": 22,
@@ -2777,7 +2763,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.51,
 		"rep": 23,
-		"xp": 68,
 	},
 	{
 		"level": 23,
@@ -2786,7 +2771,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.54,
 		"rep": 24,
-		"xp": 71,
 	},
 	{
 		"level": 24,
@@ -2795,7 +2779,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.57,
 		"rep": 25,
-		"xp": 74,
 	},
 	{
 		"level": 25,
@@ -2804,7 +2787,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.6,
 		"rep": 26,
-		"xp": 77,
 	},
 	{
 		"level": 26,
@@ -2813,7 +2795,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.63,
 		"rep": 27,
-		"xp": 80,
 	},
 	{
 		"level": 27,
@@ -2822,7 +2803,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.66,
 		"rep": 28,
-		"xp": 83,
 	},
 	{
 		"level": 28,
@@ -2831,7 +2811,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.69,
 		"rep": 29,
-		"xp": 86,
 	},
 	{
 		"level": 29,
@@ -2840,7 +2819,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.72,
 		"rep": 30,
-		"xp": 89,
 	},
 	{
 		"level": 30,
@@ -2849,7 +2827,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.75,
 		"rep": 31,
-		"xp": 92,
 	},
 	{
 		"level": 31,
@@ -2858,7 +2835,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.78,
 		"rep": 32,
-		"xp": 95,
 	},
 	{
 		"level": 32,
@@ -2867,7 +2843,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.81,
 		"rep": 33,
-		"xp": 98,
 	},
 	{
 		"level": 33,
@@ -2876,7 +2851,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.84,
 		"rep": 34,
-		"xp": 101,
 	},
 	{
 		"level": 34,
@@ -2885,7 +2859,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.87,
 		"rep": 35,
-		"xp": 104,
 	},
 	{
 		"level": 35,
@@ -2894,7 +2867,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.9,
 		"rep": 36,
-		"xp": 107,
 	},
 	{
 		"level": 36,
@@ -2903,7 +2875,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.93,
 		"rep": 37,
-		"xp": 110,
 	},
 	{
 		"level": 37,
@@ -2912,7 +2883,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.96,
 		"rep": 38,
-		"xp": 113,
 	},
 	{
 		"level": 38,
@@ -2921,7 +2891,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 2.99,
 		"rep": 39,
-		"xp": 116,
 	},
 	{
 		"level": 39,
@@ -2930,7 +2899,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 3.02,
 		"rep": 40,
-		"xp": 119,
 	},
 	{
 		"level": 40,
@@ -2939,7 +2907,6 @@ const CHAMPI_LEVELS := [
 		"speed": 0.75,
 		"size": 3.05,
 		"rep": 41,
-		"xp": 122,
 	},
 ]
 
@@ -3630,7 +3597,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.0,
 			"rep": 4,
-			"xp": 12,
 		},
 		{
 			"level": 2,
@@ -3639,7 +3605,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.02,
 			"rep": 5,
-			"xp": 16,
 		},
 		{
 			"level": 3,
@@ -3648,7 +3613,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.04,
 			"rep": 6,
-			"xp": 20,
 		},
 		{
 			"level": 4,
@@ -3657,7 +3621,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.06,
 			"rep": 7,
-			"xp": 24,
 		},
 		{
 			"level": 5,
@@ -3666,7 +3629,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.08,
 			"rep": 8,
-			"xp": 28,
 		},
 		{
 			"level": 6,
@@ -3675,7 +3637,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.1,
 			"rep": 9,
-			"xp": 32,
 		},
 		{
 			"level": 7,
@@ -3684,7 +3645,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.12,
 			"rep": 10,
-			"xp": 36,
 		},
 		{
 			"level": 8,
@@ -3693,7 +3653,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.14,
 			"rep": 11,
-			"xp": 40,
 		},
 		{
 			"level": 9,
@@ -3702,7 +3661,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.16,
 			"rep": 12,
-			"xp": 44,
 		},
 		{
 			"level": 10,
@@ -3711,7 +3669,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.18,
 			"rep": 13,
-			"xp": 48,
 		},
 		{
 			"level": 11,
@@ -3720,7 +3677,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.2,
 			"rep": 14,
-			"xp": 52,
 		},
 		{
 			"level": 12,
@@ -3729,7 +3685,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.22,
 			"rep": 15,
-			"xp": 56,
 		},
 		{
 			"level": 13,
@@ -3738,7 +3693,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.24,
 			"rep": 16,
-			"xp": 60,
 		},
 		{
 			"level": 14,
@@ -3747,7 +3701,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.26,
 			"rep": 17,
-			"xp": 64,
 		},
 		{
 			"level": 15,
@@ -3756,7 +3709,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.28,
 			"rep": 18,
-			"xp": 68,
 		},
 		{
 			"level": 16,
@@ -3765,7 +3717,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.3,
 			"rep": 19,
-			"xp": 72,
 		},
 		{
 			"level": 17,
@@ -3774,7 +3725,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.32,
 			"rep": 20,
-			"xp": 76,
 		},
 		{
 			"level": 18,
@@ -3783,7 +3733,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.34,
 			"rep": 21,
-			"xp": 80,
 		},
 		{
 			"level": 19,
@@ -3792,7 +3741,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.36,
 			"rep": 22,
-			"xp": 84,
 		},
 		{
 			"level": 20,
@@ -3801,7 +3749,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.38,
 			"rep": 23,
-			"xp": 88,
 		},
 		{
 			"level": 21,
@@ -3810,7 +3757,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.4,
 			"rep": 24,
-			"xp": 92,
 		},
 		{
 			"level": 22,
@@ -3819,7 +3765,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.42,
 			"rep": 25,
-			"xp": 96,
 		},
 		{
 			"level": 23,
@@ -3828,7 +3773,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.44,
 			"rep": 26,
-			"xp": 100,
 		},
 		{
 			"level": 24,
@@ -3837,7 +3781,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.46,
 			"rep": 27,
-			"xp": 104,
 		},
 		{
 			"level": 25,
@@ -3846,7 +3789,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.48,
 			"rep": 28,
-			"xp": 108,
 		},
 		{
 			"level": 26,
@@ -3855,7 +3797,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.5,
 			"rep": 29,
-			"xp": 112,
 		},
 		{
 			"level": 27,
@@ -3864,7 +3805,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.52,
 			"rep": 30,
-			"xp": 116,
 		},
 		{
 			"level": 28,
@@ -3873,7 +3813,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.54,
 			"rep": 31,
-			"xp": 120,
 		},
 		{
 			"level": 29,
@@ -3882,7 +3821,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.56,
 			"rep": 32,
-			"xp": 124,
 		},
 		{
 			"level": 30,
@@ -3891,7 +3829,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.58,
 			"rep": 33,
-			"xp": 128,
 		},
 		{
 			"level": 31,
@@ -3900,7 +3837,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.6,
 			"rep": 34,
-			"xp": 132,
 		},
 		{
 			"level": 32,
@@ -3909,7 +3845,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.62,
 			"rep": 35,
-			"xp": 136,
 		},
 		{
 			"level": 33,
@@ -3918,7 +3853,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.64,
 			"rep": 36,
-			"xp": 140,
 		},
 		{
 			"level": 34,
@@ -3927,7 +3861,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.66,
 			"rep": 37,
-			"xp": 144,
 		},
 		{
 			"level": 35,
@@ -3936,7 +3869,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.68,
 			"rep": 38,
-			"xp": 148,
 		},
 		{
 			"level": 36,
@@ -3945,7 +3877,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.7,
 			"rep": 39,
-			"xp": 152,
 		},
 		{
 			"level": 37,
@@ -3954,7 +3885,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.72,
 			"rep": 40,
-			"xp": 156,
 		},
 		{
 			"level": 38,
@@ -3963,7 +3893,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.74,
 			"rep": 41,
-			"xp": 160,
 		},
 		{
 			"level": 39,
@@ -3972,7 +3901,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.76,
 			"rep": 42,
-			"xp": 164,
 		},
 		{
 			"level": 40,
@@ -3981,7 +3909,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 2.78,
 			"rep": 43,
-			"xp": 168,
 		},
 	],
 	"boar": [
@@ -3992,7 +3919,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 0.9,
 			"rep": 3,
-			"xp": 9,
 		},
 		{
 			"level": 2,
@@ -4001,7 +3927,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 0.92,
 			"rep": 4,
-			"xp": 12,
 		},
 		{
 			"level": 3,
@@ -4010,7 +3935,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 0.93,
 			"rep": 5,
-			"xp": 15,
 		},
 		{
 			"level": 4,
@@ -4019,7 +3943,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 0.95,
 			"rep": 6,
-			"xp": 18,
 		},
 		{
 			"level": 5,
@@ -4028,7 +3951,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 0.96,
 			"rep": 7,
-			"xp": 21,
 		},
 		{
 			"level": 6,
@@ -4037,7 +3959,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 0.97,
 			"rep": 8,
-			"xp": 24,
 		},
 		{
 			"level": 7,
@@ -4046,7 +3967,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 0.99,
 			"rep": 9,
-			"xp": 27,
 		},
 		{
 			"level": 8,
@@ -4055,7 +3975,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.01,
 			"rep": 10,
-			"xp": 30,
 		},
 		{
 			"level": 9,
@@ -4064,7 +3983,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.02,
 			"rep": 11,
-			"xp": 33,
 		},
 		{
 			"level": 10,
@@ -4073,7 +3991,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.04,
 			"rep": 12,
-			"xp": 36,
 		},
 		{
 			"level": 11,
@@ -4082,7 +3999,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.05,
 			"rep": 13,
-			"xp": 39,
 		},
 		{
 			"level": 12,
@@ -4091,7 +4007,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.06,
 			"rep": 14,
-			"xp": 42,
 		},
 		{
 			"level": 13,
@@ -4100,7 +4015,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.08,
 			"rep": 15,
-			"xp": 45,
 		},
 		{
 			"level": 14,
@@ -4109,7 +4023,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.09,
 			"rep": 16,
-			"xp": 48,
 		},
 		{
 			"level": 15,
@@ -4118,7 +4031,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.11,
 			"rep": 17,
-			"xp": 51,
 		},
 		{
 			"level": 16,
@@ -4127,7 +4039,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.12,
 			"rep": 18,
-			"xp": 54,
 		},
 		{
 			"level": 17,
@@ -4136,7 +4047,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.14,
 			"rep": 19,
-			"xp": 57,
 		},
 		{
 			"level": 18,
@@ -4145,7 +4055,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.16,
 			"rep": 20,
-			"xp": 60,
 		},
 		{
 			"level": 19,
@@ -4154,7 +4063,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.17,
 			"rep": 21,
-			"xp": 63,
 		},
 		{
 			"level": 20,
@@ -4163,7 +4071,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.19,
 			"rep": 22,
-			"xp": 66,
 		},
 		{
 			"level": 21,
@@ -4172,7 +4079,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.2,
 			"rep": 23,
-			"xp": 69,
 		},
 		{
 			"level": 22,
@@ -4181,7 +4087,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.22,
 			"rep": 24,
-			"xp": 72,
 		},
 		{
 			"level": 23,
@@ -4190,7 +4095,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.23,
 			"rep": 25,
-			"xp": 75,
 		},
 		{
 			"level": 24,
@@ -4199,7 +4103,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.25,
 			"rep": 26,
-			"xp": 78,
 		},
 		{
 			"level": 25,
@@ -4208,7 +4111,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.26,
 			"rep": 27,
-			"xp": 81,
 		},
 		{
 			"level": 26,
@@ -4217,7 +4119,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.27,
 			"rep": 28,
-			"xp": 84,
 		},
 		{
 			"level": 27,
@@ -4226,7 +4127,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.29,
 			"rep": 29,
-			"xp": 87,
 		},
 		{
 			"level": 28,
@@ -4235,7 +4135,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.3,
 			"rep": 30,
-			"xp": 90,
 		},
 		{
 			"level": 29,
@@ -4244,7 +4143,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.32,
 			"rep": 31,
-			"xp": 93,
 		},
 		{
 			"level": 30,
@@ -4253,7 +4151,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.33,
 			"rep": 32,
-			"xp": 96,
 		},
 		{
 			"level": 31,
@@ -4262,7 +4159,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.35,
 			"rep": 33,
-			"xp": 99,
 		},
 		{
 			"level": 32,
@@ -4271,7 +4167,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.36,
 			"rep": 34,
-			"xp": 102,
 		},
 		{
 			"level": 33,
@@ -4280,7 +4175,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.38,
 			"rep": 35,
-			"xp": 105,
 		},
 		{
 			"level": 34,
@@ -4289,7 +4183,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.4,
 			"rep": 36,
-			"xp": 108,
 		},
 		{
 			"level": 35,
@@ -4298,7 +4191,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.41,
 			"rep": 37,
-			"xp": 111,
 		},
 		{
 			"level": 36,
@@ -4307,7 +4199,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.43,
 			"rep": 38,
-			"xp": 114,
 		},
 		{
 			"level": 37,
@@ -4316,7 +4207,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.44,
 			"rep": 39,
-			"xp": 117,
 		},
 		{
 			"level": 38,
@@ -4325,7 +4215,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.46,
 			"rep": 40,
-			"xp": 120,
 		},
 		{
 			"level": 39,
@@ -4334,7 +4223,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.47,
 			"rep": 41,
-			"xp": 123,
 		},
 		{
 			"level": 40,
@@ -4343,7 +4231,6 @@ const BEAST_LEVELS := {
 			"speed": 1.0,
 			"size": 1.48,
 			"rep": 42,
-			"xp": 126,
 		},
 	],
 }

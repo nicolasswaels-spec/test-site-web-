@@ -54,7 +54,7 @@ for row in need("bramble_levels"):
     lv = int(num(row[0], "Monstres, niveau"))
     levels.append({"level": lv, "hp": num(row[1], f"Ronceux niv {lv} PV"), "dmg": num(row[2], f"Ronceux niv {lv} × dégâts"),
                    "speed": num(row[3], f"Ronceux niv {lv} × vitesse"), "scale": num(row[4], f"Ronceux niv {lv} × taille"),
-                   "rep": int(num(row[5], f"Ronceux niv {lv} réputation")), "xp": int(num(row[6], f"Ronceux niv {lv} expérience"))})
+                   "rep": int(num(row[5], f"Ronceux niv {lv} réputation"))})
 if [l["level"] for l in levels] != list(range(1, len(levels) + 1)):
     raise SystemExit("Monstres : les niveaux du Ronceux doivent aller de 1 à N sans trou")
 
@@ -197,7 +197,7 @@ for row in need("champi_levels"):
     lv = int(num(row[0], "Champignard niveau"))
     champi_levels.append({"level": lv, "hp": num(row[1], f"Champignard niv {lv} PV"), "dmg": num(row[2], "× dégâts"),
                           "speed": num(row[3], "× vitesse"), "size": num(row[4], "taille"),
-                          "rep": int(num(row[5], "réputation")), "xp": int(num(row[6], "expérience"))})
+                          "rep": int(num(row[5], "réputation"))})
 equip_stats = [{"id": str(r[0]).strip(), "name": str(r[1]).strip(), "unit": str(r[2]).strip(), "desc": str(r[3] or "")} for r in need("equip_stats")]
 equip_sets = [{"id": str(r[0]).strip(), "name": str(r[1]).strip(), "stat1": str(r[2]).strip(), "per1": num(r[3], "par point"),
                "stat2": str(r[4]).strip(), "per2": num(r[5], "par point"), "goal": str(r[6]).strip(), "goal_name": str(r[7] or "")} for r in need("equip_sets")]
@@ -223,7 +223,7 @@ for r in need("zone_spawns"):
 beast_levels = {}
 for mid in ["wolf", "boar"]:
     beast_levels[mid] = [{"level": int(num(row[0], mid)), "hp": num(row[1], "PV"), "dmg": num(row[2], "dégâts"), "speed": num(row[3], "vitesse"),
-                          "size": num(row[4], "taille"), "rep": int(num(row[5], "rep")), "xp": int(num(row[6], "xp"))} for row in need(mid + "_levels")]
+                          "size": num(row[4], "taille"), "rep": int(num(row[5], "rep"))} for row in need(mid + "_levels")]
 chests = []
 for r in need("chests"):
     chests.append({"id": str(r[6]).strip(), "name": str(r[0]).strip(), "chance": num(r[1], f"Coffre {r[0]} chance"),

@@ -211,7 +211,7 @@ func _die(by: Node3D = null) -> void:
 	if alpha:
 		_give_alpha_loot(by)
 	var rep := Prog.add_rep(int(AD.V["alpha.rep"]) if alpha else int(lv["rep"]))
-	var xp := Prog.add_xp(int(AD.V["alpha.xp"]) if alpha else int(lv["xp"]))
+	var xp := Prog.add_xp(Prog.kill_xp("alpha", int(AD.V["alpha.level"])) if alpha else Prog.kill_xp("bramble", level))
 	slain.emit()
 	if by and by.get("hud") and by.hud:
 		var parts: Array[String] = []

@@ -617,3 +617,12 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
   Étape 3 (potions) guide vers la table de création.
 - Visuels procéduraux (table, clôture, filets) à remplacer ; icônes OpenArt : job_craft, net_basic, net_fine,
   moss_pearl, inv/tab_pets.
+
+### Expérience des monstres (type × niveau × écart de niveau)
+- Classeur, onglet Monstres, en haut : xp.<type>.base / xp.<type>.per_level (bramble 5 / 2,5 ; champi 10 / 5 ; wolf 12 / 4 ;
+  boar 9 / 3 ; alpha 60 / 0 au niveau alpha.level) ; XP au même niveau = plancher(base + par niveau × (niv − 1)).
+- Écart : 100 % jusqu'à xp.gap.free (2) niveaux d'écart, puis −xp.gap.below_step (8 %) par niveau si le monstre est plus
+  faible, −xp.gap.above_step (10 %) s'il est plus fort, jamais sous xp.gap.min (5 %) ; au moins xp.min (1) XP.
+- Code : Prog.kill_xp(kind, niveau du monstre) / Prog.xp_gap_mult / Prog.level() (progression.gd), appelés dans _die des
+  créatures. Les anciennes colonnes « Expérience gagnée » des tableaux de niveaux sont devenues des formules (XP au même
+  niveau, affichage seulement) ; tableau d'exemples calculé par le classeur ; alpha.xp supprimé.

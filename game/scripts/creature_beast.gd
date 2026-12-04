@@ -152,7 +152,7 @@ func _die(by: Node3D = null) -> void:
 	var lv: Dictionary = AD.BEAST_LEVELS[kind][level - 1]
 	_give_loot(by)
 	var rep := Prog.add_rep(int(lv["rep"]))
-	var xp := Prog.add_xp(int(lv["xp"]))
+	var xp := Prog.add_xp(Prog.kill_xp(kind, level))
 	if by and by.get("hud") and by.hud:
 		var parts: Array[String] = []
 		if rep > 0:
