@@ -16,6 +16,8 @@ extends Node3D
 const Mats = preload("res://scripts/mats.gd")
 const AD = preload("res://scripts/adventure_data.gd")
 const Prog = preload("res://scripts/progression.gd")
+const Variants = preload("res://scripts/variants.gd")
+const BrambleScript = preload("res://scripts/creature_bramble.gd")   # onde au sol (Wave) du piétinement
 const MODEL_YAW := PI      # modèle Meshy tourné vers +Z
 
 var kind := "wolf"
@@ -52,6 +54,11 @@ var root_cd := 4.0
 var root_dir := Vector3.ZERO
 var warn: MeshInstance3D = null   # bande au sol pendant la préparation du sillon
 var hunt_check := 0.0
+## Sanglier : 1 SANGLIER-RACINE (charge, sillon) · 2 MOUSSU (double charge, piétinement) · 3 CENDRÉ (triple sillon,
+## pas de charge) ; 0 = tirée à l'apparition. Le loup-garou n'a pas de variante (1).
+var variant := 0
+var second_rush := false
+var quake_cd := 5.0
 
 
 func P(key: String) -> float:
@@ -62,6 +69,12 @@ func _ready() -> void:
 	add_to_group("creature_hostile")
 	rng.seed = hash(home) + 91
 	display_name = String(AD.V[kind + ".name"])
+	if Variants.has(kind):
+		if variant <= 0:
+			variant = Variants.pick(kind, rng)
+		display_name = Variants.vname(kind, variant)
+	else:
+		variant = 1
 	var levels: Array = AD.BEAST_LEVELS[kind]
 	level = clampi(level, 1, levels.size())
 	var lv: Dictionary = levels[level - 1]
@@ -78,6 +91,8 @@ func _ready() -> void:
 		Mats.fix_glb_textures(model, path)
 		model.rotation.y = MODEL_YAW
 		pivot.add_child(model)
+		if Variants.has(kind):
+			Variants.tint(model, Variants.color(kind, variant))
 		for mi in model.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).visibility_range_end = 140.0
 	pivot.scale = Vector3.ONE * size
@@ -175,7 +190,7 @@ func _give_loot(by: Node3D) -> void:
 	if by == null or not by.has_method("add_resource"):
 		return
 	var It = load("res://scripts/items.gd")
-	for e in AD.LOOT.get(kind, []):
+	for e in AD.LOOT.get(kind, []) + (Variants.loot(kind, variant) if Variants.has(kind) else []):
 		if It.LIST.get(e["item"], {}).get("equip", false) and It.count(by, e["item"]) > 0:
 			continue
 		var k := Prog.roll_drops(Prog.drop_rate(float(e["chance"])))
@@ -251,6 +266,7 @@ func _process(delta: float) -> void:
 	anim_t += delta
 	rush_cd -= delta
 	root_cd -= delta
+	quake_cd -= delta
 	var want := 0.0
 	var anim := "idle"
 	match state:
@@ -293,14 +309,20 @@ func _process(delta: float) -> void:
 				hunting = false
 				return
 			_face(foe.global_position, delta, 7.0)
-			if kind == "boar" and not hunting and root_cd <= 0.0 and fd > P("root_min") and fd < P("root_max") and rng.randf() < 0.04:
+			if kind == "boar" and variant == 2 and not hunting and quake_cd <= 0.0 and fd < float(AD.V["boar.v2.stomp_radius"]) * 0.8 and rng.randf() < 0.05:
+				state = "quake"   # moussu : piétinement, onde au sol
+				t = 0.7
+				quake_cd = float(AD.V["boar.v2.stomp_cd"]) + rng.randf_range(0.0, 3.0)
+				Sfx.play_3d("equip", global_position, 0.0, 0.35)
+			elif kind == "boar" and variant != 2 and not hunting and root_cd <= 0.0 and fd > P("root_min") and fd < P("root_max") and rng.randf() < 0.04:
 				state = "stomp"
 				t = P("root_windup")
 				var dd := foe.global_position - global_position
 				root_dir = Vector3(dd.x, 0, dd.z).normalized()
 				_show_warn(true)
 				Sfx.play_3d("equip", global_position, 0.0, 0.3)
-			elif not hunting and rush_cd <= 0.0 and fd > P("rush_min") and fd < P("rush_max") and rng.randf() < 0.05:
+			elif not hunting and variant != 3 and rush_cd <= 0.0 and fd > P("rush_min") and fd < P("rush_max") and rng.randf() < 0.05:
+				second_rush = false
 				state = "windup"
 				t = P("rush_windup")
 				Sfx.play_3d("equip", global_position, 0.0, 0.35 if kind == "wolf" else 0.5)
@@ -343,17 +365,20 @@ func _process(delta: float) -> void:
 			anim = "rear"
 			if t <= 0.0:
 				_show_warn(false)
-				var rl := RootLine.new()
-				rl.stream = stream
-				rl.foe = foe if _foe_ok() else null
-				rl.src = self
-				rl.dir = root_dir
-				rl.dmg = P("root_dmg") * dmg_k
-				rl.speed = P("root_speed")
-				rl.max_d = P("root_range")
-				rl.width = P("root_width")
-				stream.add_child(rl)
-				rl.global_position = global_position + root_dir * size * 0.6
+				# cendré : trois sillons en éventail
+				var angs: Array = [0.0] if variant != 3 else [-float(AD.V["boar.v3.root_spread"]), 0.0, float(AD.V["boar.v3.root_spread"])]
+				for ang in angs:
+					var rl := RootLine.new()
+					rl.stream = stream
+					rl.foe = foe if _foe_ok() else null
+					rl.src = self
+					rl.dir = root_dir.rotated(Vector3.UP, ang)
+					rl.dmg = P("root_dmg") * dmg_k
+					rl.speed = P("root_speed")
+					rl.max_d = P("root_range")
+					rl.width = P("root_width")
+					stream.add_child(rl)
+					rl.global_position = global_position + rl.dir * size * 0.6
 				Sfx.play_3d("hit", global_position, 2.0, 0.4)
 				state = "recover"
 				t = rng.randf_range(0.6, 0.9)
@@ -381,10 +406,29 @@ func _process(delta: float) -> void:
 				hit_done = true
 				_hurt(P("rush_dmg") * dmg_k)
 				Sfx.play_3d("hit", global_position, 0.0, 0.6)
-			if rush_left <= 0.0:
+			if rush_left <= 0.0 and kind == "boar" and variant == 2 and not second_rush and _foe_ok():
+				second_rush = true   # moussu : il se retourne et recharge aussitôt
+				state = "windup"
+				t = P("rush_windup") * 0.6
+			elif rush_left <= 0.0:
 				state = "recover"
 				t = rng.randf_range(0.7, 1.1)
 				rush_cd = P("rush_cd") + rng.randf_range(0.0, 3.0)
+		"quake":   # cabré puis retombe : onde de racines (saute par-dessus)
+			anim = "rear"
+			if t <= 0.0:
+				var w = BrambleScript.Wave.new()
+				w.stream = stream
+				w.foe = foe if _foe_ok() else null
+				w.src = self
+				w.dmg = float(AD.V["boar.v2.stomp_dmg"]) * dmg_k
+				w.max_r = float(AD.V["boar.v2.stomp_radius"])
+				w.speed = 8.0
+				stream.add_child(w)
+				w.global_position = Vector3(global_position.x, _ground(global_position) + 0.05, global_position.z)
+				Sfx.play_3d("hit", global_position, 2.0, 0.45)
+				state = "recover"
+				t = rng.randf_range(0.7, 1.0)
 		"recover":
 			anim = "idle"
 			if t <= 0.0:

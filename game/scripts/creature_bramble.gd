@@ -12,6 +12,7 @@ const MODEL := "res://assets/creatures/bramble.glb"
 const Mats = preload("res://scripts/mats.gd")
 const AD = preload("res://scripts/adventure_data.gd")
 const Prog = preload("res://scripts/progression.gd")
+const Variants = preload("res://scripts/variants.gd")
 # valeurs du niveau 1 : classeur de l'aventure, onglet « Monstres » (multipliées par le niveau)
 const AGGRO_R: float = AD.V["bramble.aggro_r"]
 const LEASH_R: float = AD.V["bramble.leash_r"]   # trop loin de son territoire : il abandonne
@@ -36,6 +37,8 @@ const WORLD_MAX: int = int(AD.V["bramble.world_max_level"])   # niveaux au-delà
 ##  - ÉPINES SURGISSANTES : des cercles rouges sous le joueur et autour, d'où jaillissent des épines peu après.
 signal slain
 var alpha := false
+var variant := 0          # 1 RONCEUX (griffe, caillou, bond) · 2 ÉPINEUX (volée d'épines, épines surgissantes) · 3 ÉCARLATE (double griffe, onde) ; 0 = tirée à l'apparition
+var combo := false        # 2e coup de griffe en cours (écarlate)
 var wave_cd := 4.0
 var spike_cd := 7.0
 
@@ -81,6 +84,12 @@ func _ready() -> void:
 		level = int(AD.V["alpha.level"])
 		display_name = AD.V["alpha.name"]
 		add_to_group("boss")
+	if alpha:
+		variant = 1
+	elif variant <= 0:
+		variant = Variants.pick("bramble", rng)
+	if not alpha:
+		display_name = Variants.vname("bramble", variant)
 	var lv: Dictionary = AD.BRAMBLE_LEVELS[clampi(level, 1, MAX_LEVEL) - 1]
 	level = clampi(level, 1, MAX_LEVEL)
 	max_hp = lv["hp"] * (float(AD.V["alpha.hp_mult"]) if alpha else 1.0)
@@ -93,6 +102,8 @@ func _ready() -> void:
 	model.scale = Vector3.ONE * SCALE * float(lv["scale"]) * size   # ~1,5 m au niveau 1 : lisible au-dessus des hautes herbes
 	model.rotation.y = PI   # le modèle Meshy regarde vers +Z : on le tourne vers l'avant (-Z), face au joueur
 	add_child(model)
+	if not alpha:
+		Variants.tint(model, Variants.color("bramble", variant))
 	var found := model.find_children("*", "AnimationPlayer", true, false)
 	if found.size() > 0:
 		anim = found[0]
@@ -171,7 +182,7 @@ func shot(_by: Node3D, dmg := 20.0) -> void:
 func _give_loot(by: Node3D) -> void:
 	if by == null or not by.has_method("add_resource"):
 		return
-	for e in AD.LOOT.get("bramble", []):
+	for e in AD.LOOT.get("bramble", []) + ([] if alpha else Variants.loot("bramble", variant)):
 		if _is_owned_equip(by, e["item"]):
 			continue   # équipement déjà possédé : un seul exemplaire
 		# taux × CHANCE ; au-delà de 100 % : obtention sûre + chance d'une de plus (Prog.roll_drops)
@@ -302,9 +313,21 @@ func _process(delta: float) -> void:
 				wave_cd = maxf(wave_cd, 2.5)
 				_play("Throw", 0.1, 0.8)
 				_cast_spikes()
-			elif not alpha and not hunting and leap_cd <= 0.0 and fd > 4.0 and fd < 11.0 and rng.randf() < 0.35:
+			elif not alpha and not hunting and variant == 1 and leap_cd <= 0.0 and fd > 4.0 and fd < 11.0 and rng.randf() < 0.35:
 				_start_leap()
-			elif not hunting and fd > ROCK_MIN and fd < ROCK_MAX and rng.randf() < 0.012:
+			elif not alpha and not hunting and variant == 2 and spike_cd <= 0.0 and fd > 3.0 and fd < 20.0 and rng.randf() < 0.04:
+				state = "spike_cast"   # épines surgissantes sous le joueur
+				t = 0.9
+				spike_cd = V("bramble.v2.spike_cd") + rng.randf_range(0.0, 3.0)
+				_play("Throw", 0.1, 0.8)
+				_cast_spikes()
+			elif not alpha and not hunting and variant == 3 and wave_cd <= 0.0 and fd < V("bramble.v3.wave_radius") * 0.8 and rng.randf() < 0.05:
+				state = "wave_charge"   # onde de ronces (petite)
+				t = V("bramble.v3.wave_windup")
+				wave_cd = V("bramble.v3.wave_cd") + rng.randf_range(0.0, 3.0)
+				_play("Idle", 0.1)
+				Sfx.play_3d("equip", global_position, 0.0, 0.4)
+			elif not hunting and variant != 3 and fd > ROCK_MIN and fd < ROCK_MAX and rng.randf() < 0.012:
 				state = "throw"
 				t = 1.6
 				hit_done = false
@@ -313,6 +336,7 @@ func _process(delta: float) -> void:
 				state = "claw"
 				t = 0.9
 				hit_done = false
+				combo = false
 				_play("Claw", 0.08)
 			else:
 				want = RUN * spd_k
@@ -324,7 +348,12 @@ func _process(delta: float) -> void:
 					hit_done = true
 					if foe.global_position.distance_to(global_position) < (float(AD.V["alpha.claw_range"]) if alpha else CLAW_RANGE):
 						_hurt(CLAW_DMG * dmg_k)
-			if t <= 0.0:
+			if t <= 0.0 and variant == 3 and not alpha and not combo and _foe_ok() and rng.randf() < V("bramble.v3.combo_chance"):
+				combo = true   # écarlate : 2e coup de griffe enchaîné
+				t = 0.7
+				hit_done = false
+				_play("Claw", 0.05, 1.3)
+			elif t <= 0.0:
 				# griffe donnée : il repart en courant avant de revenir (l'alpha, lui, souffle un instant)
 				state = "retreat"
 				t = rng.randf_range(0.5, 0.9) if alpha else rng.randf_range(1.4, 2.4)
@@ -469,17 +498,33 @@ func _face(p: Vector3, delta: float, turn: float) -> void:
 	yaw = lerp_angle(yaw, atan2(-d.x, -d.z), clampf(delta * turn, 0.0, 1.0))
 
 
+func V(key: String) -> float:
+	return float(AD.V[key])
+
+
 ## Caillou lancé en cloche vers la position du joueur (sans anticipation : on peut l'esquiver).
+## Ronceux épineux : volée d'épines en éventail (plus rapides, plus tendues).
 func _throw_rock() -> void:
+	if variant == 2 and not alpha:
+		var n := int(V("bramble.v2.thorn_count"))
+		for i in n:
+			_launch(foe.global_position + Vector3(0, 1.0, 0), (i - (n - 1) * 0.5) * V("bramble.v2.thorn_spread"), V("bramble.v2.thorn_dmg") * dmg_k, V("bramble.v2.thorn_speed"), true)
+		return
+	_launch(foe.global_position + Vector3(0, 1.0, 0), 0.0, ROCK_DMG * dmg_k, ROCK_SPEED, false)
+
+
+func _launch(to: Vector3, ang: float, dmg: float, spd: float, thorn: bool) -> void:
 	var from := global_position + Vector3(0, 1.3, 0)
-	var to: Vector3 = foe.global_position + Vector3(0, 1.0, 0)
+	if ang != 0.0:
+		to = from + (to - from).rotated(Vector3.UP, ang)
 	var rock := Rock.new()
+	rock.thorn = thorn
 	rock.stream = stream
 	rock.foe = foe
-	rock.dmg = ROCK_DMG * dmg_k
+	rock.dmg = dmg          # déjà × dégâts du niveau
 	rock.src = self
 	var flat := Vector2(to.x - from.x, to.z - from.z).length()
-	var ft := maxf(flat / ROCK_SPEED, 0.35)
+	var ft := maxf(flat / spd, 0.35)
 	rock.vel = Vector3((to.x - from.x) / ft, (to.y - from.y + 0.5 * 9.8 * ft * ft) / ft, (to.z - from.z) / ft)
 	stream.add_child(rock)
 	rock.global_position = from
@@ -515,9 +560,9 @@ func _release_wave() -> void:
 	w.stream = stream
 	w.foe = foe if _foe_ok() else null
 	w.src = self
-	w.dmg = float(AD.V["alpha.wave_dmg"])
-	w.max_r = float(AD.V["alpha.wave_radius"])
-	w.speed = float(AD.V["alpha.wave_speed"])
+	w.dmg = float(AD.V["alpha.wave_dmg"]) if alpha else V("bramble.v3.wave_dmg") * dmg_k
+	w.max_r = float(AD.V["alpha.wave_radius"]) if alpha else V("bramble.v3.wave_radius")
+	w.speed = float(AD.V["alpha.wave_speed"]) if alpha else V("bramble.v3.wave_speed")
 	stream.add_child(w)
 	w.global_position = Vector3(global_position.x, _ground(global_position) + 0.05, global_position.z)
 	Sfx.play_3d("hit", global_position, 3.0, 0.4)
@@ -526,7 +571,7 @@ func _release_wave() -> void:
 func _cast_spikes() -> void:
 	if not _foe_ok():
 		return
-	var n := int(AD.V["alpha.spike_count"])
+	var n := int(AD.V["alpha.spike_count"]) if alpha else 1
 	for i in n:
 		var c: Vector3 = foe.global_position
 		if i > 0:
@@ -538,9 +583,9 @@ func _cast_spikes() -> void:
 		s.stream = stream
 		s.foe = foe
 		s.src = self
-		s.dmg = float(AD.V["alpha.spike_dmg"])
-		s.radius = float(AD.V["alpha.spike_radius"])
-		s.delay = float(AD.V["alpha.spike_delay"]) + i * 0.08
+		s.dmg = float(AD.V["alpha.spike_dmg"]) if alpha else V("bramble.v2.spike_dmg") * dmg_k
+		s.radius = float(AD.V["alpha.spike_radius"]) if alpha else V("bramble.v2.spike_radius")
+		s.delay = (float(AD.V["alpha.spike_delay"]) if alpha else V("bramble.v2.spike_delay")) + i * 0.08
 		stream.add_child(s)
 		s.global_position = Vector3(c.x, _ground(c) + 0.04, c.z)
 
@@ -607,6 +652,7 @@ class Spikes extends Node3D:
 	var dmg := 20.0
 	var radius := 1.8
 	var delay := 1.1
+	var no_spikes := false   # simple cercle d'avertissement (pluie de spores du champignard rouille)
 	var t := 0.0
 	var fired := false
 	var disc: MeshInstance3D
@@ -644,6 +690,8 @@ class Spikes extends Node3D:
 		fired = true
 		spikes = Node3D.new()
 		add_child(spikes)
+		if no_spikes:
+			return
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(0.14, 0.05, 0.05)
 		mat.emission_enabled = true
@@ -678,7 +726,26 @@ class Rock extends Node3D:
 	var dmg := 5.0
 	var src: Node = null
 	var life := 4.0
+	var thorn := false     # épine (ronceux épineux) au lieu d'un caillou
 	func _ready() -> void:
+		if thorn:
+			var ti := MeshInstance3D.new()
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.bottom_radius = 0.07
+			cone.height = 0.55
+			cone.radial_segments = 5
+			cone.rings = 1
+			ti.mesh = cone
+			ti.rotation.x = -PI * 0.5
+			var tm := StandardMaterial3D.new()
+			tm.albedo_color = Color(0.3, 0.15, 0.45)
+			tm.emission_enabled = true
+			tm.emission = Color(0.6, 0.3, 1.0)
+			tm.emission_energy_multiplier = 1.2
+			ti.material_override = tm
+			add_child(ti)
+			return
 		var mi := MeshInstance3D.new()
 		var sm := SphereMesh.new()
 		sm.radius = 0.14
@@ -695,7 +762,11 @@ class Rock extends Node3D:
 		life -= delta
 		vel.y -= 9.8 * delta
 		global_position += vel * delta
-		rotate_x(delta * 9.0)
+		if thorn:
+			if vel.length() > 0.1:
+				look_at(global_position + vel, Vector3.UP)
+		else:
+			rotate_x(delta * 9.0)
 		if is_instance_valid(foe) and not foe.dead and foe.global_position.distance_to(global_position - Vector3(0, 1.0, 0)) < 0.9:
 			foe.take_damage(dmg, src)
 			queue_free()

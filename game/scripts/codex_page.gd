@@ -9,6 +9,14 @@ const AD = preload("res://scripts/adventure_data.gd")
 const Prog = preload("res://scripts/progression.gd")
 const UI = preload("res://scripts/ui.gd")
 const Items = preload("res://scripts/items.gd")
+const Variants = preload("res://scripts/variants.gd")
+## Attaques de chaque variante (bestiaire) : type -> [v1, v2, v3].
+const VARIANT_ATTACKS := {
+	"bramble": ["griffe, caillou lancé, bond", "griffe, volée d'épines, épines surgissantes", "griffe (souvent double), onde de ronces"],
+	"champi": ["coup de chapeau, spore, nuage toxique, ronde", "coup de chapeau, gerbe de spores, bond écrasant", "coup de chapeau, pluie de spores, ronde"],
+	"boar": ["boutoir, charge, sillon de racines", "boutoir, double charge, piétinement", "boutoir, triple sillon (pas de charge)"],
+}
+const KIND_OF := {"bramble": "bramble", "champignard": "champi", "boar": "boar"}
 
 ## Créatures présentes dans la forêt (les autres viendront avec leurs zones).
 const BEASTS := [
@@ -251,10 +259,30 @@ func _show_map() -> void:
 
 
 ## Ligne groupée des équipements que lâche une créature : icônes + taux réel de chacun.
+## Variantes du monstre : nom (couleur de sa teinte), attaques ; équipements propres à chacune.
+func _variant_rows(kind: String) -> void:
+	if not Variants.has(kind):
+		return
+	var h := _lbl(d_drops, 15, Color(1.0, 0.82, 0.45))
+	h.text = "VARIANTES"
+	for v in range(1, Variants.count(kind) + 1):
+		var l := _lbl(d_drops, 14, Variants.color(kind, v).lerp(Color.WHITE, 0.35))
+		l.text = "• %s : %s" % [Variants.vname(kind, v), VARIANT_ATTACKS.get(kind, ["", "", ""])[v - 1]]
+
+
 func _equip_row(monster: String) -> void:
+	var kind: String = KIND_OF.get(monster, "")
+	if kind != "" and Variants.has(kind):
+		for v in range(1, Variants.count(kind) + 1):
+			_equip_line(Variants.loot(kind, v), Variants.vname(kind, v) + " : ")
+		return
+	_equip_line(AD.LOOT.get(monster, []), "")
+
+
+func _equip_line(loot: Array, prefix: String) -> void:
 	var ids: Array = []
 	var base := 0.0
-	for e in AD.LOOT.get(monster, []):
+	for e in loot:
 		if Items.LIST.get(e["item"], {}).get("equip", false):
 			ids.append(e["item"])
 			base = float(e["chance"])
@@ -264,7 +292,7 @@ func _equip_row(monster: String) -> void:
 	r.add_theme_constant_override("separation", 6)
 	d_drops.add_child(r)
 	var l := _lbl(r, 15, Color(1.0, 0.82, 0.45))
-	l.text = "ÉQUIPEMENTS  %s chacun" % pct(Prog.drop_rate(base))
+	l.text = "%sÉQUIPEMENTS  %s chacun" % [prefix, pct(Prog.drop_rate(base))]
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	for id in ids:
 		var ic := TextureRect.new()
@@ -364,6 +392,7 @@ func select(id: String) -> void:
 				for e in AD.LOOT.get("bramble_alpha", []):
 					_drop_row(e["item"], float(e["chance"]), "×%d · Ronceux alpha seulement" % int(e["min"]))
 				_equip_row("bramble")
+				_variant_rows("bramble")
 			"champi", "wolf", "boar":
 				var rg := _level_range(id)
 				var tab: Array = AD.CHAMPI_LEVELS if id == "champi" else AD.BEAST_LEVELS[id]
@@ -376,6 +405,7 @@ func select(id: String) -> void:
 					var q2 := "×%d" % int(e["min"]) if int(e["min"]) == int(e["max"]) else "×%d à %d" % [int(e["min"]), int(e["max"])]
 					_drop_row(e["item"], float(e["chance"]), q2 + " par obtention")
 				_equip_row(mon)
+				_variant_rows(KIND_OF.get(mon, ""))
 			"moss":
 				d_stats.text = "Niveau : —\nPV : %d" % int(AD.V["moss.hp"])
 				_drop_row("moss_leaf", 1.0, "×%d" % int(AD.V["moss.leaves_death"]), "s'il est tué (−réputation)")

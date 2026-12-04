@@ -380,6 +380,61 @@ for i_, pl in enumerate([1, 3, 5, 10, 15, 20, 30]):
         f_ = "IF(ABS(%s)<=%s,1,MAX(%s,1-IF(%s<0,%s,%s)*(ABS(%s)-%s)))" % (d_, REF["xp.gap.free"], REF["xp.gap.min"], d_, REF["xp.gap.below_step"], REF["xp.gap.above_step"], d_, REF["xp.gap.free"])
         put(ws, row, 2 + j_, "=MAX(%s,ROUNDDOWN(%s*%s,0))" % (REF["xp.min"], base_, f_), BLACK, "0", align=Alignment(horizontal="center"))
 r += 9
+r = section(ws, r, "VARIANTES DES MONSTRES (3 par type ; le loup-garou reste unique). Même XP et mêmes ressources ; équipements répartis (butin plus bas)")
+r = params(ws, r, [
+    ("Ronceux (variante 1) : nom", "RONCEUX", "", "Griffe + caillou lancé + bond. Équipements : amulette et anneau.", "bramble.v1.name"),
+    ("Ronceux (variante 1) : teinte", "#FFFFFF", "", "Couleur multipliée sur le modèle (#FFFFFF = couleurs d'origine).", "bramble.v1.color"),
+    ("Ronceux (variante 1) : part des apparitions", 0.5, "", "Les parts des 3 variantes sont relatives (0,5 / 0,3 / 0,2 = 50 %, 30 %, 20 %).", "bramble.v1.weight"),
+    ("Ronceux épineux (variante 2) : nom", "RONCEUX ÉPINEUX", "", "Griffe + VOLÉE D'ÉPINES (éventail) + ÉPINES SURGISSANTES sous toi. Équipements : ceinture et bottes.", "bramble.v2.name"),
+    ("Ronceux épineux : teinte", "#9C7BFF", "", "Violet.", "bramble.v2.color"),
+    ("Ronceux épineux : part des apparitions", 0.3, "", "", "bramble.v2.weight"),
+    ("Volée d'épines : dégâts par épine", 3, "PV", "× multiplicateur de dégâts du niveau.", "bramble.v2.thorn_dmg"),
+    ("Volée d'épines : nombre", 3, "", "En éventail.", "bramble.v2.thorn_count"),
+    ("Volée d'épines : écart entre deux épines", 0.22, "rad", "", "bramble.v2.thorn_spread"),
+    ("Volée d'épines : vitesse", 17, "m/s", "", "bramble.v2.thorn_speed"),
+    ("Épines surgissantes : dégâts", 7, "PV", "Cercle rouge sous toi, puis les épines jaillissent : bouge !", "bramble.v2.spike_dmg"),
+    ("Épines surgissantes : rayon", 1.6, "m", "", "bramble.v2.spike_radius"),
+    ("Épines surgissantes : délai", 1.0, "s", "", "bramble.v2.spike_delay"),
+    ("Épines surgissantes : recharge", 7, "s", "+ 0 à 3 s au hasard.", "bramble.v2.spike_cd"),
+    ("Ronceux écarlate (variante 3) : nom", "RONCEUX ÉCARLATE", "", "Griffe (souvent DOUBLE) + ONDE DE RONCES (saute par-dessus). Équipement : cape.", "bramble.v3.name"),
+    ("Ronceux écarlate : teinte", "#FF6A5A", "", "Rouge.", "bramble.v3.color"),
+    ("Ronceux écarlate : part des apparitions", 0.2, "", "", "bramble.v3.weight"),
+    ("Double griffe : chance", 0.6, "%", "Chance d'enchaîner un 2e coup de griffe.", "bramble.v3.combo_chance"),
+    ("Onde de ronces : dégâts", 7, "PV", "× multiplicateur de dégâts du niveau.", "bramble.v3.wave_dmg"),
+    ("Onde de ronces : rayon max", 7, "m", "", "bramble.v3.wave_radius"),
+    ("Onde de ronces : vitesse", 8, "m/s", "", "bramble.v3.wave_speed"),
+    ("Onde de ronces : préparation", 0.9, "s", "Griffes plantées au sol, il rougeoie.", "bramble.v3.wave_windup"),
+    ("Onde de ronces : recharge", 8, "s", "+ 0 à 3 s au hasard.", "bramble.v3.wave_cd"),
+    ("Champignard (variante 1) : nom", "CHAMPIGNARD", "", "Coup de chapeau + spore + nuage toxique + ronde mycélienne. Équipements : amulette et anneau.", "champi.v1.name"),
+    ("Champignard (variante 1) : teinte", "#FFFFFF", "", "", "champi.v1.color"),
+    ("Champignard (variante 1) : part des apparitions", 0.5, "", "", "champi.v1.weight"),
+    ("Champignard azur (variante 2) : nom", "CHAMPIGNARD AZUR", "", "Coup de chapeau + GERBE DE SPORES (éventail) + BOND ÉCRASANT (onde au sol). Équipements : ceinture et bottes.", "champi.v2.name"),
+    ("Champignard azur : teinte", "#7FB8FF", "", "Bleu.", "champi.v2.color"),
+    ("Champignard azur : part des apparitions", 0.3, "", "", "champi.v2.weight"),
+    ("Gerbe de spores : nombre", 3, "", "Dégâts d'une spore normale chacune.", "champi.v2.burst_count"),
+    ("Gerbe de spores : écart", 0.3, "rad", "", "champi.v2.burst_spread"),
+    ("Bond écrasant : dégâts", 6, "PV", "× multiplicateur de dégâts du niveau, dans le rayon à l'atterrissage.", "champi.v2.slam_dmg"),
+    ("Bond écrasant : rayon", 2.6, "m", "× taille du champignard (au moins 0,8).", "champi.v2.slam_radius"),
+    ("Bond écrasant : recharge", 8, "s", "+ 0 à 3 s au hasard.", "champi.v2.slam_cd"),
+    ("Champignard rouille (variante 3) : nom", "CHAMPIGNARD ROUILLE", "", "Coup de chapeau + PLUIE DE SPORES (nuage qui tombe sur toi après un avertissement) + ronde mycélienne. Équipement : cape.", "champi.v3.name"),
+    ("Champignard rouille : teinte", "#FFA05A", "", "Orange.", "champi.v3.color"),
+    ("Champignard rouille : part des apparitions", 0.2, "", "", "champi.v3.weight"),
+    ("Pluie de spores : délai", 1.3, "s", "Le cercle au sol prévient ; le nuage (dégâts du nuage toxique) tombe ensuite.", "champi.v3.rain_delay"),
+    ("Pluie de spores : recharge", 9, "s", "+ 0 à 3 s au hasard.", "champi.v3.rain_cd"),
+    ("Sanglier-racine (variante 1) : nom", "SANGLIER-RACINE", "", "Coup de boutoir + charge + sillon de racines.", "boar.v1.name"),
+    ("Sanglier-racine (variante 1) : teinte", "#FFFFFF", "", "", "boar.v1.color"),
+    ("Sanglier-racine (variante 1) : part des apparitions", 0.5, "", "", "boar.v1.weight"),
+    ("Sanglier moussu (variante 2) : nom", "SANGLIER MOUSSU", "", "Coup de boutoir + DOUBLE CHARGE (il recharge aussitôt) + PIÉTINEMENT (onde au sol : saute).", "boar.v2.name"),
+    ("Sanglier moussu : teinte", "#8FE07A", "", "Vert.", "boar.v2.color"),
+    ("Sanglier moussu : part des apparitions", 0.3, "", "", "boar.v2.weight"),
+    ("Piétinement : dégâts", 6, "PV", "× multiplicateur de dégâts du niveau.", "boar.v2.stomp_dmg"),
+    ("Piétinement : rayon max", 6, "m", "", "boar.v2.stomp_radius"),
+    ("Piétinement : recharge", 8, "s", "+ 0 à 3 s au hasard.", "boar.v2.stomp_cd"),
+    ("Sanglier cendré (variante 3) : nom", "SANGLIER CENDRÉ", "", "Coup de boutoir + TRIPLE SILLON (trois lignes de racines en éventail), pas de charge.", "boar.v3.name"),
+    ("Sanglier cendré : teinte", "#B0A8A0", "", "Gris cendre.", "boar.v3.color"),
+    ("Sanglier cendré : part des apparitions", 0.2, "", "", "boar.v3.weight"),
+    ("Triple sillon : écart entre deux lignes", 0.35, "rad", "", "boar.v3.root_spread"),
+])
 r = section(ws, r, "Ronceux — gobelin de ronces corrompu par la sphère rouge (forêts denses, loin de l'eau)")
 r = params(ws, r, [
     ("Nom affiché", "RONCEUX", "", "", "bramble.name"),
@@ -519,18 +574,22 @@ for mname, mid, lst_ in LOOT_ROWS:
         put(ws, row, 7, mid, GREY)
         i += 1
 EQ_MONSTER = {"ronce": ("RONCEUX", "bramble"), "myc": ("CHAMPIGNARD", "champignard"), "faon": ("FAON LUNAIRE", "fawn")}
+# variantes : amulette + anneau (1), ceinture + bottes (2), cape (3) ; le faon n'a pas de variante
+EQ_VARIANT = {"amulet": 1, "ring": 1, "belt": 2, "boots": 2, "cape": 3}
+EQ_VNAME = {"ronce": ["RONCEUX", "RONCEUX ÉPINEUX", "RONCEUX ÉCARLATE"], "myc": ["CHAMPIGNARD", "CHAMPIGNARD AZUR", "CHAMPIGNARD ROUILLE"]}
 for (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in EQUIP:
     row = r + 1 + i
-    put(ws, row, 1, EQ_MONSTER[pn][0], BOLD)
+    vv = EQ_VARIANT[sl] if pn in EQ_VNAME else 0
+    put(ws, row, 1, EQ_VNAME[pn][vv - 1] if vv else EQ_MONSTER[pn][0], BOLD)
     put(ws, row, 2, n_, BLUE)
     put(ws, row, 3, 0.005, BLUE, "0.0%", align=Alignment(horizontal="center"))
     put(ws, row, 4, 1, BLUE, align=Alignment(horizontal="center"))
     put(ws, row, 5, 1, BLUE, align=Alignment(horizontal="center"))
     put(ws, row, 6, "équipement", fill=SUB_FILL)
-    put(ws, row, 7, EQ_MONSTER[pn][1], GREY)
+    put(ws, row, 7, EQ_MONSTER[pn][1] + (".v%d" % vv if vv else ""), GREY)
     i += 1
 r += i + 2
-ws.cell(row=r, column=1, value="Équipements : 0,5 % chacun sur leur monstre, seulement si on ne l'a pas déjà (un seul exemplaire).").font = NOTE
+ws.cell(row=r, column=1, value="Équipements : 0,5 % chacun sur leur monstre, seulement si on ne l'a pas déjà (un seul exemplaire). Identifiant « monstre.vN » : seulement la variante N (ressources : toutes les variantes).").font = NOTE
 r += 1
 ws.cell(row=r, column=1, value="Chaque ligne est tirée indépendamment (on peut avoir la commune ET la rare). Seul le Ronceux est en jeu ; les autres créatures (y compris les gentilles) sont prêtes pour plus tard.").font = NOTE
 r += 2

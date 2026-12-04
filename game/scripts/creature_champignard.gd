@@ -20,6 +20,8 @@ const MODEL := "res://assets/creatures/champignard.glb"
 const Mats = preload("res://scripts/mats.gd")
 const AD = preload("res://scripts/adventure_data.gd")
 const Prog = preload("res://scripts/progression.gd")
+const Variants = preload("res://scripts/variants.gd")
+const BrambleScript = preload("res://scripts/creature_bramble.gd")   # cercle d'avertissement (Spikes) réutilisé
 const MODEL_YAW := PI      # le modèle Meshy regarde vers +Z : on le tourne vers l'avant (-Z)
 
 const WAKE_R: float = AD.V["champi.wake_r"]
@@ -84,6 +86,10 @@ var lunge_from := Vector3.ZERO
 var lunge_to := Vector3.ZERO
 var bury := 1.0
 var hunting := false     # poursuit un chat mousse (pas un joueur)
+var variant := 0         # 1 CHAMPIGNARD (spore, nuage, ronde) · 2 AZUR (gerbe de spores, bond écrasant) · 3 ROUILLE (pluie de spores, ronde) ; 0 = tirée
+var slam_cd := 5.0
+var air_h := 0.0         # hauteur du bond écrasant
+var rain_cd := 4.0
 var hunt_check := 0.0              # 1 = à moitié enterré, 0 = debout
 
 
@@ -91,6 +97,9 @@ func _ready() -> void:
 	add_to_group("creature_hostile")
 	rng.seed = hash(home) + 77
 	level = clampi(level, 1, MAX_LEVEL)
+	if variant <= 0:
+		variant = Variants.pick("champi", rng)
+	display_name = Variants.vname("champi", variant)
 	var lv: Dictionary = AD.CHAMPI_LEVELS[level - 1]
 	max_hp = float(lv["hp"])
 	hp = max_hp
@@ -104,6 +113,7 @@ func _ready() -> void:
 		Mats.fix_glb_textures(model, MODEL)
 		model.rotation.y = MODEL_YAW
 		pivot.add_child(model)
+		Variants.tint(model, Variants.color("champi", variant))
 		for mi in model.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).visibility_range_end = 110.0
 	pivot.scale = Vector3.ONE * size
@@ -202,7 +212,7 @@ func shot(by: Node3D, dmg := 20.0) -> void:
 func _give_loot(by: Node3D) -> void:
 	if by == null or not by.has_method("add_resource"):
 		return
-	for e in AD.LOOT.get("champignard", []):
+	for e in AD.LOOT.get("champignard", []) + Variants.loot("champi", variant):
 		if _is_owned_equip(by, e["item"]):
 			continue   # équipement déjà possédé : un seul exemplaire
 		var k := Prog.roll_drops(Prog.drop_rate(float(e["chance"])))
@@ -253,6 +263,8 @@ func _process(delta: float) -> void:
 	anim_t += delta
 	cloud_cd -= delta
 	spore_cd -= delta
+	slam_cd -= delta
+	rain_cd -= delta
 	if group.get("ring_cd", 0.0) > 0.0 and _members().size() > 0 and _members()[0] == self:
 		group["ring_cd"] = float(group["ring_cd"]) - delta
 	var want := 0.0
@@ -318,14 +330,23 @@ func _process(delta: float) -> void:
 				_alert(pl)
 				fd = pd
 			_face(foe.global_position, delta, 7.0)
-			if not hunting and _try_ring(fd):
+			if not hunting and variant != 2 and _try_ring(fd):
 				return
 			# contre un chat : coup de chapeau seulement
-			if not hunting and cloud_cd <= 0.0 and fd < CLOUD_R * size + 1.5 and rng.randf() < 0.02:
+			if not hunting and variant == 2 and slam_cd <= 0.0 and fd > 3.0 and fd < 9.0 and rng.randf() < 0.04:
+				state = "slam_charge"   # azur : bond écrasant
+				t = 0.5
+				slam_cd = V("champi.v2.slam_cd") + rng.randf_range(0.0, 3.0)
+			elif not hunting and variant == 3 and rain_cd <= 0.0 and fd < SPORE_MAX and rng.randf() < 0.03:
+				state = "shake_rain"    # rouille : pluie de spores sur le joueur
+				t = 0.6
+				rain_cd = V("champi.v3.rain_cd") + rng.randf_range(0.0, 3.0)
+				_rain()
+			elif not hunting and variant == 1 and cloud_cd <= 0.0 and fd < CLOUD_R * size + 1.5 and rng.randf() < 0.02:
 				state = "cloud_charge"
 				t = CLOUD_WINDUP
 				cloud_cd = CLOUD_CD + rng.randf_range(0.0, 4.0)
-			elif not hunting and spore_cd <= 0.0 and fd > SPORE_MIN and fd < SPORE_MAX and rng.randf() < 0.03:
+			elif not hunting and variant != 3 and spore_cd <= 0.0 and fd > SPORE_MIN and fd < SPORE_MAX and rng.randf() < 0.03:
 				state = "spore"
 				t = 0.55
 				hit_done = false
@@ -370,6 +391,31 @@ func _process(delta: float) -> void:
 				t = rng.randf_range(0.6, 1.1) * (0.7 + size * 0.3)
 		"recover":
 			anim = "idle"
+			if t <= 0.0:
+				state = "chase"
+		"slam_charge":
+			anim = "lean_back"
+			if _foe_ok():
+				_face(foe.global_position, delta, 9.0)
+			if t <= 0.0:
+				state = "slam"
+				t = 0.6
+				lunge_from = global_position
+				lunge_to = foe.global_position if _foe_ok() else global_position
+		"slam":
+			anim = "hop_air"
+			var k3 := 1.0 - clampf(t / 0.6, 0.0, 1.0)
+			var sp3 := lunge_from.lerp(lunge_to, k3)
+			if _ground(sp3) > stream.WATER_Y + 0.2:
+				global_position.x = sp3.x
+				global_position.z = sp3.z
+			air_h = sin(k3 * PI) * 2.0
+			if t <= 0.0:
+				_slam_land()
+				state = "recover"
+				t = 0.9
+		"shake_rain":
+			anim = "shake"
 			if t <= 0.0:
 				state = "chase"
 		"spore":
@@ -427,6 +473,10 @@ func _animate(anim: String, delta: float) -> void:
 		"hop":
 			lift = sin((1.0 - clampf(t / 0.55, 0.0, 1.0)) * PI) * 0.5
 			sq = Vector3(0.9, 1.15, 0.9)
+		"hop_air":   # bond écrasant : la hauteur est posée par l'état « slam »
+			sq = Vector3(0.88, 1.18, 0.88)
+			tilt.x = -0.3
+			lift = air_h / maxf(size, 0.1)
 		"lean_back":
 			tilt.x = 0.35
 			sq = Vector3(1.08, 0.9, 1.08)
@@ -509,9 +559,66 @@ func _puff(radius: float, amount: int) -> void:
 	get_tree().create_timer(1.6).timeout.connect(p.queue_free)
 
 
+func V(key: String) -> float:
+	return float(AD.V[key])
+
+
+## Bond écrasant (azur) : retombée, onde visuelle, dégâts dans le rayon.
+func _slam_land() -> void:
+	air_h = 0.0
+	var rad := V("champi.v2.slam_radius") * maxf(size, 0.8)
+	_puff(rad, 30)
+	Sfx.play_3d("hit", global_position, 0.0, 0.7)
+	if _foe_ok() and foe.global_position.distance_to(global_position) < rad:
+		_hurt(V("champi.v2.slam_dmg") * dmg_k)
+
+
+## Pluie de spores (rouille) : cercle d'avertissement sous le joueur, puis un nuage toxique y tombe.
+func _rain() -> void:
+	if not _foe_ok():
+		return
+	var at: Vector3 = foe.global_position
+	var warn = BrambleScript.Spikes.new()   # cercle rouge qui pulse ; dmg 0, on remplace l'effet final
+	warn.stream = stream
+	warn.foe = null
+	warn.src = self
+	warn.dmg = 0.0
+	warn.radius = CLOUD_R * maxf(size, 0.7)
+	warn.delay = V("champi.v3.rain_delay")
+	warn.no_spikes = true
+	stream.add_child(warn)
+	warn.global_position = Vector3(at.x, _ground(at) + 0.04, at.z)
+	var c := Cloud.new()
+	c.stream = stream
+	c.foe = foe
+	c.dps = CLOUD_DPS * dmg_k
+	c.src = self
+	c.radius = CLOUD_R * maxf(size, 0.7)
+	c.life = CLOUD_TIME
+	var st = stream
+	var pos := Vector3(at.x, _ground(at) + 0.3, at.z)
+	get_tree().create_timer(V("champi.v3.rain_delay")).timeout.connect(func():
+		if is_instance_valid(st):
+			st.add_child(c)
+			c.global_position = pos
+			Sfx.play_3d("equip", pos, -2.0, 0.5))
+	Sfx.play_3d("equip", global_position, -4.0, 0.7)
+
+
 func _throw_spore() -> void:
+	if variant == 2:   # azur : gerbe de spores en éventail
+		var n := int(V("champi.v2.burst_count"))
+		for i in n:
+			_spore_at((i - (n - 1) * 0.5) * V("champi.v2.burst_spread"))
+		return
+	_spore_at(0.0)
+
+
+func _spore_at(ang: float) -> void:
 	var from := global_position + Vector3(0, 0.95 * size, 0)
 	var to: Vector3 = foe.global_position + Vector3(0, 1.0, 0)
+	if ang != 0.0:
+		to = from + (to - from).rotated(Vector3.UP, ang)
 	# anticipation : vise en partie là où le joueur sera s'il garde sa course
 	var fv: Vector3 = foe.get("velocity") if foe.get("velocity") != null else Vector3.ZERO
 	var ft0 := maxf(Vector2(to.x - from.x, to.z - from.z).length() / SPORE_SPEED, 0.35)
