@@ -55,6 +55,9 @@ static func _build() -> Dictionary:
 		elif it.get("harvest", false) and not d.has(id):   # nouvelles récoltes (pin à résine...) : assets/ui/res/<id>.png
 			d[id] = {"prop": "", "name": it["name"], "icon": "res://assets/ui/res/%s.png" % id, "desc": it["desc"],
 				"how": it["how"], "use": false}
+		elif not d.has(id) and ResourceLoader.exists("res://assets/ui/quest/%s.png" % id):   # objets de quête (cœur apaisé, mûre)
+			d[id] = {"prop": "", "name": it["name"], "icon": "res://assets/ui/quest/%s.png" % id, "desc": it["desc"],
+				"how": it["how"], "use": false, "rare": true, "quest": true}
 		elif it.get("loot", false) and not d.has(id):
 			d[id] = {"prop": "", "name": it["name"], "icon": "res://assets/ui/loot/%s.png" % id, "desc": it["desc"],
 				"how": it["how"], "use": false, "rare": it.get("rare", false)}

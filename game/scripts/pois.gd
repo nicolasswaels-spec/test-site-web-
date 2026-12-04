@@ -29,6 +29,10 @@ const LIST := [
 	{"id": "fort", "name": "LE FORT DES PIONNIERS", "sub": "Une palissade, une cabane, des tours : des gens vivaient ici.", "pos": Vector3(-1172, 0, 263), "r": 22.0, "yaw": 70.0, "guards": 2},
 	{"id": "moulin", "name": "LE MOULIN DE L'ÉTANG", "sub": "La roue tourne encore, mais plus personne ne moud de grain.", "pos": Vector3(648, 0, 948), "r": 15.0, "yaw": 45.0, "base": -0.9, "pond": Vector3(-1.2, 9.5, 8.0)},
 	{"id": "mine", "name": "LA MINE EFFONDRÉE", "sub": "Les rails s'enfoncent dans la roche... un éboulement bloque tout.", "pos": Vector3(1386, 0, -339), "r": 11.0, "yaw": 45.0, "guards": 1},
+	# quête « Un ronceux qui a du cœur » (ronceux_quest.gd, classeur rc.*) : le PNJ (rien n'apparaît dans sa clairière)
+	# et le Grand Roncier (autel du cœur, Ronceux autour)
+	{"id": "ronceux_pnj", "name": "LA CLAIRIÈRE DU RONCEUX", "sub": "Un Ronceux immobile... ses épines sont rentrées.", "pos": Vector3(AD.V["rc.npc_x"], 0, AD.V["rc.npc_z"]), "r": float(AD.V["rc.npc_clear"]), "bare": 7.0},
+	{"id": "roncier", "name": "LE GRAND RONCIER", "sub": "Des ronces partout, à hauteur d'homme... et au milieu, un autel.", "pos": Vector3(AD.V["rc.roncier_x"], 0, AD.V["rc.roncier_z"]), "r": float(AD.V["rc.roncier_r"]), "guards": int(AD.V["rc.roncier_guards"]), "bare": 8.0},
 	{"id": "lac_o", "kind": "lac", "lake": Vector3(-1350, 0, -300), "name": "LE LAC DE L'OUEST", "sub": "Un ponton oublié au bord d'un lac sombre.", "pos": Vector3(-1258, 0, -300), "r": 26.0},
 ]
 
@@ -44,6 +48,16 @@ static func blocks(p: Vector3) -> bool:
 		var c: Vector3 = poi["pos"]
 		if Vector2(p.x - c.x, p.z - c.z).length() < poi["r"]:
 			return true
+	return false
+
+
+## Vrai si la position est sur le sol dégagé d'un lieu (« bare » : rayon sans herbe haute, ex. autour du PNJ).
+static func bare(p: Vector3) -> bool:
+	for poi in LIST:
+		if poi.has("bare"):
+			var c: Vector3 = poi["pos"]
+			if Vector2(p.x - c.x, p.z - c.z).length() < float(poi["bare"]):
+				return true
 	return false
 
 
@@ -82,6 +96,11 @@ static func build(poi: Dictionary, stream) -> Node3D:
 			_mill(root, body, gy)
 		"mine":
 			_mine(root, body, gy)
+		"ronceux_pnj":
+			_brambles(root, gy, 7, 6.0, float(poi["r"]) * 0.8, 5, true)
+			root.add_child(load("res://scripts/npc_ronceux.gd").new())
+		"roncier":
+			_roncier(root, body, gy, float(poi["r"]))
 		"arbre":
 			var mi := MeshInstance3D.new()
 			mi.mesh = Nature.dead_tree(2)
@@ -456,3 +475,111 @@ static func _mine(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
 		root.add_child(li)
 		Mats.sphere(root, 0.16, Mats.col(Color(1.0, 0.75, 0.4), 0.3, 3.0), li.position, 6)
 		Mats.cylinder(root, 0.08, 0.08, 2.6, wood, Vector3(sx, gy.call(sx, 1.5) + 1.3, 1.5))
+
+
+## Buissons de ronces (sphères aplaties sombres, épines, mûres) en MultiMesh : n buissons entre r0 et r1 m du
+## centre. berries_on : mûres visibles d'office (sinon nœud « Berries » caché, montré par l'autel).
+static func _brambles(root: Node3D, gy: Callable, n: int, r0: float, r1: float, seed_: int, berries_on: bool, k := 1.0) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var bush_x := []
+	var thorn_x := []
+	var berry_x := []
+	for i in n:
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf_range(r0 * r0, r1 * r1))
+		var p := Vector3(cos(a) * r, 0, sin(a) * r)
+		p.y = gy.call(p.x, p.z)
+		var sz := rng.randf_range(1.0, 2.2) * k
+		bush_x.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sz * 1.3, sz * 0.8, sz * 1.2)), p + Vector3(0, sz * 0.35, 0)))
+		for j in 14:
+			var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.1, 1.0), rng.randf_range(-1, 1)).normalized()
+			var b := Basis(Quaternion(Vector3.UP, d)).scaled(Vector3.ONE * sz * rng.randf_range(0.5, 0.9))
+			thorn_x.append(Transform3D(b, p + Vector3(0, sz * 0.35, 0) + Vector3(d.x * sz * 1.0, d.y * sz * 0.55, d.z * sz * 0.95)))
+		for j in 6:
+			var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.0, 1.0), rng.randf_range(-1, 1)).normalized()
+			berry_x.append(Transform3D(Basis().scaled(Vector3.ONE * rng.randf_range(0.8, 1.2)), p + Vector3(0, sz * 0.35, 0) + Vector3(d.x * sz * 1.25, d.y * sz * 0.8, d.z * sz * 1.15)))
+	var bush_m := SphereMesh.new()
+	bush_m.radius = 1.0
+	bush_m.height = 2.0
+	bush_m.radial_segments = 10
+	bush_m.rings = 6
+	bush_m.material = Mats.col(Color(0.12, 0.22, 0.1), 0.95)
+	var thorn_m := CylinderMesh.new()
+	thorn_m.top_radius = 0.0
+	thorn_m.bottom_radius = 0.09
+	thorn_m.height = 0.9
+	thorn_m.radial_segments = 5
+	var tm := Mats.col(Color(0.1, 0.05, 0.05), 0.8)
+	tm.emission_enabled = true
+	tm.emission = Color(0.25, 0.03, 0.02)
+	tm.emission_energy_multiplier = 0.3
+	thorn_m.material = tm
+	var berry_m := SphereMesh.new()
+	berry_m.radius = 0.11
+	berry_m.height = 0.22
+	berry_m.radial_segments = 8
+	berry_m.rings = 4
+	berry_m.material = Mats.col(Color(0.16, 0.04, 0.2), 0.25)
+	for pair in [[bush_m, bush_x, ""], [thorn_m, thorn_x, ""], [berry_m, berry_x, "Berries"]]:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = pair[0]
+		mm.instance_count = pair[1].size()
+		for i in pair[1].size():
+			mm.set_instance_transform(i, pair[1][i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.visibility_range_end = 300.0
+		if pair[2] != "":
+			mmi.name = pair[2]
+			mmi.visible = berries_on
+		root.add_child(mmi)
+
+
+## Grand Roncier : clairière envahie de buissons de ronces (dont un anneau serré, une seule trouée vers le sud-est),
+## arches d'épines géantes, et au centre l'autel du cœur (roncier_altar.gd) sur un socle de pierre.
+static func _roncier(root: Node3D, body: StaticBody3D, gy: Callable, r: float) -> void:
+	_brambles(root, gy, 70, 6.5, r * 1.15, 31, false, 0.75)
+	# anneau serré autour de l'autel, ouvert d'un côté
+	var ring := Node3D.new()
+	root.add_child(ring)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 52
+	var thorn := Mats.col(Color(0.1, 0.04, 0.05), 0.8)
+	thorn.emission_enabled = true
+	thorn.emission = Color(0.3, 0.04, 0.03)
+	thorn.emission_energy_multiplier = 0.15
+	for i in 16:
+		var a := TAU * i / 16.0
+		if absf(wrapf(a - PI * 0.25, -PI, PI)) < 0.45:
+			continue   # trouée (vers +x +z)
+		var p := Vector3(cos(a) * 5.2, 0, sin(a) * 5.2)
+		p.y = gy.call(p.x, p.z)
+		var h := rng.randf_range(1.6, 3.0)
+		Mats.cylinder(ring, 0.0, 0.22, h, thorn, p + Vector3(0, h * 0.5, 0), Vector3(rng.randf_range(-25, 25), 0, rng.randf_range(-25, 25)), 6)
+		_solid(body, p + Vector3(0, 0.9, 0), Vector3(1.4, 1.8, 1.4), a)
+	# grandes épines noires plantées dans le sol, penchées vers l'extérieur
+	for i in 22:
+		var a := TAU * i / 22.0 + rng.randf_range(-0.12, 0.12)
+		var rr := rng.randf_range(r * 0.55, r * 1.05)
+		var p := Vector3(cos(a) * rr, 0, sin(a) * rr)
+		p.y = gy.call(p.x, p.z)
+		var h := rng.randf_range(2.5, 5.0)
+		var tilt := rng.randf_range(12.0, 30.0)
+		var t := Node3D.new()
+		t.position = p
+		t.rotation = Vector3(0, -a + PI * 0.5, 0)
+		ring.add_child(t)
+		Mats.cylinder(t, 0.0, 0.28, h, thorn, Vector3(0, h * 0.45, 0), Vector3(-tilt, 0, 0), 6)
+	# autel : socle de pierre, nid de ronces, creux au centre
+	var stone := _stone_mat(Color(0.28, 0.3, 0.27))
+	var y0: float = gy.call(0.0, 0.0)
+	Mats.cylinder(root, 1.1, 1.35, 0.9, stone, Vector3(0, y0 + 0.45, 0), Vector3.ZERO, 10)
+	_solid(body, Vector3(0, y0 + 0.45, 0), Vector3(2.4, 0.9, 2.4))
+	for i in 10:
+		var a := TAU * i / 10.0
+		Mats.cylinder(root, 0.0, 0.08, 0.8, thorn, Vector3(cos(a) * 0.75, y0 + 1.15, sin(a) * 0.75), Vector3(cos(a) * 40.0, 0, -sin(a) * 40.0), 5)
+	var alt: Node3D = load("res://scripts/roncier_altar.gd").new()
+	alt.position = Vector3(0, y0, 0)
+	root.add_child(alt)

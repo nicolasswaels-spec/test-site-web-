@@ -289,6 +289,7 @@ func _build_ui() -> void:
 			Settings.equipped = {}
 			Settings.equip_prog = {}
 			Settings.side_quests = {}
+			Settings.quest_track = {}
 			Settings.dungeon_run = {}
 			Settings.quick_slot = ""
 			Settings.jobs = {}
@@ -317,6 +318,7 @@ func _build_ui() -> void:
 			Settings.equipped = {}
 			Settings.equip_prog = {}
 			Settings.side_quests = {}
+			Settings.quest_track = {}
 			Settings.dungeon_run = {}
 			Settings.quick_slot = ""
 			Settings.jobs = {}

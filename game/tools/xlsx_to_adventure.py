@@ -132,7 +132,8 @@ for r in need("side_quests"):
                         "xp": int(num(r[5], f"Quête {r[0]} expérience")),
                         "item": (item_id(r[6], f"Quête {r[0]}") if r[6] not in (None, "") and str(r[6]).strip() not in items else (str(r[6]).strip() if r[6] else "")),
                         "item_n": int(num(r[7], f"Quête {r[0]} quantité")) if r[7] not in (None, "") else 0,
-                        "rewards": _rewards(r[8] if len(r) > 8 else None, r[0])})
+                        "rewards": _rewards(r[8] if len(r) > 8 else None, r[0]),
+                        "giver": (str(r[9]).strip() if len(r) > 9 and r[9] not in (None, "") else "sphère")})
 
 donations = {}
 for r in need("donations"):

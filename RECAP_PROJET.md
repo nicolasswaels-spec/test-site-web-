@@ -626,3 +626,39 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - Code : Prog.kill_xp(kind, niveau du monstre) / Prog.xp_gap_mult / Prog.level() (progression.gd), appelés dans _die des
   créatures. Les anciennes colonnes « Expérience gagnée » des tableaux de niveaux sont devenues des formules (XP au même
   niveau, affichage seulement) ; tableau d'exemples calculé par le classeur ; alpha.xp supprimé.
+
+### Variantes de monstres (3 ronceux, 3 champignards, 3 sangliers ; le loup reste unique)
+- Classeur, onglet Monstres, section VARIANTES : <type>.vN.name / .color (teinte multipliée sur le modèle) / .weight
+  (part des apparitions : 50 / 30 / 20 %), plus les réglages des attaques propres (bramble.v2.*, bramble.v3.*,
+  champi.v2.*, champi.v3.*, boar.v2.*, boar.v3.*). Code commun : scripts/variants.gd (pick, vname, color, tint, loot).
+- Même XP et mêmes ressources ; équipements répartis (butin « <monstre>.vN », AD.LOOT) : v1 anneau + amulette,
+  v2 ceinture + bottes, v3 cape (ronceux et champignards ; les sangliers n'ont pas de panoplie, rien à répartir).
+- Attaques : RONCEUX (griffe commune) v1 caillou + bond ; ÉPINEUX v2 volée de 3 épines + épines surgissantes ;
+  ÉCARLATE v3 griffe souvent double + onde de ronces. CHAMPIGNARD v1 anneau + nuage + spore ; AZUR v2 gerbe de 3 spores
+  + bond écrasant ; ROUILLE v3 anneau + pluie de spores (zone annoncée). SANGLIER-RACINE v1 charge + sillon de racines ;
+  MOUSSU v2 piétinement (onde) + double charge ; CENDRÉ v3 triple sillon, pas de charge. Bestiaire : une ligne par variante.
+
+### Quête secondaire « Un ronceux qui a du cœur »
+- Données : classeur, onglet Quêtes, tableau des quêtes secondaires (ligne ronceux_coeur, nouvelle colonne « Donnée
+  par » : sphère / ronceux — la sphère ne propose que les siennes) et section « lieux et dialogues » (clés rc.* :
+  positions, rayon sans monstres 20 m, textes du dialogue, pages séparées par « | »).
+- RONCEUX AU CŒUR (scripts/npc_ronceux.gd) à (-222, -212), ~307 m de la stèle (les Ronceux apparaissent au-delà de 280 m) :
+  lieu « ronceux_pnj » de pois.gd (clairière de rc.npc_clear m : Pois.blocks empêche toute apparition et les arbres).
+  Aucune collision, aucun groupe de créature, pas de PV ; « ! » / « ? » au-dessus. E / X : DISCUTER (main._npc_near,
+  groupe npc_talk : reach / verb / interact).
+- Dialogue : scripts/dialogue_ui.gd (panneau du HUD, hud.open_dialogue). VOLONTIERS accepte, UN RONCEUX RESTE UN RONCEUX
+  ferme (on peut lui reparler). Avec un cœur de ronce : DONNER (confirmation) → CŒUR DE RONCEUX APAISÉ.
+- GRAND RONCIER (lieu « roncier », pois._roncier) à (-467, -384), ~300 m du PNJ vers le nord-ouest : buissons de ronces,
+  arches d'épines, 5 Ronceux autour, autel (scripts/roncier_altar.gd). POSER LE CŒUR APAISÉ : mûres visibles, cœur vert,
+  quête validée (Prog.claim_side : MÛRE ×1 + 300 XP). Logique : scripts/ronceux_quest.gd (étapes dans
+  Settings.side_quests["ronceux_coeur"].step).
+- Nouveaux objets : bramble_heart_calm, blackberry (icônes assets/ui/quest/<id>.png, items.gd les ajoute d'office).
+  La CAPE DE RONCES NOIRES demande désormais RONCE ×12 + MÛRE ×1 (au lieu du cœur de ronce).
+
+### Menu pause à onglets (aventure)
+- scripts/pause_menu.gd, style de l'inventaire (titre et onglets peints : assets/ui/inv/title_pause.png, tab_quests,
+  tab_options). QUÊTES : quête principale + quêtes secondaires en cours, ARCHIVES (terminées), fiche + SUIVRE /
+  NE PLUS SUIVRE. OPTIONS : REPRENDRE, TEST, MENU PRINCIPAL. LB / RB : onglets.
+- Suivi : Settings.quest_track (sauvegarde « suivi_quetes », remis à zéro dans les deux blocs « nouvelle partie » de
+  menu.gd) ; journal : scripts/quest_log.gd ; panneau de droite (quest.gd) : quête principale (masquable) + quêtes
+  secondaires suivies, avec distance et direction du prochain lieu, rafraîchi 2 fois / s.

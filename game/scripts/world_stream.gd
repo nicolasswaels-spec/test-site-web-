@@ -791,6 +791,8 @@ func _scatter(tile: Node3D, r: RandomNumberGenerator, mesh: Mesh, mat: Material,
 			continue
 		if clustered and (on_path(wp, 0.5) or Pois.blocks(wp)):
 			continue
+		if not clustered and Pois.bare(wp):
+			continue
 		var gy := ground_y(wp.x, wp.z)
 		if gy < WATER_Y + 0.1:
 			continue

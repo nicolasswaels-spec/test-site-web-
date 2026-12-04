@@ -16,8 +16,11 @@ const WorldMapUI = preload("res://scripts/world_map_ui.gd")
 const WorldOrbMenu = preload("res://scripts/world_orb_menu.gd")
 const CraftTable = preload("res://scripts/craft_table.gd")
 const PenMenu = preload("res://scripts/pen_menu.gd")
+const DialogueUI = preload("res://scripts/dialogue_ui.gd")
+const PauseMenu = preload("res://scripts/pause_menu.gd")
 var craft_table_panel
 var pen_panel
+var dialogue_panel   # dialogue avec un PNJ (Ronceux au cœur)
 
 signal menu_pressed
 signal retry_pressed
@@ -620,8 +623,9 @@ func _ready() -> void:
 			[func(): set_paused(false), _test_skip_zone, func(): menu_pressed.emit()])
 	elif Settings.world_mode:
 		# aventure : onglet TEST (outils pour tout tester)
-		pause_panel = _overlay("PAUSE", "", ["REPRENDRE", "TEST", "MENU PRINCIPAL"],
-			[func(): set_paused(false), _open_test, func(): menu_pressed.emit()])
+		# aventure : menu pause à onglets (QUÊTES : journal et suivi ; OPTIONS : test, menu principal)
+		pause_panel = PauseMenu.new(self, [["TEST", _open_test], ["MENU PRINCIPAL", func(): menu_pressed.emit()]])
+		root.add_child(pause_panel)
 		test_panel = TestPanel.new()
 		root.add_child(test_panel)
 		test_panel.close_requested.connect(_close_test)
@@ -1354,6 +1358,13 @@ func handle_input(ev: InputEvent) -> bool:
 		if _act(ev, "pause") or _act(ev, "nav_back"):
 			set_paused(false)
 			return true
+		if pause_panel.has_method("next_page"):
+			if _act(ev, "weapon_next"):
+				pause_panel.next_page(1)
+				return true
+			if _act(ev, "weapon_prev"):
+				pause_panel.next_page(-1)
+				return true
 	# navigation dans le menu ouvert (le stick est lu dans _stick_nav)
 	if ev is InputEventJoypadMotion:
 		return true
@@ -1626,6 +1637,9 @@ func _build_inventory() -> void:
 		pen_panel = PenMenu.new()
 		root.add_child(pen_panel)
 		pen_panel.close_requested.connect(close_extra)
+		dialogue_panel = DialogueUI.new()
+		root.add_child(dialogue_panel)
+		dialogue_panel.close_requested.connect(close_extra)
 
 
 func _open_test() -> void:
@@ -1641,7 +1655,7 @@ func _close_test() -> void:
 
 ## Panneau du monde ouvert (livre ou sphère) actuellement ouvert, ou null.
 func _extra_open():
-	for x in [book_panel, world_orb_panel, map_panel, craft_table_panel, pen_panel]:
+	for x in [book_panel, world_orb_panel, map_panel, craft_table_panel, pen_panel, dialogue_panel]:
 		if x != null and x.visible:
 			return x
 	return null
@@ -1669,6 +1683,14 @@ func open_craft_table(p) -> void:
 ## Enclos (près de la sphère) : places, animaux, coffre.
 func open_pen(p) -> void:
 	_open_extra(pen_panel, p)
+
+
+## Dialogue avec un PNJ (npc_ronceux.gd : DISCUTER).
+func open_dialogue(p, npc) -> void:
+	if dialogue_panel == null:
+		return
+	dialogue_panel.npc = npc
+	_open_extra(dialogue_panel, p)
 
 
 func open_map(p) -> void:
@@ -1743,7 +1765,7 @@ func update_zone(pos: Vector3, delta: float) -> void:
 
 
 func close_extra() -> void:
-	for x in [book_panel, world_orb_panel, map_panel, craft_table_panel, pen_panel]:
+	for x in [book_panel, world_orb_panel, map_panel, craft_table_panel, pen_panel, dialogue_panel]:
 		if x != null:
 			x.visible = false
 	if _solo():

@@ -65,6 +65,9 @@ var marker: Node3D
 # --- interface (dans l'interface du joueur, par-dessus les menus)
 var tracker: PanelContainer
 var tr_step: Label
+var _side_t := 0.0
+var tr_side: Label          # quêtes secondaires suivies (quest_log.gd, menu pause : onglet QUÊTES)
+var tr_main: Array[Control] = []   # bannière + séparateur + étape (masqués si la quête principale n'est plus suivie)
 var intro: VBoxContainer
 var hint: Label
 var frames: Array[Panel] = []
@@ -164,6 +167,14 @@ func _build_ui() -> void:
 	tr_step.add_theme_font_size_override("font_size", 17)
 	tr_step.add_theme_color_override("font_color", Color(0.88, 0.92, 1.0))
 	col.add_child(tr_step)
+	tr_main = [col.get_child(0), sep, tr_step]
+	tr_side = Label.new()
+	tr_side.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tr_side.custom_minimum_size = Vector2(340, 0)
+	tr_side.add_theme_font_size_override("font_size", 16)
+	tr_side.add_theme_color_override("font_color", Color(0.75, 1.0, 0.78))
+	tr_side.visible = false
+	col.add_child(tr_side)
 	# titre de chapitre (grand, au centre en haut) au début d'une nouvelle partie
 	intro = VBoxContainer.new()
 	intro.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -239,6 +250,10 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(p):
 		return
 	_t += delta
+	_side_t -= delta
+	if _side_t <= 0.0:   # suivi des quêtes secondaires (distance, objets) : rafraîchi deux fois par seconde
+		_side_t = 0.5
+		_refresh_text()
 	var target: Variant = null
 	var guide_hint := ""
 	var hl: Array = []
@@ -660,6 +675,14 @@ func _next() -> void:
 func _refresh_text() -> void:
 	if tr_step == null:
 		return
+	var QL = load("res://scripts/quest_log.gd")
+	var main_on: bool = QL.tracked("main")
+	for c in tr_main:
+		c.visible = main_on
+	var side: String = QL.tracker_text(p)
+	tr_side.text = ("\n" if main_on else "") + side if side != "" else ""
+	tr_side.visible = side != ""
+	tracker.visible = main_on or side != ""
 	match step:
 		1:
 			tr_step.text = "Étape 1 : consulter le livre aux abords de la stèle"

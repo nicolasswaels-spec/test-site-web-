@@ -59,7 +59,7 @@ EQUIP = [
     ("eq_ronce_boots", "BOTTES ÉPINEUSES", "ronce", "boots", "thorns", [1, 2, 3, 4, 5], "flat_dmg", [1, 1, 2, 2, 3],
      "Du cuir d'écorce hérissé d'épines rougies : on ne les frappe pas impunément.", ("RONCE", 10, "CŒUR DE RONCE", 1)),
     ("eq_ronce_cape", "CAPE DE RONCES NOIRES", "ronce", "cape", "flat_dmg", [1, 2, 2, 3, 4], "thorns", [1, 2, 3, 4, 5],
-     "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.", ("RONCE", 12, "CŒUR DE RONCE", 1)),
+     "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.", ("RONCE", 12, "MÛRE", 1)),
     ("eq_myc_amulet", "AMULETTE DE SPORES", "myc", "amulet", "poison", [5, 7, 9, 11, 14], "pct_res", [1, 1, 2, 2, 3],
      "Un petit chapeau violet serti de racines ; il souffle des spores à chaque tir.", ("SPORES DE CHAMPIGNARD", 8, "CŒUR DE MYCÉLIUM", 1)),
     ("eq_myc_ring", "ANNEAU MYCÉLIEN", "myc", "ring", "pct_res", [2, 3, 4, 5, 6], "flat_res", [0, 0, 1, 1, 1],
@@ -770,17 +770,56 @@ r = params(ws, r, [
 ])
 r = section(ws, r, "Quêtes secondaires (onglet QUÊTES de la sphère, lues par le jeu)")
 table_mark(ws, r, "side_quests")
-header(ws, r, ["Identifiant", "Nom", "Description", "Objectif (suivi)", "Réputation", "Expérience", "Objet donné", "Quantité", "Objets en récompense"])
+header(ws, r, ["Identifiant", "Nom", "Description", "Objectif (suivi)", "Réputation", "Expérience", "Objet donné", "Quantité", "Objets en récompense", "Donnée par"])
 SIDE = [("infiltrer_ronce", "INFILTRER LE DOMAINE DES RONCES",
          "La sphère sent une ronce maîtresse grandir sous le Grand Arbre Mort. Prends cette clé de ronce, entre dans le Domaine de la ronce et terrasse son maître.",
          "Va au Domaine de la ronce (Grand Arbre Mort) et vaincs le maître du donjon", 150, 200, "key_ronce", 1,
-         "RONCE ×5, CŒUR DE RONCE ×1, ÉPINE MAÎTRESSE ×1")]
+         "RONCE ×5, CŒUR DE RONCE ×1, ÉPINE MAÎTRESSE ×1", "sphère"),
+        ("ronceux_coeur", "UN RONCEUX QUI A DU CŒUR",
+         "Un Ronceux pacifique, non loin de la stèle, voudrait apaiser le cœur d'un de ses frères corrompus.",
+         "Rapporte un cœur de ronce au Ronceux au cœur, puis pose le cœur apaisé sur l'autel du Grand Roncier", 0, 300, "", "",
+         "MÛRE ×1", "ronceux")]
 for i, row_v in enumerate(SIDE):
     for c_, v in enumerate(row_v):
         put(ws, r + 1 + i, c_ + 1, v, GREY if c_ in (0, 6) else BLUE, align=Alignment(horizontal="center") if c_ in (4, 5, 7) else (WRAP if c_ in (2, 3, 8) else None))
 r += len(SIDE) + 2
 ws.cell(row=r, column=1, value="Objets en récompense : noms du tableau des ressources, « NOM ×quantité » séparés par des virgules. Accepter : l'objet est donné. Objectif rempli : revenir à la sphère, onglet QUÊTES, VALIDER (réputation : au-delà du max, gardée en réserve, comme les défis).").font = NOTE
 r += 2
+ws.cell(row=r, column=1, value="Donnée par : « sphère » (onglet QUÊTES de la sphère) ou « ronceux » (le Ronceux au cœur, dialogue ; récompenses versées à l'autel du Grand Roncier).").font = NOTE
+r += 2
+r = section(ws, r, "Quête « Un ronceux qui a du cœur » : lieux et dialogues (lus par le jeu)")
+r = params(ws, r, [
+    ("Ronceux au cœur : position x", -222, "m", "Sud-ouest de la stèle, à ~310 m (les Ronceux apparaissent au-delà de 280 m).", "rc.npc_x"),
+    ("Ronceux au cœur : position z", -212, "m", "", "rc.npc_z"),
+    ("Aucun monstre n'apparaît à moins de", 20, "m", "Clairière autour du Ronceux au cœur (ni Ronceux, ni autre monstre, ni arbre).", "rc.npc_clear"),
+    ("Nom affiché du PNJ", "RONCEUX AU CŒUR", "", "", "rc.npc_name"),
+    ("Teinte du PNJ", "#8CFFB0", "", "Multipliée sur le modèle du Ronceux.", "rc.npc_color"),
+    ("Distance pour discuter", 3.4, "m", "", "rc.talk_r"),
+    ("Grand Roncier : position x", -467, "m", "À ~300 m du Ronceux au cœur, vers le nord-ouest (~605 m de la stèle).", "rc.roncier_x"),
+    ("Grand Roncier : position z", -384, "m", "", "rc.roncier_z"),
+    ("Grand Roncier : rayon", 24, "m", "Clairière envahie de ronces, autel au centre.", "rc.roncier_r"),
+    ("Grand Roncier : Ronceux qui y rôdent", 5, "", "Autour de la clairière.", "rc.roncier_guards"),
+    ("Dialogue : présentation (pages séparées par |)",
+     "Ne tire pas, voyageur... Je ne te veux aucun mal. Regarde : mes épines sont rentrées.|"
+     "Autrefois, nous, les Ronceux, n'étions pas méchants. Nous veillions sur la forêt et offrions nos plus beaux fruits aux aventuriers de passage.|"
+     "Puis on nous a volé nos cœurs, un à un. Sans cœur, mes frères ne savent plus que griffer et lancer des pierres.|"
+     "Certains ont gardé le leur... mais il s'est corrompu : il bat rouge, et brûle de colère. Moi, j'ai eu de la chance. Pas eux.|"
+     "Rapporte-moi un CŒUR DE RONCE, pris sur l'un d'eux : je saurai l'apaiser. Peut-être qu'ainsi, l'un des nôtres retrouvera la paix. M'aideras-tu ?",
+     "", "Dernière page : choix VOLONTIERS / UN RONCEUX RESTE UN RONCEUX.", "rc.say_intro"),
+    ("Choix : accepter", "VOLONTIERS", "", "", "rc.opt_yes"),
+    ("Choix : refuser", "UN RONCEUX RESTE UN RONCEUX", "", "Ferme le dialogue ; reparler au Ronceux le relance depuis le début.", "rc.opt_no"),
+    ("Dialogue : quête acceptée", "Merci, voyageur. Les miens portent parfois encore leur cœur corrompu : prends-en un et rapporte-le-moi. Je t'attendrai ici.", "", "", "rc.say_accept"),
+    ("Dialogue : en attente du cœur", "As-tu trouvé un cœur de ronce ? Les Ronceux corrompus en portent parfois un... Je t'attends ici.", "", "", "rc.say_wait"),
+    ("Dialogue : le joueur a un cœur", "Je le sens battre dans ton sac... Tu l'as trouvé ! Veux-tu me le confier ?", "", "Bouton DONNER LE CŒUR DE RONCE.", "rc.say_has"),
+    ("Dialogue : cœur donné (pages séparées par |)",
+     "Le Ronceux serre le cœur entre ses épines. Peu à peu, la lueur rouge s'éteint... et un vert tendre la remplace.|"
+     "Voilà un CŒUR DE RONCEUX APAISÉ. Porte-le au GRAND RONCIER, à trois cents pas d'ici vers le nord-ouest, et pose-le sur l'autel, au milieu des ronces. Là-bas, il refleurira.",
+     "", "", "rc.say_give"),
+    ("Dialogue : en route vers le Grand Roncier", "Le Grand Roncier est à environ 300 m d'ici, vers le nord-ouest. Pose le cœur apaisé sur l'autel : il saura quoi en faire.", "", "", "rc.say_go"),
+    ("Dialogue : quête terminée", "Je l'ai senti battre, là-bas... Le Grand Roncier refleurit. Merci, ami : les ronces se souviendront de toi.", "", "", "rc.say_done"),
+    ("Autel : texte sans cœur apaisé", "Un creux en forme de cœur, au milieu d'un nid de ronces sèches. Il manque quelque chose ici.", "", "", "rc.altar_empty"),
+    ("Autel : cœur posé", "Le cœur apaisé s'enfonce dans les ronces : elles reverdissent et se couvrent de fruits. Tu cueilles une MÛRE.", "", "", "rc.altar_done"),
+])
 r = section(ws, r, "Déroulé du chapitre 1")
 header(ws, r, ["Étape", "Objectif", "Quantité", "Aide à l'écran", "Récompense"])
 STEPS = [(1, "Lire le livre devant la stèle", "", "Chemin lumineux + repère jusqu'au livre.", "À définir"),
@@ -1161,6 +1200,11 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
 # butin des créatures (commun / rare) : 4 premiers monstres + tools/loot_defs.py
 ITEMS += [(n, d, "%s (%s)." % (mn, "rare" if rr else "commun"), "non", i) for (i, n, rr, mid, mn, d, en) in LOOT_DEFS]
 ITEMS += [(n, d, h, "non", i) for (n, d, h, i) in [('RONCE', 'Une bouture de ronce noire aux épines encore rougies. Souple et coriace.', 'Ronceux (commun).', 'bramble_thorn'), ('CŒUR DE RONCE', "Un cœur d'épines tressées, où bat encore une lueur rouge. Rare.", 'Ronceux (rare).', 'bramble_heart'), ('SPORES DE CHAMPIGNARD', 'Une petite bourse de spores luminescentes. Ne pas respirer.', 'Champignard (commun).', 'spores'), ('CŒUR DE MYCÉLIUM', 'Un noyau de filaments blancs où poussent de minuscules champignons lumineux. Rare.', 'Champignard (rare).', 'mycelium_heart'), ("CROC D'ÉCORCE", "Un croc de bois dur, aussi tranchant qu'une lame.", 'Loup-écorce (commun).', 'bark_fang'), ("ŒIL D'AMBRE", "Une gemme d'ambre en forme d'œil, tiède, qui semble encore regarder. Rare.", 'Loup-écorce (rare).', 'amber_eye'), ('RACINE NOUEUSE', 'Un morceau de racine épais et noueux, encore plein de terre.', 'Sanglier-racine (commun).', 'knotted_root'), ('DÉFENSE ANCESTRALE', 'Une défense de racine polie, veinée de sève dorée et gravée de runes. Rare.', 'Sanglier-racine (rare).', 'ancestral_tusk')]]
+# objets de quête (icône assets/ui/quest/<id>.png)
+ITEMS += [("CŒUR DE RONCEUX APAISÉ", "Un cœur de ronce rendu au calme : sa lueur rouge est devenue d'un vert tendre, et il bat doucement.",
+           "Quête « Un ronceux qui a du cœur » : le Ronceux au cœur, contre un cœur de ronce.", "non", "bramble_heart_calm"),
+          ("MÛRE", "Une grosse mûre noire et luisante, la première du Grand Roncier depuis bien longtemps. Sert à créer la cape de ronces noires.",
+           "Quête « Un ronceux qui a du cœur » : autel du Grand Roncier.", "non", "blackberry")]
 ITEMS += [(n, d, "Table de création, bricoleur (%s)." % [st[1] for st in EQ_SETS if st[0] == pn][0].lower(), "non", i) for (i, n, pn, sl, c1, v1, c2, v2, d, rec) in EQUIP]
 for i, (n, desc, how, use, ident) in enumerate(ITEMS):
     row = r + 1 + i

@@ -459,6 +459,18 @@ func _build_book() -> void:
 
 
 ## Monde ouvert : annonce chaque lieu remarquable la première fois qu'on s'en approche.
+## PNJ ou autel (groupe npc_talk) à portée de ce joueur, le plus proche ; null sinon.
+func _npc_near(p) -> Node3D:
+	var best: Node3D = null
+	var bd := INF
+	for n in get_tree().get_nodes_in_group("npc_talk"):
+		var d: float = (n as Node3D).global_position.distance_to(p.global_position)
+		if d < float(n.reach()) and d < bd:
+			bd = d
+			best = n
+	return best
+
+
 func _check_discoveries() -> void:
 	for poi in Pois.LIST:
 		if discovered.has(poi["id"]):
@@ -1301,6 +1313,7 @@ func _process(delta: float) -> void:
 	var near_harvest: Node3D = null
 	var near_table := false
 	var near_pen := false
+	var near_npc: Node3D = null   # PNJ / autel (groupe npc_talk : reach(), verb(p), interact(p))
 	for p in players:
 		p.near_interact = false
 		if p.dead:
@@ -1323,6 +1336,12 @@ func _process(delta: float) -> void:
 			p.near_interact = true
 			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
 				p.hud.open_pen(p)
+		elif world and _npc_near(p) != null:
+			var npc := _npc_near(p)
+			near_npc = npc
+			p.near_interact = true
+			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
+				npc.interact(p)
 		elif d_orb < 5.5:
 			near_orb = true
 			p.near_interact = true
@@ -1405,6 +1424,8 @@ func _process(delta: float) -> void:
 				act = "TABLE DE CRÉATION"
 			elif near_pen:
 				act = "ENCLOS"
+			elif near_npc:
+				act = String(near_npc.verb(players[0]))
 			elif petting_now:
 				prompt = "CARESSE..."
 			elif near_pet:

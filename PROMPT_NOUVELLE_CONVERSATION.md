@@ -102,6 +102,13 @@ Pièges connus (déjà rencontrés) :
   seulement (manette : AU HASARD).
   L'ancienne XP du métier AMI DES ANIMAUX (caresses) compte désormais pour l'élevage (sauvegardes existantes).
 
+- Variantes de monstres et quête « Un ronceux qui a du cœur » : jamais jouées par moi (tests automatiques seulement).
+  Les variantes ne diffèrent que par la teinte (même modèle). L'XP de la quête (300) est plafonnée par le rang de
+  réputation comme toute XP : au rang 0 (plafond 100 XP), l'excédent est perdu — à trancher (réserve comme la réputation ?).
+  Grand Roncier : décor procédural (sphères + cônes), à remplacer par un modèle si besoin.
+- Le test de démarrage (`--quit-after`) ne charge pas la scène du monde : une erreur de script dans pois.gd / main.gd
+  peut passer inaperçue. Toujours lancer aussi un test qui charge scenes/main.tscn en mode aventure.
+
 ## Ma demande
 
 [À COMPLÉTER]

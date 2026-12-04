@@ -863,7 +863,8 @@ func _set_tab(t: int) -> void:
 		else:
 			chal_box.add_child(_label("QUÊTES DE LA SPHÈRE", 18, Color(1.0, 0.85, 0.5), false))
 			for d in AD.SIDE_QUESTS:
-				chal_box.add_child(_side_card(d))
+				if String(d.get("giver", "sphère")) == "sphère":   # les autres sont données par un PNJ
+					chal_box.add_child(_side_card(d))
 		if chal_msg != "":
 			chal_box.add_child(_label(chal_msg, 17, Color(0.6, 1.0, 0.7), true))
 		return

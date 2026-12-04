@@ -36,5 +36,6 @@ var captures := {}           # monde ouvert : animaux capturés depuis le début
 var weapon2 := ""            # monde ouvert : filet équipé en ARME 2 (net_basic, net_fine) ; "" : rien
 var dungeon_run := {}        # monde ouvert : course du donjon en cours ({cleared: salles libérées}) ; {} = aucune
 var side_quests := {}        # monde ouvert : quêtes secondaires de la sphère (id -> {state: active / done / claimed})
+var quest_track := {}       # suivi de quête (menu pause, onglet QUÊTES) : id -> vrai si affichée à l'écran ("main" : quête principale)
 var revive_on := true         # monde ouvert : potion de résurrection activée (inventaire)
 var quests_done := {}          # monde ouvert : quêtes terminées (nom -> true), ex. « PREMIER VOYAGE »
