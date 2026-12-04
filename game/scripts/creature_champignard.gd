@@ -228,6 +228,7 @@ func _give_loot(by: Node3D) -> void:
 func _die(by: Node3D = null) -> void:
 	dead = true
 	var lv: Dictionary = AD.CHAMPI_LEVELS[level - 1]
+	load("res://scripts/challenges.gd").on_kill("champignard", variant)   # défis
 	_give_loot(by)
 	if by and by.has_method("add_resource"):   # objectif des équipements portés (panoplie du Mycélium)
 		load("res://scripts/equipment.gd").on_event("kill_champi", by.get("hud"))

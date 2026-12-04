@@ -34,7 +34,7 @@ The Pathless).
   (OpenArt -> Meshy -> `tools/blender/finalize_prop.py` -> `tools/clean_glb_jpeg.py`).
   Devant la stèle : lutrin + Livre des Sphères (`book_ui.gd`, images `assets/book`) : histoire illustrée
   + manuel. Sphère (E / X) : menu runique (`world_orb_menu.gd`) : pistolet usé, réputation (niveaux
-  provisoires, Settings.reputation), onglets Quêtes / Défis vides, LANCER LA DÉFENSE (mini-jeu).
+  provisoires, Settings.reputation), QUÊTES, bouton DÉFIS (interface à part), LANCER LA DÉFENSE (mini-jeu).
   Le joueur n'a que le pistolet usé (`worn.gd`), inventaire provisoire (`world_inventory.gd`).
   Créatures (`creature_moss.gd`, `creature_fawn.gd`, apparition par morceaux dans world_stream.gd) :
   chats mousse (0-3 par morceau) : caresse de 2 s (barre, main.gd PET_TIME) = 1 feuille, une seule fois
@@ -225,7 +225,18 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
 - Réputation à rang explicite (Settings.rep_rank) : bornée entre le seuil du rang et celui du suivant ; passage par
   l'OFFRANDE (AD.RANKUPS, quand la réputation est au maximum) ; rep.rank_cap = rang max atteignable (2 = VOYAGEUR).
   Gains de défis au-delà du maximum gardés dans Settings.rep_reserve, versés au passage. Dons : AD.DONATIONS
-  (sans dépasser le maximum). Défis : AD.CHALLENGES, état dans Settings.challenges (progression.gd), onglet DÉFIS.
+  (sans dépasser le maximum).
+- DÉFIS (`challenges.gd`, classeur onglet Défis : une ligne par ÉTAPE ; AD.CHALLENGES = {id, name, cat, type,
+  tiers:[{goal, rep, xp, desc}]}). Interface à part entière dans la sphère (world_orb_menu.gd, chal_view : onglets
+  PERMANENTS / HEBDOMADAIRES, LB / RB, cartes à étapes ◆◈◇, barre, VALIDER). État : Settings.challenges[id] =
+  {tier, start} (permanent) ou {tier, week} (hebdo) ; ancien format {state} converti. Compteurs : Settings.counters
+  (« compteurs » : kill.<type>, kill.<type>.vN, kill.all, chal_claimed, rep_earned, quests).
+  Permanents (débloqués tous ensemble par la quête, étape 6, comptés depuis) : Ronceux 5→1500, champignards, sangliers,
+  loups-garous, tous les monstres 25→10000, raretés (chal.rare_kinds : variantes 3, loups, alpha), MAÎTRE DES DÉFIS
+  (étapes validées), RENOMMÉE (réputation gagnée), AVENTURIER (étapes de la quête principale + quêtes secondaires).
+  Hebdomadaires (lundi 00:00 UTC) : mini-jeu de défense ; main.gd (non monde) écrit user://defis_semaine.cfg
+  (zone1 / zone2 / zone3 / sky, endless = meilleur temps tenu en défense sans fin, speed = temps des 4 défenses depuis
+  le lancement du mini-jeu, pauses du menu exclues, trajets compris). Rien n'est noté en mode test.
 - Butin des monstres : AD.LOOT (onglet Monstres, « Butin des monstres » : chance, quantités ; commune 25 % / rare 5 %
   par défaut) ; 8 ressources (ronce / cœur de ronce, spores / cœur de mycélium, croc d'écorce / œil d'ambre,
   racine noueuse / défense ancestrale), icônes assets/ui/loot. Tiré à la mort (creature_bramble._give_loot), mis

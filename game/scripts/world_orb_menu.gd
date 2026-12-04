@@ -20,6 +20,7 @@ const RUNE_DIM := Color(0.25, 0.92, 0.86, 0.35)
 const AD = preload("res://scripts/adventure_data.gd")
 const LEVELS: Array = AD.REPUTATION   # classeur de l'aventure, onglet Réputation
 const Prog = preload("res://scripts/progression.gd")
+const Chal = preload("res://scripts/challenges.gd")
 
 var p
 var view
@@ -64,6 +65,16 @@ var side_btns := {}             # boutons ACCEPTER / VALIDER des quêtes seconda
 var chal_btns := {}            # défi -> bouton VALIDER
 var chal_msg := ""
 var upgrade_view: VBoxContainer
+var chal_view: VBoxContainer   # interface DÉFIS (permanents / hebdomadaires)
+var chal_cat := "permanent"
+var chal_grid: GridContainer
+var chal_scroll: ScrollContainer
+var chal_perm_btn: Button
+var chal_week_btn: Button
+var chal_reset: Label
+var chal_info: Label
+var chal_view_msg: Label
+var chal_back_btn: Button
 var upg_btn: Button
 var upg_cards := {}            # branche -> {panel, level, effect, cost, lock, buy}
 var upg_msg: Label
@@ -136,6 +147,7 @@ func _ready() -> void:
 	_build_offer(col)
 	_build_craft(col)
 	_build_upgrades(col)
+	_build_challenges(col)
 
 	# --- gauche : le pistolet usé
 	var left := VBoxContainer.new()
@@ -200,7 +212,7 @@ func _ready() -> void:
 	tabs.add_child(tab_quests)
 	tab_challenges = _button("DÉFIS", 20)
 	tab_challenges.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tab_challenges.pressed.connect(func(): _set_tab(1))
+	tab_challenges.pressed.connect(func(): _show_view(chal_view))
 	tabs.add_child(tab_challenges)
 	var body := PanelContainer.new()
 	body.custom_minimum_size = Vector2(0, 150)
@@ -674,7 +686,7 @@ func _build_craft(col: VBoxContainer) -> void:
 
 
 func _show_view(v: Control) -> void:
-	for x in [main_view, offer_view, craft_view, upgrade_view]:
+	for x in [main_view, offer_view, craft_view, upgrade_view, chal_view]:
 		x.visible = x == v
 	if v == main_view:
 		launch_b.call_deferred("grab_focus")
@@ -692,6 +704,9 @@ func _show_view(v: Control) -> void:
 		_update_recipe()
 		if craft_list.get_child_count() > 0:
 			(craft_list.get_child(0) as Button).call_deferred("grab_focus")
+	elif v == chal_view:
+		chal_view_msg.text = ""
+		_refresh_challenges(true)
 	elif v == upgrade_view:
 		upg_msg.text = ""
 		_refresh_upgrades()
@@ -843,73 +858,206 @@ func _refresh() -> void:
 	_set_tab(tab)
 
 
-func _set_tab(t: int) -> void:
-	tab = t
-	tab_quests.button_pressed = t == 0
-	tab_challenges.button_pressed = t == 1
-	tab_quests.modulate = Color.WHITE if t == 0 else Color(1, 1, 1, 0.55)
-	tab_challenges.modulate = Color.WHITE if t == 1 else Color(1, 1, 1, 0.55)
+func _set_tab(_t: int) -> void:
+	tab = 0   # le corps montre les QUÊTES ; DÉFIS ouvre son interface (chal_view)
+	tab_quests.button_pressed = true
+	tab_quests.modulate = Color.WHITE
+	var rc := Chal.ready_count()
+	tab_challenges.text = "DÉFIS  ▸" + ("   (%d à valider)" % rc if rc > 0 else "")
+	tab_challenges.modulate = Color(1.0, 0.9, 0.55) if rc > 0 else Color.WHITE
 	for c in chal_box.get_children():
 		chal_box.remove_child(c)
 		c.queue_free()
 	chal_btns.clear()
 	side_btns.clear()
-	if t == 0:
-		var q = p.main.quest if p and p.get("main") else null
-		var qt: String = q.tr_step.text if q and q.tr_step else ""
-		tab_body.text = ("[color=#ffd98a]Chapitre 1 · Une stèle, une forêt[/color]\n" + qt) if qt != "" else "[i]Aucune quête pour l'instant.[/i]"
-		if not quests_unlocked():
-			tab_body.text += "\n\n[i]Les quêtes de la sphère se débloqueront plus tard.[/i]"
-		else:
-			chal_box.add_child(_label("QUÊTES DE LA SPHÈRE", 18, Color(1.0, 0.85, 0.5), false))
-			for d in AD.SIDE_QUESTS:
-				if String(d.get("giver", "sphère")) == "sphère":   # les autres sont données par un PNJ
-					chal_box.add_child(_side_card(d))
-		if chal_msg != "":
-			chal_box.add_child(_label(chal_msg, 17, Color(0.6, 1.0, 0.7), true))
-		return
-	var any := false
-	for d in AD.CHALLENGES:
-		if Settings.challenges.has(d["id"]):
-			any = true
-			chal_box.add_child(_challenge_card(d))
-	tab_body.text = "La sphère te met au défi. Une fois l'objectif atteint, reviens ici pour VALIDER." if any \
-		else "[i]Aucun défi pour l'instant.[/i]"
+	var q = p.main.quest if p and p.get("main") else null
+	var qt: String = q.tr_step.text if q and q.tr_step else ""
+	tab_body.text = ("[color=#ffd98a]Chapitre 1 · Une stèle, une forêt[/color]\n" + qt) if qt != "" else "[i]Aucune quête pour l'instant.[/i]"
+	if not quests_unlocked():
+		tab_body.text += "\n\n[i]Les quêtes de la sphère se débloqueront plus tard.[/i]"
+	else:
+		chal_box.add_child(_label("QUÊTES DE LA SPHÈRE", 18, Color(1.0, 0.85, 0.5), false))
+		for d in AD.SIDE_QUESTS:
+			if String(d.get("giver", "sphère")) == "sphère":   # les autres sont données par un PNJ
+				chal_box.add_child(_side_card(d))
 	if chal_msg != "":
 		chal_box.add_child(_label(chal_msg, 17, Color(0.6, 1.0, 0.7), true))
 
 
-func _challenge_card(d: Dictionary) -> Control:
+# ------------------------------------------------------------------ interface DÉFIS
+
+func _build_challenges(col: VBoxContainer) -> void:
+	chal_view = VBoxContainer.new()
+	chal_view.visible = false
+	chal_view.add_theme_constant_override("separation", 10)
+	chal_view.custom_minimum_size = Vector2(1240, 0)
+	col.add_child(chal_view)
+	chal_view.add_child(_label("DÉFIS DE LA SPHÈRE", 34, Color(1.0, 0.85, 0.5), true))
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	chal_view.add_child(top)
+	chal_perm_btn = _button("PERMANENTS", 20)
+	chal_perm_btn.custom_minimum_size = Vector2(260, 48)
+	chal_perm_btn.pressed.connect(func(): _set_chal_cat("permanent"))
+	top.add_child(chal_perm_btn)
+	chal_week_btn = _button("HEBDOMADAIRES", 20)
+	chal_week_btn.custom_minimum_size = Vector2(260, 48)
+	chal_week_btn.pressed.connect(func(): _set_chal_cat("hebdo"))
+	top.add_child(chal_week_btn)
+	chal_reset = _label("", 16, Color(0.7, 0.75, 0.85), false)
+	chal_reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chal_reset.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	chal_reset.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(chal_reset)
+	chal_info = _label("", 16, Color(0.7, 0.75, 0.85), false)
+	chal_view.add_child(chal_info)
+	chal_scroll = ScrollContainer.new()
+	chal_scroll.custom_minimum_size = Vector2(1240, 470)
+	chal_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	chal_scroll.follow_focus = true
+	chal_view.add_child(chal_scroll)
+	chal_grid = GridContainer.new()
+	chal_grid.columns = 2
+	chal_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chal_grid.add_theme_constant_override("h_separation", 12)
+	chal_grid.add_theme_constant_override("v_separation", 12)
+	chal_scroll.add_child(chal_grid)
+	chal_view_msg = _label("", 17, Color(0.6, 1.0, 0.7), true)
+	chal_view.add_child(chal_view_msg)
+	chal_back_btn = _button("RETOUR", 20)
+	chal_back_btn.pressed.connect(func(): _show_view(main_view))
+	chal_view.add_child(chal_back_btn)
+
+
+func _set_chal_cat(cat: String) -> void:
+	chal_cat = cat
+	_refresh_challenges(true)
+
+
+## Remplit la grille des défis de la catégorie choisie ; focus : 1er VALIDER disponible (sinon l'onglet).
+func _refresh_challenges(focus := false) -> void:
+	chal_perm_btn.modulate = Color.WHITE if chal_cat == "permanent" else Color(1, 1, 1, 0.55)
+	chal_week_btn.modulate = Color.WHITE if chal_cat == "hebdo" else Color(1, 1, 1, 0.55)
+	for cat_btn in [[chal_perm_btn, "permanent", "PERMANENTS"], [chal_week_btn, "hebdo", "HEBDOMADAIRES"]]:
+		var n := 0
+		for d in Chal.defs(cat_btn[1]):
+			if Chal.done(d["id"]):
+				n += 1
+		(cat_btn[0] as Button).text = cat_btn[2] + ("  (%d)" % n if n > 0 else "")
+	chal_reset.text = ("Renouvellement dans " + Chal.reset_text()) if chal_cat == "hebdo" else "LB / RB : changer de catégorie"
+	for c in chal_grid.get_children():
+		chal_grid.remove_child(c)
+		c.queue_free()
+	chal_btns.clear()
+	if focus:   # nouvelle catégorie : en haut de la liste
+		chal_scroll.scroll_vertical = 0
+	if not Chal.unlocked():
+		chal_info.text = "La sphère ne t'a encore lancé aucun défi. Continue l'aventure : elle te mettra bientôt à l'épreuve."
+		if focus:
+			_focus.call_deferred(chal_back_btn)
+		return
+	chal_info.text = "Chaque défi a plusieurs étapes : VALIDE une étape pour sa récompense, l'étape suivante demande plus et rapporte bien plus." \
+		if chal_cat == "permanent" else "Défis du mini-jeu de défense (LANCER LA DÉFENSE), remis à zéro chaque lundi. Une seule étape chacun."
+	var first: Button = null
+	for d in Chal.defs(chal_cat):
+		var card := _chal_card(d)
+		chal_grid.add_child(card)
+		var b: Button = chal_btns.get(d["id"])
+		if first == null and b != null and not b.disabled:
+			first = b
+	if focus:
+		_focus.call_deferred(first if first else (chal_perm_btn if chal_cat == "permanent" else chal_week_btn))
+
+
+func _focus(b: Control) -> void:
+	if is_instance_valid(b) and b.is_inside_tree() and b.is_visible_in_tree():
+		b.grab_focus()
+
+
+static func _fmt_sec(sec: int) -> String:
+	return "%d:%02d" % [sec / 60, sec % 60]
+
+
+func _chal_card(d: Dictionary) -> Control:
+	var id: String = d["id"]
+	var fin := Chal.finished(id)
+	var ready := Chal.done(id)
 	var pc := PanelContainer.new()
+	pc.custom_minimum_size = Vector2(608, 0)
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.05, 0.07, 0.1, 0.9)
-	st.border_color = RUNE_DIM
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(4)
-	st.set_content_margin_all(10)
+	st.bg_color = Color(0.05, 0.07, 0.1, 0.92) if not fin else Color(0.04, 0.09, 0.07, 0.92)
+	st.border_color = Color(1.0, 0.85, 0.5) if ready else (Color(0.4, 0.9, 0.55, 0.6) if fin else RUNE_DIM)
+	st.set_border_width_all(2 if ready else 1)
+	st.set_corner_radius_all(6)
+	st.set_content_margin_all(12)
 	pc.add_theme_stylebox_override("panel", st)
-	var r := HBoxContainer.new()
-	r.add_theme_constant_override("separation", 12)
-	pc.add_child(r)
 	var c := VBoxContainer.new()
-	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	r.add_child(c)
-	var nm := _label(d["name"], 20, Color(1.0, 0.85, 0.5), false)
+	c.add_theme_constant_override("separation", 5)
+	pc.add_child(c)
+	var head := HBoxContainer.new()
+	c.add_child(head)
+	var nm := _label(String(d["name"]), 21, Color(1.0, 0.85, 0.5), false)
 	nm.autowrap_mode = TextServer.AUTOWRAP_OFF
-	c.add_child(nm)
-	var pr := Prog.challenge_progress(d["id"])
-	c.add_child(_label("%s   %d / %d   ·   +%d réputation" % [d["desc"], pr[0], pr[1], int(d["rep"])], 16, Color(0.75, 0.8, 0.9), false))
-	if Prog.challenge_claimed(d["id"]):
-		var ok := _label("RÉUSSI ✔", 18, Color(0.6, 1.0, 0.7), false)
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(nm)
+	var nt := Chal.n_tiers(id)
+	var t := Chal.tier(id)
+	if nt > 1:
+		var pips := ""
+		for i in nt:
+			pips += "◆" if i < t else ("◈" if i == t else "◇")
+		var pl := _label("%s   %s" % ["TERMINÉ" if fin else "ÉTAPE %d / %d" % [t + 1, nt], pips], 16, RUNE, false)
+		pl.autowrap_mode = TextServer.AUTOWRAP_OFF
+		head.add_child(pl)
+	c.add_child(_label(Chal.desc(id), 17, Color(0.85, 0.88, 0.95), false))
+	var pr := Chal.progress(id)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 14)
+	bar.max_value = maxi(1, pr[1])
+	bar.value = pr[0]
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.03, 0.04, 0.06)
+	bg.set_corner_radius_all(7)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(1.0, 0.8, 0.4) if ready else (Color(0.4, 0.9, 0.55) if fin else RUNE)
+	fill.set_corner_radius_all(7)
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fill)
+	c.add_child(bar)
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 10)
+	c.add_child(foot)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(info)
+	var ptxt := "%d / %d" % [pr[0], pr[1]]
+	match String(d["type"]):
+		"def_endless":
+			ptxt = "%s / %s tenues" % [_fmt_sec(pr[0]), _fmt_sec(pr[1])]
+		"def_speed":
+			var best := float(Chal.week_log().get("speed", 0.0))
+			ptxt = ("Meilleur temps de la semaine : %s · objectif : %d min" % [_fmt_sec(int(best)), pr[1]]) if best > 0.0 \
+				else "Pas encore réussi cette semaine · objectif : %d min" % pr[1]
+		"def_zone1", "def_zone2", "def_zone3", "def_sky":
+			ptxt = "Réussi cette semaine" if pr[0] >= pr[1] else "Pas encore réussi cette semaine"
+	info.add_child(_label(ptxt, 15, Color(0.7, 0.75, 0.85), false))
+	var cur := Chal.cur(id)
+	if not fin:
+		info.add_child(_label("Récompense : +%d réputation · +%d XP" % [int(cur["rep"]), int(cur["xp"])], 15, Color(1.0, 0.85, 0.5), false))
+	if fin:
+		var ok := _label("TERMINÉ ✔" if nt > 1 else "RÉUSSI ✔", 18, Color(0.6, 1.0, 0.7), false)
 		ok.autowrap_mode = TextServer.AUTOWRAP_OFF
-		r.add_child(ok)
+		foot.add_child(ok)
 	else:
-		var b := _button("VALIDER", 18, true)
-		b.custom_minimum_size = Vector2(130, 48)
-		b.disabled = not Prog.challenge_done(d["id"])
-		var id: String = d["id"]
+		var b := _button("VALIDER" if ready else "EN COURS", 18, ready)
+		b.custom_minimum_size = Vector2(140, 46)
+		b.disabled = not ready
+		if not ready:
+			b.modulate = Color(1, 1, 1, 0.45)
 		b.pressed.connect(func(): _claim(id))
-		r.add_child(b)
+		foot.add_child(b)
 		chal_btns[id] = b
 	return pc
 
@@ -989,16 +1137,26 @@ func _side_action(id: String) -> void:
 
 
 func _claim(id: String) -> void:
+	var d := Chal.def(id)
+	var stage := Chal.tier(id) + 1
 	var res := Prog.claim_challenge(id)
 	if res.is_empty():
 		return
-	chal_msg = "Défi réussi : +%d réputation" % (res[0] + res[1])
+	var msg := "%s%s réussi : +%d réputation · +%d XP" % [String(d["name"]), (" (étape %d)" % stage) if Chal.n_tiers(id) > 1 else "", res[0] + res[1], res[2]]
 	if res[1] > 0:
-		chal_msg += " (%d gardés en réserve pour le rang suivant)" % res[1]
+		msg += " (%d gardés en réserve pour le rang suivant)" % res[1]
 	Sfx.play("coin", 0.0, 1.2)
-	_refresh()
-	chal_msg = ""
-	close_btn.call_deferred("grab_focus")
+	if p and p.get("main") and p.main.has_method("save_now"):
+		p.main.save_now()
+	_refresh_challenges(false)
+	chal_view_msg.text = msg
+	var nb: Button = chal_btns.get(id)
+	if nb == null or nb.disabled:
+		for k in chal_btns:
+			if not chal_btns[k].disabled:
+				nb = chal_btns[k]
+				break
+	_focus.call_deferred(nb if nb != null and not nb.disabled else chal_back_btn)
 
 
 func open(player) -> void:
@@ -1010,7 +1168,8 @@ func open(player) -> void:
 
 
 func next_page(dir: int) -> void:
-	_set_tab(clampi(tab + dir, 0, 1))
+	if chal_view.visible:   # LB / RB : PERMANENTS / HEBDOMADAIRES
+		_set_chal_cat("hebdo" if dir > 0 else "permanent")
 
 
 ## Échap / B dans un sous-menu (offrande, création) : retour au menu de la sphère.

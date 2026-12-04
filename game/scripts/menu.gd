@@ -282,6 +282,7 @@ func _build_ui() -> void:
 			Settings.rep_reserve = 0
 			Settings.bramble_kills = 0
 			Settings.challenges = {}
+			Settings.counters = {}
 			Settings.unlocks = {}
 			Settings.stat_points = {}
 			Settings.weapon_upg = {}
@@ -311,6 +312,7 @@ func _build_ui() -> void:
 			Settings.rep_reserve = 0
 			Settings.bramble_kills = 0
 			Settings.challenges = {}
+			Settings.counters = {}
 			Settings.unlocks = {}
 			Settings.stat_points = {}
 			Settings.weapon_upg = {}

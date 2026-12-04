@@ -234,8 +234,17 @@ if abs(sum(c["chance"] for c in chests) - 1.0) > 0.001:
     raise SystemExit("Coffres : la somme des chances doit faire 100 %")
 challenges = []
 for r in need("challenges"):
-    challenges.append({"id": str(r[0]).strip(), "name": str(r[1]).strip(), "desc": str(r[2] or ""), "type": str(r[3]).strip(),
-                       "goal": int(num(r[4], f"Défi {r[0]}")), "rep": int(num(r[5], f"Défi {r[0]} réputation"))})
+    cid = str(r[0]).strip()
+    cat = str(r[2]).strip()
+    if cat not in ("permanent", "hebdo"):
+        raise SystemExit(f"Défi {cid} : catégorie « permanent » ou « hebdo » attendue, trouvé {cat!r}")
+    if not challenges or challenges[-1]["id"] != cid:
+        challenges.append({"id": cid, "name": str(r[1]).strip(), "cat": cat, "type": str(r[3]).strip(), "tiers": []})
+    ch = challenges[-1]
+    if int(num(r[4], f"Défi {cid} étape")) != len(ch["tiers"]) + 1:
+        raise SystemExit(f"Défi {cid} : les étapes doivent se suivre (1, 2, 3...)")
+    ch["tiers"].append({"goal": int(num(r[5], f"Défi {cid} objectif")), "rep": int(num(r[6], f"Défi {cid} réputation")),
+                        "xp": int(num(r[7], f"Défi {cid} expérience")), "desc": str(r[8] or "").replace("{n}", "%d")})
 
 ammo = []
 for r in need("ammo"):

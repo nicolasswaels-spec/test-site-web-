@@ -877,19 +877,52 @@ for t in ["Déroulé : entrée → 5 salles de Ronceux reliées par des couloirs
     r += 1
 
 # ================================================================== Défis
-ws = sheet("Défis", "DÉFIS DE LA SPHÈRE", "Onglet DÉFIS du menu de la sphère. Une fois l'objectif atteint, revenir à la sphère pour VALIDER.",
-           [26, 36, 44, 18, 12, 14, 4, 4, 4, 4, 4, 22])
-r = section(ws, 4, "Défis (lus par le jeu)")
+ws = sheet("Défis", "DÉFIS DE LA SPHÈRE", "Interface DÉFIS de la sphère : défis PERMANENTS (en plusieurs étapes) et HEBDOMADAIRES (mini-jeu de défense, renouvelés chaque lundi). Objectif atteint : revenir à la sphère pour VALIDER l'étape.",
+           [24, 30, 14, 18, 8, 12, 12, 12, 48, 4, 4, 22])
+r = section(ws, 4, "Réglages (lus par le jeu)")
+r = params(ws, r, [
+    ("Monstres « rares » (défi TRAQUEUR DE RARETÉS)", "bramble.v3, champignard.v3, boar.v3, wolf, alpha", "",
+     "Identifiants séparés par des virgules : <monstre>.v3 = 3e variante (Ronceux écarlate, Champignard rouille, Sanglier cendré), wolf = loup-garou, alpha = maître du donjon.", "chal.rare_kinds"),
+])
+r = section(ws, r, "Défis (lus par le jeu) : une ligne par étape, dans l'ordre")
 table_mark(ws, r, "challenges")
-header(ws, r, ["Identifiant", "Nom", "Description", "Type d'objectif", "Objectif", "Réputation"])
-put(ws, r + 1, 1, "a_bas_ronceux", GREY)
-put(ws, r + 1, 2, "À BAS LES RONCEUX", BLUE)
-put(ws, r + 1, 3, "Tuer 5 Ronceux.", BLUE)
-put(ws, r + 1, 4, "kill_bramble", GREY)
-put(ws, r + 1, 5, 5, BLUE, align=Alignment(horizontal="center"))
-put(ws, r + 1, 6, 50, BLUE, align=Alignment(horizontal="center"))
-ws.cell(row=r + 3, column=1, value="Débloqué par la quête (étape 6). La réputation des défis n'est jamais perdue : au-delà du maximum du rang, elle est gardée en réserve et versée au passage au rang suivant.").font = NOTE
-ws.cell(row=r + 4, column=1, value="Types d'objectif possibles pour l'instant : kill_bramble (Ronceux vaincus depuis le début du défi).").font = NOTE
+header(ws, r, ["Identifiant", "Nom", "Catégorie", "Type d'objectif", "Étape", "Objectif", "Réputation", "Expérience", "Description ({n} = objectif)"])
+CHAL = [
+    ("a_bas_ronceux", "À BAS LES RONCEUX", "permanent", "kill_bramble", [5, 50, 150, 400, 800, 1500], [50, 150, 300, 500, 800, 1200], [20, 80, 200, 400, 700, 1200], "Vaincre {n} Ronceux"),
+    ("fleau_champignards", "FLÉAU DES CHAMPIGNARDS", "permanent", "kill_champignard", [5, 40, 120, 300, 600, 1000], [60, 150, 300, 500, 800, 1200], [30, 100, 250, 450, 750, 1200], "Vaincre {n} champignards"),
+    ("chasseur_sangliers", "CHASSEUR DE SANGLIERS", "permanent", "kill_boar", [5, 30, 100, 250, 500, 800], [60, 150, 300, 500, 800, 1200], [30, 100, 250, 450, 750, 1200], "Vaincre {n} sangliers-racines"),
+    ("tueur_loups", "TUEUR DE LOUPS-GAROUS", "permanent", "kill_wolf", [1, 10, 30, 80, 150, 300], [80, 200, 400, 600, 900, 1300], [40, 150, 300, 500, 800, 1300], "Vaincre {n} loups-garous"),
+    ("gardien_foret", "GARDIEN DE LA FORÊT", "permanent", "kill_all", [25, 250, 1000, 2500, 5000, 10000], [80, 250, 600, 1000, 1600, 2500], [50, 200, 500, 900, 1500, 2500], "Vaincre {n} monstres (tous types)"),
+    ("traqueur_raretes", "TRAQUEUR DE RARETÉS", "permanent", "kill_rare", [1, 5, 15, 40, 80, 150], [80, 200, 400, 700, 1000, 1500], [50, 150, 350, 600, 900, 1400], "Vaincre {n} monstres rares (3es variantes, loups-garous, maître du donjon)"),
+    ("maitre_defis", "MAÎTRE DES DÉFIS", "permanent", "challenges", [5, 15, 30, 50, 80], [100, 250, 500, 800, 1200], [60, 200, 400, 700, 1000], "Valider {n} étapes d'autres défis"),
+    ("renommee", "RENOMMÉE", "permanent", "reputation", [500, 2000, 5000, 15000, 40000], [50, 150, 300, 600, 1000], [50, 150, 350, 700, 1200], "Gagner {n} points de réputation"),
+    ("aventurier", "AVENTURIER", "permanent", "quests", [2, 5, 10, 20], [80, 200, 400, 800], [60, 150, 350, 700], "Terminer {n} quêtes ou étapes de quête"),
+    ("hebdo_def1", "PREMIÈRE DÉFENSE", "hebdo", "def_zone1", [1], [40], [60], "Terminer la première défense (1re sphère, 10 vagues)"),
+    ("hebdo_def2", "DEUXIÈME DÉFENSE", "hebdo", "def_zone2", [1], [60], [90], "Terminer la deuxième défense (2e sphère)"),
+    ("hebdo_def3", "TROISIÈME DÉFENSE", "hebdo", "def_zone3", [1], [90], [140], "Terminer la troisième défense (3e sphère, volcan)"),
+    ("hebdo_nuages", "DÉFENSE DES NUAGES", "hebdo", "def_sky", [1], [120], [200], "Terminer la défense des nuages (4e sphère)"),
+    ("hebdo_5min", "TENIR 5 MINUTES", "hebdo", "def_endless", [300], [100], [160], "Tenir 5 minutes dans la défense sans fin des nuages"),
+    ("hebdo_10min", "TENIR 10 MINUTES", "hebdo", "def_endless", [600], [200], [300], "Tenir 10 minutes dans la défense sans fin des nuages"),
+    ("hebdo_chrono", "COURSE CONTRE LA MONTRE", "hebdo", "def_speed", [40], [250], [400], "Terminer les 4 défenses en moins de {n} minutes"),
+]
+rr = r
+SINGULIER = {"tueur_loups": "Vaincre 1 loup-garou", "traqueur_raretes": "Vaincre 1 monstre rare (3e variante, loup-garou, maître du donjon)"}
+for (cid, nm, cat, typ, goals, reps, xps, desc) in CHAL:
+    for k in range(len(goals)):
+        rr += 1
+        d_ = SINGULIER[cid] if goals[k] == 1 and cid in SINGULIER else desc   # texte propre à chaque étape (modifiable)
+        for c_, v in enumerate([cid, nm, cat, typ, k + 1, goals[k], reps[k], xps[k], d_]):
+            put(ws, rr, c_ + 1, v, GREY if c_ in (0, 2, 3, 4) else BLUE,
+                align=Alignment(horizontal="center") if c_ in (4, 5, 6, 7) else (WRAP if c_ == 8 else None))
+r = rr + 2
+for t in ["Permanents : débloqués tous ensemble par la quête (étape 6) ; chaque étape compte depuis ce moment (cumulé). Une étape validée fait passer à la suivante.",
+          "Hebdomadaires : une seule étape, remis à zéro chaque lundi (heure UTC). Comptent les parties du mini-jeu de défense lancées depuis la sphère ou le menu (pas le mode test).",
+          "Types : kill_bramble / kill_champignard / kill_boar / kill_wolf (monstres vaincus), kill_all (tous les monstres), kill_rare (voir réglage),",
+          "challenges (étapes validées des AUTRES défis, hebdomadaires compris), reputation (réputation gagnée, réserve comprise), quests (étapes de la quête principale + quêtes secondaires terminées),",
+          "def_zone1 / def_zone2 / def_zone3 / def_sky (défense terminée cette semaine), def_endless (secondes tenues en défense sans fin), def_speed (Objectif = minutes : les 4 défenses en moins de ce temps).",
+          "La réputation des défis n'est jamais perdue : au-delà du maximum du rang, elle est gardée en réserve. L'expérience suit le plafond du rang comme toute expérience."]:
+    ws.cell(row=r, column=1, value=t).font = NOTE
+    r += 1
 
 # ================================================================== Équipements
 ws = sheet("Équipements", "ÉQUIPEMENTS ET PANOPLIES", "Objets fabriqués à la sphère, portés dans l'inventaire (onglet PERSONNAGE). Chacun monte du niveau 1 au niveau 5 en remplissant son objectif pendant qu'il est porté.",

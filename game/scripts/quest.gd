@@ -393,9 +393,15 @@ func _process(delta: float) -> void:
 					elif om.craft_view.visible:
 						guide_hint = "Reviens en arrière"
 						hl = [om.craft_back_btn]
-					elif om.tab != 1:
-						guide_hint = "Ouvre l'onglet DÉFIS"
+					elif om.upgrade_view.visible:
+						guide_hint = "Reviens en arrière"
+						hl = [om.upg_back_btn]
+					elif om.main_view.visible:
+						guide_hint = "Ouvre les DÉFIS"
 						hl = [om.tab_challenges]
+					elif om.chal_cat != "permanent":
+						guide_hint = "Ouvre les défis PERMANENTS"
+						hl = [om.chal_perm_btn]
 					else:
 						guide_hint = "Clique sur VALIDER"
 						hl = [om.chal_btns.get(CHALLENGE)]
@@ -601,6 +607,11 @@ func _process(delta: float) -> void:
 		if _txt_t <= 0.0:
 			_txt_t = 0.5
 			_refresh_text()
+	# interface DÉFIS ouverte alors que l'étape demande autre chose dans la sphère : en sortir
+	var omc = hud.world_orb_panel
+	if step != 6 and not hl.is_empty() and omc != null and omc.visible and omc.chal_view.visible and not hud.confirm_panel.visible:
+		guide_hint = "Reviens en arrière"
+		hl = [omc.chal_back_btn]
 	_last_leaves = p.moss_leaves
 	_last_potions = p.potions
 	_update_path(target)
@@ -628,6 +639,10 @@ func _orb_leave(om) -> Array:
 		return ["Reviens en arrière", [om.craft_back_btn]]
 	if om.offer_view.visible:
 		return ["Reviens en arrière", [om.offer_back_btn]]
+	if om.upgrade_view.visible:
+		return ["Reviens en arrière", [om.upg_back_btn]]
+	if om.chal_view.visible:
+		return ["Reviens en arrière", [om.chal_back_btn]]
 	return ["Quitte la stèle", [om.close_btn]]
 
 
@@ -657,6 +672,7 @@ func _enter_step() -> void:
 
 func _next() -> void:
 	step += 1
+	Settings.counters["quests"] = int(Settings.counters.get("quests", 0)) + 1   # défi AVENTURIER (étapes de la quête principale)
 	sub = 0
 	_enter_step()
 	_book_was_open = false

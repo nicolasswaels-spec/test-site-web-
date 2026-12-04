@@ -37,6 +37,8 @@ static func rep_max() -> int:
 static func add_rep(n: int) -> int:
 	var before: int = Settings.reputation
 	Settings.reputation = clampi(before + n, rep_min(), rep_max())
+	if Settings.reputation > before:   # défi RENOMMÉE : réputation gagnée
+		Settings.counters["rep_earned"] = int(Settings.counters.get("rep_earned", 0)) + Settings.reputation - before
 	return Settings.reputation - before
 
 
@@ -45,6 +47,8 @@ static func add_rep_reserve(n: int) -> Array:
 	var added := add_rep(n)
 	var kept := maxi(0, n - added)
 	Settings.rep_reserve += kept
+	if kept > 0:
+		Settings.counters["rep_earned"] = int(Settings.counters.get("rep_earned", 0)) + kept
 	return [added, kept]
 
 
@@ -190,56 +194,36 @@ static func death_penalty() -> int:
 	return -add_rep(-loss)
 
 
-# ------------------------------------------------------------------ défis (onglet DÉFIS de la sphère)
-## Settings.challenges : id -> {"state": "active" | "claimed", "start": compteur au début}.
+# ------------------------------------------------------------------ défis (interface DÉFIS de la sphère)
+## Logique dans challenges.gd (étapes, permanents / hebdomadaires) ; ces fonctions gardent l'ancienne interface
+## (quête, étape 6 : « À bas les Ronceux »).
 
 static func challenge_def(id: String) -> Dictionary:
-	for c in AD.CHALLENGES:
-		if c["id"] == id:
-			return c
-	return {}
+	return load("res://scripts/challenges.gd").def(id)
 
 
-## Rend un défi disponible (il commence maintenant).
-static func unlock_challenge(id: String) -> void:
-	if not Settings.challenges.has(id):
-		Settings.challenges[id] = {"state": "active", "start": _counter(challenge_def(id).get("type", ""))}
+## Débloque les défis (tous les permanents commencent maintenant).
+static func unlock_challenge(_id: String) -> void:
+	load("res://scripts/challenges.gd").unlock_all()
 
 
-static func _counter(kind: String) -> int:
-	match kind:
-		"kill_bramble":
-			return Settings.bramble_kills
-	return 0
-
-
-## Avancement d'un défi : [fait, objectif].
+## Avancement de l'étape en cours : [fait, objectif].
 static func challenge_progress(id: String) -> Array:
-	var d := challenge_def(id)
-	var st: Dictionary = Settings.challenges.get(id, {})
-	if d.is_empty() or st.is_empty():
-		return [0, 1]
-	var goal := int(d["goal"])
-	if st["state"] == "claimed":
-		return [goal, goal]
-	return [mini(goal, _counter(d["type"]) - int(st["start"])), goal]
+	return load("res://scripts/challenges.gd").progress(id)
 
 
 static func challenge_done(id: String) -> bool:
-	var pr := challenge_progress(id)
-	return pr[0] >= pr[1]
+	return load("res://scripts/challenges.gd").done(id)
 
 
+## Vrai dès que la 1re étape est validée.
 static func challenge_claimed(id: String) -> bool:
-	return Settings.challenges.get(id, {}).get("state", "") == "claimed"
+	return load("res://scripts/challenges.gd").tier(id) >= 1
 
 
-## VALIDER : récompense (réserve au-delà du maximum). Renvoie [ajouté, mis en réserve] ou [].
+## VALIDER l'étape en cours : [réputation ajoutée, mise en réserve, XP] ou [].
 static func claim_challenge(id: String) -> Array:
-	if not Settings.challenges.has(id) or challenge_claimed(id) or not challenge_done(id):
-		return []
-	Settings.challenges[id]["state"] = "claimed"
-	return add_rep_reserve(int(challenge_def(id)["rep"]))
+	return load("res://scripts/challenges.gd").claim(id)
 
 
 # ------------------------------------------------------------------ quêtes secondaires (onglet QUÊTES de la sphère)
@@ -273,6 +257,7 @@ static func claim_side(id: String, p = null) -> Array:
 	if d.is_empty() or side_state(id) != "done":
 		return []
 	Settings.side_quests[id]["state"] = "claimed"
+	Settings.counters["quests"] = int(Settings.counters.get("quests", 0)) + 1   # défi AVENTURIER
 	# objets en récompense (ex. 5 ronces, 1 cœur de ronce, 1 épine maîtresse)
 	if p != null:
 		var It = load("res://scripts/items.gd")

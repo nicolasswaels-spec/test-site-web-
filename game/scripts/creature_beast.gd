@@ -165,6 +165,7 @@ func _die(by: Node3D = null) -> void:
 	_show_warn(false)
 	dead = true
 	var lv: Dictionary = AD.BEAST_LEVELS[kind][level - 1]
+	load("res://scripts/challenges.gd").on_kill(kind, variant)   # défis
 	_give_loot(by)
 	var rep := Prog.add_rep(int(lv["rep"]))
 	var xp := Prog.add_xp(Prog.kill_xp(kind, level))

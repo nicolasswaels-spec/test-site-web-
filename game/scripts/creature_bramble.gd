@@ -216,6 +216,7 @@ func _die(by: Node3D = null) -> void:
 	dead = true
 	var lv: Dictionary = AD.BRAMBLE_LEVELS[level - 1]
 	Settings.bramble_kills += 1   # quête, défis
+	load("res://scripts/challenges.gd").on_kill("alpha" if alpha else "bramble", 0 if alpha else variant)
 	if by and by.has_method("add_resource"):   # objectif des équipements portés (panoplie de la Ronce Noire)
 		load("res://scripts/equipment.gd").on_event("kill_bramble", by.get("hud"))
 	_give_loot(by)

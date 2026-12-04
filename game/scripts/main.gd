@@ -2,6 +2,7 @@ extends Node3D
 ## Scène de jeu : construit la plaine, les arbres, la sphère, et gère les 10 vagues.
 
 const Mats = preload("res://scripts/mats.gd")
+const Chal = preload("res://scripts/challenges.gd")
 const Nature = preload("res://scripts/nature.gd")
 const Volcanic = preload("res://scripts/volcanic.gd")
 const PlayerScript = preload("res://scripts/player.gd")
@@ -304,6 +305,8 @@ const ENDLESS_PREP := 60.0
 const ENDLESS_START_LEVEL: int = int(WV["endless"]["start_level"])
 const ENDLESS_LEVEL_EVERY: float = WV["endless"]["level_every"]
 var endless_t := 0.0                 # temps tenu
+var defense_t := 0.0                 # temps depuis le début du mini-jeu (défi hebdo « 4 défenses en moins de X min »)
+var _endless_noted := 0              # paliers de 5 min déjà notés pour les défis hebdomadaires
 var endless_spawn_t := 0.0
 var endless_boss_t := 0.0
 var endless_dir_t := 0.0
@@ -1294,6 +1297,8 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_sync_views()
+	if not Settings.world_mode and state not in ["won", "lost"]:
+		defense_t += delta
 	fireflies.global_position = player.global_position + Vector3(0, 1.5, 0)
 	for i in players.size():
 		huds[i].update_player(players[i])
@@ -1824,6 +1829,8 @@ func _end_wave() -> void:
 			_complete_zone4()
 		else:
 			# 4e sphère sauvée : 1 min (+ report) puis la défense sans fin
+			Chal.record_def("sky")      # défis hebdomadaires
+			Chal.record_speed(defense_t)
 			state = "pre_endless"
 			countdown = ENDLESS_PREP + carry_time
 			carry_time = 0.0
@@ -1851,6 +1858,7 @@ func _end_wave() -> void:
 # ------------------------------------------------------------------ zone 2
 
 func _complete_zone1() -> void:
+	Chal.record_def("zone1")   # défis hebdomadaires
 	state = "explore"
 	countdown = ZONE2_TIME + carry_time
 	carry_time = 0.0
@@ -2039,6 +2047,7 @@ func _build_zone2() -> void:
 # ------------------------------------------------------------------ zone volcanique (titan puis 3e sphère)
 
 func _complete_zone2() -> void:
+	Chal.record_def("zone2")   # défis hebdomadaires
 	state = "to_boss"
 	countdown = BOSS_TRAVEL_TIME   # le report éventuel (carry_time) est gardé pour la 3e sphère
 	Music.play_region("game", "volcano")   # en route vers le volcan
@@ -2400,6 +2409,7 @@ func _start_zone4() -> void:
 # ------------------------------------------------------------------ zone céleste (4e sphère)
 
 func _complete_zone4() -> void:
+	Chal.record_def("zone3")   # défis hebdomadaires
 	state = "to_boss"
 	countdown = BOSS_TRAVEL_TIME   # le report éventuel est gardé pour la 4e sphère
 	Music.play_region("game", "sky")   # l'escalier de nuages apparaît
@@ -2673,6 +2683,9 @@ func _start_endless() -> void:
 
 func _update_endless(delta: float) -> void:
 	endless_t += delta
+	if int(endless_t / 300.0) > _endless_noted:   # défis hebdomadaires : noté toutes les 5 min tenues
+		_endless_noted = int(endless_t / 300.0)
+		Chal.record_endless(endless_t)
 	# directions d'arrivée renouvelées régulièrement
 	endless_dir_t -= delta
 	if endless_dir_t <= 0.0:
@@ -3291,6 +3304,8 @@ func _finish(victory: bool) -> void:
 	if state == "won" or state == "lost":
 		return
 	state = "won" if victory else "lost"
+	if endless_t > 0.0:
+		Chal.record_endless(endless_t)
 	if victory:
 		Sfx.play("win")
 		hud.show_end("VICTOIRE !", "Les 10 vagues ont été repoussées. La sphère est sauve.")
