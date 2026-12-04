@@ -251,6 +251,17 @@ static func claim(id: String) -> Array:
 	return [r[0], r[1], Prog.add_xp(int(t["xp"]))]
 
 
+## XP de l'étape en cours qui serait perdue en la validant maintenant (plafond d'XP du rang) : [perdue, totale].
+static func xp_loss(id: String) -> Array:
+	var t := cur(id)
+	if t.is_empty() or finished(id):
+		return [0, 0]
+	var Prog = load("res://scripts/progression.gd")
+	var n := int(t["xp"])
+	var room: int = maxi(0, int(Prog.xp_max()) - Settings.xp)
+	return [maxi(0, n - room), n]
+
+
 ## Nombre d'étapes prêtes à valider (pastille sur le bouton DÉFIS).
 static func ready_count() -> int:
 	if not unlocked():

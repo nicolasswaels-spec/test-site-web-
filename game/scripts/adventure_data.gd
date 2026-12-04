@@ -277,6 +277,7 @@ const V := {
 	"dungeon.spawn_delay": 5.0,
 	"dungeon.cell": 6.0,
 	"chal.rare_kinds": "bramble.v3, champignard.v3, boar.v3, wolf, alpha",
+	"chal.xp_warn": 0.5,
 	"equip.pct_res_cap": 60.0,
 	"equip.poison_time": 3.0,
 	"chest.chance": 0.05,

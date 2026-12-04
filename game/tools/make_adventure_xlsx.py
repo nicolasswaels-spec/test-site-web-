@@ -883,6 +883,8 @@ r = section(ws, 4, "Réglages (lus par le jeu)")
 r = params(ws, r, [
     ("Monstres « rares » (défi TRAQUEUR DE RARETÉS)", "bramble.v3, champignard.v3, boar.v3, wolf, alpha", "",
      "Identifiants séparés par des virgules : <monstre>.v3 = 3e variante (Ronceux écarlate, Champignard rouille, Sanglier cendré), wolf = loup-garou, alpha = maître du donjon.", "chal.rare_kinds"),
+    ("Alerte XP perdue en validant", 0.5, "part",
+     "VALIDER un défi demande confirmation si plus de cette part de son XP serait perdue (XP plafonnée par le rang). 0,5 = 50 %.", "chal.xp_warn"),
 ])
 r = section(ws, r, "Défis (lus par le jeu) : une ligne par étape, dans l'ordre")
 table_mark(ws, r, "challenges")

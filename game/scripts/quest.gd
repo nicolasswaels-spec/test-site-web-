@@ -386,7 +386,10 @@ func _process(delta: float) -> void:
 			if Prog.challenge_claimed(CHALLENGE):
 				_next()
 			elif Prog.challenge_done(CHALLENGE):
-				if om != null and om.visible:
+				if hud.confirm_panel.visible:
+					guide_hint = "Confirme la validation du défi"
+					hl = [hud.confirm_panel.get_meta("first")]
+				elif om != null and om.visible:
 					if om.offer_view.visible:
 						guide_hint = "Reviens en arrière"
 						hl = [om.offer_back_btn]

@@ -237,6 +237,8 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   Hebdomadaires (lundi 00:00 UTC) : mini-jeu de défense ; main.gd (non monde) écrit user://defis_semaine.cfg
   (zone1 / zone2 / zone3 / sky, endless = meilleur temps tenu en défense sans fin, speed = temps des 4 défenses depuis
   le lancement du mini-jeu, pauses du menu exclues, trajets compris). Rien n'est noté en mode test.
+  VALIDER demande confirmation (« ATTENTION : XP PERDUE ») si plus de chal.xp_warn (50 %) de l'XP de l'étape serait
+  perdue à cause du plafond d'XP du rang (Chal.xp_loss).
 - Butin des monstres : AD.LOOT (onglet Monstres, « Butin des monstres » : chance, quantités ; commune 25 % / rare 5 %
   par défaut) ; 8 ressources (ronce / cœur de ronce, spores / cœur de mycélium, croc d'écorce / œil d'ambre,
   racine noueuse / défense ancestrale), icônes assets/ui/loot. Tiré à la mort (creature_bramble._give_loot), mis

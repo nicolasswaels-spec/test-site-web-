@@ -1143,7 +1143,18 @@ func _side_action(id: String) -> void:
 	close_btn.call_deferred("grab_focus")
 
 
+## VALIDER : demande confirmation si plus de chal.xp_warn de l'XP de l'étape serait perdue (plafond du rang).
 func _claim(id: String) -> void:
+	var loss := Chal.xp_loss(id)
+	if Chal.done(id) and loss[1] > 0 and float(loss[0]) > float(loss[1]) * float(AD.V.get("chal.xp_warn", 0.5)) and p and p.hud:
+		p.hud.confirm("ATTENTION : XP PERDUE",
+			"Ton rang plafonne l'expérience : %d XP sur %d seront perdus (%d %%).\nPasse au rang supérieur (OFFRANDE) pour les garder.\n\nVeux-tu tout de même valider ce défi ?"
+			% [loss[0], loss[1], int(round(100.0 * loss[0] / loss[1]))], func(): _do_claim(id))
+		return
+	_do_claim(id)
+
+
+func _do_claim(id: String) -> void:
 	var d := Chal.def(id)
 	var stage := Chal.tier(id) + 1
 	var res := Prog.claim_challenge(id)
