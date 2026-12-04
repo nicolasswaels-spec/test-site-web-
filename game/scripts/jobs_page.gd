@@ -1,82 +1,166 @@
 extends HBoxContainer
-## Inventaire de l'aventure, onglet MÉTIERS (entre PERSONNAGE et BESTIAIRE) : une carte par métier
-## (jobs.gd) : niveau, expérience, et ce que le métier apporte / débloque.
+## Inventaire de l'aventure, onglet MÉTIERS : à gauche la liste des métiers (icône, niveau, barre d'expérience) ;
+## un clic (ou A) ouvre à droite la page du métier : expérience en grand (ce qu'il manque), puis tout ce que le
+## métier permet, trié par niveau, débloqué ou non, avec un filtre par catégorie :
+##  - RÉCOLTE : chaque élément récoltable (arbre, rocher, plante) et les caresses d'animaux : niveau de
+##    déblocage, taux d'obtention actuel (avec la CHANCE) et en fin de tranche ;
+##  - AMI DES ANIMAUX : production de l'enclos et animaux qu'on peut élever ;
+##  - BRICOLEUR / HERBORISTE : recettes de la table de création (catégories : amulettes, anneaux..., filets,
+##    clés ; potions de vie, de résurrection...), coût réel (réductions d'herboriste), XP par fabrication.
 
 const AD = preload("res://scripts/adventure_data.gd")
 const UI = preload("res://scripts/ui.gd")
 const Jobs = preload("res://scripts/jobs.gd")
 const Items = preload("res://scripts/items.gd")
 const Prog = preload("res://scripts/progression.gd")
+const Equip = preload("res://scripts/equipment.gd")
+
+const OK_COL := Color(0.55, 1.0, 0.7)
+const LOCK_COL := Color(0.55, 0.58, 0.68)
+const GOLD := Color(1.0, 0.85, 0.5)
 
 var p
-var cards := {}   # métier -> {panel, lv, bar, xp, body}
+var sel := "harvest"
+var filter := "all"
+var job_btns := {}          # métier -> {btn, lv, bar}
+var d_icon: TextureRect
+var d_name: Label
+var d_desc: Label
+var d_lv: Label
+var d_bar: ProgressBar
+var d_xp: Label
+var d_how: Label
+var f_row: HFlowContainer
+var f_btns := {}
+var rows_box: VBoxContainer
+var rows_scroll: ScrollContainer
+var d_foot: Label
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 18)
+	add_theme_constant_override("separation", 22)
 	alignment = BoxContainer.ALIGNMENT_CENTER
+	# ------------------------------------------------ liste des métiers
+	var lp := PanelContainer.new()
+	lp.add_theme_stylebox_override("panel", _panel_box(0.3))
+	lp.custom_minimum_size = Vector2(350, 600)
+	add_child(lp)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 10)
+	lp.add_child(lv)
+	var lt := Label.new()
+	lt.text = "MÉTIERS"
+	UI.style_title(lt, 26)
+	lt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lv.add_child(lt)
 	for j in Jobs.JOBS:
-		var pc := PanelContainer.new()
-		var st := UI.box(Color(0.06, 0.05, 0.14, 0.9), 14, 18.0, 14.0)
-		st.border_color = Color(1.0, 0.8, 0.42, 0.35)
-		st.set_border_width_all(2)
-		pc.add_theme_stylebox_override("panel", st)
-		var fs := st.duplicate() as StyleBoxFlat   # carte choisie à la manette : liseré turquoise
-		fs.border_color = Color(0.3, 0.95, 0.88, 0.9)
-		fs.set_border_width_all(3)
-		pc.set_meta("st", st)
-		pc.set_meta("fs", fs)
-		pc.focus_mode = Control.FOCUS_ALL
-		pc.focus_entered.connect(func(): pc.add_theme_stylebox_override("panel", fs))
-		pc.focus_exited.connect(func(): pc.add_theme_stylebox_override("panel", st))
-		pc.custom_minimum_size = Vector2(300, 600)
-		add_child(pc)
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 8)
-		pc.add_child(v)
-		var top := HBoxContainer.new()
-		top.add_theme_constant_override("separation", 12)
-		v.add_child(top)
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_ALL
+		b.custom_minimum_size = Vector2(320, 104)
 		var ic := TextureRect.new()
 		ic.texture = load(j["icon"]) if ResourceLoader.exists(j["icon"]) else null
-		ic.custom_minimum_size = Vector2(72, 72)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		top.add_child(ic)
-		var tv := VBoxContainer.new()
-		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tv.alignment = BoxContainer.ALIGNMENT_CENTER
-		top.add_child(tv)
+		ic.position = Vector2(22, 14)
+		ic.size = Vector2(72, 72)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(ic)
 		var nm := Label.new()
 		nm.text = j["name"]
-		UI.style_title(nm, 21)
-		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tv.add_child(nm)
-		var lv := _lbl(tv, 19, Color(1.0, 0.9, 0.6))
-		var bar := ProgressBar.new()
-		bar.show_percentage = false
-		bar.custom_minimum_size = Vector2(0, 14)
-		var bg := UI.box(Color(0.12, 0.1, 0.2, 0.9), 6, 0.0, 0.0)
-		var fg := UI.box(Color(0.35, 0.85, 0.6, 0.95), 6, 0.0, 0.0)
-		bar.add_theme_stylebox_override("background", bg)
-		bar.add_theme_stylebox_override("fill", fg)
-		v.add_child(bar)
-		var xp := _lbl(v, 14, Color(0.7, 0.8, 0.9))
-		var desc := _lbl(v, 15, Color(0.8, 0.82, 0.9))
-		desc.text = j["desc"]
-		var sep := HSeparator.new()
-		sep.modulate = Color(1, 0.85, 0.5, 0.4)
-		v.add_child(sep)
-		var body := RichTextLabel.new()
-		body.bbcode_enabled = true
-		body.fit_content = false
-		body.scroll_active = true
-		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		body.add_theme_font_size_override("normal_font_size", 15)
-		body.add_theme_font_size_override("bold_font_size", 15)
-		body.add_theme_color_override("default_color", Color(0.88, 0.9, 0.95))
-		v.add_child(body)
-		cards[j["id"]] = {"panel": pc, "lv": lv, "bar": bar, "xp": xp, "body": body}
+		nm.add_theme_font_override("font", UI.title_font())
+		nm.add_theme_font_size_override("font_size", 18)
+		nm.add_theme_color_override("font_color", Color(1.0, 0.88, 0.55))
+		nm.add_theme_constant_override("outline_size", 5)
+		nm.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02))
+		nm.position = Vector2(106, 12)
+		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(nm)
+		var l := Label.new()
+		l.add_theme_font_size_override("font_size", 15)
+		l.add_theme_color_override("font_color", Color(1, 0.95, 0.85))
+		l.add_theme_constant_override("outline_size", 4)
+		l.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.08))
+		l.position = Vector2(106, 40)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(l)
+		var bar := _bar(10)
+		bar.position = Vector2(106, 70)
+		bar.size = Vector2(190, 10)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(bar)
+		var id: String = j["id"]
+		b.pressed.connect(func(): select(id))
+		b.focus_entered.connect(func(): select(id))
+		lv.add_child(b)
+		job_btns[id] = {"btn": b, "lv": l, "bar": bar}
+	# ------------------------------------------------ page du métier
+	var dp := PanelContainer.new()
+	dp.add_theme_stylebox_override("panel", _panel_box(0.4))
+	dp.custom_minimum_size = Vector2(820, 600)
+	add_child(dp)
+	var dv := VBoxContainer.new()
+	dv.add_theme_constant_override("separation", 8)
+	dp.add_child(dv)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 16)
+	dv.add_child(top)
+	d_icon = TextureRect.new()
+	d_icon.custom_minimum_size = Vector2(96, 96)
+	d_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	d_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top.add_child(d_icon)
+	var tc := VBoxContainer.new()
+	tc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tc.add_theme_constant_override("separation", 2)
+	top.add_child(tc)
+	var hr := HBoxContainer.new()
+	tc.add_child(hr)
+	d_name = Label.new()
+	UI.style_title(d_name, 30)
+	d_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hr.add_child(d_name)
+	d_lv = _lbl(hr, 26, GOLD)
+	d_lv.autowrap_mode = TextServer.AUTOWRAP_OFF
+	d_desc = _lbl(tc, 14, Color(0.72, 0.75, 0.85))
+	d_bar = _bar(22)
+	dv.add_child(d_bar)
+	var xr := HBoxContainer.new()
+	dv.add_child(xr)
+	d_xp = _lbl(xr, 19, Color(1, 0.96, 0.88))
+	d_xp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	d_how = _lbl(xr, 14, Color(0.6, 0.85, 0.8))
+	d_how.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	d_how.custom_minimum_size = Vector2(340, 0)
+	f_row = HFlowContainer.new()
+	f_row.add_theme_constant_override("h_separation", 6)
+	f_row.add_theme_constant_override("v_separation", 6)
+	dv.add_child(f_row)
+	rows_scroll = ScrollContainer.new()
+	rows_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rows_scroll.follow_focus = true
+	rows_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	dv.add_child(rows_scroll)
+	rows_box = VBoxContainer.new()
+	rows_box.add_theme_constant_override("separation", 6)
+	rows_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows_scroll.add_child(rows_box)
+	d_foot = _lbl(dv, 13, Color(0.6, 0.66, 0.78))
+
+
+func _panel_box(a: float) -> StyleBoxFlat:
+	var st := UI.box(Color(0.06, 0.05, 0.14, 0.9), 14, 16.0, 14.0)
+	st.border_color = Color(1.0, 0.8, 0.42, a)
+	st.set_border_width_all(2)
+	return st
+
+
+func _bar(h: int) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, h)
+	bar.add_theme_stylebox_override("background", UI.box(Color(0.12, 0.1, 0.2, 0.9), 6, 0.0, 0.0))
+	bar.add_theme_stylebox_override("fill", UI.box(Color(0.35, 0.85, 0.6, 0.95), 6, 0.0, 0.0))
+	return bar
 
 
 func _lbl(parent: Control, sz: int, c: Color) -> Label:
@@ -94,98 +178,244 @@ func open(player) -> void:
 
 
 func focus_first() -> void:
-	(cards["harvest"]["panel"] as Control).call_deferred("grab_focus")
+	(job_btns[sel]["btn"] as Control).call_deferred("grab_focus")
 
 
 func refresh() -> void:
-	for id in cards:
-		var c: Dictionary = cards[id]
+	for id in job_btns:
 		var lv := Jobs.level(id)
 		var mx := Jobs.max_level(id)
+		var c: Dictionary = job_btns[id]
 		(c["lv"] as Label).text = "NIVEAU %d / %d" % [lv, mx]
 		var bar: ProgressBar = c["bar"]
-		if lv >= mx:
-			bar.max_value = 1
-			bar.value = 1
-			(c["xp"] as Label).text = "Niveau maximum"
-		else:
-			bar.max_value = Jobs.need(lv)
-			bar.value = Jobs.xp(id)
-			(c["xp"] as Label).text = "Expérience %d / %d  ·  %s" % [Jobs.xp(id), Jobs.need(lv), _how(id)]
-		(c["body"] as RichTextLabel).text = _body(id, lv)
+		bar.max_value = 1 if lv >= mx else Jobs.need(lv)
+		bar.value = 1 if lv >= mx else Jobs.xp(id)
+		(c["btn"] as Button).add_theme_stylebox_override("normal", UI.painted_button(id == sel))
+	_fill()
+
+
+func select(id: String) -> void:
+	if id != sel:
+		filter = "all"
+	sel = id
+	refresh()
+
+
+# ---------------------------------------------------------------- page du métier
+
+func _fill() -> void:
+	var j := Jobs.jdef(sel)
+	var lv := Jobs.level(sel)
+	var mx := Jobs.max_level(sel)
+	d_icon.texture = load(j["icon"]) if ResourceLoader.exists(j["icon"]) else null
+	d_name.text = j["name"]
+	d_desc.text = j["desc"]
+	d_lv.text = "NIVEAU %d / %d" % [lv, mx]
+	if lv >= mx:
+		d_bar.max_value = 1
+		d_bar.value = 1
+		d_xp.text = "Niveau maximum atteint"
+	else:
+		var need := Jobs.need(lv)
+		d_bar.max_value = need
+		d_bar.value = Jobs.xp(sel)
+		d_xp.text = "%d / %d XP   ·   encore %d XP pour le niveau %d" % [Jobs.xp(sel), need, maxi(0, need - Jobs.xp(sel)), lv + 1]
+	d_how.text = _how(sel)
+	var rows := _rows(sel)
+	# filtres : catégories présentes dans les lignes
+	for c in f_row.get_children():
+		f_row.remove_child(c)
+		c.queue_free()
+	f_btns.clear()
+	var cats: Array = []
+	for r in rows:
+		if not cats.has(r["cat"]):
+			cats.append(r["cat"])
+	if cats.size() > 1:
+		for c in ["all"] + cats:
+			var fb: Button = load("res://scripts/character_page.gd").chip("TOUT" if c == "all" else String(c))
+			fb.modulate = Color.WHITE if c == filter else Color(0.68, 0.68, 0.78)
+			var cc: String = c
+			fb.pressed.connect(func():
+				filter = cc
+				_fill()
+				if f_btns.has(cc):
+					_focus_safe.call_deferred(f_btns[cc]))
+			f_row.add_child(fb)
+			f_btns[c] = fb
+	if filter != "all" and not cats.has(filter):
+		filter = "all"
+	for c in rows_box.get_children():
+		rows_box.remove_child(c)
+		c.queue_free()
+	for r in rows:
+		if filter == "all" or r["cat"] == filter:
+			rows_box.add_child(_row(r))
+	d_foot.text = _foot(sel)
 
 
 func _how(id: String) -> String:
 	match id:
 		"harvest":
-			return "+%d par récolte ou caresse" % int(AD.V["jobs.harvest.xp"])
+			return "+%d XP par récolte, +%d par caresse" % [int(AD.V["jobs.harvest.xp"]), int(AD.V["jobs.harvest.pet_xp"])]
 		"pet":
-			return "+%d par capture, +%d par ressource d'enclos" % [int(AD.V["jobs.pet.xp_capture"]), int(AD.V["jobs.pet.xp_produce"])]
+			return "+%d XP par capture, +%d par ressource d'enclos" % [int(AD.V["jobs.pet.xp_capture"]), int(AD.V["jobs.pet.xp_produce"])]
 		"craft":
-			return "+XP par objet fabriqué"
-	return "+XP par potion fabriquée"
+			return "XP à chaque objet fabriqué (table de création)"
+	return "XP à chaque potion fabriquée (table de création)"
 
 
-## « ÉCORCE LUNAIRE » -> « Écorce lunaire ».
-func _nice(n) -> String:
+func _foot(id: String) -> String:
+	match id:
+		"harvest":
+			return "Chaque niveau gagné : +%s de taux sur la ressource de la tranche en cours, jusqu'au déblocage de la suivante. Au-delà de 100 %% : une obtention sûre + la chance d'une de plus. Taux affichés avec ta CHANCE." % _pct(float(AD.V["jobs.harvest.bonus"]))
+		"pet":
+			return "Capture des animaux au filet (BRICOLEUR), puis mets-les dans l'enclos près de la sphère. Chaque niveau : +%s de production." % _pct(float(AD.V["jobs.pet.pen_bonus"]))
+		"herb":
+			return "Tous les %d niveaux : −%s sur le coût des potions (jamais sous 1). Coûts affichés : coût actuel." % [int(AD.V["jobs.herb.every"]), _pct(float(AD.V["jobs.herb.cut"]))]
+	return "Table de création près de la sphère. Un équipement demande un niveau de BRICOLEUR égal à son niveau requis."
+
+
+static func _pct(x: float) -> String:
+	var v := x * 100.0
+	return ("%d %%" % int(round(v))) if absf(v - round(v)) < 0.05 else ("%.1f %%" % v).replace(".", ",")
+
+
+static func _nice(n) -> String:
 	var t := String(n).to_lower()
 	return t.substr(0, 1).to_upper() + t.substr(1)
 
 
-func _pct(x: float) -> String:
-	return "%d %%" % int(round(x * 100.0))
+## Catégorie d'une recette (filtres).
+static func recipe_cat(id: String) -> String:
+	var it: Dictionary = Items.LIST.get(id, {})
+	if it.get("equip", false):
+		var sl := String(Equip.def(id).get("slot", ""))
+		return {"amulet": "AMULETTES", "ring": "ANNEAUX", "belt": "CEINTURES", "boots": "BOTTES", "cape": "CAPES"}.get(sl, "ÉQUIPEMENTS")
+	if it.get("net", false):
+		return "FILETS"
+	if id.begins_with("key_"):
+		return "CLÉS"
+	if id.ends_with("_bullet"):
+		return "BALLES"
+	if AD.V.has("items.%s.heal" % id):
+		return "POTIONS DE VIE"
+	if id == "potion_revive":
+		return "RÉSURRECTION"
+	if id == "potion_orb":
+		return "TÉLÉPORTATION"
+	if int(it.get("reset", 0)) > 0:
+		return "RÉINITIALISATION"
+	return "AUTRES"
 
 
-func _body(id: String, lv: int) -> String:
-	var t := ""
+## Lignes de la page : {lv, cat, icon, name, sub, value, open}. Triées par niveau.
+func _rows(id: String) -> Array:
+	var out: Array = []
+	var lv := Jobs.level(id)
 	if id == "harvest":
-		t += "[color=#ffd98a]RESSOURCES[/color]\n"
 		for e in AD.JOB_HARVEST:
-			var nm := _nice(Items.LIST[e["item"]]["name"])
-			if lv >= int(e["lv"]):
-				var base := 1.0
-				for h in AD.HARVEST:
-					if h["item"] == e["item"]:
-						base = float(h["drop"])
-				var b := Jobs.harvest_bonus(e["item"])
-				t += "[color=#8cf0b0]%s[/color] : taux %s%s\n" % [nm, _pct(base + b), ("  (+%s)" % _pct(b)) if b > 0.0 else ""]
-			else:
-				t += "[color=#7a7f90]%s : niveau %d[/color]\n" % [nm, int(e["lv"])]
-		t += "\n[color=#a0a8c0]Chaque niveau gagné : +%s de taux sur la ressource en cours (jusqu'au déblocage de la suivante). Au-delà de 100 %% : parfois une de plus. CHANCE en plus.[/color]\n\n" % _pct(float(AD.V["jobs.harvest.bonus"]))
-		t += "[color=#ffd98a]CARESSES[/color]\n"
+			var item: String = e["item"]
+			var start := int(e["lv"])
+			var end := Jobs._harvest_end(item)
+			for h in AD.HARVEST:
+				if h["item"] != item:
+					continue
+				var base := float(h["drop"])
+				var bonus := Jobs.harvest_bonus(item)
+				var fam: String = {"arbre": "ARBRES", "rocher": "ROCHERS", "fleur": "PLANTES"}.get(h["family"], "AUTRES")
+				var top := base + float(AD.V["jobs.harvest.bonus"]) * (end - start)
+				out.append({"lv": start, "cat": fam, "icon": "res://assets/ui/res/node_%s.png" % h["id"], "name": String(h["name"]),
+					"sub": "Donne : %s · %s\nProgresse du niveau %d au niveau %d : %s → %s (de base)" % [_nice(Items.LIST[item]["name"]), String(h["where"]), start, end, _pct(base), _pct(top)],
+					"value": _pct(Prog.drop_rate(base + bonus)) if lv >= start else "", "open": lv >= start})
 		for e in AD.JOB_PET:
 			var b := Jobs.pet_bonus(e["id"])
-			if lv >= int(e["from"]):
-				t += "[color=#8cf0b0]%s[/color] (niv. %d à %d) : +%s\n" % [_nice(e["name"]), int(e["from"]), int(e["to"]), _pct(b)]
-			else:
-				t += "[color=#7a7f90]%s : à partir du niveau %d[/color]\n" % [_nice(e["name"]), int(e["from"])]
-		t += "\n[color=#a0a8c0]Caresser un animal est une récolte. Le bonus augmente ce que donne l'animal de la tranche (feuilles, velours, bois de lune).[/color]"
+			out.append({"lv": int(e["from"]), "cat": "ANIMAUX", "icon": "res://assets/ui/bestiary/%s.png" % e["id"], "name": "CARESSE · " + String(e["name"]),
+				"sub": "Du niveau %d au niveau %d : +%s par niveau sur ce que donne l'animal" % [int(e["from"]), int(e["to"]), _pct(float(AD.V["jobs.harvest.pet_bonus"]))],
+				"value": "+" + _pct(b) if lv >= int(e["from"]) else "", "open": lv >= int(e["from"])})
 	elif id == "pet":
 		var Pets = load("res://scripts/pets.gd")
-		t += "[color=#ffd98a]ÉLEVAGE[/color]\n"
-		t += "Production de l'enclos : [color=#8cf0b0]+%s[/color]\n" % _pct(Jobs.pen_bonus())
-		t += "Animaux capturés : %d / %d\n" % [Settings.pets.size(), int(AD.V["pets.slots"])]
-		t += "Dans l'enclos : %d / %d\n" % [Pets.pen_count(), int(AD.V["pen.slots"])]
-		t += "\n[color=#a0a8c0]Capture des animaux au filet (table de création, bricoleur), puis place-les dans l'enclos près de la sphère : ils y produisent leurs ressources pendant que tu joues. Chaque niveau gagné : +%s de production.[/color]" % _pct(float(AD.V["jobs.pet.pen_bonus"]))
+		out.append({"lv": 1, "cat": "ENCLOS", "icon": "res://assets/ui/job_pet.png", "name": "PRODUCTION DE L'ENCLOS",
+			"sub": "Animaux capturés : %d / %d · dans l'enclos : %d / %d" % [Settings.pets.size(), int(AD.V["pets.slots"]), Pets.pen_count(), int(AD.V["pen.slots"])],
+			"value": "+" + _pct(Jobs.pen_bonus()), "open": true})
+		for sp in AD.PETS:
+			var pd: Dictionary = AD.PETS[sp]
+			out.append({"lv": 1, "cat": "ANIMAUX", "icon": "res://assets/ui/bestiary/%s.png" % sp, "name": String(pd["name"]),
+				"sub": "Produit : %s toutes les %d s · rare : %s (%s)" % [_nice(Items.LIST.get(pd["item"], {}).get("name", pd["item"])), int(pd["time"]),
+					_nice(Items.LIST.get(pd["rare"], {}).get("name", pd["rare"])), _pct(float(pd["rare_chance"]))], "value": "", "open": true})
 	else:
-		t += "[color=#ffd98a]RECETTES[/color]\n"
 		for r in AD.RECIPES:
 			if r.get("job", "") != id:
 				continue
-			var nm := _nice(Items.LIST[r["id"]]["name"])
-			if Jobs.recipe_lock(r) != "":
-				t += "[color=#7a7f90]%s : niveau %d[/color]\n" % [nm, int(r["job_lv"])]
-				continue
+			var rid: String = r["id"]
+			var it: Dictionary = Items.LIST[rid]
 			var cur := Jobs.cost(r)
 			var parts: Array[String] = []
 			for k in cur:
-				parts.append("%d × %s" % [int(cur[k]), String(Items.LIST[k]["name"]).to_lower()])
-			var every := int(AD.V["jobs.herb.every"])
-			var nxt := (lv / every + 1) * every
-			t += "[color=#8cf0b0]%s[/color] : %s%s\n" % [nm, ", ".join(parts),
-				("  [color=#a0a8c0](moins chère au niveau %d)[/color]" % nxt) if id == "herb" and nxt <= Jobs.max_level("herb") and Jobs.cost(r, Jobs.herb_tiers(r) + 1) != cur else ""]
-		if id == "herb":
-			t += "\n[color=#a0a8c0]Fabrique des potions à la table de création, près de la sphère. Tous les %d niveaux : -%s sur leur coût (jamais sous 1).[/color]" % [int(AD.V["jobs.herb.every"]), _pct(float(AD.V["jobs.herb.cut"]))]
-		else:
-			t += "\n[color=#a0a8c0]Fabrique filets, équipements et clés à la table de création, près de la sphère. Un équipement demande le niveau de bricoleur égal à son niveau requis.[/color]"
-	return t
+				var have := Items.count(p, k)
+				parts.append("%d × %s (%d)" % [int(cur[k]), String(Items.LIST[k]["name"]).to_lower(), have])
+			var sub := "Coût : " + ", ".join(parts)
+			if it.get("equip", false):
+				var d := Equip.def(rid)
+				var v := Equip.values(rid, 1)
+				sub = "Panoplie %s · niveau 1 : %s%s\n%s" % [Equip.set_short(d["set"]), Equip.fmt(d["stat1"], v[0]),
+					("  ·  " + Equip.fmt(d["stat2"], v[1])) if d["stat2"] != "" and v[1] > 0.0 else "", sub]
+			var q := int(r.get("qty", 1))
+			out.append({"lv": int(r.get("job_lv", 1)), "cat": recipe_cat(rid), "icon": it["icon"],
+				"name": String(it["name"]) + (" ×%d" % q if q > 1 else ""), "sub": sub, "value": "+%d XP" % int(r.get("job_xp", 1)), "open": Jobs.recipe_lock(r) == ""})
+	out.sort_custom(func(a, b): return int(a["lv"]) < int(b["lv"]) or (int(a["lv"]) == int(b["lv"]) and String(a["name"]) < String(b["name"])))
+	return out
+
+
+func _row(r: Dictionary) -> Control:
+	var pc := PanelContainer.new()
+	pc.focus_mode = Control.FOCUS_ALL   # la manette fait défiler la liste en passant d'une ligne à l'autre
+	var st := UI.box(Color(0.05, 0.05, 0.12, 0.92) if r["open"] else Color(0.05, 0.05, 0.08, 0.7), 10, 10.0, 8.0)
+	st.border_color = Color(0.45, 0.95, 0.65, 0.5) if r["open"] else Color(0.5, 0.5, 0.6, 0.25)
+	st.set_border_width_all(1)
+	var fs := st.duplicate() as StyleBoxFlat
+	fs.border_color = Color(0.3, 0.95, 0.88, 0.95)
+	fs.set_border_width_all(3)
+	pc.add_theme_stylebox_override("panel", st)
+	pc.focus_entered.connect(func(): pc.add_theme_stylebox_override("panel", fs))
+	pc.focus_exited.connect(func(): pc.add_theme_stylebox_override("panel", st))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	pc.add_child(h)
+	var lvb := Label.new()   # pastille de niveau
+	lvb.text = "NIV.\n%d" % int(r["lv"])
+	lvb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lvb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lvb.custom_minimum_size = Vector2(54, 0)
+	lvb.add_theme_font_size_override("font_size", 16)
+	lvb.add_theme_color_override("font_color", GOLD if r["open"] else LOCK_COL)
+	h.add_child(lvb)
+	var ic := TextureRect.new()
+	var path := String(r["icon"])
+	ic.texture = load(path) if ResourceLoader.exists(path) else null
+	ic.custom_minimum_size = Vector2(56, 56)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.modulate = Color.WHITE if r["open"] else Color(0.45, 0.45, 0.52, 0.8)
+	h.add_child(ic)
+	var c := VBoxContainer.new()
+	c.add_theme_constant_override("separation", 1)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(c)
+	var nm := _lbl(c, 17, Color(1, 0.95, 0.85) if r["open"] else LOCK_COL)
+	nm.text = String(r["name"]) + ("" if r["open"] else "   ·   VERROUILLÉ (niveau %d)" % int(r["lv"]))
+	var sub := _lbl(c, 13, Color(0.7, 0.75, 0.86) if r["open"] else Color(0.5, 0.52, 0.6))
+	sub.text = String(r["sub"])
+	if String(r["value"]) != "":
+		var v := _lbl(h, 22, OK_COL)
+		v.text = String(r["value"])
+		v.autowrap_mode = TextServer.AUTOWRAP_OFF
+		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return pc
+
+
+## Focus différé sans erreur si le bouton a été retiré entre-temps (grille reconstruite).
+func _focus_safe(c: Control) -> void:
+	if is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
+		c.grab_focus()

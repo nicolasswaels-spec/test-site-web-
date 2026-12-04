@@ -314,6 +314,24 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   assets/ui/bestiary/<créature>.png, assets/ui/res/node_<élément>.png). Bestiaire : CORROMPU / NATIF, niveaux, PV
   min-max, butin avec le taux réel (et le taux de base si la CHANCE l'augmente). Ressources : ressource obtenue, taux
   réel, repousse, présence, lieu.
+- Refonte de l'inventaire (décembre) :
+  · OBJETS : plus de limite de cases (grille de 8 colonnes, défile au-delà de 3 lignes), filtres TOUT / ÉQUIPEMENTS /
+    POTIONS / RESSOURCES / MUNITIONS & FILETS / QUÊTE (world_inventory.cat_of ; slot_of renvoie le filtre si l'objet
+    est masqué, pour la quête).
+  · RESSOURCES : n'affiche plus les éléments récoltables mais chaque RESSOURCE (objets « ressource » et « quête »)
+    avec toutes ses provenances (scripts/resource_sources.gd : monstres et variantes, récolte, animaux / enclos,
+    coffres, quêtes, fabrication) et taux réels ; filtre par provenance. Les éléments récoltables sont dans MÉTIERS,
+    RÉCOLTE.
+  · MÉTIERS (jobs_page.gd réécrit) : liste des métiers à gauche (niveau, barre d'XP) ; page du métier à droite :
+    XP en grand (ce qu'il manque), lignes triées par niveau (débloquées / verrouillées), filtres par catégorie :
+    récolte (arbres, rochers, plantes, animaux : taux actuel avec la CHANCE, progression de la tranche), enclos,
+    recettes (amulettes, anneaux, ceintures, bottes, capes, filets, clés ; potions de vie...). Les balles se fabriquent
+    à la sphère sans métier : pas dans le bricoleur.
+  · PERSONNAGE : sous-onglets ÉQUIPEMENTS (héros + cases à gauche ; à droite tous les équipements, filtre par
+    emplacement, fiche avec BONUS en grand et colorés : dégâts orange, poison vert, renvoi violet, résistances bleu,
+    vie rouge, butin or ; description en petit) et CARACTÉRISTIQUES (points à gauche ; à droite le détail de chaque
+    caractéristique avec ses sources : niveau, points, objets, panoplies, compagnon, pistolet).
+  · Notification de butin : « ×3 » en grand devant le nom quand on reçoit plusieurs exemplaires.
 
 - Inventaire habillé (OpenArt, même DA que le bandeau d'action et les cases : bois sombre sculpté, liseré doré, gemmes
   turquoise) : titre peint assets/ui/inv/title.png, onglets illustrés tab_<obj|perso|beast|res>.png (actif : plein

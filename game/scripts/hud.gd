@@ -1072,6 +1072,20 @@ func loot_toast(id: String, n: int, tag := "BUTIN") -> void:
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	hb.add_child(ic)
+	if n > 1:   # quantité bien visible, en gros sur l'icône (×3 feuilles)
+		var qn := Label.new()
+		qn.text = "×%d" % n
+		qn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		qn.offset_left = -50
+		qn.offset_top = -30
+		qn.offset_right = 6
+		qn.offset_bottom = 4
+		qn.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		qn.add_theme_font_size_override("font_size", 28)
+		qn.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+		qn.add_theme_constant_override("outline_size", 6)
+		qn.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		ic.add_child(qn)
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 0)
@@ -1082,7 +1096,7 @@ func loot_toast(id: String, n: int, tag := "BUTIN") -> void:
 	top.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35) if rare else Color(0.6, 0.8, 0.85))
 	col.add_child(top)
 	var nm := Label.new()
-	nm.text = String(it["name"]) + ("  ×%d" % n if n > 1 else "")
+	nm.text = String(it["name"])
 	nm.add_theme_font_size_override("font_size", 19)
 	nm.add_theme_color_override("font_color", Color(1, 0.95, 0.85))
 	nm.add_theme_constant_override("outline_size", 4)

@@ -89,6 +89,8 @@ Pièges connus (déjà rencontrés) :
 
 - Métier RÉCOLTE : le minerai de braise ne se récolte qu'au niveau 10 (~63 récoltes) alors qu'il est demandé tôt
   (passage VOYAGEUR, MANIEMENT 1, balles en argent) : baisser son niveau de déblocage ou ces coûts.
+- Inventaire : les balles se fabriquent à la sphère, sans métier (pas dans le BRICOLEUR) ; potions de résurrection,
+  de sphère et de réinitialisation : toujours sans recette (filtres HERBORISTE limités aux potions de vie).
 - Défis hebdomadaires : temps du défi « 4 défenses en moins de 40 min » à ajuster par l'utilisateur (classeur, Défis).
   L'XP des défis est plafonnée par le rang (Prog.add_xp) : décision en attente sur une réserve d'XP.
 - Récompenses des niveaux de réputation 3 et 4 : à définir. Étape 11 de la quête principale : à venir.

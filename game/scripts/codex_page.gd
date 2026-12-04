@@ -2,7 +2,9 @@ extends HBoxContainer
 ## Inventaire de l'aventure : onglets BESTIAIRE et RESSOURCES (même mise en page : liste à gauche, fiche à droite).
 ##  - BESTIAIRE : créatures présentes (CORROMPU / NATIF), niveaux, PV min / max, butin avec le taux
 ##    d'obtention réel (taux du classeur × CHANCE, points d'eau).
-##  - RESSOURCES : éléments récoltables de la forêt (AD.HARVEST), ressource obtenue, taux réel, repousse, lieu.
+##  - RESSOURCES : chaque ressource (objet) et TOUTES ses provenances (resource_sources.gd) : monstres et variantes,
+##    récolte, animaux, coffres, quêtes, fabrication ; filtre par provenance. (Les éléments récoltables et leurs
+##    taux sont dans MÉTIERS, RÉCOLTE.)
 ## Au-delà de 100 % : obtention sûre + chance d'une de plus (Prog.roll_drops).
 
 const AD = preload("res://scripts/adventure_data.gd")
@@ -10,6 +12,7 @@ const Prog = preload("res://scripts/progression.gd")
 const UI = preload("res://scripts/ui.gd")
 const Items = preload("res://scripts/items.gd")
 const Variants = preload("res://scripts/variants.gd")
+const Src = preload("res://scripts/resource_sources.gd")
 ## Attaques de chaque variante (bestiaire) : type -> [v1, v2, v3].
 const VARIANT_ATTACKS := {
 	"bramble": ["griffe, caillou lancé, bond", "griffe, volée d'épines, épines surgissantes", "griffe (souvent double), onde de ronces"],
@@ -50,6 +53,9 @@ var d_stats: Label
 var d_drops: VBoxContainer
 var d_note: Label
 var map_b: Button
+var drops_title: Label
+var res_filter := "all"
+var res_btns := {}
 
 
 func _init(m := "beasts") -> void:
@@ -64,9 +70,26 @@ func _init(m := "beasts") -> void:
 	lp.add_theme_stylebox_override("panel", lst)
 	lp.custom_minimum_size = Vector2(360, 600)
 	add_child(lp)
+	var lcol := VBoxContainer.new()
+	lcol.add_theme_constant_override("separation", 8)
+	lp.add_child(lcol)
+	if mode == "res":   # filtre par provenance
+		var fl := HFlowContainer.new()
+		fl.add_theme_constant_override("h_separation", 6)
+		fl.add_theme_constant_override("v_separation", 6)
+		lcol.add_child(fl)
+		for f in [["all", "TOUT"]] + _kinds():
+			var fb: Button = load("res://scripts/character_page.gd").chip(f[1])
+			fb.add_theme_font_size_override("font_size", 13)
+			var fid: String = f[0]
+			fb.pressed.connect(func(): _set_res_filter(fid))
+			fl.add_child(fb)
+			res_btns[fid] = fb
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	lp.add_child(sc)
+	sc.follow_focus = true
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lcol.add_child(sc)
 	list_box = VBoxContainer.new()
 	list_box.add_theme_constant_override("separation", 6)
 	list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -108,10 +131,20 @@ func _init(m := "beasts") -> void:
 	d_tag = _lbl(right, 17, Color.WHITE)
 	d_desc = _lbl(right, 16, Color(0.8, 0.83, 0.9))
 	var t := _lbl(right, 19, Color(1.0, 0.85, 0.5))
-	t.text = "BUTIN" if mode == "beasts" else "RÉCOLTE"
+	t.text = "BUTIN" if mode == "beasts" else "OÙ L'OBTENIR"
+	drops_title = t
 	d_drops = VBoxContainer.new()
 	d_drops.add_theme_constant_override("separation", 6)
-	right.add_child(d_drops)
+	if mode == "res":   # beaucoup de provenances possibles : la liste défile
+		var dsc := ScrollContainer.new()
+		dsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		dsc.custom_minimum_size = Vector2(0, 300)
+		dsc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		d_drops.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		dsc.add_child(d_drops)
+		right.add_child(dsc)
+	else:
+		right.add_child(d_drops)
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(sp)
@@ -123,6 +156,7 @@ func _init(m := "beasts") -> void:
 	map_b.pressed.connect(_show_map)
 	right.add_child(map_b)
 	d_note = _lbl(right, 13, Color(0.6, 0.66, 0.78))
+	map_b.visible = mode == "beasts"
 	_build_list()
 
 
@@ -135,14 +169,44 @@ func _lbl(parent: Control, sz: int, c: Color) -> Label:
 	return l
 
 
+func _kinds() -> Array:
+	var out: Array = []
+	for k in Src.KINDS:
+		out.append([k, Src.KINDS[k]])
+	return out
+
+
+## Ressources de l'onglet RESSOURCES : objets de catégorie « ressource » ou « quête » de l'inventaire.
+static func res_ids() -> Array:
+	var WI = load("res://scripts/world_inventory.gd")
+	var out: Array = []
+	for id in Items.LIST:
+		if WI.cat_of(id) in ["res", "quest"]:
+			out.append(id)
+	return out
+
+
+func _set_res_filter(f: String) -> void:
+	res_filter = f
+	var first := ""
+	for id in entries:
+		var vis: bool = f == "all" or Src.kinds_of(id).has(f)
+		(buttons[id] as Control).visible = vis
+		if vis and first == "":
+			first = id
+	for k in res_btns:
+		(res_btns[k] as Button).modulate = Color.WHITE if k == f else Color(0.7, 0.7, 0.8)
+	if first != "" and (sel == "" or not (buttons[sel] as Control).visible):
+		select(first)
+
+
 func _build_list() -> void:
 	entries.clear()
 	if mode == "beasts":
 		for b in BEASTS:
 			entries.append(b["id"])
 	else:
-		for h in AD.HARVEST:
-			entries.append(h["id"])
+		entries = res_ids()
 	for id in entries:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_ALL
@@ -160,7 +224,7 @@ func _build_list() -> void:
 		var nm := Label.new()   # nom (posé à la main : le portrait occupe la gauche de la plaque)
 		nm.text = _title(id)
 		nm.add_theme_font_override("font", UI.title_font())
-		nm.add_theme_font_size_override("font_size", 19)
+		nm.add_theme_font_size_override("font_size", 19 if mode == "beasts" or _title(id).length() <= 18 else 15)
 		nm.add_theme_color_override("font_color", Color(1.0, 0.88, 0.55))
 		nm.add_theme_constant_override("outline_size", 5)
 		nm.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02))
@@ -200,21 +264,28 @@ func _harv(id: String) -> Dictionary:
 func _title(id: String) -> String:
 	if mode == "beasts":
 		return String(AD.V["%s.name" % id])   # bramble.name, champi.name, moss.name, fawn.name
-	return String(_harv(id)["name"])
+	return String(Items.LIST[id]["name"])
 
 
 func _image(id: String) -> String:
-	return "res://assets/ui/bestiary/%s.png" % id if mode == "beasts" else "res://assets/ui/res/node_%s.png" % id
+	return "res://assets/ui/bestiary/%s.png" % id if mode == "beasts" else String(Items.LIST[id]["icon"])
 
 
 func _tag(id: String) -> Array:
 	if mode == "beasts":
 		return ["CORROMPU", Color(1.0, 0.4, 0.35)] if _beast(id)["corrupt"] else ["NATIF", Color(0.5, 1.0, 0.65)]
-	return [FAMILY.get(_harv(id)["family"], "RESSOURCE"), Color(0.6, 0.85, 1.0)]
+	var it: Dictionary = Items.LIST[id]
+	var kinds: Array[String] = []
+	for k in Src.kinds_of(id):
+		kinds.append(String(Src.KINDS[k]).to_lower())
+	var t := ("OBJET DE QUÊTE" if it.get("quest", false) or id.begins_with("key_") else ("RARE" if it.get("rare", false) else "RESSOURCE")) + ("  ·  " + ", ".join(kinds) if not kinds.is_empty() else "")
+	return [t, Color(1.0, 0.82, 0.4) if it.get("rare", false) else Color(0.6, 0.85, 1.0)]
 
 
 func open(player) -> void:
 	p = player
+	if mode == "res":
+		_set_res_filter(res_filter)
 	if sel == "" and not entries.is_empty():
 		sel = entries[0]
 	select(sel)
@@ -354,6 +425,49 @@ func _drop_row(item: String, base: float, qty: String, note := "") -> void:
 	rc.add_child(bl)
 
 
+## Ligne d'une provenance (onglet RESSOURCES) : portrait, nom, détail, taux réel (avec la CHANCE).
+func _src_row(sr: Dictionary) -> void:
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override("separation", 10)
+	d_drops.add_child(r)
+	var ic := TextureRect.new()
+	var path := String(sr["icon"])
+	ic.texture = load(path) if path != "" and ResourceLoader.exists(path) else null
+	ic.custom_minimum_size = Vector2(52, 52)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.add_child(ic)
+	var c := VBoxContainer.new()
+	c.add_theme_constant_override("separation", 0)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.add_child(c)
+	var kt := _lbl(c, 12, Color(0.55, 0.85, 1.0))
+	kt.text = String(Src.KINDS.get(sr["kind"], ""))
+	var nm := _lbl(c, 17, Color(1, 0.96, 0.88))
+	nm.text = String(sr["name"])
+	var sub := _lbl(c, 13, Color(0.65, 0.7, 0.82))
+	sub.text = String(sr["text"])
+	var base := float(sr["rate"])
+	if base >= 0.0:
+		var real := Prog.drop_rate(base) if sr["kind"] != "animal" or base < 1.0 else base
+		var rc := VBoxContainer.new()
+		rc.custom_minimum_size = Vector2(120, 0)
+		rc.alignment = BoxContainer.ALIGNMENT_CENTER
+		r.add_child(rc)
+		var rate := Label.new()
+		rate.add_theme_font_size_override("font_size", 22)
+		rate.add_theme_color_override("font_color", Color(0.55, 1.0, 0.7) if real > base + 0.0001 else Color(0.92, 0.94, 1.0))
+		rate.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		rate.text = pct(real)
+		rc.add_child(rate)
+		var bl := Label.new()
+		bl.add_theme_font_size_override("font_size", 12)
+		bl.add_theme_color_override("font_color", Color(0.6, 0.65, 0.75))
+		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		bl.text = ("de base : %s" % pct(base)) if real > base + 0.0001 else "taux"
+		rc.add_child(bl)
+
+
 func select(id: String) -> void:
 	if id == "" or not entries.has(id):
 		return
@@ -420,10 +534,16 @@ func select(id: String) -> void:
 					_drop_row(e["item"], float(e["chance"]), "×%d par obtention" % int(e["min"]), "s'il est tué")
 				_equip_row("fawn")
 	else:
-		var h := _harv(id)
-		d_desc.text = String(Items.LIST.get(h["item"], {}).get("desc", "")) + "\nOù : " + String(h["where"])
-		var rg := int(h["regrow"])
-		d_stats.text = "Repousse : %s\nPrésence : %s des zones" % [("%d min" % (rg / 60)) if rg >= 60 else ("%d s" % rg), pct(float(h["chance"]))]
-		_drop_row(h["item"], float(h["drop"]), "×1 par obtention, à chaque récolte")
+		var it: Dictionary = Items.LIST[id]
+		d_desc.text = String(it.get("desc", ""))
+		var have := Items.count(p, id) if p else 0
+		var srcs := Src.sources(id)
+		d_stats.text = "Tu en as : %d\n%d provenance%s" % [have, srcs.size(), "s" if srcs.size() > 1 else ""]
+		for sr in srcs:
+			if res_filter == "all" or sr["kind"] == res_filter:
+				_src_row(sr)
+		if srcs.is_empty():
+			var l := _lbl(d_drops, 15, Color(0.7, 0.75, 0.85))
+			l.text = String(it.get("how", "")) if String(it.get("how", "")) != "" else "Provenance inconnue pour l'instant."
 	d_note.text = ("CHANCE (eau) : +%s au butin.  " % pct(luck) if luck > 0.0 else "Sans point en CHANCE (eau).  ") + \
 		"Au-delà de 100 % : une obtention sûre + la chance d'une de plus (150 % = 1 sûre + 50 % d'une 2e)."

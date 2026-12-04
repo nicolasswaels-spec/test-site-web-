@@ -1,5 +1,12 @@
-extends HBoxContainer
-## Inventaire de l'aventure, onglet PERSONNAGE (façon Dofus) :
+extends VBoxContainer
+## Inventaire de l'aventure, onglet PERSONNAGE (façon Dofus), deux sous-onglets :
+##  - ÉQUIPEMENTS : à gauche le héros et ses cases ; à droite l'inventaire des équipements (filtre par
+##    emplacement) et la fiche de l'objet survolé / choisi : BONUS en grand et en couleur (dégâts, résistances,
+##    butin...), description en petit, défi, aperçus ;
+##  - CARACTÉRISTIQUES : à gauche la répartition des points ; à droite le détail de TOUTES les caractéristiques
+##    (vie, dégâts, critique, résistances, renvoi, butin...) avec ce qu'apporte chaque source (niveau, points,
+##    objets, panoplies, compagnon, améliorations du pistolet).
+## Détail des deux parties :
 ##  - à gauche, le héros (portrait peint, assets/ui/perso/hero.png) entouré de ses cases d'équipement :
 ##    ARME 1 (le pistolet usé), ARME 2, AMULETTE, ANNEAU, CEINTURE, CAPE, BOTTES ; un clic montre ce qu'on
 ##    peut y mettre (rien d'autre pour l'instant) ;
@@ -43,7 +50,7 @@ var tab_stats: Button
 var tab_equip: Button
 var stats_box: VBoxContainer
 var equip_box: VBoxContainer
-var eq_grid: VBoxContainer   # une ligne par panoplie
+var eq_grid: GridContainer    # grille des équipements
 var eq_btns := {}            # objet -> Button
 var eq_filter := ""          # emplacement filtré ("" : tous)
 var filter_l: Label
@@ -58,25 +65,39 @@ var d_bar: ProgressBar
 var d_levels: GridContainer
 var d_set: Label
 var d_act: Button
-var cur_tab := 0
+var cur_tab := 0             # 0 : ÉQUIPEMENTS, 1 : CARACTÉRISTIQUES
+var eq_left: Control
+var eq_right: Control
+var st_left: Control
+var st_right: Control
+var tot_box: VBoxContainer   # détail des caractéristiques
+var tab_equip2: Button       # mêmes onglets, en tête du panneau des caractéristiques
+var tab_stats2: Button
+var f_btns := {}             # filtre d'emplacement -> bouton
+var d_bonus: VBoxContainer   # bonus de l'objet, en grand
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 26)
+	add_theme_constant_override("separation", 10)
 	alignment = BoxContainer.ALIGNMENT_CENTER
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 26)
+	body.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(body)
 	# ---------------------------------------------------------------- équipement
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
-	add_child(left)
+	body.add_child(left)
+	eq_left = left
 	var eq := Control.new()
-	eq.custom_minimum_size = Vector2(520, 560)
+	eq.custom_minimum_size = Vector2(520, 512)
 	left.add_child(eq)
 	var hero := TextureRect.new()
 	hero.texture = load(DIR + "hero.png")
 	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	hero.position = Vector2(140, 0)
-	hero.size = Vector2(240, 452)
+	hero.size = Vector2(240, 420)
 	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	eq.add_child(hero)
 	for s in SLOTS:
@@ -86,7 +107,7 @@ func _init() -> void:
 		b.focus_mode = Control.FOCUS_ALL
 		b.tooltip_text = s[1]
 		b.size = Vector2(SLOT, SLOT)
-		b.position = Vector2([0.0, 520.0 - SLOT, (520.0 - SLOT) * 0.5][s[2]], 4.0 + s[3] * (SLOT + 22.0))
+		b.position = Vector2([0.0, 520.0 - SLOT, (520.0 - SLOT) * 0.5][s[2]], 4.0 + s[3] * (SLOT + 14.0))
 		var fr := TextureRect.new()
 		fr.texture = load(DIR + "slot_frame.png")
 		fr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -140,7 +161,7 @@ func _init() -> void:
 	pst.border_color = Color(0.3, 0.9, 0.85, 0.35)
 	pst.set_border_width_all(2)
 	pk.add_theme_stylebox_override("panel", pst)
-	pk.custom_minimum_size = Vector2(520, 150)
+	pk.custom_minimum_size = Vector2(520, 110)
 	left.add_child(pk)
 	var pv := VBoxContainer.new()
 	pv.add_theme_constant_override("separation", 6)
@@ -151,31 +172,44 @@ func _init() -> void:
 	pick_row = HBoxContainer.new()
 	pick_row.add_theme_constant_override("separation", 8)
 	pv.add_child(pick_row)
-	# ---------------------------------------------------------------- caractéristiques
-	var right := PanelContainer.new()
-	var st := UI.box(Color(0.06, 0.05, 0.14, 0.9), 14, 20.0, 16.0)
-	st.border_color = Color(1.0, 0.8, 0.42, 0.4)
-	st.set_border_width_all(2)
-	right.add_theme_stylebox_override("panel", st)
-	right.custom_minimum_size = Vector2(600, 0)
-	add_child(right)
-	var rcol := VBoxContainer.new()
-	rcol.add_theme_constant_override("separation", 10)
-	right.add_child(rcol)
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 8)
-	rcol.add_child(tabs)
-	tab_stats = _btn(tabs, "CARACTÉRISTIQUES")
-	tab_stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tab_stats.pressed.connect(func(): _set_tab(0))
-	tab_equip = _btn(tabs, "ÉQUIPEMENTS")
-	tab_equip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tab_equip.pressed.connect(func(): _set_tab(1))
+	# ---------------------------------------------------------------- inventaire des équipements (à droite)
+	eq_right = _panel()
+	eq_right.custom_minimum_size = Vector2(640, 0)
+	body.add_child(eq_right)
+	var ev := VBoxContainer.new()
+	ev.add_theme_constant_override("separation", 8)
+	eq_right.add_child(ev)
+	var t1 := _tab_row(ev)
+	tab_equip = t1[0]
+	tab_stats = t1[1]
+	_build_equip_box(ev)
+	# ---------------------------------------------------------------- répartition des points (à gauche)
+	st_left = _panel()
+	st_left.custom_minimum_size = Vector2(560, 0)
+	body.add_child(st_left)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
-	rcol.add_child(col)
+	st_left.add_child(col)
 	stats_box = col
-	_build_equip_box(rcol)
+	# ---------------------------------------------------------------- détail des caractéristiques (à droite)
+	st_right = _panel()
+	st_right.custom_minimum_size = Vector2(600, 0)
+	body.add_child(st_right)
+	var sv := VBoxContainer.new()
+	sv.add_theme_constant_override("separation", 8)
+	st_right.add_child(sv)
+	var t2 := _tab_row(sv)
+	tab_equip2 = t2[0]
+	tab_stats2 = t2[1]
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.follow_focus = true
+	sv.add_child(sc)
+	tot_box = VBoxContainer.new()
+	tot_box.add_theme_constant_override("separation", 6)
+	tot_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(tot_box)
 	var t := Label.new()
 	t.text = "CARACTÉRISTIQUES"
 	UI.style_title(t, 30)
@@ -223,6 +257,29 @@ func _init() -> void:
 	validate_b = _btn(br, "VALIDER")
 	validate_b.custom_minimum_size = Vector2(190, 56)
 	validate_b.pressed.connect(_ask_validate)
+
+
+## Onglets ÉQUIPEMENTS / CARACTÉRISTIQUES (en tête du panneau de droite) : [bouton équipements, bouton caractéristiques].
+func _tab_row(parent: Control) -> Array:
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override("separation", 8)
+	parent.add_child(r)
+	var a := _btn(r, "ÉQUIPEMENTS")
+	a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	a.pressed.connect(func(): _set_tab(0))
+	var b := _btn(r, "CARACTÉRISTIQUES")
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(func(): _set_tab(1))
+	return [a, b]
+
+
+func _panel() -> PanelContainer:
+	var pc := PanelContainer.new()
+	var st := UI.box(Color(0.06, 0.05, 0.14, 0.9), 14, 20.0, 16.0)
+	st.border_color = Color(1.0, 0.8, 0.42, 0.4)
+	st.set_border_width_all(2)
+	pc.add_theme_stylebox_override("panel", st)
+	return pc
 
 
 func _lbl(parent: Control, sz: int, c: Color) -> Label:
@@ -277,7 +334,10 @@ func open(player) -> void:
 
 
 func focus_first() -> void:
-	(slot_btns["weapon1"] as Control).call_deferred("grab_focus")
+	if cur_tab == 1:
+		(rows["fire"]["plus"] as Control).call_deferred("grab_focus")
+	else:
+		(slot_btns["weapon1"] as Control).call_deferred("grab_focus")
 
 
 ## Objets possibles pour une case : [id, nom, icône]. ARME 1 : le pistolet usé ; sinon, les équipements possédés.
@@ -317,7 +377,7 @@ func _slot(id: String, sname: String) -> void:
 	if id != "weapon1" and id != "weapon2":
 		eq_filter = id
 		var worn := Equip.equipped(id)
-		_set_tab(1)
+		_set_tab(0)
 		_fill_grid()
 		if worn != "":
 			_select(worn)
@@ -607,6 +667,8 @@ func refresh() -> void:
 	validate_b.disabled = _pending_total() <= 0
 	cancel_b.disabled = _pending_total() <= 0
 	_refresh_equipment()
+	if cur_tab == 1:
+		_fill_totals()
 
 
 func _ask_validate() -> void:
@@ -630,49 +692,69 @@ func _ask_validate() -> void:
 func _build_equip_box(parent: Control) -> void:
 	equip_box = VBoxContainer.new()
 	equip_box.add_theme_constant_override("separation", 8)
-	equip_box.visible = false
 	parent.add_child(equip_box)
-	var fr := HBoxContainer.new()
-	fr.add_theme_constant_override("separation", 10)
+	# filtre par emplacement
+	var fr := HFlowContainer.new()
+	fr.add_theme_constant_override("h_separation", 6)
+	fr.add_theme_constant_override("v_separation", 6)
 	equip_box.add_child(fr)
-	filter_l = _lbl(fr, 15, Color(0.8, 0.85, 0.95))
-	filter_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	filter_b = _btn(fr, "TOUT AFFICHER")
-	filter_b.custom_minimum_size = Vector2(170, 40)
-	filter_b.add_theme_font_size_override("font_size", 15)
-	filter_b.pressed.connect(func():
-		eq_filter = ""
-		_fill_grid())
+	for f in [["", "TOUT"]] + _slot_filters():
+		var fb := chip(f[1])
+		fr.add_child(fb)
+		var fid: String = f[0]
+		fb.pressed.connect(func():
+			eq_filter = fid
+			_fill_grid()
+			_focus_safe.call_deferred(f_btns[fid]))
+		f_btns[f[0]] = fb
+	filter_l = _lbl(equip_box, 13, Color(0.7, 0.75, 0.85))
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(560, 214)
+	sc.custom_minimum_size = Vector2(600, 150)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.follow_focus = true
 	equip_box.add_child(sc)
-	eq_grid = VBoxContainer.new()
-	eq_grid.add_theme_constant_override("separation", 6)
-	eq_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.add_child(eq_grid)
+	var g := GridContainer.new()
+	g.columns = 8
+	g.add_theme_constant_override("h_separation", 6)
+	g.add_theme_constant_override("v_separation", 6)
+	sc.add_child(g)
+	eq_grid = g
 	equip_box.add_child(HSeparator.new())
-	# fiche
+	# fiche de l'objet : bonus en grand
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 12)
+	top.add_theme_constant_override("separation", 14)
 	equip_box.add_child(top)
+	var ib := PanelContainer.new()
+	var ist := UI.box(Color(0.03, 0.03, 0.08, 0.9), 12, 6.0, 6.0)
+	ist.border_color = Color(0.3, 0.9, 0.85, 0.35)
+	ist.set_border_width_all(2)
+	ib.add_theme_stylebox_override("panel", ist)
+	var icol := VBoxContainer.new()
+	icol.add_theme_constant_override("separation", 6)
+	top.add_child(icol)
+	icol.add_child(ib)
 	d_icon = TextureRect.new()
-	d_icon.custom_minimum_size = Vector2(60, 60)
+	d_icon.custom_minimum_size = Vector2(96, 96)
 	d_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	d_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	top.add_child(d_icon)
+	ib.add_child(d_icon)
 	var tc := VBoxContainer.new()
 	tc.add_theme_constant_override("separation", 2)
 	tc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(tc)
-	d_name = _lbl(tc, 18, Color(1.0, 0.88, 0.55))
-	d_info = _lbl(tc, 13, Color(0.8, 0.85, 0.95))
-	d_desc = _lbl(tc, 12, Color(0.65, 0.68, 0.78))
-	d_act = _btn(top, "ÉQUIPER")
-	d_act.custom_minimum_size = Vector2(140, 48)
-	d_act.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	d_name = Label.new()
+	UI.style_title(d_name, 24)
+	d_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tc.add_child(d_name)
+	d_info = _lbl(tc, 14, Color(0.8, 0.85, 0.95))
+	d_bonus = VBoxContainer.new()
+	d_bonus.add_theme_constant_override("separation", 0)
+	tc.add_child(d_bonus)
+	d_act = _btn(icol, "ÉQUIPER")
+	d_act.custom_minimum_size = Vector2(108, 44)
+	d_act.add_theme_font_size_override("font_size", 16)
 	d_act.pressed.connect(_toggle_sel)
+	d_desc = _lbl(equip_box, 12, Color(0.55, 0.58, 0.68))   # description : discrète
 	d_goal = _lbl(equip_box, 13, Color(0.6, 1.0, 0.75))
 	d_bar = ProgressBar.new()
 	d_bar.custom_minimum_size = Vector2(0, 10)
@@ -693,9 +775,8 @@ func _build_equip_box(parent: Control) -> void:
 	lc.add_theme_constant_override("separation", 2)
 	lc.custom_minimum_size = Vector2(270, 0)
 	two.add_child(lc)
-	var lt := _lbl(lc, 14, Color(1.0, 0.85, 0.5))
+	var lt := _lbl(lc, 13, Color(1.0, 0.85, 0.5))
 	lt.text = "APERÇU DES NIVEAUX"
-	lt.add_theme_font_size_override("font_size", 13)
 	d_levels = GridContainer.new()
 	d_levels.columns = 4
 	d_levels.add_theme_constant_override("h_separation", 10)
@@ -705,20 +786,194 @@ func _build_equip_box(parent: Control) -> void:
 	rc.add_theme_constant_override("separation", 2)
 	rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	two.add_child(rc)
-	var st := _lbl(rc, 14, Color(1.0, 0.85, 0.5))
-	st.text = "APERÇU DU BONUS DE PANOPLIE"
-	st.add_theme_font_size_override("font_size", 13)
+	var st := _lbl(rc, 13, Color(1.0, 0.85, 0.5))
+	st.text = "BONUS DE PANOPLIE (points = niveaux portés)"
 	d_set = _lbl(rc, 12, Color(0.8, 0.85, 0.95))
+
+
+## Petit bouton de filtre (pastille plate, plus compacte que les boutons peints).
+static func chip(t: String) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.focus_mode = Control.FOCUS_ALL
+	b.custom_minimum_size = Vector2(0, 34)
+	b.add_theme_font_size_override("font_size", 14)
+	for stn in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.16, 0.12, 0.08, 0.95) if stn in ["normal", "pressed"] else Color(0.3, 0.22, 0.12, 0.95)
+		sb.border_color = Color(1.0, 0.8, 0.42, 0.5) if stn in ["normal", "pressed"] else Color(1.0, 0.9, 0.55)
+		sb.set_border_width_all(1 if stn in ["normal", "pressed"] else 2)
+		sb.set_corner_radius_all(14)
+		sb.content_margin_left = 12
+		sb.content_margin_right = 12
+		b.add_theme_stylebox_override(stn, sb)
+	b.add_theme_color_override("font_color", Color(1.0, 0.92, 0.75))
+	b.add_theme_color_override("font_focus_color", Color.WHITE)
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	return b
+
+
+func _slot_filters() -> Array:
+	var out: Array = []
+	for sl in Equip.SLOTS:
+		out.append([sl, String(Equip.SLOT_NAMES.get(sl, sl))])
+	return out
 
 
 func _set_tab(t: int) -> void:
 	cur_tab = t
-	stats_box.visible = t == 0
-	equip_box.visible = t == 1
-	tab_stats.modulate = Color.WHITE if t == 0 else Color(1, 1, 1, 0.5)
-	tab_equip.modulate = Color.WHITE if t == 1 else Color(1, 1, 1, 0.5)
-	if t == 1:
+	eq_left.visible = t == 0
+	eq_right.visible = t == 0
+	st_left.visible = t == 1
+	st_right.visible = t == 1
+	for b in [tab_equip, tab_equip2]:
+		b.modulate = Color.WHITE if t == 0 else Color(1, 1, 1, 0.5)
+	for b in [tab_stats, tab_stats2]:
+		b.modulate = Color.WHITE if t == 1 else Color(1, 1, 1, 0.5)
+	if t == 0:
 		_fill_grid()
+	else:
+		_fill_totals()
+
+
+# ---------------------------------------------------------------- détail des caractéristiques
+
+## Part d'une caractéristique d'équipement : [objets portés, bonus de panoplie].
+static func _eq_split(key: String) -> Array:
+	var items := 0.0
+	for slot in Settings.equipped:
+		var id: String = Settings.equipped[slot]
+		var d := Equip.def(id)
+		if d.is_empty():
+			continue
+		var v := Equip.values(id)
+		if d["stat1"] == key:
+			items += v[0]
+		if d["stat2"] == key:
+			items += v[1]
+	var st := 0.0
+	var pts := Equip.set_points()
+	for sid in pts:
+		st += float(Equip.set_bonus(sid, pts[sid]).get(key, 0.0))
+	return [items, st]
+
+
+## Points (validés + en attente) d'un élément, en paliers.
+func _tiers(id: String) -> int:
+	return Prog.stat_tiers(id, int(Settings.stat_points.get(id, 0)) + int(pending.get(id, 0)))
+
+
+static func _n(v: float, dec := 0) -> String:
+	if dec == 0 or absf(v - round(v)) < 0.005:
+		return "%d" % int(round(v))
+	return String.num(v, dec).replace(".", ",")
+
+
+## Ligne du détail : nom (couleur), total en grand, sources en petit (les sources à 0 sont omises).
+func _tot_line(title: String, col: Color, total: String, parts: Array) -> void:
+	var pc := PanelContainer.new()
+	pc.focus_mode = Control.FOCUS_ALL   # défilement à la manette
+	var st := UI.box(Color(0.04, 0.04, 0.1, 0.85), 8, 10.0, 6.0)
+	st.border_color = Color(col.r, col.g, col.b, 0.35)
+	st.set_border_width_all(1)
+	pc.add_theme_stylebox_override("panel", st)
+	tot_box.add_child(pc)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	pc.add_child(v)
+	var h := HBoxContainer.new()
+	v.add_child(h)
+	var nl := _lbl(h, 18, col)
+	nl.text = title
+	nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tl := _lbl(h, 24, col.lerp(Color.WHITE, 0.25))
+	tl.text = total
+	tl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var keep: Array[String] = []
+	for pr in parts:
+		if String(pr[1]) != "" and not String(pr[1]) in ["+0", "+0 %", "0", "×1"]:
+			keep.append("%s %s" % [pr[0], pr[1]])
+	var sl := _lbl(v, 13, Color(0.65, 0.7, 0.8))
+	sl.text = " · ".join(keep) if not keep.is_empty() else "aucun bonus pour l'instant"
+
+
+func _tot_head(t: String) -> void:
+	var l := _lbl(tot_box, 15, Color(1.0, 0.85, 0.5))
+	l.text = t
+
+
+func _fill_totals() -> void:
+	if p == null or tot_box == null:
+		return
+	for c in tot_box.get_children():
+		tot_box.remove_child(c)
+		c.queue_free()
+	var t := Label.new()
+	t.text = "TOUTES MES CARACTÉRISTIQUES"
+	UI.style_title(t, 24)
+	tot_box.add_child(t)
+	var note := _lbl(tot_box, 12, Color(0.6, 0.65, 0.75))
+	note.text = "Total et provenance de chaque bonus : niveau, points de caractéristiques%s, équipements, panoplies, compagnon, pistolet." % (" (points en attente compris)" if _pending_total() > 0 else "")
+	# --- vie
+	_tot_head("VIE")
+	var hp_lv := Prog.level_hp()
+	var hp_pts := _tiers("fire") * float(Prog.stat_def("fire")["value"])
+	var hp_eq := _eq_split("hp")
+	var hp_pet := Pets.hp_bonus()
+	var hp_base := float(AD.V["player.max_hp"])
+	_tot_line("PV MAXIMUM", stat_color("hp"), _n(hp_base + hp_lv + hp_pts + hp_eq[0] + hp_eq[1] + hp_pet),
+		[["base", _n(hp_base)], ["niveau", "+" + _n(hp_lv)], ["VITALITÉ", "+" + _n(hp_pts)], ["objets", "+" + _n(hp_eq[0])], ["panoplies", "+" + _n(hp_eq[1])], ["compagnon", "+" + _n(hp_pet)]])
+	# --- attaque
+	_tot_head("ATTAQUE (pistolet usé)")
+	var dbase := float(AD.V["weapon.pistol.damage"])
+	var dpow := Prog.upgrade_value("power")
+	var force := _tiers("earth") * float(Prog.stat_def("earth")["value"])
+	var fd := _eq_split("flat_dmg")
+	var ammo: float = p.ammo_bonus() if p.has_method("ammo_bonus") else 0.0
+	var per_shot: float = (dbase + dpow) * (1.0 + force) + ammo + fd[0] + fd[1]
+	_tot_line("DÉGÂTS PAR BALLE", stat_color("flat_dmg"), _n(per_shot, 1),
+		[["pistolet", _n(dbase)], ["PUISSANCE", "+" + _n(dpow)], ["FORCE", "+%s %%" % _n(force * 100.0)], ["munition", "+" + _n(ammo)],
+			["dommages fixes (objets)", "+" + _n(fd[0])], ["dommages fixes (panoplies)", "+" + _n(fd[1])]])
+	var crit := float(AD.V["stats.crit_base"]) + _tiers("air") * float(Prog.stat_def("air")["value"])
+	_tot_line("COUP CRITIQUE", Color(1.0, 0.75, 0.4), "%s %%" % _n(crit * 100.0, 1),
+		[["base", "%s %%" % _n(float(AD.V["stats.crit_base"]) * 100.0, 1)], ["PRÉCISION", "+%s %%" % _n(_tiers("air") * float(Prog.stat_def("air")["value"]) * 100.0, 1)],
+			["dégâts du critique", "×" + _n(float(AD.V["stats.crit_mult"]), 1)]])
+	var ps := _eq_split("poison")
+	_tot_line("EMPOISONNEMENT", stat_color("poison"), "%s %%" % _n(ps[0] + ps[1], 1), [["objets", "+%s %%" % _n(ps[0], 1)], ["panoplies", "+%s %%" % _n(ps[1], 1)]])
+	# --- défense
+	_tot_head("DÉFENSE")
+	var pr := _eq_split("pct_res")
+	var cap := float(AD.V["equip.pct_res_cap"])
+	_tot_line("RÉSISTANCE", stat_color("pct_res"), "%s %%" % _n(minf(pr[0] + pr[1], cap), 1),
+		[["objets", "+%s %%" % _n(pr[0], 1)], ["panoplies", "+%s %%" % _n(pr[1], 1)], ["plafond", "%s %%" % _n(cap)]])
+	var fr := _eq_split("flat_res")
+	_tot_line("RÉSISTANCE FIXE", stat_color("flat_res"), _n(fr[0] + fr[1]), [["objets", "+" + _n(fr[0])], ["panoplies", "+" + _n(fr[1])]])
+	var th := _eq_split("thorns")
+	_tot_line("RENVOI DE DOMMAGES", stat_color("thorns"), _n(th[0] + th[1]), [["objets", "+" + _n(th[0])], ["panoplies", "+" + _n(th[1])]])
+	# --- butin
+	_tot_head("BUTIN")
+	var ch := _tiers("water") * float(Prog.stat_def("water")["value"]) * 100.0
+	var lt := _eq_split("loot")
+	var lpet := Pets.loot_bonus()
+	_tot_line("CHANCE DE BUTIN", stat_color("loot"), "+%s %%" % _n(ch + lt[0] + lt[1] + lpet, 1),
+		[["CHANCE", "+%s %%" % _n(ch, 1)], ["objets", "+%s %%" % _n(lt[0], 1)], ["panoplies", "+%s %%" % _n(lt[1], 1)], ["compagnon", "+%s %%" % _n(lpet, 1)]])
+	# --- pistolet
+	_tot_head("PISTOLET")
+	var rl := float(AD.V["weapon.pistol.reload"]) * (1.0 - Prog.upgrade_value("handling"))
+	_tot_line("CHARGEUR", Color(0.8, 0.85, 1.0), "%d balles" % int(p.gun_mag(0)), [["améliorations (CHARGEUR)", "+" + _n(Prog.upgrade_value("mag"))]])
+	_tot_line("RECHARGEMENT", Color(0.8, 0.85, 1.0), "%s s" % _n(rl, 2), [["MANIEMENT", "−%s %%" % _n(Prog.upgrade_value("handling") * 100.0)]])
+
+
+## Couleur d'une caractéristique d'équipement (bonus mis en évidence).
+static func stat_color(key: String) -> Color:
+	match key:
+		"flat_dmg": return Color(1.0, 0.55, 0.3)       # dégâts : orange
+		"poison": return Color(0.65, 1.0, 0.3)         # poison : vert acide
+		"thorns": return Color(0.9, 0.55, 1.0)         # renvoi : violet
+		"flat_res", "pct_res": return Color(0.45, 0.78, 1.0)   # résistances : bleu
+		"hp": return Color(1.0, 0.45, 0.55)            # vie : rouge rosé
+		"loot": return Color(1.0, 0.85, 0.3)           # butin : or
+	return Color(0.9, 0.92, 1.0)
 
 
 ## Couleur d'une panoplie (bordure des cases).
@@ -734,48 +989,38 @@ func _fill_grid() -> void:
 	if p == null or eq_grid == null:
 		return
 	for c in eq_grid.get_children():
+		eq_grid.remove_child(c)
 		c.queue_free()
 	eq_btns.clear()
 	var owned := 0
 	var total := 0
 	var lvl: int = Prog.level_info()[0]
+	var lst: Array = []   # possédés d'abord, puis par panoplie et emplacement
 	for sd in AD.EQUIP_SETS:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		eq_grid.add_child(row)
-		var nl := _lbl(row, 14, _set_col(sd["id"]))
-		nl.text = Equip.set_short(sd["id"]).to_upper()
-		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nl.custom_minimum_size = Vector2(96, 0)
-		nl.add_theme_font_size_override("font_size", 13)
-		nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var n_in := 0
 		for slot in Equip.SLOTS:
 			for iid in AD.EQUIPMENT:
 				var d: Dictionary = AD.EQUIPMENT[iid]
-				if d["set"] != sd["id"] or d["slot"] != slot:
-					continue
-				if eq_filter != "" and slot != eq_filter:
-					continue
-				total += 1
-				n_in += 1
-				var have := Items.count(p, iid) > 0
-				if have:
-					owned += 1
-				row.add_child(_eq_button(iid, have, lvl, sd["id"]))
-		if n_in == 0:
-			row.queue_free()
-	filter_l.text = ("Emplacement : %s · %d possédé%s sur %d" % [Equip.SLOT_NAMES.get(eq_filter, eq_filter), owned, "s" if owned > 1 else "", total]) if eq_filter != "" \
-		else "Tous les équipements · %d possédé%s sur %d" % [owned, "s" if owned > 1 else "", total]
-	filter_b.visible = eq_filter != ""
+				if d["set"] == sd["id"] and d["slot"] == slot and (eq_filter == "" or slot == eq_filter):
+					lst.append(iid)
+	var ordered: Array = []
+	for iid in lst:
+		if Items.count(p, iid) > 0:
+			ordered.append(iid)
+	for iid in lst:
+		if Items.count(p, iid) <= 0:
+			ordered.append(iid)
+	for iid in ordered:
+		total += 1
+		var have := Items.count(p, iid) > 0
+		if have:
+			owned += 1
+		eq_grid.add_child(_eq_button(iid, have, lvl, Equip.def(iid)["set"]))
+	for k in f_btns:
+		(f_btns[k] as Button).modulate = Color.WHITE if k == eq_filter else Color(0.68, 0.68, 0.78)
+	filter_l.text = "%s · %d possédé%s sur %d · survole ou choisis un objet pour voir ses bonus" % [
+		"Tous les équipements" if eq_filter == "" else String(Equip.SLOT_NAMES.get(eq_filter, eq_filter)).capitalize(), owned, "s" if owned > 1 else "", total]
 	if sel == "" or not eq_btns.has(sel):
-		sel = ""
-		for iid in eq_btns:
-			if Items.count(p, iid) > 0:
-				sel = iid
-				break
-		if sel == "" and not eq_btns.is_empty():
-			sel = eq_btns.keys()[0]
+		sel = ordered[0] if not ordered.is_empty() else ""
 	_show_detail()
 
 
@@ -886,6 +1131,8 @@ func _show_detail() -> void:
 		d_desc.text = ""
 		d_goal.text = ""
 		d_set.text = ""
+		for c in d_bonus.get_children():
+			c.queue_free()
 		d_bar.visible = false
 		d_act.visible = false
 		d_icon.texture = null
@@ -904,6 +1151,22 @@ func _show_detail() -> void:
 		Equip.req(sel), "" if ok else "  (tu es niveau %d)" % lvl]
 	d_info.add_theme_color_override("font_color", Color(0.8, 0.85, 0.95) if ok else Color(1.0, 0.5, 0.45))
 	d_desc.text = String(d.get("desc", "")) if have else "Non possédé : se fabrique à la table de création (BRICOLEUR), près de la sphère."
+	# BONUS en grand, une couleur par type (au niveau actuel ; niveau 1 si non possédé)
+	for c in d_bonus.get_children():
+		d_bonus.remove_child(c)
+		c.queue_free()
+	var bv := Equip.values(sel, cur if have else 1)
+	for i in [1, 2]:
+		var key: String = d["stat%d" % i]
+		if key == "" or bv[i - 1] <= 0.0:
+			continue
+		var bl := _lbl(d_bonus, 23, stat_color(key))
+		bl.text = "◆ " + Equip.fmt(key, bv[i - 1]).to_upper()
+		bl.add_theme_constant_override("outline_size", 4)
+		bl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.05))
+	if not have:
+		var nl := _lbl(d_bonus, 12, Color(0.6, 0.63, 0.72))
+		nl.text = "(bonus au niveau 1)"
 	# défi
 	var goal := Equip.next_goal(sel)
 	if not have:
@@ -947,10 +1210,7 @@ func _show_detail() -> void:
 		lines.append("En l'équipant : %d pt%s → %s" % [np, "s" if np > 1 else "", _bonus_text(d["set"], np)])
 		if other != "":
 			lines.append("(remplace %s)" % String(Equip.def(other)["name"]).to_lower())
-	lines.append("5 objets niv. 1 (5 pts) → %s" % _bonus_text(d["set"], 5))
-	lines.append("5 objets niv. 3 (15 pts) → %s" % _bonus_text(d["set"], 15))
-	lines.append("5 objets niv. 5 (25 pts) → %s" % _bonus_text(d["set"], 25))
-	lines.append("(points = somme des niveaux des objets portés)")
+	lines.append("Maximum (5 objets niv. 5) → %s" % _bonus_text(d["set"], 25))
 	d_set.text = "\n".join(lines)
 	# action
 	d_act.visible = have
@@ -993,3 +1253,9 @@ static func _short(key: String) -> String:
 static func _num(key: String, v: float) -> String:
 	var t := ("%d" % int(v)) if absf(v - round(v)) < 0.05 else String.num(v, 1)
 	return "+" + t + (" %" if Equip.stat_def(key).get("unit", "") == "%" else "")
+
+
+## Focus différé sans erreur si le bouton a été retiré entre-temps (grille reconstruite).
+func _focus_safe(c: Control) -> void:
+	if is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
+		c.grab_focus()

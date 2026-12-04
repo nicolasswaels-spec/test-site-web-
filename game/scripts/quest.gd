@@ -488,7 +488,9 @@ func _process(delta: float) -> void:
 						elif inv != null and inv.visible:
 							guide_hint = "Onglet PERSONNAGE (LB / RB), case ARME 2, puis choisis le filet"
 							var cp = inv.get("char_page")
-							if cp and cp.visible and cp.slot_btns.has("weapon2"):
+							if cp and cp.visible and cp.cur_tab != 0:
+								hl = [cp.tab_equip2]
+							elif cp and cp.visible and cp.slot_btns.has("weapon2"):
 								hl = [cp.slot_btns["weapon2"]]
 						else:
 							guide_hint = "Appuie sur %s pour ouvrir l'inventaire" % ("I" if p.kbm else "Select")

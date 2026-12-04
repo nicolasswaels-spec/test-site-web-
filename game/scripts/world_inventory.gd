@@ -30,6 +30,13 @@ var qty
 var back_b: Button
 const QtyPicker = preload("res://scripts/qty_picker.gd")
 var slot_ids: Array[String] = []   # objet de chaque case remplie (repéré par la quête)
+var grid: GridContainer
+var grid_scroll: ScrollContainer
+var filter := "all"
+var filter_btns := {}
+## Filtres de l'inventaire : id, libellé.
+const FILTERS := [["all", "TOUT"], ["equip", "ÉQUIPEMENTS"], ["potion", "POTIONS"], ["res", "RESSOURCES"],
+	["tool", "MUNITIONS & FILETS"], ["quest", "QUÊTE"]]
 const Items = preload("res://scripts/items.gd")
 const ProgR = preload("res://scripts/progression.gd")
 const CharacterPage = preload("res://scripts/character_page.gd")
@@ -116,7 +123,7 @@ func _ready() -> void:
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", UI.box(Color(0.06, 0.05, 0.14, 0.75), 18, 10.0, 10.0))
 	obj_page.add_child(frame)
-	view = PistolView.new(Vector2(900, 230))
+	view = PistolView.new(Vector2(900, 170))   # plus bas : place pour les filtres
 	frame.add_child(view)
 
 	var name_l := Label.new()
@@ -132,29 +139,38 @@ func _ready() -> void:
 	desc.add_theme_color_override("font_color", Color(0.7, 0.7, 0.8))
 	obj_page.add_child(desc)
 
-	# --- cases (objets ramassés)
-	var grid := GridContainer.new()
-	grid.columns = COLS
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
+	# --- filtres + cases (objets ramassés) : autant de cases que d'objets, la grille défile
 	var gc := VBoxContainer.new()
 	gc.alignment = BoxContainer.ALIGNMENT_CENTER
 	gc.custom_minimum_size = Vector2(900, 300)
-	gc.add_theme_constant_override("separation", 12)
-	var gcc := CenterContainer.new()
-	gcc.add_child(grid)
-	gc.add_child(gcc)
+	gc.add_theme_constant_override("separation", 10)
 	obj_page.add_child(gc)
 	grid_box = gc
-	for i in COLS * ROWS:
-		var s := PanelContainer.new()
-		s.custom_minimum_size = Vector2(76, 76)
-		var st := UI.box(Color(0.08, 0.07, 0.18, 0.8), 10, 6.0, 6.0)
-		st.border_color = Color(1.0, 0.8, 0.42, 0.22)
-		st.set_border_width_all(2)
-		s.add_theme_stylebox_override("panel", st)
-		grid.add_child(s)
-		slots.append(s)
+	var frow := HBoxContainer.new()
+	frow.alignment = BoxContainer.ALIGNMENT_CENTER
+	frow.add_theme_constant_override("separation", 8)
+	gc.add_child(frow)
+	for f in FILTERS:
+		var fb := Button.new()
+		fb.toggle_mode = true
+		fb.focus_mode = Control.FOCUS_ALL
+		fb.custom_minimum_size = Vector2(0, 40)
+		fb.add_theme_font_size_override("font_size", 15)
+		var fid: String = f[0]
+		fb.pressed.connect(func(): _set_filter(fid))
+		frow.add_child(fb)
+		filter_btns[fid] = fb
+	grid_scroll = ScrollContainer.new()
+	grid_scroll.custom_minimum_size = Vector2(COLS * 86 + 16, ROWS * 86)
+	grid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	grid_scroll.follow_focus = true
+	grid_scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	gc.add_child(grid_scroll)
+	grid = GridContainer.new()
+	grid.columns = COLS
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	grid_scroll.add_child(grid)
 	items_l = Label.new()
 	items_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	items_l.add_theme_font_size_override("font_size", 17)
@@ -237,28 +253,74 @@ func open(player) -> void:
 	char_page.open(p)
 	_show_page(0)
 	if slot_ids.size() > 0 and slots[0].get_child_count() > 0:
-		(slots[0].get_child(0) as Control).call_deferred("grab_focus")
+		_focus_safe.call_deferred(slots[0].get_child(0))
 
 
 ## Remplit les cases avec les objets possédés (icône + quantité). Clic sur une case : sa fiche.
+## Catégorie d'un objet (filtres) : equip / potion / tool (munitions, filets) / quest / res.
+static func cat_of(id: String) -> String:
+	var it: Dictionary = Items.LIST.get(id, {})
+	if it.get("equip", false):
+		return "equip"
+	if id.begins_with("potion") or it.get("use", false):
+		return "potion"
+	if it.get("net", false) or id.ends_with("_bullet"):
+		return "tool"
+	if it.get("quest", false) or id.begins_with("key_"):
+		return "quest"
+	return "res"
+
+
+func _set_filter(f: String) -> void:
+	filter = f
+	selected = ""
+	_refresh()
+	if not slot_ids.is_empty():
+		_focus_safe.call_deferred(slots[0].get_child(0))
+	elif filter_btns.has(f):
+		_focus_safe.call_deferred(filter_btns[f])
+
+
+func _new_slot() -> PanelContainer:
+	var sl := PanelContainer.new()
+	sl.custom_minimum_size = Vector2(76, 76)
+	var st := UI.box(Color(0.08, 0.07, 0.18, 0.8), 10, 6.0, 6.0)
+	st.border_color = Color(1.0, 0.8, 0.42, 0.22)
+	st.set_border_width_all(2)
+	sl.add_theme_stylebox_override("panel", st)
+	grid.add_child(sl)
+	slots.append(sl)
+	return sl
+
+
+## Remplit les cases avec les objets possédés du filtre choisi (icône + quantité), sans limite : au-delà de
+## ROWS lignes, la grille défile. Clic sur une case : sa fiche.
 func _refresh() -> void:
-	for sl in slots:
-		for c in sl.get_children():
-			c.queue_free()
-		sl.tooltip_text = ""
-		sl.modulate = Color.WHITE
-	var i := 0
+	for c in grid.get_children():
+		grid.remove_child(c)
+		c.queue_free()
+	slots.clear()
 	slot_ids.clear()
 	var owned: Array[String] = []
+	var counts := {}
+	for id in Items.LIST:
+		if Items.count(p, id) > 0:
+			var ct := cat_of(id)
+			counts[ct] = int(counts.get(ct, 0)) + 1
+			counts["all"] = int(counts.get("all", 0)) + 1
+	for f in FILTERS:
+		var fb: Button = filter_btns[f[0]]
+		fb.text = "%s  %d" % [f[1], int(counts.get(f[0], 0))]
+		fb.button_pressed = f[0] == filter
+		fb.modulate = Color.WHITE if f[0] == filter else Color(0.75, 0.75, 0.85)
 	for id in Items.LIST:
 		var it: Dictionary = Items.LIST[id]
 		var n := Items.count(p, id)
-		if n <= 0:
+		if n <= 0 or (filter != "all" and cat_of(id) != filter):
 			continue
 		owned.append(id)
 		slot_ids.append(id)
-		var sl := slots[i]
-		i += 1
+		var sl := _new_slot()
 		var b := Button.new()
 		b.flat = true
 		b.focus_mode = Control.FOCUS_ALL
@@ -286,10 +348,14 @@ func _refresh() -> void:
 		b.add_child(q)
 		if id == selected:
 			sl.modulate = Color(1.3, 1.25, 1.0)
+	# cases vides : la grille garde au moins ROWS lignes, et se termine sur une ligne complète
+	var total := maxi(COLS * ROWS, int(ceil(owned.size() / float(COLS))) * COLS)
+	while slots.size() < total:
+		_new_slot()
 	if owned.is_empty():
-		items_l.text = "Rien pour l'instant. Caresse les chats mousse, récolte dans la forêt..."
+		items_l.text = "Rien pour l'instant. Caresse les chats mousse, récolte dans la forêt..." if filter == "all" else "Rien dans cette catégorie."
 	else:
-		items_l.text = "Choisis un objet pour voir sa fiche."
+		items_l.text = "Choisis un objet pour voir sa fiche." + ("   ·   %d objets : fais défiler pour voir la suite" % owned.size() if owned.size() > COLS * ROWS else "")
 	if selected != "" and not owned.has(selected):
 		selected = ""
 	grid_box.visible = selected == ""
@@ -434,6 +500,8 @@ func back() -> bool:
 ## Case d'un objet (pour la mettre en surbrillance), ou null.
 func slot_of(id: String) -> Control:
 	var k := slot_ids.find(id)
+	if k < 0 and filter != "all" and Items.count(p, id) > 0:   # caché par un filtre : son filtre
+		return filter_btns.get(cat_of(id))
 	return slots[k] if k >= 0 else null
 
 
@@ -540,4 +608,10 @@ func _show_page(k: int) -> void:
 			res_page.focus_first()
 		_:
 			if slot_ids.size() > 0 and slots[0].get_child_count() > 0:
-				(slots[0].get_child(0) as Control).call_deferred("grab_focus")
+				_focus_safe.call_deferred(slots[0].get_child(0))
+
+
+## Focus différé sans erreur si le bouton a été retiré entre-temps (grille reconstruite).
+func _focus_safe(c: Control) -> void:
+	if is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
+		c.grab_focus()
