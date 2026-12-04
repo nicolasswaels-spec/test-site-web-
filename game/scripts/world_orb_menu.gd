@@ -959,7 +959,14 @@ func _refresh_challenges(focus := false) -> void:
 	chal_info.text = "Chaque défi a plusieurs étapes : VALIDE une étape pour sa récompense, l'étape suivante demande plus et rapporte bien plus." \
 		if chal_cat == "permanent" else "Défis du mini-jeu de défense (LANCER LA DÉFENSE), remis à zéro chaque lundi. Une seule étape chacun."
 	var first: Button = null
-	for d in Chal.defs(chal_cat):
+	# à valider d'abord, puis en cours, puis terminés (ordre du classeur sinon)
+	var lst: Array = Chal.defs(chal_cat)
+	var order := {}
+	for i in lst.size():
+		var cid: String = lst[i]["id"]
+		order[cid] = i + (0 if Chal.done(cid) else (1000 if not Chal.finished(cid) else 2000))
+	lst.sort_custom(func(a, b): return order[a["id"]] < order[b["id"]])
+	for d in lst:
 		var card := _chal_card(d)
 		chal_grid.add_child(card)
 		var b: Button = chal_btns.get(d["id"])
