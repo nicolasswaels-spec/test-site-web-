@@ -684,7 +684,7 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
   quête validée (Prog.claim_side : MÛRE ×1 + 300 XP). Logique : scripts/ronceux_quest.gd (étapes dans
   Settings.side_quests["ronceux_coeur"].step).
 - Nouveaux objets : bramble_heart_calm, blackberry (icônes assets/ui/quest/<id>.png, items.gd les ajoute d'office).
-  La MÛRE n'a plus d'usage (souvenir) depuis la refonte des recettes d'équipements (voir plus bas).
+  La CAPE DE RONCES NOIRES demande RONCE ×12 + MÛRE ×1 (au lieu du cœur de ronce).
 
 ### Menu pause à onglets (aventure)
 - scripts/pause_menu.gd, style de l'inventaire (titre et onglets peints : assets/ui/inv/title_pause.png, tab_quests,
@@ -698,8 +698,8 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - Offrande VOYAGEUR : FEUILLE DE CHAT MOUSSE ×10 + ÉCORCE LUNAIRE ×3 (plus de minerai de braise).
 - Recettes d'équipements : un seul équipement par panoplie demande le cœur rare (AMULETTE D'ÉPINES : cœur de ronce ;
   AMULETTE DE SPORES : cœur de mycélium) ; les autres : ronces (ou spores) seules, ou + écorces lunaires / feuilles
-  de chat mousse. Cape de ronces : RONCE ×12 + ÉCORCE ×6 (plus de mûre).
-- XP du personnage : 25 / 50 / 90 / 150 pour les niveaux 1→5, 600 pour 5→6 (avant : 100 / 250 / 450 / 700 / 1000).
+  de chat mousse. Cape de ronces : RONCE ×12 + MÛRE ×1 (inchangée).
+- XP du personnage : 40 / 80 / 120 / 250 pour les niveaux 1→5, 700 pour 5→6 (avant : 100 / 250 / 450 / 700 / 1000).
 - Récolte : bonus de taux et de caresses sans plafond (jobs.harvest.bonus et pet_bonus = 12 %/niveau) ; le tableau
   job_pet n'a plus de « dernier niveau ».
 - Relief (aventure) : on marche jusqu'à 55° (move.slope_max, floor_max_angle du joueur) ; au-delà, en avançant contre

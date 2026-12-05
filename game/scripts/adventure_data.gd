@@ -402,11 +402,11 @@ const BRAMBLE_MAX_LEVEL := 7
 
 ## Expérience pour passer au niveau suivant (index 0 = du niveau 1 au 2).
 const XP_LEVELS := [
-	25,
-	50,
-	90,
-	150,
-	600,
+	40,
+	80,
+	120,
+	250,
+	700,
 	1350,
 	1750,
 	2200,
@@ -947,7 +947,7 @@ const ITEMS := {
 	},
 	"blackberry": {
 		"name": "MÛRE",
-		"desc": "Une grosse mûre noire et luisante, la première du Grand Roncier depuis bien longtemps. Un souvenir de la quête (pas encore d'usage).",
+		"desc": "Une grosse mûre noire et luisante, la première du Grand Roncier depuis bien longtemps. Sert à créer la cape de ronces noires.",
 		"how": "Quête « Un ronceux qui a du cœur » : autel du Grand Roncier.",
 	},
 	"eq_ronce_amulet": {
@@ -5050,7 +5050,7 @@ const RECIPES := [
 		"id": "eq_ronce_cape",
 		"cost": {
 			"bramble_thorn": 12,
-			"bark": 6,
+			"blackberry": 1,
 		},
 		"qty": 1,
 		"job": "craft",

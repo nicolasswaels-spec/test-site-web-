@@ -108,11 +108,11 @@ Pièges connus (déjà rencontrés) :
 
 - Variantes de monstres et quête « Un ronceux qui a du cœur » : jamais jouées par moi (tests automatiques seulement).
   Les variantes ne diffèrent que par la teinte (même modèle). L'XP de la quête (300) est plafonnée par le rang de
-  réputation comme toute XP : au rang 0 (plafond 25 XP), l'excédent est perdu — à trancher (réserve comme la réputation ?).
+  réputation comme toute XP : au rang 0 (plafond 40 XP), l'excédent est perdu — à trancher (réserve comme la réputation ?).
   Grand Roncier : décor procédural (sphères + cônes), à remplacer par un modèle si besoin.
 - Escalade du relief (55° praticables + 1,2 s d'escalade au-delà) : testée automatiquement seulement ; peut permettre de
-  sortir de zones prévues fermées. La MÛRE (récompense de la quête du Ronceux) n'a plus d'usage depuis la refonte des
-  recettes. Courbe d'XP : saut de 150 (4→5) à 600 (5→6) puis 1350 (6→7), à lisser si c'est trop brutal.
+  sortir de zones prévues fermées.
+  Courbe d'XP : 40 / 80 / 120 / 250 / 700 puis 1350 (6→7).
 - Le test de démarrage (`--quit-after`) ne charge pas la scène du monde : une erreur de script dans pois.gd / main.gd
   peut passer inaperçue. Toujours lancer aussi un test qui charge scenes/main.tscn en mode aventure.
 

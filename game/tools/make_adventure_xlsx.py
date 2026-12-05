@@ -59,7 +59,7 @@ EQUIP = [
     ("eq_ronce_boots", "BOTTES ÉPINEUSES", "ronce", "boots", "thorns", [1, 2, 3, 4, 5], "flat_dmg", [1, 1, 2, 2, 3],
      "Du cuir d'écorce hérissé d'épines rougies : on ne les frappe pas impunément.", ("RONCE", 10, "ÉCORCE LUNAIRE", 4)),
     ("eq_ronce_cape", "CAPE DE RONCES NOIRES", "ronce", "cape", "flat_dmg", [1, 2, 2, 3, 4], "thorns", [1, 2, 3, 4, 5],
-     "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.", ("RONCE", 12, "ÉCORCE LUNAIRE", 6)),
+     "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.", ("RONCE", 12, "MÛRE", 1)),
     ("eq_myc_amulet", "AMULETTE DE SPORES", "myc", "amulet", "poison", [5, 7, 9, 11, 14], "pct_res", [1, 1, 2, 2, 3],
      "Un petit chapeau violet serti de racines ; il souffle des spores à chaque tir.", ("SPORES DE CHAMPIGNARD", 8, "CŒUR DE MYCÉLIUM", 1)),
     ("eq_myc_ring", "ANNEAU MYCÉLIEN", "myc", "ring", "pct_res", [2, 3, 4, 5, 6], "flat_res", [0, 0, 1, 1, 1],
@@ -243,7 +243,7 @@ r = params(ws, r, [
 ])
 table_mark(ws, r, "xp_levels")
 header(ws, r, ["Niveau", "Expérience pour passer au suivant", "", "Total depuis le niveau 1"])
-XP_NEEDS = [25, 50, 90, 150, 600, 1350, 1750, 2200, 2700, 3250, 3850, 4500, 5200, 5950, 6750, 7600, 8500, 9450, 10450, 11500]
+XP_NEEDS = [40, 80, 120, 250, 700, 1350, 1750, 2200, 2700, 3250, 3850, 4500, 5200, 5950, 6750, 7600, 8500, 9450, 10450, 11500]
 for i, need in enumerate(XP_NEEDS):
     row = r + 1 + i
     put(ws, row, 1, i + 1, BLUE, align=Alignment(horizontal="center"))
@@ -1244,7 +1244,7 @@ ITEMS += [(n, d, h, "non", i) for (n, d, h, i) in [('RONCE', 'Une bouture de ron
 # objets de quête (icône assets/ui/quest/<id>.png)
 ITEMS += [("CŒUR DE RONCEUX APAISÉ", "Un cœur de ronce rendu au calme : sa lueur rouge est devenue d'un vert tendre, et il bat doucement.",
            "Quête « Un ronceux qui a du cœur » : le Ronceux au cœur, contre un cœur de ronce.", "non", "bramble_heart_calm"),
-          ("MÛRE", "Une grosse mûre noire et luisante, la première du Grand Roncier depuis bien longtemps. Un souvenir de la quête (pas encore d'usage).",
+          ("MÛRE", "Une grosse mûre noire et luisante, la première du Grand Roncier depuis bien longtemps. Sert à créer la cape de ronces noires.",
            "Quête « Un ronceux qui a du cœur » : autel du Grand Roncier.", "non", "blackberry")]
 ITEMS += [(n, d, "Table de création, bricoleur (%s)." % [st[1] for st in EQ_SETS if st[0] == pn][0].lower(), "non", i) for (i, n, pn, sl, c1, v1, c2, v2, d, rec) in EQUIP]
 for i, (n, desc, how, use, ident) in enumerate(ITEMS):
@@ -1378,7 +1378,7 @@ r = params(ws, r, [
     ("Places pour les animaux", 15, "places", "Onglet ANIMAUX de l'inventaire (enclos compris). Plein : la capture est refusée.", "pets.slots"),
     ("Niveau maximum d'un animal", 100, "niv.", "Capturé au niveau 1. Équipé en COMPAGNON, il gagne autant d'expérience que toi (courbe propre aux animaux, ci-dessous).", "pets.max_level"),
     ("XP du niveau 1 au niveau 2 (animal)", 20, "XP", "Courbe des animaux, bien plus douce que celle du personnage : XP pour passer de L à L+1 = ce nombre + pas × (L − 1).", "pets.xp_first"),
-    ("Pas de la courbe d'XP (animal)", 8, "XP", "Avec 20 et 8 : niveau 10 en ~470 XP, niveau 50 en ~10 400 XP, niveau 100 en ~41 000 XP (le personnage : 25 XP pour son niveau 2, ~86 000 XP pour son niveau 21).", "pets.xp_step"),
+    ("Pas de la courbe d'XP (animal)", 8, "XP", "Avec 20 et 8 : niveau 10 en ~470 XP, niveau 50 en ~10 400 XP, niveau 100 en ~41 000 XP (le personnage : 40 XP pour son niveau 2, ~86 000 XP pour son niveau 21).", "pets.xp_step"),
     ("Chat mousse : PV par niveau", 1, "PV", "Compagnon : + ce nombre × (niveau − 1) PV maximum (niveau 2 : +1 ... niveau 100 : +99).", "pets.moss.hp"),
     ("Faon lunaire : butin par niveau", 0.2, "% butin", "Compagnon : + ce nombre × (niveau − 1) % de butin.", "pets.fawn.loot"),
     ("Faon lunaire : points de panoplie du faon", 1, "pts", "Compagnon : compte comme ce nombre de points dans la panoplie du faon lunaire (quel que soit son niveau).", "pets.fawn.set_points"),
