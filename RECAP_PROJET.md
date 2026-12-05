@@ -472,10 +472,10 @@ On peut enregistrer ce classeur avec openpyxl (pas de listes x14), mais préfér
   « Métiers » du classeur ; Settings.jobs = {id: {lv, xp}}, sauvegardé « metiers ») ; XP pour L→L+1 =
   jobs.xp_first + jobs.xp_step × (L−1).
   · RÉCOLTE : +1 XP par récolte ; ressources débloquées par niveau (AD.JOB_HARVEST : écorce 1, minerai 10, fleur 20,
-    résine 30, baies 40, champignon 50, quartz 60) ; +10 points de taux par niveau gagné depuis le déblocage, jusqu'au
-    déblocage suivant (harvest_node : verbe « (RÉCOLTE NIV. n) » et refus si verrouillé).
-  · RÉCOLTE inclut aussi les CARESSES (chat mousse, faon) : jobs.harvest.pet_xp par caresse ; tranches AD.JOB_PET
-    (chats mousse 1-11, faons 11-20) : +jobs.harvest.pet_bonus (10 %) par niveau sur ce que donne l'animal.
+    résine 30, baies 40, champignon 50, quartz 60) ; +12 points de taux par niveau gagné depuis le déblocage, SANS
+    PLAFOND (écorce : 448 % au niveau 30, 928 % au niveau 70) (harvest_node : verbe « (RÉCOLTE NIV. n) » et refus si verrouillé).
+  · RÉCOLTE inclut aussi les CARESSES (chat mousse, faon) : jobs.harvest.pet_xp par caresse ; niveau de départ AD.JOB_PET
+    (chats mousse 1, faons 11) : +jobs.harvest.pet_bonus (12 %) par niveau sur ce que donne l'animal, sans plafond.
   · AMI DES ANIMAUX = ÉLEVAGE : XP par capture (jobs.pet.xp_capture) et par ressource produite à l'enclos
     (jobs.pet.xp_produce) ; +jobs.pet.pen_bonus (2 %) de production d'enclos par niveau (Jobs.pen_bonus).
   · BRICOLEUR (id craft, jobs.craft.max 50) : filets, équipements (niveau de bricoleur = niveau de l'équipement), clé
@@ -684,7 +684,7 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
   quête validée (Prog.claim_side : MÛRE ×1 + 300 XP). Logique : scripts/ronceux_quest.gd (étapes dans
   Settings.side_quests["ronceux_coeur"].step).
 - Nouveaux objets : bramble_heart_calm, blackberry (icônes assets/ui/quest/<id>.png, items.gd les ajoute d'office).
-  La CAPE DE RONCES NOIRES demande désormais RONCE ×12 + MÛRE ×1 (au lieu du cœur de ronce).
+  La MÛRE n'a plus d'usage (souvenir) depuis la refonte des recettes d'équipements (voir plus bas).
 
 ### Menu pause à onglets (aventure)
 - scripts/pause_menu.gd, style de l'inventaire (titre et onglets peints : assets/ui/inv/title_pause.png, tab_quests,
@@ -693,3 +693,15 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - Suivi : Settings.quest_track (sauvegarde « suivi_quetes », remis à zéro dans les deux blocs « nouvelle partie » de
   menu.gd) ; journal : scripts/quest_log.gd ; panneau de droite (quest.gd) : quête principale (masquable) + quêtes
   secondaires suivies, avec distance et direction du prochain lieu, rafraîchi 2 fois / s.
+
+### Équilibrage : rang VOYAGEUR, recettes, XP, récolte sans plafond, escalade du relief
+- Offrande VOYAGEUR : FEUILLE DE CHAT MOUSSE ×10 + ÉCORCE LUNAIRE ×3 (plus de minerai de braise).
+- Recettes d'équipements : un seul équipement par panoplie demande le cœur rare (AMULETTE D'ÉPINES : cœur de ronce ;
+  AMULETTE DE SPORES : cœur de mycélium) ; les autres : ronces (ou spores) seules, ou + écorces lunaires / feuilles
+  de chat mousse. Cape de ronces : RONCE ×12 + ÉCORCE ×6 (plus de mûre).
+- XP du personnage : 25 / 50 / 90 / 150 pour les niveaux 1→5, 600 pour 5→6 (avant : 100 / 250 / 450 / 700 / 1000).
+- Récolte : bonus de taux et de caresses sans plafond (jobs.harvest.bonus et pet_bonus = 12 %/niveau) ; le tableau
+  job_pet n'a plus de « dernier niveau ».
+- Relief (aventure) : on marche jusqu'à 55° (move.slope_max, floor_max_angle du joueur) ; au-delà, en avançant contre
+  le terrain (StaticBody du groupe « terrain », world_stream), on l'escalade à move.climb_speed (3 m/s) pendant
+  move.climb_time (1,2 s), rechargé au sol (player.gd : scramble_t / scrambling). Test : paroi de 70° → +2,8 m.

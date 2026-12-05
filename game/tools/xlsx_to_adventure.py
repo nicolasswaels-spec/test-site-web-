@@ -111,8 +111,7 @@ for r in need("pets"):
                  "rare_chance": num(r[5], w), "speed": num(r[6], w), "rare_lv": num(r[7], w)}
 
 job_harvest = [{"item": item_id(r[0], "Métiers, récolte"), "lv": int(num(r[1], f"Métiers, récolte {r[0]}"))} for r in need("job_harvest")]
-job_pet = [{"name": str(r[0]).strip(), "id": str(r[1]).strip(), "from": int(num(r[2], f"Métiers, {r[0]}")),
-            "to": int(num(r[3], f"Métiers, {r[0]}"))} for r in need("job_pet")]
+job_pet = [{"name": str(r[0]).strip(), "id": str(r[1]).strip(), "from": int(num(r[2], f"Métiers, {r[0]}"))} for r in need("job_pet")]
 
 def _rewards(txt, q):
     out = []

@@ -182,6 +182,8 @@ var swinging := false
 var trigger_held := false
 var last_gun := W.PISTOL
 var climbing := false
+var scramble_t := 0.0        # aventure : secondes d'escalade du relief qu'il reste (rechargées au sol)
+var scrambling := false
 var swing_tween: Tween
 var dead := false
 var invuln_t := 0.0
@@ -221,6 +223,8 @@ func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 | 4 | 8 | 16 | 32
 	floor_snap_length = 0.3
+	if Settings.world_mode:   # aventure : on monte des pentes plus raides (classeur, move.slope_max)
+		floor_max_angle = deg_to_rad(float(AD.V["move.slope_max"]))
 	var shape := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.4
@@ -1239,7 +1243,12 @@ func _physics_process(delta: float) -> void:
 	velocity.z = lerpf(velocity.z, dir.z * spd, minf(accel * delta, 1.0))
 	if climbing:
 		velocity.y = CLIMB_SPEED
+	elif scrambling:   # escalade du relief : on grimpe tant qu'il reste du souffle
+		velocity.y = maxf(velocity.y, float(AD.V["move.climb_speed"]))
+		scramble_t -= delta
 	move_and_slide()
+	if is_on_floor():
+		scramble_t = float(AD.V["move.climb_time"]) if Settings.world_mode else 0.0
 
 	# Escalade : on avance contre une de nos constructions → on grimpe dessus
 	climbing = false
@@ -1251,6 +1260,19 @@ func _physics_process(delta: float) -> void:
 			var n := col.get_normal()
 			if c and c is Node and (c as Node).is_in_group("structure") and absf(n.y) < 0.4 and fwd.dot(-n) > 0.5:
 				climbing = true
+				break
+	# Aventure : on avance contre un relief trop raide pour y marcher → on l'escalade un peu (move.climb_time s)
+	scrambling = false
+	if Settings.world_mode and not climbing and input.y < -0.3 and scramble_t > 0.0 and not dead:
+		var fwd2 := -global_transform.basis.z
+		for i in get_slide_collision_count():
+			var col := get_slide_collision(i)
+			var c := col.get_collider()
+			var n := col.get_normal()
+			var nh := Vector3(n.x, 0.0, n.z)
+			if c and c is Node and (c as Node).is_in_group("terrain") and n.y < cos(floor_max_angle) + 0.02 and n.y > -0.2 \
+					and nh.length() > 0.1 and fwd2.dot(-nh.normalized()) > 0.4:
+				scrambling = true
 				break
 
 	# limites de la zone

@@ -4,9 +4,9 @@ extends RefCounted
 ## passer du niveau L à L+1 demande jobs.xp_first + jobs.xp_step × (L − 1) points.
 ##  - RÉCOLTE (harvest) : +jobs.harvest.xp par récolte, +jobs.harvest.pet_xp par caresse d'animal. Chaque
 ##    ressource récoltable se débloque à un niveau (AD.JOB_HARVEST) ; à partir de ce niveau, chaque niveau
-##    gagné ajoute jobs.harvest.bonus à son taux d'obtention (110 % = 1 sûre + 10 % d'une 2e), jusqu'au
-##    déblocage de la suivante. Caresses : tranches de niveaux par animal (AD.JOB_PET), chaque niveau gagné
-##    dans la tranche ajoute jobs.harvest.pet_bonus à ce qu'il donne.
+##    gagné ajoute jobs.harvest.bonus à son taux d'obtention (110 % = 1 sûre + 10 % d'une 2e), sans plafond.
+##    Caresses : niveau de départ par animal (AD.JOB_PET), chaque niveau au-delà ajoute jobs.harvest.pet_bonus
+##    à ce qu'il donne, sans plafond.
 ##  - AMI DES ANIMAUX (pet) : élevage. +jobs.pet.xp_capture par capture au filet, +jobs.pet.xp_produce par
 ##    ressource produite à l'enclos (pets.gd) ; chaque niveau gagné : +jobs.pet.pen_bonus de production.
 ##  - BRICOLEUR (craft) : +XP par objet fabriqué à la table de création (filets, équipements, clé) ; les
@@ -114,20 +114,10 @@ static func can_harvest(item: String) -> bool:
 	return level("harvest") >= harvest_unlock(item)
 
 
-## Niveau où s'arrête la progression d'une ressource : déblocage de la suivante (ou niveau maximum).
-static func _harvest_end(item: String) -> int:
-	var start := harvest_unlock(item)
-	var nxt := max_level("harvest")
-	for e in AD.JOB_HARVEST:
-		if int(e["lv"]) > start:
-			nxt = mini(nxt, int(e["lv"]))
-	return nxt
-
-
-## Bonus de taux d'obtention (0.3 = +30 points de %).
+## Bonus de taux d'obtention (0.3 = +30 points de %) : sans plafond, chaque niveau au-delà du déblocage ajoute
+## jobs.harvest.bonus (écorce lunaire, 12 % : 100 % au niveau 1, ~448 % au niveau 30 = 4 à 5 écorces par récolte).
 static func harvest_bonus(item: String) -> float:
-	var start := harvest_unlock(item)
-	var gained := clampi(level("harvest"), start, _harvest_end(item)) - start
+	var gained := level("harvest") - harvest_unlock(item)
 	return float(AD.V["jobs.harvest.bonus"]) * maxi(0, gained)
 
 
@@ -145,12 +135,12 @@ static func _pet_band(animal: String) -> Dictionary:
 	return {}
 
 
-## Bonus de quantité pour un animal caressé (0.5 = +50 %) : tranches de niveaux de RÉCOLTE.
+## Bonus de quantité pour un animal caressé (0.5 = +50 %) : à partir de son niveau de RÉCOLTE, sans plafond.
 static func pet_bonus(animal: String) -> float:
 	var b := _pet_band(animal)
 	if b.is_empty():
 		return 0.0
-	var gained := clampi(level("harvest"), int(b["from"]), int(b["to"])) - int(b["from"])
+	var gained := level("harvest") - int(b["from"])   # sans plafond
 	return float(AD.V["jobs.harvest.pet_bonus"]) * maxi(0, gained)
 
 

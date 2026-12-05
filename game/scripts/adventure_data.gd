@@ -16,6 +16,9 @@ const V := {
 	"aim.pull_vertical": 0.0,
 	"aim.pull_angle": 5.0,
 	"aim.range": 60.0,
+	"move.slope_max": 55.0,
+	"move.climb_speed": 3.0,
+	"move.climb_time": 1.2,
 	"player.level_cap": 1.0,
 	"weapon.pistol.name": "PISTOLET USÉ",
 	"weapon.pistol.damage": 20.0,
@@ -301,9 +304,9 @@ const V := {
 	"jobs.xp_step": 1.0,
 	"jobs.harvest.max": 70.0,
 	"jobs.harvest.xp": 1.0,
-	"jobs.harvest.bonus": 0.1,
+	"jobs.harvest.bonus": 0.12,
 	"jobs.harvest.pet_xp": 1.0,
-	"jobs.harvest.pet_bonus": 0.1,
+	"jobs.harvest.pet_bonus": 0.12,
 	"jobs.pet.max": 50.0,
 	"jobs.pet.xp_capture": 5.0,
 	"jobs.pet.xp_produce": 1.0,
@@ -399,11 +402,11 @@ const BRAMBLE_MAX_LEVEL := 7
 
 ## Expérience pour passer au niveau suivant (index 0 = du niveau 1 au 2).
 const XP_LEVELS := [
-	100,
-	250,
-	450,
-	700,
-	1000,
+	25,
+	50,
+	90,
+	150,
+	600,
 	1350,
 	1750,
 	2200,
@@ -944,7 +947,7 @@ const ITEMS := {
 	},
 	"blackberry": {
 		"name": "MÛRE",
-		"desc": "Une grosse mûre noire et luisante, la première du Grand Roncier depuis bien longtemps. Sert à créer la cape de ronces noires.",
+		"desc": "Une grosse mûre noire et luisante, la première du Grand Roncier depuis bien longtemps. Un souvenir de la quête (pas encore d'usage).",
 		"how": "Quête « Un ronceux qui a du cœur » : autel du Grand Roncier.",
 	},
 	"eq_ronce_amulet": {
@@ -1081,7 +1084,6 @@ const RANKUPS := {
 	"VOYAGEUR": {
 		"moss_leaf": 10,
 		"bark": 3,
-		"ore": 1,
 	},
 	"AMI DE LA FORÊT": {
 		"moss_leaf": 20,
@@ -4953,13 +4955,11 @@ const JOB_PET := [
 		"name": "CHATS MOUSSE",
 		"id": "moss",
 		"from": 1,
-		"to": 11,
 	},
 	{
 		"name": "FAONS LUNAIRES",
 		"id": "fawn",
 		"from": 11,
-		"to": 20,
 	},
 ]
 const PETS := {
@@ -5017,8 +5017,8 @@ const RECIPES := [
 	{
 		"id": "eq_ronce_ring",
 		"cost": {
-			"bramble_thorn": 6,
-			"bramble_heart": 1,
+			"bramble_thorn": 8,
+			"moss_leaf": 4,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -5029,7 +5029,6 @@ const RECIPES := [
 		"id": "eq_ronce_belt",
 		"cost": {
 			"bramble_thorn": 14,
-			"bramble_heart": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -5040,7 +5039,7 @@ const RECIPES := [
 		"id": "eq_ronce_boots",
 		"cost": {
 			"bramble_thorn": 10,
-			"bramble_heart": 1,
+			"bark": 4,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -5051,7 +5050,7 @@ const RECIPES := [
 		"id": "eq_ronce_cape",
 		"cost": {
 			"bramble_thorn": 12,
-			"blackberry": 1,
+			"bark": 6,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -5072,8 +5071,8 @@ const RECIPES := [
 	{
 		"id": "eq_myc_ring",
 		"cost": {
-			"spores": 6,
-			"mycelium_heart": 1,
+			"spores": 8,
+			"moss_leaf": 4,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -5084,7 +5083,6 @@ const RECIPES := [
 		"id": "eq_myc_belt",
 		"cost": {
 			"spores": 14,
-			"mycelium_heart": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -5095,7 +5093,7 @@ const RECIPES := [
 		"id": "eq_myc_boots",
 		"cost": {
 			"spores": 10,
-			"mycelium_heart": 1,
+			"bark": 4,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -5106,7 +5104,7 @@ const RECIPES := [
 		"id": "eq_myc_cape",
 		"cost": {
 			"spores": 12,
-			"mycelium_heart": 1,
+			"bark": 6,
 		},
 		"qty": 1,
 		"job": "craft",

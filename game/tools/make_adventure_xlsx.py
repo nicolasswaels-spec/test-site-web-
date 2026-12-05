@@ -53,23 +53,23 @@ EQUIP = [
     ("eq_ronce_amulet", "AMULETTE D'ÉPINES", "ronce", "amulet", "flat_dmg", [2, 3, 4, 5, 7], "", None,
      "Un nœud de ronces noires serré autour d'un cœur d'épines qui rougeoie.", ("RONCE", 8, "CŒUR DE RONCE", 1)),
     ("eq_ronce_ring", "ANNEAU DE RONCE", "ronce", "ring", "flat_dmg", [1, 2, 3, 4, 5], "thorns", [1, 1, 2, 2, 3],
-     "Une tige de ronce enroulée sur elle-même ; ses épines piquent qui s'approche trop.", ("RONCE", 6, "CŒUR DE RONCE", 1)),
+     "Une tige de ronce enroulée sur elle-même ; ses épines piquent qui s'approche trop.", ("RONCE", 8, "FEUILLE DE CHAT MOUSSE", 4)),
     ("eq_ronce_belt", "CEINTURE TRESSÉE", "ronce", "belt", "thorns", [2, 3, 4, 5, 7], "", None,
-     "Des ronces tressées serré, fermées par un nœud d'épines encore chaud.", ("RONCE", 14, "CŒUR DE RONCE", 1)),
+     "Des ronces tressées serré, fermées par un nœud d'épines encore chaud.", ("RONCE", 14, "", None)),
     ("eq_ronce_boots", "BOTTES ÉPINEUSES", "ronce", "boots", "thorns", [1, 2, 3, 4, 5], "flat_dmg", [1, 1, 2, 2, 3],
-     "Du cuir d'écorce hérissé d'épines rougies : on ne les frappe pas impunément.", ("RONCE", 10, "CŒUR DE RONCE", 1)),
+     "Du cuir d'écorce hérissé d'épines rougies : on ne les frappe pas impunément.", ("RONCE", 10, "ÉCORCE LUNAIRE", 4)),
     ("eq_ronce_cape", "CAPE DE RONCES NOIRES", "ronce", "cape", "flat_dmg", [1, 2, 2, 3, 4], "thorns", [1, 2, 3, 4, 5],
-     "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.", ("RONCE", 12, "MÛRE", 1)),
+     "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.", ("RONCE", 12, "ÉCORCE LUNAIRE", 6)),
     ("eq_myc_amulet", "AMULETTE DE SPORES", "myc", "amulet", "poison", [5, 7, 9, 11, 14], "pct_res", [1, 1, 2, 2, 3],
      "Un petit chapeau violet serti de racines ; il souffle des spores à chaque tir.", ("SPORES DE CHAMPIGNARD", 8, "CŒUR DE MYCÉLIUM", 1)),
     ("eq_myc_ring", "ANNEAU MYCÉLIEN", "myc", "ring", "pct_res", [2, 3, 4, 5, 6], "flat_res", [0, 0, 1, 1, 1],
-     "Une racine pâle cerclée de mycélium luisant.", ("SPORES DE CHAMPIGNARD", 6, "CŒUR DE MYCÉLIUM", 1)),
+     "Une racine pâle cerclée de mycélium luisant.", ("SPORES DE CHAMPIGNARD", 8, "FEUILLE DE CHAT MOUSSE", 4)),
     ("eq_myc_belt", "CEINTURE DE RACINES", "myc", "belt", "flat_res", [1, 1, 2, 2, 3], "", None,
-     "Des racines tressées où poussent de petits champignons en console.", ("SPORES DE CHAMPIGNARD", 14, "CŒUR DE MYCÉLIUM", 1)),
+     "Des racines tressées où poussent de petits champignons en console.", ("SPORES DE CHAMPIGNARD", 14, "", None)),
     ("eq_myc_boots", "BOTTES DE CHAMPIGNARD", "myc", "boots", "flat_res", [1, 1, 1, 2, 2], "pct_res", [1, 2, 3, 4, 5],
-     "Des pieds de racine solides comme ceux d'un champignard.", ("SPORES DE CHAMPIGNARD", 10, "CŒUR DE MYCÉLIUM", 1)),
+     "Des pieds de racine solides comme ceux d'un champignard.", ("SPORES DE CHAMPIGNARD", 10, "ÉCORCE LUNAIRE", 4)),
     ("eq_myc_cape", "CAPE-CHAPEAU", "myc", "cape", "poison", [3, 4, 6, 8, 10], "pct_res", [2, 3, 4, 5, 6],
-     "Un grand chapeau violet en guise de capuche, des lamelles pour manteau.", ("SPORES DE CHAMPIGNARD", 12, "CŒUR DE MYCÉLIUM", 1)),
+     "Un grand chapeau violet en guise de capuche, des lamelles pour manteau.", ("SPORES DE CHAMPIGNARD", 12, "ÉCORCE LUNAIRE", 6)),
     ("eq_faon_amulet", "AMULETTE DE BOIS DE LUNE", "faon", "amulet", "loot", [8, 11, 14, 18, 24], "hp", [5, 7, 9, 12, 15],
      "Un fragment de bois de faon et un croissant d'argent ; il guide vers les trésors.", ("VELOURS LUNAIRE", 1, "BOIS DE LUNE", 1)),
     ("eq_faon_ring", "ANNEAU DE VELOURS", "faon", "ring", "hp", [14, 19, 25, 32, 40], "loot", [3, 4, 5, 6, 8],
@@ -222,6 +222,12 @@ r = params(ws, r, [
     ("Aide à la visée : angle de l'attraction", 5, "°", "", "aim.pull_angle"),
     ("Aide à la visée : portée", 60, "m", "Jamais à travers un obstacle ; seulement à la manette.", "aim.range"),
 ])
+r = section(ws, r, "Relief : pentes et escalade (lus par le jeu)")
+r = params(ws, r, [
+    ("Pente maximale où l'on marche", 55, "°", "Au-delà, on glisse (Godot : 45° par défaut). Aventure seulement.", "move.slope_max"),
+    ("Escalade du relief : vitesse de montée", 3.0, "m/s", "En avançant contre un relief trop raide, on grimpe (pour sortir d'un creux ou franchir une marche).", "move.climb_speed"),
+    ("Escalade du relief : durée", 1.2, "s", "Souffle d'escalade, rechargé dès qu'on touche un sol praticable. 3 m/s × 1,2 s ≈ 3,6 m de haut au plus (plus le saut).", "move.climb_time"),
+])
 r = section(ws, r, "Déplacement (info : réglé dans le classeur du mini-jeu, commun aux deux modes)")
 header(ws, r, ["Paramètre", "Valeur", "Unité", "Notes"])
 for i, (a, b, c, d) in enumerate([("Vitesse de marche", 6.5, "m/s", "Onglet Personnage du classeur de défense."),
@@ -237,7 +243,7 @@ r = params(ws, r, [
 ])
 table_mark(ws, r, "xp_levels")
 header(ws, r, ["Niveau", "Expérience pour passer au suivant", "", "Total depuis le niveau 1"])
-XP_NEEDS = [100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700, 3250, 3850, 4500, 5200, 5950, 6750, 7600, 8500, 9450, 10450, 11500]
+XP_NEEDS = [25, 50, 90, 150, 600, 1350, 1750, 2200, 2700, 3250, 3850, 4500, 5200, 5950, 6750, 7600, 8500, 9450, 10450, 11500]
 for i, need in enumerate(XP_NEEDS):
     row = r + 1 + i
     put(ws, row, 1, i + 1, BLUE, align=Alignment(horizontal="center"))
@@ -1102,7 +1108,7 @@ r = section(ws, r, "Offrande à la sphère : passage de rang (lu par le jeu)")
 table_mark(ws, r, "rankups")
 header(ws, r, ["Rang atteint", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2", "Ingrédient 3", "Quantité 3",
                "Récompense : niveau max d'expérience", "Récompense : améliorations d'armes (palier)"])
-RANKS_UP = [("VOYAGEUR", "FEUILLE DE CHAT MOUSSE", 10, "ÉCORCE LUNAIRE", 3, "MINERAI DE BRAISE", 1, 10, 1),
+RANKS_UP = [("VOYAGEUR", "FEUILLE DE CHAT MOUSSE", 10, "ÉCORCE LUNAIRE", 3, None, None, 10, 1),
             ("AMI DE LA FORÊT", "FEUILLE DE CHAT MOUSSE", 20, "ÉCORCE LUNAIRE", 8, "MINERAI DE BRAISE", 3, None, None),
             ("PROTECTEUR", "RONCE", 20, "SPORES DE CHAMPIGNARD", 15, "QUARTZ LUNAIRE", 3, None, None),
             ("GARDIEN DES SPHÈRES", "CŒUR DE RONCE", 3, "CŒUR DE MYCÉLIUM", 2, "ÉPINE MAÎTRESSE", 1, None, 2)]
@@ -1238,7 +1244,7 @@ ITEMS += [(n, d, h, "non", i) for (n, d, h, i) in [('RONCE', 'Une bouture de ron
 # objets de quête (icône assets/ui/quest/<id>.png)
 ITEMS += [("CŒUR DE RONCEUX APAISÉ", "Un cœur de ronce rendu au calme : sa lueur rouge est devenue d'un vert tendre, et il bat doucement.",
            "Quête « Un ronceux qui a du cœur » : le Ronceux au cœur, contre un cœur de ronce.", "non", "bramble_heart_calm"),
-          ("MÛRE", "Une grosse mûre noire et luisante, la première du Grand Roncier depuis bien longtemps. Sert à créer la cape de ronces noires.",
+          ("MÛRE", "Une grosse mûre noire et luisante, la première du Grand Roncier depuis bien longtemps. Un souvenir de la quête (pas encore d'usage).",
            "Quête « Un ronceux qui a du cœur » : autel du Grand Roncier.", "non", "blackberry")]
 ITEMS += [(n, d, "Table de création, bricoleur (%s)." % [st[1] for st in EQ_SETS if st[0] == pn][0].lower(), "non", i) for (i, n, pn, sl, c1, v1, c2, v2, d, rec) in EQUIP]
 for i, (n, desc, how, use, ident) in enumerate(ITEMS):
@@ -1307,9 +1313,9 @@ r = section(ws, r, "Récolte")
 r = params(ws, r, [
     ("Niveau maximum", 70, "niv.", "", "jobs.harvest.max"),
     ("Expérience par récolte", 1, "pts", "Chaque élément récolté (même si rien n'est obtenu).", "jobs.harvest.xp"),
-    ("Bonus de taux par niveau gagné", 0.10, "%", "Ajouté au taux d'obtention de la ressource (onglet Créations : 100 % → 110 % → ...), à partir de son niveau de déblocage et jusqu'au déblocage de la suivante.", "jobs.harvest.bonus"),
+    ("Bonus de taux par niveau gagné", 0.12, "%", "Ajouté au taux d'obtention de la ressource (onglet Créations : 100 % → 112 % → ...), à partir de son niveau de déblocage, SANS PLAFOND. Écorce lunaire : 448 % au niveau 30 (4 sûres + 48 % d'une 5e), 928 % au niveau 70.", "jobs.harvest.bonus"),
     ("Expérience par caresse", 1, "pts", "Caresser un animal (chat mousse, faon lunaire...) est une récolte.", "jobs.harvest.pet_xp"),
-    ("Bonus de quantité par niveau gagné (caresses)", 0.10, "%", "Sur ce que donne l'animal de la tranche ci-dessous (feuilles, velours, chance de bois de lune). Au-delà d'un entier : chance d'un de plus.", "jobs.harvest.pet_bonus"),
+    ("Bonus de quantité par niveau gagné (caresses)", 0.12, "%", "Sans plafond, à partir du niveau de l'animal ci-dessous ; sur ce qu'il donne (feuilles, velours, chance de bois de lune). Au-delà d'un entier : chance d'un de plus.", "jobs.harvest.pet_bonus"),
 ])
 table_mark(ws, r, "job_harvest")
 header(ws, r, ["Ressource récoltable", "Niveau de déblocage"])
@@ -1320,19 +1326,19 @@ for i_, (n_, lv_) in enumerate(JOB_HARVEST):
     put(ws, r + 1 + i_, 2, lv_, BLUE, align=Alignment(horizontal="center"))
 r += len(JOB_HARVEST) + 2
 for t in ["Avant son niveau de déblocage, l'élément affiche le niveau requis et ne se récolte pas.",
-          "ATTENTION : le minerai de braise est demandé tôt (offrande VOYAGEUR, amélioration MANIEMENT 1, balles en argent).",
+          "ATTENTION : le minerai de braise est demandé tôt (amélioration MANIEMENT 1, balles en argent).",
           "Le bloquer au niveau 10 impose ~63 récoltes avant d'en avoir : baisser ce niveau ou ces coûts si c'est trop long."]:
     ws.cell(row=r, column=1, value=t).font = NOTE
     r += 1
 r += 1
-r = section(ws, r, "Récolte : caresses des animaux (tranches de niveaux de RÉCOLTE)")
+r = section(ws, r, "Récolte : caresses des animaux (niveau de RÉCOLTE de départ)")
 table_mark(ws, r, "job_pet")
-header(ws, r, ["Animal", "Identifiant", "Premier niveau", "Dernier niveau"])
-for i_, row_v in enumerate([("CHATS MOUSSE", "moss", 1, 11), ("FAONS LUNAIRES", "fawn", 11, 20)]):
+header(ws, r, ["Animal", "Identifiant", "À partir du niveau"])
+for i_, row_v in enumerate([("CHATS MOUSSE", "moss", 1), ("FAONS LUNAIRES", "fawn", 11)]):
     for c_, v in enumerate(row_v):
         put(ws, r + 1 + i_, c_ + 1, v, GREY if c_ == 1 else BLUE, align=Alignment(horizontal="center") if c_ >= 2 else None)
 r += 4
-ws.cell(row=r, column=1, value="Bonus = (niveau de RÉCOLTE, borné à la tranche − premier niveau) × bonus par niveau : chats mousse +10 % au niveau 2 ... +100 % au niveau 11.").font = NOTE
+ws.cell(row=r, column=1, value="Bonus = (niveau de RÉCOLTE − niveau de départ) × bonus par niveau, sans plafond : chats mousse +12 % au niveau 2, +348 % au niveau 30 (1 feuille → ~4,5).").font = NOTE
 r += 2
 r = section(ws, r, "Ami des animaux (élevage)")
 r = params(ws, r, [
@@ -1372,7 +1378,7 @@ r = params(ws, r, [
     ("Places pour les animaux", 15, "places", "Onglet ANIMAUX de l'inventaire (enclos compris). Plein : la capture est refusée.", "pets.slots"),
     ("Niveau maximum d'un animal", 100, "niv.", "Capturé au niveau 1. Équipé en COMPAGNON, il gagne autant d'expérience que toi (courbe propre aux animaux, ci-dessous).", "pets.max_level"),
     ("XP du niveau 1 au niveau 2 (animal)", 20, "XP", "Courbe des animaux, bien plus douce que celle du personnage : XP pour passer de L à L+1 = ce nombre + pas × (L − 1).", "pets.xp_first"),
-    ("Pas de la courbe d'XP (animal)", 8, "XP", "Avec 20 et 8 : niveau 10 en ~470 XP, niveau 50 en ~10 400 XP, niveau 100 en ~41 000 XP (le personnage : 100 XP pour son niveau 2, ~105 000 XP pour son niveau 21).", "pets.xp_step"),
+    ("Pas de la courbe d'XP (animal)", 8, "XP", "Avec 20 et 8 : niveau 10 en ~470 XP, niveau 50 en ~10 400 XP, niveau 100 en ~41 000 XP (le personnage : 25 XP pour son niveau 2, ~86 000 XP pour son niveau 21).", "pets.xp_step"),
     ("Chat mousse : PV par niveau", 1, "PV", "Compagnon : + ce nombre × (niveau − 1) PV maximum (niveau 2 : +1 ... niveau 100 : +99).", "pets.moss.hp"),
     ("Faon lunaire : butin par niveau", 0.2, "% butin", "Compagnon : + ce nombre × (niveau − 1) % de butin.", "pets.fawn.loot"),
     ("Faon lunaire : points de panoplie du faon", 1, "pts", "Compagnon : compte comme ce nombre de points dans la panoplie du faon lunaire (quel que soit son niveau).", "pets.fawn.set_points"),

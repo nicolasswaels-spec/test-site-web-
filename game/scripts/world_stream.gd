@@ -736,6 +736,7 @@ func _build_terrain(root: Node3D, k: Vector2i) -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
+	body.add_to_group("terrain")   # le joueur peut l'escalader un peu (player.gd, move.climb_*)
 	root.add_child(body)
 	var hm := HeightMapShape3D.new()
 	hm.map_width = n

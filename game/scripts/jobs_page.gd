@@ -317,21 +317,20 @@ func _rows(id: String) -> Array:
 		for e in AD.JOB_HARVEST:
 			var item: String = e["item"]
 			var start := int(e["lv"])
-			var end := Jobs._harvest_end(item)
 			for h in AD.HARVEST:
 				if h["item"] != item:
 					continue
 				var base := float(h["drop"])
 				var bonus := Jobs.harvest_bonus(item)
 				var fam: String = {"arbre": "ARBRES", "rocher": "ROCHERS", "fleur": "PLANTES"}.get(h["family"], "AUTRES")
-				var top := base + float(AD.V["jobs.harvest.bonus"]) * (end - start)
+				var step := float(AD.V["jobs.harvest.bonus"])
 				out.append({"lv": start, "cat": fam, "icon": "res://assets/ui/res/node_%s.png" % h["id"], "name": String(h["name"]),
-					"sub": "Donne : %s · %s\nProgresse du niveau %d au niveau %d : %s → %s (de base)" % [_nice(Items.LIST[item]["name"]), String(h["where"]), start, end, _pct(base), _pct(top)],
+					"sub": "Donne : %s · %s\nDès le niveau %d : %s, puis +%s par niveau, sans limite (niveau 30 : %s de base)" % [_nice(Items.LIST[item]["name"]), String(h["where"]), start, _pct(base), _pct(step), _pct(base + step * maxi(0, 30 - start))],
 					"value": _pct(Prog.drop_rate(base + bonus)) if lv >= start else "", "open": lv >= start})
 		for e in AD.JOB_PET:
 			var b := Jobs.pet_bonus(e["id"])
 			out.append({"lv": int(e["from"]), "cat": "ANIMAUX", "icon": "res://assets/ui/bestiary/%s.png" % e["id"], "name": "CARESSE · " + String(e["name"]),
-				"sub": "Du niveau %d au niveau %d : +%s par niveau sur ce que donne l'animal" % [int(e["from"]), int(e["to"]), _pct(float(AD.V["jobs.harvest.pet_bonus"]))],
+				"sub": "Dès le niveau %d : +%s par niveau sur ce que donne l'animal, sans limite" % [int(e["from"]), _pct(float(AD.V["jobs.harvest.pet_bonus"]))],
 				"value": "+" + _pct(b) if lv >= int(e["from"]) else "", "open": lv >= int(e["from"])})
 	elif id == "pet":
 		var Pets = load("res://scripts/pets.gd")
