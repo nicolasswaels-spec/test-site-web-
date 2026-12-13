@@ -530,8 +530,8 @@ func _process(delta: float) -> void:
 					elif om.craft_view.visible:
 						guide_hint = "Reviens en arrière"
 						hl = [om.craft_back_btn]
-					elif om.tab != 0:
-						guide_hint = "Ouvre l'onglet QUÊTES"
+					elif not om.quest_view.visible:
+						guide_hint = "Ouvre le menu QUÊTES"
 						hl = [om.tab_quests]
 					else:
 						guide_hint = "Accepte la quête « Infiltrer le domaine des ronces »" if st == "" else "Clique sur VALIDER"

@@ -802,3 +802,13 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - CRITIQUES : l'AIR (PRÉCISION) ne donne plus de chance de critique mais +2 % de DÉGÂTS CRITIQUES par point.
   Prog.crit_chance() = stats.crit_base + objets « crit » ; Prog.crit_mult() = stats.crit_mult + PRÉCISION + « crit_dmg ».
   Page PERSONNAGE : lignes COUP CRITIQUE et DÉGÂTS CRITIQUES détaillées.
+
+## Menu QUÊTES de la sphère, vérification du butin
+- Les cartes des quêtes de la sphère ne sont plus dans le corps du menu principal (elles poussaient OFFRANDE /
+  CRÉATION / LANCER hors de l'écran) : bouton « QUÊTES ▸ (n à valider) » → interface QUÊTES (world_orb_menu.quest_view,
+  comme DÉFIS) : quête principale en haut, cartes en grille de 2 colonnes défilante (à valider, à prendre, en cours,
+  terminées), message, RETOUR. Le corps du menu principal résume : quête principale + « n en cours, n à valider ».
+  Guidage de l'étape 9 (quest.gd) : « Ouvre le menu QUÊTES ».
+- Butin du Ronceux vérifié (3 000 Ronceux simulés, CHANCE 0) : RONCE 27,6 % des Ronceux de base (25 % attendu),
+  RONCE ÉPINEUSE / ÉCARLATE ~25 % de leurs variantes, CŒUR DE RONCE 4,7 % de tous (5 %), équipements ~1 %. La RONCE
+  « classique » ne tombe que du Ronceux de base (~52 % des Ronceux) : ~13 % des Ronceux tués, contre 5 % de cœurs.

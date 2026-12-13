@@ -70,6 +70,12 @@ var chal_btns := {}            # défi -> bouton VALIDER
 var chal_msg := ""
 var upgrade_view: VBoxContainer
 var chal_view: VBoxContainer   # interface DÉFIS (permanents / hebdomadaires)
+var quest_view: VBoxContainer  # interface QUÊTES (quêtes de la sphère : accepter, suivre, valider)
+var quest_grid: GridContainer
+var quest_scroll: ScrollContainer
+var quest_main: RichTextLabel
+var quest_view_msg: Label
+var quest_back_btn: Button
 var chal_cat := "permanent"
 var chal_grid: GridContainer
 var chal_scroll: ScrollContainer
@@ -166,6 +172,7 @@ func _ready() -> void:
 	_build_upgrades(col)
 	_build_rifle(col)
 	_build_challenges(col)
+	_build_quests(col)
 
 	# --- gauche : le pistolet usé
 	var left := VBoxContainer.new()
@@ -235,7 +242,7 @@ func _ready() -> void:
 	right.add_child(tabs)
 	tab_quests = _button("QUÊTES", 20)
 	tab_quests.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tab_quests.pressed.connect(func(): _set_tab(0))
+	tab_quests.pressed.connect(func(): _show_view(quest_view))
 	tabs.add_child(tab_quests)
 	tab_challenges = _button("DÉFIS", 20)
 	tab_challenges.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -910,7 +917,7 @@ func _build_craft(col: VBoxContainer) -> void:
 
 
 func _show_view(v: Control) -> void:
-	for x in [main_view, offer_view, craft_view, upgrade_view, chal_view, rifle_view]:
+	for x in [main_view, offer_view, craft_view, upgrade_view, chal_view, rifle_view, quest_view]:
 		x.visible = x == v
 	if v == main_view:
 		launch_b.call_deferred("grab_focus")
@@ -931,6 +938,9 @@ func _show_view(v: Control) -> void:
 	elif v == chal_view:
 		chal_view_msg.text = ""
 		_refresh_challenges(true)
+	elif v == quest_view:
+		quest_view_msg.text = ""
+		_refresh_quests(true)
 	elif v == upgrade_view:
 		upg_msg.text = ""
 		_refresh_upgrades()
@@ -1107,9 +1117,18 @@ func _refresh() -> void:
 
 
 func _set_tab(_t: int) -> void:
-	tab = 0   # le corps montre les QUÊTES ; DÉFIS ouvre son interface (chal_view)
-	tab_quests.button_pressed = true
-	tab_quests.modulate = Color.WHITE
+	tab = 0   # le corps montre la quête principale ; QUÊTES et DÉFIS ouvrent leur interface
+	var qr := 0
+	var qa := 0
+	for d in _sphere_quests():
+		match Prog.side_state(d["id"]):
+			"done":
+				qr += 1
+			"active":
+				qa += 1
+	tab_quests.text = "QUÊTES  ▸" + ("   (%d à valider)" % qr if qr > 0 else "")
+	tab_quests.modulate = Color(1.0, 0.9, 0.55) if qr > 0 else Color.WHITE
+	tab_quests.disabled = not quests_unlocked()
 	var rc := Chal.ready_count()
 	tab_challenges.text = "DÉFIS  ▸" + ("   (%d à valider)" % rc if rc > 0 else "")
 	tab_challenges.modulate = Color(1.0, 0.9, 0.55) if rc > 0 else Color.WHITE
@@ -1117,19 +1136,13 @@ func _set_tab(_t: int) -> void:
 		chal_box.remove_child(c)
 		c.queue_free()
 	chal_btns.clear()
-	side_btns.clear()
 	var q = p.main.quest if p and p.get("main") else null
 	var qt: String = q.tr_step.text if q and q.tr_step else ""
 	tab_body.text = ("[color=#ffd98a]Chapitre 1 · Une stèle, une forêt[/color]\n" + qt) if qt != "" else "[i]Aucune quête pour l'instant.[/i]"
 	if not quests_unlocked():
 		tab_body.text += "\n\n[i]Les quêtes de la sphère se débloqueront plus tard.[/i]"
 	else:
-		chal_box.add_child(_label("QUÊTES DE LA SPHÈRE", 18, Color(1.0, 0.85, 0.5), false))
-		for d in AD.SIDE_QUESTS:
-			if String(d.get("giver", "sphère")) == "sphère":   # les autres sont données par un PNJ
-				chal_box.add_child(_side_card(d))
-	if chal_msg != "":
-		chal_box.add_child(_label(chal_msg, 17, Color(0.6, 1.0, 0.7), true))
+		tab_body.text += "\n\n[color=#ffd98a]Quêtes de la sphère[/color] : %d en cours%s · ouvre QUÊTES ▸" % [qa, (", %d à valider" % qr) if qr > 0 else ""]
 
 
 # ------------------------------------------------------------------ interface DÉFIS
@@ -1317,6 +1330,74 @@ func _chal_card(d: Dictionary) -> Control:
 	return pc
 
 
+# ------------------------------------------------------------------ interface QUÊTES
+
+## Quêtes données par la sphère (les autres viennent d'un PNJ).
+func _sphere_quests() -> Array:
+	return AD.SIDE_QUESTS.filter(func(d): return String(d.get("giver", "sphère")) == "sphère")
+
+
+func _build_quests(col: VBoxContainer) -> void:
+	quest_view = VBoxContainer.new()
+	quest_view.visible = false
+	quest_view.add_theme_constant_override("separation", 10)
+	quest_view.custom_minimum_size = Vector2(1240, 0)
+	col.add_child(quest_view)
+	quest_view.add_child(_label("QUÊTES DE LA SPHÈRE", 34, Color(1.0, 0.85, 0.5), true))
+	var mp := PanelContainer.new()
+	mp.add_theme_stylebox_override("panel", _inset())
+	quest_view.add_child(mp)
+	quest_main = RichTextLabel.new()
+	quest_main.bbcode_enabled = true
+	quest_main.fit_content = true
+	quest_main.scroll_active = false
+	quest_main.add_theme_font_size_override("normal_font_size", 17)
+	quest_main.add_theme_color_override("default_color", Color(0.78, 0.82, 0.9))
+	mp.add_child(quest_main)
+	quest_scroll = ScrollContainer.new()
+	quest_scroll.custom_minimum_size = Vector2(1240, 430)
+	quest_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	quest_scroll.follow_focus = true
+	quest_view.add_child(quest_scroll)
+	quest_grid = GridContainer.new()
+	quest_grid.columns = 2
+	quest_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quest_grid.add_theme_constant_override("h_separation", 12)
+	quest_grid.add_theme_constant_override("v_separation", 12)
+	quest_scroll.add_child(quest_grid)
+	quest_view_msg = _label("", 17, Color(0.6, 1.0, 0.7), true)
+	quest_view.add_child(quest_view_msg)
+	quest_back_btn = _button("RETOUR", 20)
+	quest_back_btn.pressed.connect(func(): _show_view(main_view))
+	quest_view.add_child(quest_back_btn)
+
+
+## Cartes des quêtes de la sphère (à valider d'abord, puis à prendre, en cours, terminées).
+func _refresh_quests(focus := false) -> void:
+	var q = p.main.quest if p and p.get("main") else null
+	var qt: String = q.tr_step.text if q and q.tr_step else ""
+	quest_main.text = ("[color=#ffd98a]Quête principale · Chapitre 1[/color]\n" + qt) if qt != "" else "[i]Aucune quête principale en cours.[/i]"
+	for c in quest_grid.get_children():
+		quest_grid.remove_child(c)
+		c.queue_free()
+	side_btns.clear()
+	var order := {"done": 0, "": 1, "active": 2, "claimed": 3}
+	var list := _sphere_quests()
+	list.sort_custom(func(a, b): return int(order.get(Prog.side_state(a["id"]), 4)) < int(order.get(Prog.side_state(b["id"]), 4)))
+	for d in list:
+		var card := _side_card(d)
+		card.custom_minimum_size = Vector2(614, 0)
+		quest_grid.add_child(card)
+	if focus:
+		quest_scroll.scroll_vertical = 0
+		var first: Button = null
+		for k in side_btns:
+			if not side_btns[k].disabled:
+				first = side_btns[k]
+				break
+		_focus.call_deferred(first if first != null else quest_back_btn)
+
+
 ## Onglet QUÊTES débloqué par la quête principale (étape 8) ou dès qu'une quête secondaire existe.
 func quests_unlocked() -> bool:
 	var q = p.main.quest if p and p.get("main") else null
@@ -1387,8 +1468,11 @@ func _side_action(id: String) -> void:
 	if p and p.main and p.main.has_method("save_now"):
 		p.main.save_now()
 	_refresh()
+	_refresh_quests(false)
+	quest_view_msg.text = chal_msg
 	chal_msg = ""
-	close_btn.call_deferred("grab_focus")
+	var nb: Button = side_btns.get(id)
+	_focus.call_deferred(nb if nb != null and not nb.disabled else quest_back_btn)
 
 
 ## VALIDER : demande confirmation si plus de chal.xp_warn de l'XP de l'étape serait perdue (plafond du rang).
