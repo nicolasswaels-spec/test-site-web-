@@ -56,21 +56,21 @@ EQ_SETS = [("ronce", "PANOPLIE DE LA RONCE NOIRE", "flat_dmg", 0.6, "thorns", 1.
            ("myc", "PANOPLIE DU MYCÉLIUM", "pct_res", 0.5, "poison", 1.0, "kill_champi", "Champignards vaincus"),
            ("faon", "PANOPLIE DU FAON LUNAIRE", "hp", 5.0, "loot", 2.5, "harvest", "Récoltes réussies"),
            # panoplies neutres (aucun monstre attitré) : paliers d'éléments, critique
-           ("voyageur", "PANOPLIE DU VOYAGEUR", "st_earth", 0.5, "st_fire", 0.5, "kill", "Monstres vaincus (tous)"),
-           ("ermite", "PANOPLIE DE L'ERMITE", "st_water", 0.5, "hp", 4.0, "harvest", "Récoltes réussies"),
-           ("chasseur", "PANOPLIE DU CHASSEUR", "crit", 0.3, "crit_dmg", 2.0, "kill", "Monstres vaincus (tous)")]
+           ("voyageur", "PANOPLIE DU VOYAGEUR", "st_earth", 2.0, "st_fire", 2.0, "kill", "Monstres vaincus (tous)"),
+           ("ermite", "PANOPLIE DE L'ERMITE", "st_water", 2.0, "hp", 12.0, "harvest", "Récoltes réussies"),
+           ("chasseur", "PANOPLIE DU CHASSEUR", "crit", 0.8, "crit_dmg", 3.0, "kill", "Monstres vaincus (tous)")]
 # id, nom, panoplie, emplacement, carac 1, valeurs 1-5, carac 2, valeurs 1-5, description, recette (ing1, q1, ing2, q2)
 EQUIP = [
     ("eq_ronce_amulet", "AMULETTE D'ÉPINES", "ronce", "amulet", "flat_dmg", [2, 3, 4, 5, 7], "", None,
-     "Un nœud de ronces noires serré autour d'un cœur d'épines qui rougeoie.", ("RONCE", 8, "CŒUR DE RONCE", 1)),
+     "Un nœud de ronces noires serré autour d'un cœur d'épines qui rougeoie.", ("RONCE", 6, "CŒUR DE RONCE", 1)),
     ("eq_ronce_ring", "ANNEAU DE RONCE", "ronce", "ring", "flat_dmg", [1, 2, 3, 4, 5], "thorns", [1, 1, 2, 2, 3],
-     "Une tige de ronce enroulée sur elle-même ; ses épines piquent qui s'approche trop.", ("RONCE", 8, "FEUILLE DE CHAT MOUSSE", 4)),
+     "Une tige de ronce enroulée sur elle-même ; ses épines piquent qui s'approche trop.", ("RONCE", 6, "FEUILLE DE CHAT MOUSSE", 4)),
     ("eq_ronce_belt", "CEINTURE TRESSÉE", "ronce", "belt", "thorns", [2, 3, 4, 5, 7], "", None,
-     "Des ronces tressées serré, fermées par un nœud d'épines encore chaud.", ("RONCE ÉPINEUSE", 14, "", None)),
+     "Des ronces tressées serré, fermées par un nœud d'épines encore chaud.", ("RONCE ÉPINEUSE", 10, "", None)),
     ("eq_ronce_boots", "BOTTES ÉPINEUSES", "ronce", "boots", "thorns", [1, 2, 3, 4, 5], "flat_dmg", [1, 1, 2, 2, 3],
-     "Du cuir d'écorce hérissé d'épines rougies : on ne les frappe pas impunément.", ("RONCE ÉPINEUSE", 10, "ÉCORCE LUNAIRE", 4)),
+     "Du cuir d'écorce hérissé d'épines rougies : on ne les frappe pas impunément.", ("RONCE ÉPINEUSE", 8, "ÉCORCE LUNAIRE", 4)),
     ("eq_ronce_cape", "CAPE DE RONCES NOIRES", "ronce", "cape", "flat_dmg", [1, 2, 2, 3, 4], "thorns", [1, 2, 3, 4, 5],
-     "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.", ("RONCE ÉCARLATE", 12, "MÛRE", 1)),
+     "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.", ("RONCE ÉCARLATE", 9, "MÛRE", 1)),
     ("eq_myc_amulet", "AMULETTE DE SPORES", "myc", "amulet", "poison", [5, 7, 9, 11, 14], "pct_res", [1, 1, 2, 2, 3],
      "Un petit chapeau violet serti de racines ; il souffle des spores à chaque tir.", ("SPORES DE CHAMPIGNARD", 8, "CŒUR DE MYCÉLIUM", 1)),
     ("eq_myc_ring", "ANNEAU MYCÉLIEN", "myc", "ring", "pct_res", [2, 3, 4, 5, 6], "flat_res", [0, 0, 1, 1, 1],
@@ -92,35 +92,35 @@ EQUIP = [
     ("eq_faon_cape", "CAPE DE VELOURS LUNAIRE", "faon", "cape", "hp", [12, 16, 21, 27, 34], "loot", [5, 7, 10, 13, 18],
      "Un velours lunaire, et deux petits bois sur la capuche.", ("VELOURS LUNAIRE", 3, "", None)),
     # --- panoplies neutres
-    ("eq_voy_amulet", "BOUSSOLE DU VOYAGEUR", "voyageur", "amulet", "st_earth", [2, 3, 4, 5, 6], "st_fire", [1, 2, 2, 3, 4],
+    ("eq_voy_amulet", "BOUSSOLE DU VOYAGEUR", "voyageur", "amulet", "st_earth", [8, 12, 17, 23, 30], "st_fire", [5, 8, 11, 15, 20],
      "Une boussole de laiton au bout d'un cordon de cuir ; son aiguille tremble vers l'aventure.", ("MINERAI DE BRAISE", 6, "ÉCORCE LUNAIRE", 6)),
-    ("eq_voy_ring", "ANNEAU DE CUIVRE", "voyageur", "ring", "st_earth", [1, 2, 3, 4, 5], "", None,
+    ("eq_voy_ring", "ANNEAU DE CUIVRE", "voyageur", "ring", "st_earth", [6, 9, 13, 18, 24], "", None,
      "Un anneau de cuivre martelé serti d'un petit éclat d'ambre.", ("MINERAI DE BRAISE", 8, "RÉSINE D'AMBRE", 2)),
-    ("eq_voy_belt", "CEINTURE DE ROUTE", "voyageur", "belt", "st_fire", [2, 3, 4, 6, 8], "", None,
+    ("eq_voy_belt", "CEINTURE DE ROUTE", "voyageur", "belt", "st_fire", [8, 12, 17, 23, 30], "", None,
      "Du cuir épais, des bourses partout : tout ce qu'il faut pour la route.", ("RACINE NOUEUSE", 10, "ÉCORCE LUNAIRE", 6)),
-    ("eq_voy_boots", "BOTTES DE MARCHE", "voyageur", "boots", "st_fire", [1, 2, 3, 4, 5], "st_earth", [1, 1, 2, 2, 3],
+    ("eq_voy_boots", "BOTTES DE MARCHE", "voyageur", "boots", "st_fire", [5, 8, 11, 15, 20], "st_earth", [4, 6, 9, 12, 16],
      "Rapiécées cent fois, et toujours prêtes pour cent lieues de plus.", ("RACINE NOUEUSE", 8, "FEUILLE DE CHAT MOUSSE", 8)),
-    ("eq_voy_cape", "CAPE DE VOYAGE", "voyageur", "cape", "st_earth", [2, 3, 4, 5, 7], "st_fire", [2, 3, 4, 5, 7],
+    ("eq_voy_cape", "CAPE DE VOYAGE", "voyageur", "cape", "st_earth", [8, 12, 17, 23, 30], "st_fire", [8, 12, 17, 23, 30],
      "Une cape de laine verte délavée par la pluie et le soleil, fermée d'une agrafe de laiton.", ("CROC D'ÉCORCE", 8, "BAIES DE CRÉPUSCULE", 4)),
-    ("eq_erm_amulet", "LARME DE SAULE", "ermite", "amulet", "st_water", [2, 3, 4, 5, 6], "hp", [5, 7, 9, 12, 15],
+    ("eq_erm_amulet", "LARME DE SAULE", "ermite", "amulet", "st_water", [8, 12, 17, 23, 30], "hp", [20, 30, 42, 56, 75],
      "Une goutte de cristal bleu tenue par une branche de saule argentée.", ("FLEUR D'AURORE", 4, "QUARTZ LUNAIRE", 1)),
-    ("eq_erm_ring", "ANNEAU DE ROSÉE", "ermite", "ring", "st_water", [1, 2, 3, 4, 5], "", None,
+    ("eq_erm_ring", "ANNEAU DE ROSÉE", "ermite", "ring", "st_water", [6, 9, 13, 18, 24], "", None,
      "Du bois pâle tressé, une perle de rosée qui ne sèche jamais.", ("FLEUR D'AURORE", 3, "ÉCORCE LUNAIRE", 6)),
-    ("eq_erm_belt", "CORDELIÈRE D'HERBES", "ermite", "belt", "st_fire", [2, 3, 4, 5, 6], "st_water", [1, 1, 2, 2, 3],
+    ("eq_erm_belt", "CORDELIÈRE D'HERBES", "ermite", "belt", "st_fire", [8, 12, 17, 23, 30], "st_water", [4, 6, 9, 12, 16],
      "Une corde tressée où pendent des bouquets d'herbes séchées et de petites fioles.", ("FEUILLE DE CHAT MOUSSE", 12, "BAIES DE CRÉPUSCULE", 3)),
-    ("eq_erm_boots", "SANDALES DE L'ERMITE", "ermite", "boots", "st_water", [1, 2, 2, 3, 4], "st_fire", [1, 1, 2, 3, 4],
+    ("eq_erm_boots", "SANDALES DE L'ERMITE", "ermite", "boots", "st_water", [5, 8, 11, 15, 20], "st_fire", [5, 8, 11, 15, 20],
      "Semelles de bois, bandes de tissu bleu et un peu de mousse : on n'entend pas ses pas.", ("RÉSINE D'AMBRE", 3, "ÉCORCE LUNAIRE", 8)),
-    ("eq_erm_cape", "ROBE DE L'ERMITE", "ermite", "cape", "st_water", [3, 4, 5, 6, 8], "hp", [8, 11, 14, 18, 24],
+    ("eq_erm_cape", "ROBE DE L'ERMITE", "ermite", "cape", "st_water", [10, 15, 21, 28, 36], "hp", [30, 45, 62, 82, 105],
      "Une longue robe gris-bleu doublée d'écorce, brodée de runes qui luisent la nuit.", ("CHAMPIGNON LUMINESCENT", 3, "FLEUR D'AURORE", 4)),
-    ("eq_cha_amulet", "CROC DU CHASSEUR", "chasseur", "amulet", "crit", [1, 1.5, 2, 2.5, 3], "crit_dmg", [5, 7, 9, 12, 15],
+    ("eq_cha_amulet", "CROC DU CHASSEUR", "chasseur", "amulet", "crit", [3, 4, 5, 6, 8], "crit_dmg", [15, 22, 30, 40, 52],
      "Un énorme croc blanc noué de cordon rouge ; un éclat rouge y palpite à chaque tir.", ("CROC D'ÉCORCE", 10, "ŒIL D'AMBRE", 1)),
-    ("eq_cha_ring", "ŒIL DE FAUCON", "chasseur", "ring", "crit", [1, 1, 2, 2, 3], "", None,
+    ("eq_cha_ring", "ŒIL DE FAUCON", "chasseur", "ring", "crit", [3, 4, 5, 7, 9], "", None,
      "Une gemme dorée à pupille fendue, sertie d'acier sombre : rien ne lui échappe.", ("ŒIL D'AMBRE", 1, "MINERAI DE BRAISE", 8)),
-    ("eq_cha_belt", "CARTOUCHIÈRE", "chasseur", "belt", "crit_dmg", [8, 11, 14, 18, 22], "", None,
+    ("eq_cha_belt", "CARTOUCHIÈRE", "chasseur", "belt", "crit_dmg", [20, 30, 42, 56, 72], "", None,
      "Des rangées de balles rougeoyantes et un couteau à dépecer.", ("DÉFENSE ANCESTRALE", 1, "RACINE NOUEUSE", 10)),
-    ("eq_cha_boots", "BOTTES DE TRAQUE", "chasseur", "boots", "st_air", [2, 3, 4, 5, 6], "crit", [0.5, 0.5, 1, 1, 1.5],
+    ("eq_cha_boots", "BOTTES DE TRAQUE", "chasseur", "boots", "st_air", [8, 12, 17, 23, 30], "crit", [2, 2.5, 3, 4, 5],
      "Du feutre gris et de la fourrure : la proie n'entend rien venir.", ("CROC D'ÉCORCE", 8, "FEUILLE DE CHAT MOUSSE", 10)),
-    ("eq_cha_cape", "MANTEAU DE PLUMES", "chasseur", "cape", "crit_dmg", [6, 9, 12, 15, 20], "crit", [1, 1, 1.5, 2, 2],
+    ("eq_cha_cape", "MANTEAU DE PLUMES", "chasseur", "cape", "crit_dmg", [18, 27, 37, 49, 64], "crit", [2, 3, 4, 5, 6],
      "Des plumes noires et pourpres agrafées d'os : la cape des grands chasseurs.", ("DÉFENSE ANCESTRALE", 2, "ŒIL D'AMBRE", 2)),
 ]
 EQ_THRESH = {"ronce": [20, 60, 150, 300], "myc": [30, 90, 200, 400], "faon": [20, 60, 150, 300],
@@ -1189,6 +1189,8 @@ r = section(ws, 4, "Réglages")
 r = params(ws, r, [
     ("Résistance (%) : plafond", 60, "%", "La résistance en pourcentage ne dépasse jamais cette valeur.", "equip.pct_res_cap"),
     ("Empoisonnement : durée", 3, "s", "Les dégâts du poison sont répartis sur cette durée (un tic toutes les 0,5 s).", "equip.poison_time"),
+    ("Suppression : ressources rendues (objet niveau 1)", 70, "% du coût", "Supprimer un exemplaire (fiche de l'objet, bouton SUPPRIMER) rend cette part des ressources de sa recette (arrondi en dessous).", "equip.recycle_lv1"),
+    ("Suppression : ressources rendues (objet niveau 5)", 150, "% du coût", "Entre les deux : progression régulière (70, 90, 110, 130, 150). Au-delà de 100 % : on récupère plus que le coût.", "equip.recycle_max"),
 ])
 r = section(ws, r, "Caractéristiques des équipements (lues par le jeu)")
 table_mark(ws, r, "equip_stats")
@@ -1208,6 +1210,7 @@ ws.cell(row=r, column=1, value=("Points de panoplie = somme des niveaux des obje
                                 "1 objet niveau 3 = 3 points ; 1 niveau 3 + 2 niveau 1 = 5 points). Bonus entiers pour les points fixes "
                                 "(arrondi à l'inférieur), au dixième pour les %.")).font = NOTE
 r += 1
+ws.cell(row=r + 1, column=1, value="Échelle : plus le niveau requis est haut, plus les caractéristiques sont fortes (personnages prévus jusqu'au niveau 200 : un palier d'élément = +1 % ; 5 points par niveau).").font = NOTE
 ws.cell(row=r, column=1, value="Niveau requis : niveau du personnage à partir duquel l'objet peut être équipé. Objectifs possibles : kill_bramble (Ronceux vaincus), kill_champi (Champignards vaincus), kill (tout monstre vaincu), harvest (récoltes réussies). Ils ne comptent que si l'objet est porté.").font = NOTE
 r += 2
 r = section(ws, r, "Objets (lus par le jeu)")
@@ -1460,16 +1463,16 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
          ("POTION DE RÉSURRECTION", "Une fiole ailée de lumière dorée, où flotte une plume de phénix. Activée, elle te relève sur place quand tu tombes, avec un peu de vie.",
           "Pas encore obtenable (menu TEST).", "oui", "potion_revive"),
          ("POTION DE SPHÈRE", "Une fiole ronde où flotte une petite sphère turquoise. À peine bue, la sphère de la stèle t'appelle et tu réapparais devant elle.",
-          "Pas encore obtenable (menu TEST).", "oui", "potion_orb"),
+          "Table de création (herboriste niveau 5).", "oui", "potion_orb"),
          ("POTION DE SOIN", "Restaure {soin} PV, sans dépasser le maximum.", "Table de création (herboriste).", "oui", "potion_heal"),
-         ("FILET DE CHANVRE", "Un filet de corde tressée, lesté de petites pierres. À équiper en ARME 2 : on le lance (tir) sur un animal pour le capturer. Chances : chat mousse {net_basic_moss}, faon lunaire {net_basic_fawn}.",
+         ("FILET DE CHANVRE", "Un filet de corde tressée, lesté de petites pierres. À équiper en ARME 2 : on le lance (tir) sur un animal pour le capturer. Chances : chat mousse {net_basic_moss}, faon lunaire {net_basic_fawn}, Ronceux {net_basic_bramble} (moins si le monstre est de haut niveau).",
           "Table de création (bricoleur niveau 1).", "non", "net_basic"),
-         ("FILET LUNAIRE", "Un filet fin de velours lunaire, aux mailles qui brillent. À équiper en ARME 2. Chances : chat mousse {net_fine_moss}, faon lunaire {net_fine_fawn}.",
+         ("FILET LUNAIRE", "Un filet fin de velours lunaire, aux mailles qui brillent. À équiper en ARME 2. Chances : chat mousse {net_fine_moss}, faon lunaire {net_fine_fawn}, Ronceux {net_fine_bramble} (moins si le monstre est de haut niveau).",
           "Table de création (bricoleur niveau 5).", "non", "net_fine"),
          ("PERLE DE MOUSSE", "Une perle verte et tiède, roulée en secret par un chat mousse heureux. Très rare.",
           "Enclos : chat mousse (rare).", "non", "moss_pearl"),
          ("POTION DE RÉINITIALISATION I", "Une fiole au liquide tourbillonnant qui efface ce que ton corps a appris : tous les points de caractéristiques investis te sont rendus. Jusqu'au niveau {reset1}.",
-          "Pas encore obtenable (menu TEST).", "oui", "potion_reset1"),
+          "Table de création (herboriste niveau 10).", "oui", "potion_reset1"),
          ("POTION DE RÉINITIALISATION II", "Une fiole au liquide tourbillonnant qui efface ce que ton corps a appris : tous les points de caractéristiques investis te sont rendus. Jusqu'au niveau {reset2}.",
           "Pas encore obtenable (menu TEST).", "oui", "potion_reset2"),
          ("POTION DE RÉINITIALISATION III", "Une fiole au liquide tourbillonnant qui efface ce que ton corps a appris : tous les points de caractéristiques investis te sont rendus. Jusqu'au niveau {reset3}.",
@@ -1581,7 +1584,11 @@ for c_, v in enumerate(["CLÉ DE LA BAUGE", "RACINE NOUEUSE", 4, "DÉFENSE ANCES
     put(ws, rr + 5, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
 for c_, v in enumerate(["CLÉ MYCÉLIENNE", "SPORES DE CHAMPIGNARD", 6, "CŒUR DE MYCÉLIUM", 1, 1, "", "bricoleur", 20, 3]):
     put(ws, rr + 6, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
-r += 11 + len(EQUIP)
+for c_, v in enumerate(["POTION DE SPHÈRE", "FEUILLE DE CHAT MOUSSE", 6, "ÉCORCE LUNAIRE", 2, 1, "", "herboriste", 5, 2]):
+    put(ws, rr + 7, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
+for c_, v in enumerate(["POTION DE RÉINITIALISATION I", "CŒUR DE RONCE", 1, "FEUILLE DE CHAT MOUSSE", 8, 1, "", "herboriste", 10, 4]):
+    put(ws, rr + 8, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
+r += 13 + len(EQUIP)
 ws.cell(row=r, column=1, value="Métier « herboriste » (potions) ou « bricoleur » (filets, équipements, clé) : recette fabriquée à la TABLE DE CRÉATION, rangée par métier ; « Niveau du métier » : niveau requis ; « XP du métier » : expérience par exemplaire fabriqué. Sans métier : à la sphère (munitions du pistolet).").font = NOTE
 r += 1
 ws.cell(row=r, column=1, value="Équipements : niveau de bricoleur = niveau requis de l'objet (onglet Équipements). Herboriste : la recette coûte moins cher avec le niveau (onglet Métiers).").font = NOTE
@@ -1655,6 +1662,10 @@ r = params(ws, r, [
     ("Filet de chanvre : chance sur un faon lunaire", 0.15, "%", "", "nets.net_basic.fawn"),
     ("Filet lunaire : chance sur un chat mousse", 1.0, "%", "", "nets.net_fine.moss"),
     ("Filet lunaire : chance sur un faon lunaire", 0.5, "%", "", "nets.net_fine.fawn"),
+    ("Filet de chanvre : chance sur un Ronceux", 0.15, "%", "Toute variante, sauf le boss (Ronceux alpha). Le Ronceux capturé est un simple RONCEUX (pas de variante).", "nets.net_basic.bramble"),
+    ("Filet lunaire : chance sur un Ronceux", 0.3, "%", "", "nets.net_fine.bramble"),
+    ("Monstres : malus de capture par niveau", 0.04, "%", "Chance × (1 − ce nombre × (niveau du monstre − 1)) : Ronceux niveau 6 avec 4 % → chance × 0,8.", "nets.level_pen"),
+    ("Monstres : malus de capture plancher", 0.25, "%", "La chance n'est jamais multipliée par moins que ça (monstres de très haut niveau).", "nets.level_min"),
     ("Vitesse du filet lancé", 16, "m/s", "Il retombe en cloche (gravité).", "nets.speed"),
     ("Rayon de prise", 1.3, "m", "Un animal à moins de cette distance du filet quand il touche est pris (ou s'échappe).", "nets.radius"),
     ("Délai entre deux lancers", 0.9, "s", "", "nets.cd"),
@@ -1668,6 +1679,11 @@ r = params(ws, r, [
     ("Pas de la courbe d'XP (animal)", 8, "XP", "Avec 20 et 8 : niveau 10 en ~470 XP, niveau 50 en ~10 400 XP, niveau 100 en ~41 000 XP (le personnage : 40 XP pour son niveau 2, ~86 000 XP pour son niveau 21).", "pets.xp_step"),
     ("Chat mousse : PV par niveau", 1, "PV", "Compagnon : + ce nombre × (niveau − 1) PV maximum (niveau 2 : +1 ... niveau 100 : +99).", "pets.moss.hp"),
     ("Faon lunaire : butin par niveau", 0.2, "% butin", "Compagnon : + ce nombre × (niveau − 1) % de butin.", "pets.fawn.loot"),
+    ("Ronceux : niveaux par bonus", 5, "niv.", "Compagnon : +1 dommage fixe et +1 renvoi de dommages tous les ce nombre de niveaux (niveau 5 : +1, niveau 100 : +20).", "pets.bramble.lv_step"),
+    ("Ronceux (enclos) : chance de RONCE", 0.5, "%", "Chaque production de Ronceux est une ronce : RONCE, ÉPINEUSE ou ÉCARLATE selon ces chances (total 100 %).", "pets.bramble.thorn1"),
+    ("Ronceux (enclos) : chance de RONCE ÉPINEUSE", 0.3, "%", "", "pets.bramble.thorn2"),
+    ("Ronceux (enclos) : chance de RONCE ÉCARLATE", 0.2, "%", "", "pets.bramble.thorn3"),
+    ("Taille du Ronceux apprivoisé", 0.55, "×", "× la taille du Ronceux sauvage (compagnon et enclos).", "pets.bramble.model_scale"),
     ("Faon lunaire : points de panoplie du faon", 1, "pts", "Compagnon : compte comme ce nombre de points dans la panoplie du faon lunaire (quel que soit son niveau).", "pets.fawn.set_points"),
 ])
 r = section(ws, r, "Compagnon qui te suit (visuel seulement : ni PV, ni collision, pas attaquable)")
@@ -1687,7 +1703,8 @@ table_mark(ws, r, "pets")
 header(ws, r, ["Identifiant", "Animal", "Ressource produite", "Temps de production (s)", "Ressource rare", "Chance rare par production",
                "Accélération par niveau", "Chance rare en plus par niveau"])
 PETS = [("moss", "CHAT MOUSSE", "FEUILLE DE CHAT MOUSSE", 60, "PERLE DE MOUSSE", 0.001, 0.01, 0.00002),
-        ("fawn", "FAON LUNAIRE", "VELOURS LUNAIRE", 120, "BOIS DE LUNE", 0.005, 0.01, 0.00005)]
+        ("fawn", "FAON LUNAIRE", "VELOURS LUNAIRE", 120, "BOIS DE LUNE", 0.005, 0.01, 0.00005),
+        ("bramble", "RONCEUX", "RONCE", 90, "CŒUR DE RONCE", 0.003, 0.01, 0.00003)]
 for i_, row_v in enumerate(PETS):
     for c_, v in enumerate(row_v):
         put(ws, r + 1 + i_, c_ + 1, v, GREY if c_ == 0 else BLUE, align=Alignment(horizontal="center") if c_ in (3, 5, 6, 7) else None,

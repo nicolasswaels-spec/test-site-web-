@@ -47,6 +47,8 @@ var craft_icon: TextureRect
 var craft_name: Label
 var craft_desc: Label
 var craft_cost: Label
+var craft_tiles: VBoxContainer   # ingrédients en grosses cases (cost_tiles.gd)
+const CostTiles = preload("res://scripts/cost_tiles.gd")
 var craft_spin   # qty_picker.gd (sélecteur − / + / MAX, souris et manette)
 const QtyPicker = preload("res://scripts/qty_picker.gd")
 var craft_make: Button
@@ -291,7 +293,12 @@ func _ready() -> void:
 	right.add_child(travel_b)
 	launch_b = _button("⚔  LANCER LA DÉFENSE", 28, true)
 	launch_b.custom_minimum_size = Vector2(0, 74)
-	launch_b.pressed.connect(func(): launch_requested.emit())
+	launch_b.pressed.connect(func():   # confirmation avant de lancer le mini-jeu
+		if p != null and p.get("hud") != null:
+			p.hud.confirm("LANCER LA DÉFENSE", "Lancer la défense de la sphère ?\nLes vagues de squelettes arrivent aussitôt.",
+				func(): launch_requested.emit())
+		else:
+			launch_requested.emit())
 	right.add_child(launch_b)
 	launch_note = _label("Protège la sphère contre les vagues de squelettes (mini-jeu).", 15, Color(0.6, 0.65, 0.75), true)
 	right.add_child(launch_note)
@@ -402,23 +409,8 @@ func _refresh_offer() -> void:
 	var cost := Prog.rankup_cost()
 	var ok := true
 	for k in cost:
-		var it: Dictionary = Items.LIST[k]
-		var have := Items.count(p, k)
-		var need := int(cost[k])
-		ok = ok and have >= need
-		var r := HBoxContainer.new()
-		r.add_theme_constant_override("separation", 10)
-		rank_box.add_child(r)
-		var ic := TextureRect.new()
-		ic.texture = load(it["icon"])
-		ic.custom_minimum_size = Vector2(44, 44)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		r.add_child(ic)
-		var l := _label("%d × %s   (%d / %d)" % [need, String(it["name"]).to_lower(), mini(have, need), need], 17,
-			Color(0.6, 1.0, 0.7) if have >= need else Color(1.0, 0.6, 0.5), false)
-		l.autowrap_mode = TextServer.AUTOWRAP_OFF
-		r.add_child(l)
+		ok = ok and Items.count(p, k) >= int(cost[k])
+	rank_box.add_child(CostTiles.make(cost, p, 1, 56))
 	rankup_btn = _button("PASSER AU RANG %s" % nxt, 20, true)
 	rankup_btn.custom_minimum_size = Vector2(0, 58)
 	rankup_btn.disabled = not ok
@@ -679,23 +671,7 @@ func _refresh_rifle() -> void:
 		return
 	for k in rifle_craft_cost.get_children():
 		k.queue_free()
-	for k in AD.RIFLE_CRAFT:
-		var it: Dictionary = Items.LIST[k]
-		var have := Items.count(p, k)
-		var need := int(AD.RIFLE_CRAFT[k])
-		var r := HBoxContainer.new()
-		r.add_theme_constant_override("separation", 8)
-		var ic := TextureRect.new()
-		ic.texture = load(it["icon"])
-		ic.custom_minimum_size = Vector2(40, 40)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		r.add_child(ic)
-		var l := _label("%d × %s  (%d / %d)" % [need, String(it["name"]).to_lower(), mini(have, need), need], 18,
-			Color(0.6, 1.0, 0.7) if have >= need else Color(1.0, 0.6, 0.5), false)
-		l.autowrap_mode = TextServer.AUTOWRAP_OFF
-		r.add_child(l)
-		rifle_craft_cost.add_child(r)
+	rifle_craft_cost.add_child(CostTiles.make(AD.RIFLE_CRAFT, p, 1, 60))
 	rifle_craft_btn.disabled = not rifle_affordable()
 
 
@@ -791,23 +767,7 @@ func _refresh_cards(cards: Dictionary) -> void:
 			(c["buy"] as Button).visible = false
 			continue
 		(c["effect"] as Label).text = _upg_effect(u, b)
-		for k in u["cost"]:
-			var it: Dictionary = Items.LIST[k]
-			var have := Items.count(p, k)
-			var need := int(u["cost"][k])
-			var r := HBoxContainer.new()
-			r.add_theme_constant_override("separation", 6)
-			var ic := TextureRect.new()
-			ic.texture = load(it["icon"])
-			ic.custom_minimum_size = Vector2(30, 30)
-			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			r.add_child(ic)
-			var l := _label("%d × %s  (%d / %d)" % [need, String(it["name"]).to_lower(), mini(have, need), need], 14,
-				Color(0.6, 1.0, 0.7) if have >= need else Color(1.0, 0.6, 0.5), false)
-			l.autowrap_mode = TextServer.AUTOWRAP_OFF
-			r.add_child(l)
-			(c["cost"] as Control).add_child(r)
+		(c["cost"] as Control).add_child(CostTiles.make(u["cost"], p, 1, 40))
 		var lock := Prog.upgrade_lock(u)
 		(c["lock"] as Label).text = ("VERROUILLÉ · " + lock) if lock != "" else ""
 		(c["buy"] as Button).visible = true
@@ -890,7 +850,9 @@ func _build_craft(col: VBoxContainer) -> void:
 	craft_detail.add_child(craft_name)
 	craft_desc = _label("", 18, Color(0.78, 0.82, 0.9), true)
 	craft_detail.add_child(craft_desc)
-	craft_cost = _label("", 18, RUNE, true)
+	craft_tiles = VBoxContainer.new()
+	craft_detail.add_child(craft_tiles)
+	craft_cost = _label("", 15, RUNE, true)
 	craft_detail.add_child(craft_cost)
 	var qrow := HBoxContainer.new()
 	qrow.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -987,16 +949,17 @@ func _update_recipe() -> void:
 		var v: Array = E.values(recipe["id"], 1)
 		var st: String = E.fmt(d["stat1"], v[0]) + (("  ·  " + E.fmt(d["stat2"], v[1])) if d["stat2"] != "" and v[1] > 0.0 else "")
 		craft_desc.text = "%s\n%s · %s\nNiveau 1 : %s%s" % [it["desc"], "Panoplie " + E.set_short(d["set"]),
-			String(E.SLOT_NAMES.get(d["slot"], "")).capitalize(), st, "\nDÉJÀ POSSÉDÉ (un seul exemplaire)" if Items.count(p, recipe["id"]) > 0 else ""]
+			String(E.SLOT_NAMES.get(d["slot"], "")).capitalize(), st, ""]
 	craft_spin.set_range(1, maxi(1, Items.max_craft(p, recipe)))
 	var n := int(craft_spin.value)
-	var parts: Array[String] = []
 	var rc := Items.cost(recipe)
-	for k in rc:
-		parts.append("%d × %s (tu en as %d)" % [int(rc[k]) * n, Items.LIST[k]["name"].to_lower(), Items.count(p, k)])
-	craft_cost.text = "Coût : " + ", ".join(parts)
+	for c in craft_tiles.get_children():
+		craft_tiles.remove_child(c)
+		c.queue_free()
+	craft_tiles.add_child(CostTiles.make(rc, p, n, 64))
+	craft_cost.text = ""
 	if rc != recipe["cost"]:
-		craft_cost.text += "\n(herboriste niveau %d : coût réduit)" % Items.Jobs.level("herb")
+		craft_cost.text += "(herboriste niveau %d : coût réduit)" % Items.Jobs.level("herb")
 	craft_make.disabled = Items.max_craft(p, recipe) < n
 	var q := int(recipe.get("qty", 1))
 	craft_make.text = "FABRIQUER ×%d" % n + ("  (%d %s)" % [n * q, it["name"].to_lower()] if q > 1 else "")

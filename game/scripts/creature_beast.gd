@@ -223,10 +223,7 @@ func _die(by: Node3D = null) -> void:
 func _give_loot(by: Node3D) -> void:
 	if by == null or not by.has_method("add_resource"):
 		return
-	var It = load("res://scripts/items.gd")
 	for e in AD.LOOT.get(kind, []) + (Variants.loot(kind, variant) if Variants.has(kind) else []):
-		if It.LIST.get(e["item"], {}).get("equip", false) and It.count(by, e["item"]) > 0:
-			continue
 		var k := Prog.roll_drops(Prog.drop_rate(float(e["chance"])))
 		var q := 0
 		for j in k:

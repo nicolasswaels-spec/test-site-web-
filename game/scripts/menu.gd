@@ -289,6 +289,7 @@ func _build_ui() -> void:
 			Settings.quests_done = {}
 			Settings.equipped = {}
 			Settings.equip_prog = {}
+			Settings.equip_spares = {}
 			Settings.side_quests = {}
 			Settings.zone2_unlocked = false
 			Settings.quest_track = {}
@@ -323,6 +324,7 @@ func _build_ui() -> void:
 			Settings.quests_done = {}
 			Settings.equipped = {}
 			Settings.equip_prog = {}
+			Settings.equip_spares = {}
 			Settings.side_quests = {}
 			Settings.zone2_unlocked = false
 			Settings.quest_track = {}

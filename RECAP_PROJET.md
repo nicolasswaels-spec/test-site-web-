@@ -812,3 +812,31 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - Butin du Ronceux vérifié (3 000 Ronceux simulés, CHANCE 0) : RONCE 27,6 % des Ronceux de base (25 % attendu),
   RONCE ÉPINEUSE / ÉCARLATE ~25 % de leurs variantes, CŒUR DE RONCE 4,7 % de tous (5 %), équipements ~1 %. La RONCE
   « classique » ne tombe que du Ronceux de base (~52 % des Ronceux) : ~13 % des Ronceux tués, contre 5 % de cœurs.
+
+## Confirmation de défense, équipements multiples et recyclage, création lisible, potions, quêtes, Ronceux capturables
+- LANCER LA DÉFENSE (sphère) : boîte de confirmation (hud.confirm) avant de lancer le mini-jeu.
+- ÉQUIPEMENTS EN PLUSIEURS EXEMPLAIRES (plus de limite à un : fabrication et butin) ; chaque exemplaire a son niveau.
+  Settings.equip_prog[id] = exemplaire actif (porté), Settings.equip_spares[id] = les autres [{lv, n}] (nouvelle clé
+  « progression/equipement_exemplaires », remise à zéro dans les deux blocs de menu.gd). Nombre = quantité en inventaire.
+  Equip.copies / select_copy / recycle_pct / recycle_gain / recycle. Fiche (PERSONNAGE) : bouton « EXEMPLAIRE n/N ▸ »
+  (si plusieurs), « PORTER CELUI-CI », SUPPRIMER (confirmation) → rend equip.recycle_lv1 (70 %) à equip.recycle_max
+  (150 %) du coût de la recette selon le niveau de l'exemplaire (70/90/110/130/150, arrondi en dessous).
+- Recettes de la Ronce noire moins chères (RONCE 8→6, ÉPINEUSE 14→10 et 10→8, ÉCARLATE 12→9).
+- cost_tiles.gd : coûts en cases (icône, GROS « ×N », « possédé / requis » vert ou rouge) partout : table de création,
+  sphère (CRÉATION, fusil, améliorations, passage de rang).
+- TABLE DE CRÉATION refaite : grille de cases (icône, nom, « NIV. n » si verrouillée, ✓ si fabricable, couleur de
+  panoplie), filtres BRICOLEUR (TOUT, FABRICABLE, ÉQUIPEMENTS, FILETS, CLÉS ET AUTRES) / HERBORISTE (TOUT, FABRICABLE),
+  détail : icône + nom, ingrédients en grosses cases.
+- POTIONS fabricables (herboriste) : POTION DE SPHÈRE niv. 5 (6 feuilles + 2 écorces), POTION DE RÉINITIALISATION I
+  niv. 10 (1 cœur de ronce + 8 feuilles).
+- PANOPLIES NEUTRES nettement renforcées (×3 à ×5 ; bonus de panoplie VOYAGEUR/ERMITE 2 paliers par point, CHASSEUR
+  0,8 % crit + 3 % dégâts crit par point). Règle notée au classeur : plus le niveau requis est haut, plus c'est fort.
+- 6 QUÊTES D'HABITANTS en plus (tools/npc_quests_defs.py) : LE POTAGER RAVAGÉ (Germain, sangliers ×6), DU VELOURS POUR
+  LA TISSERANDE (Agathe, velours ×3), L'ÉCLAIREUR DISPARU (capitaine Roland, explorer le moulin), LE MIEL D'AURORE
+  (Barnabé, fleurs d'aurore ×4), LES ÉPINEUX DE LA BERGÈRE (Solène, Ronceux épineux ×6), LA CARTE DU CARTOGRAPHE
+  (Émile, explorer le lac de l'ouest). Positions vérifiées hors de l'eau.
+- RONCEUX CAPTURABLES au filet (toutes variantes sauf l'alpha/boss ; groupe « capturable », species « bramble ») :
+  chances nets.net_basic.bramble 15 % / nets.net_fine.bramble 30 %, × (1 − nets.level_pen × (niveau − 1)), plancher
+  nets.level_min. Capturé = simple RONCEUX (pets.gd, modèle bramble.glb réduit). Enclos (90 s) : une ronce par
+  production, RONCE 50 % / ÉPINEUSE 30 % / ÉCARLATE 20 % (pets.bramble.thorn1..3), rare CŒUR DE RONCE. Compagnon :
+  +1 dommage fixe et +1 renvoi tous les pets.bramble.lv_step (5) niveaux (Pets.equip_stat, ajouté à Equip.stat).

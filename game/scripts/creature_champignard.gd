@@ -937,6 +937,5 @@ class Ring extends Node3D:
 
 
 ## Équipement déjà possédé (il ne tombe qu'une fois).
-func _is_owned_equip(by: Node, item: String) -> bool:
-	var It = load("res://scripts/items.gd")
-	return It.LIST.get(item, {}).get("equip", false) and It.count(by, item) > 0
+func _is_owned_equip(_by: Node, _item: String) -> bool:
+	return false   # plusieurs exemplaires autorisés (chacun son niveau)

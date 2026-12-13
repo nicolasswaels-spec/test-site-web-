@@ -205,7 +205,7 @@ func _detail() -> void:
 		d_xp.text = "Expérience %d / %d (équipé : autant que toi)" % [int(pt["xp"]), Pets.need(lv)]
 	var d: Dictionary = AD.PETS[pt["sp"]]
 	var Items = load("res://scripts/items.gd")
-	var t := "[color=#ffd98a]COMPAGNON[/color] : %s\n" % (Pets.bonus_text(pt) if lv > 1 or pt["sp"] == "fawn" else "aucun bonus au niveau 1 (+%s au niveau 2)" % Pets.bonus_text(pt, 2))
+	var t := "[color=#ffd98a]COMPAGNON[/color] : %s\n" % (Pets.bonus_text(pt) if lv > 1 or pt["sp"] == "fawn" or (pt["sp"] == "bramble" and Pets.bramble_pts(lv) > 0) else "aucun bonus au niveau 1 (+%s au niveau 2)" % Pets.bonus_text(pt, 2))
 	t += "[color=#ffd98a]ENCLOS[/color] : 1 %s toutes les %d s, rare : %s (%s %%)" % [String(Items.LIST[d["item"]]["name"]).to_lower(), int(round(Pets.prod_time(pt))),
 		String(Items.LIST[d["rare"]]["name"]).to_lower(), String.num(Pets.rare_chance(pt) * 100.0, 2)]
 	if Pets.in_pen(sel):

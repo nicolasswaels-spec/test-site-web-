@@ -131,3 +131,4 @@ Pièges connus (déjà rencontrés) :
 ## Ma demande
 
 [À COMPLÉTER]
+- Non testé en jeu par l'utilisateur : équipements multiples + SUPPRIMER (recyclage), nouvelle table de création, 6 nouvelles quêtes d'habitants, Ronceux capturables (enclos, compagnon). Les 2 nouveaux animaux gentils demandés attendent l'accord pour Meshy (modèles 3D).

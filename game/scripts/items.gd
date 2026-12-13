@@ -97,10 +97,6 @@ static func add(p, id: String, n: int) -> void:
 ## Nombre maximal d'exemplaires qu'on peut fabriquer avec ce qu'on possède.
 static func max_craft(p, recipe: Dictionary) -> int:
 	var m := 9999
-	if LIST.get(recipe["id"], {}).get("equip", false):   # un seul exemplaire de chaque équipement
-		if count(p, recipe["id"]) > 0:
-			return 0
-		m = 1
 	if Jobs.recipe_lock(recipe) != "":
 		return 0
 	var c := cost(recipe)

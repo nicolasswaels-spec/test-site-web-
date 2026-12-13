@@ -12,8 +12,10 @@ extends RefCounted
 
 const AD = preload("res://scripts/adventure_data.gd")
 const Jobs = preload("res://scripts/jobs.gd")
-const ICONS := {"moss": "res://assets/ui/bestiary/moss.png", "fawn": "res://assets/ui/bestiary/fawn.png"}
-const MODELS := {"moss": "res://assets/creatures/moss.glb", "fawn": "res://assets/creatures/fawn.glb"}
+const ICONS := {"moss": "res://assets/ui/bestiary/moss.png", "fawn": "res://assets/ui/bestiary/fawn.png",
+	"bramble": "res://assets/ui/bestiary/bramble.png"}
+const MODELS := {"moss": "res://assets/creatures/moss.glb", "fawn": "res://assets/creatures/fawn.glb",
+	"bramble": "res://assets/creatures/bramble.glb"}
 const NAME_MAX := 16
 const NAMES := ["Mousse", "Pompon", "Lichen", "Brindille", "Noisette", "Plume", "Sylve", "Fougère", "Truffe", "Myrtille",
 	"Grelot", "Lune", "Pistache", "Caillou", "Sorbet", "Zéphyr", "Praline", "Bouleau", "Givre", "Câline"]
@@ -72,6 +74,9 @@ static func make_model(sp: String) -> Node3D:
 	if sp == "moss":
 		inst.rotation.y = PI     # le modèle Meshy regarde vers +Z
 		inst.scale = Vector3.ONE * float(AD.V.get("pets.moss.model_scale", 1.5))
+	elif sp == "bramble":   # Ronceux apprivoisé : même modèle que le monstre, plus petit
+		inst.rotation.y = PI
+		inst.scale = Vector3.ONE * float(AD.V["bramble.scale"]) * float(AD.V["pets.bramble.model_scale"])
 	else:
 		inst.scale = Vector3.ONE * float(AD.V["fawn.scale"]) * float(AD.V.get("pets.fawn.model_scale", 0.8))
 	return inst
@@ -189,9 +194,25 @@ static func set_points(set_id: String) -> int:
 	return int(AD.V["pets.fawn.set_points"])
 
 
+## Ronceux compagnon : +1 dommage fixe et +1 renvoi de dommages tous les pets.bramble.lv_step niveaux.
+static func bramble_pts(lv: int) -> int:
+	return lv / maxi(1, int(AD.V["pets.bramble.lv_step"]))
+
+
+## Caractéristique d'équipement apportée par le compagnon (equipment.gd, Equip.stat).
+static func equip_stat(key: String) -> float:
+	var pt := companion()
+	if pt.is_empty() or pt["sp"] != "bramble" or not key in ["flat_dmg", "thorns"]:
+		return 0.0
+	return float(bramble_pts(int(pt["lv"])))
+
+
 ## « +12 PV maximum » / « +3 % butin · +1 point de panoplie du faon ».
 static func bonus_text(pt: Dictionary, lv := -1) -> String:
 	var l := int(pt["lv"]) if lv < 0 else lv
+	if pt["sp"] == "bramble":
+		var b := bramble_pts(l)
+		return "+%d dommages fixes · +%d renvoi de dommages (+1 tous les %d niveaux)" % [b, b, int(AD.V["pets.bramble.lv_step"])]
 	if pt["sp"] == "moss":
 		return "+%d PV maximum" % int(float(AD.V["pets.moss.hp"]) * (l - 1))
 	var lb := float(AD.V["pets.fawn.loot"]) * (l - 1)
@@ -224,7 +245,8 @@ static func pen_tick(delta: float, hud = null) -> int:
 			pt["t"] = float(pt["t"]) - pt_time
 			var d: Dictionary = AD.PETS[pt["sp"]]
 			var n := Jobs.scale_qty(1, Jobs.pen_bonus())
-			Settings.pen_chest[d["item"]] = int(Settings.pen_chest.get(d["item"], 0)) + n
+			var item: String = pen_item(pt["sp"])
+			Settings.pen_chest[item] = int(Settings.pen_chest.get(item, 0)) + n
 			made += n
 			if randf() < rare_chance(pt):
 				Settings.pen_chest[d["rare"]] = int(Settings.pen_chest.get(d["rare"], 0)) + 1
@@ -232,6 +254,17 @@ static func pen_tick(delta: float, hud = null) -> int:
 	if made > 0:
 		Jobs.on_produce(made, hud)
 	return made
+
+
+## Ressource commune produite : Ronceux = ronce tirée au sort (pets.bramble.thorn1/2/3 : 50 / 30 / 20 %).
+static func pen_item(sp: String) -> String:
+	if sp == "bramble":
+		var w: Array[float] = [float(AD.V["pets.bramble.thorn1"]), float(AD.V["pets.bramble.thorn2"]), float(AD.V["pets.bramble.thorn3"])]
+		var r: float = randf() * (w[0] + w[1] + w[2])
+		if r < w[0]:
+			return "bramble_thorn"
+		return "bramble_thorn2" if r < w[0] + w[1] else "bramble_thorn3"
+	return String(AD.PETS[sp]["item"])
 
 
 static func chest_total() -> int:

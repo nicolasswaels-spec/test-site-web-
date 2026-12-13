@@ -26,6 +26,7 @@ var stat_points := {}          # monde ouvert : points de caractéristiques inve
 var weapon_upg := {}           # monde ouvert : améliorations du pistolet (branche -> niveau)
 var equipped := {}           # monde ouvert : emplacement -> équipement porté (equipment.gd)
 var equip_prog := {}         # monde ouvert : équipement -> {lv, n} (niveau, objectif rempli)
+var equip_spares := {}       # monde ouvert : autres exemplaires d'un équipement -> [{lv, n}, ...] (equipment.gd)
 var quick_slot := ""         # monde ouvert : objet de l'emplacement rapide (croix droite / H), ex. potion_heal
 var jobs := {}               # monde ouvert : métiers (jobs.gd) : id -> {lv, xp}
 var pets := []               # monde ouvert : animaux capturés (pets.gd) : [{id, sp, lv, xp, t}]

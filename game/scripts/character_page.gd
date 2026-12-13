@@ -65,6 +65,9 @@ var d_bar: ProgressBar
 var d_levels: GridContainer
 var d_set: Label
 var d_act: Button
+var d_copy: Button          # exemplaire affiché (plusieurs exemplaires du même objet)
+var d_del: Button           # SUPPRIMER (rend des ressources)
+var sel_copy := 0           # exemplaire affiché : 0 = actif (porté)
 var cur_tab := 0             # 0 : ÉQUIPEMENTS, 1 : CARACTÉRISTIQUES
 var eq_left: Control
 var eq_right: Control
@@ -766,6 +769,20 @@ func _build_equip_box(parent: Control) -> void:
 	d_act.custom_minimum_size = Vector2(108, 44)
 	d_act.add_theme_font_size_override("font_size", 16)
 	d_act.pressed.connect(_toggle_sel)
+	d_copy = _btn(icol, "EXEMPLAIRE 1/1")
+	d_copy.custom_minimum_size = Vector2(108, 34)
+	d_copy.add_theme_font_size_override("font_size", 12)
+	d_copy.tooltip_text = "Tu as plusieurs exemplaires de cet objet : choisis lequel voir, porter ou supprimer."
+	d_copy.pressed.connect(func():
+		var n := Equip.copies(p, sel).size()
+		if n > 1:
+			sel_copy = (sel_copy + 1) % n
+			_show_detail())
+	d_del = _btn(icol, "SUPPRIMER")
+	d_del.custom_minimum_size = Vector2(108, 34)
+	d_del.add_theme_font_size_override("font_size", 13)
+	d_del.add_theme_color_override("font_color", Color(1.0, 0.6, 0.55))
+	d_del.pressed.connect(_delete_sel)
 	d_desc = _lbl(equip_box, 12, Color(0.55, 0.58, 0.68))   # description : discrète
 	d_goal = _lbl(equip_box, 13, Color(0.6, 1.0, 0.75))
 	d_bar = ProgressBar.new()
@@ -1004,6 +1021,9 @@ static func _set_col(sid: String) -> Color:
 		"ronce": return Color(0.95, 0.35, 0.3)
 		"myc": return Color(0.75, 0.5, 1.0)
 		"faon": return Color(0.6, 0.85, 1.0)
+		"voyageur": return Color(0.55, 0.85, 0.45)
+		"ermite": return Color(0.45, 0.7, 1.0)
+		"chasseur": return Color(1.0, 0.6, 0.3)
 	return Color(0.8, 0.8, 0.8)
 
 
@@ -1118,6 +1138,7 @@ func _select(iid: String) -> void:
 	if sel == iid:
 		return
 	sel = iid
+	sel_copy = 0
 	_show_detail()
 
 
@@ -1157,18 +1178,25 @@ func _show_detail() -> void:
 			c.queue_free()
 		d_bar.visible = false
 		d_act.visible = false
+		d_copy.visible = false
+		d_del.visible = false
 		d_icon.texture = null
 		return
 	var d := Equip.def(sel)
 	var sd := Equip.set_def(d["set"])
 	var have := Items.count(p, sel) > 0
-	var worn := Equip.is_equipped(sel)
+	var cps := Equip.copies(p, sel)
+	if sel_copy >= cps.size():
+		sel_copy = 0
+	var worn_id := Equip.is_equipped(sel)
+	var worn := worn_id and sel_copy == 0   # cet exemplaire-ci est porté
 	var lvl: int = Prog.level_info()[0]
 	var ok := lvl >= Equip.req(sel)
-	var cur := Equip.level(sel)
+	var cur := int(cps[sel_copy].get("lv", 1)) if have else 1
+	var prg := int(cps[sel_copy].get("n", 0)) if have else 0
 	d_icon.texture = load(Items.LIST[sel]["icon"])
 	d_icon.modulate = Color.WHITE if have else Color(0.45, 0.45, 0.5)
-	d_name.text = String(d["name"]) + ("   ✓ PORTÉ" if worn else "")
+	d_name.text = String(d["name"]) + ("   ✓ PORTÉ" if worn else "") + ("   ×%d" % cps.size() if cps.size() > 1 else "")
 	d_info.text = "%s · %s · Niveau requis : %d%s" % [Equip.set_short(d["set"]), Equip.SLOT_NAMES.get(d["slot"], d["slot"]).to_lower().capitalize(),
 		Equip.req(sel), "" if ok else "  (tu es niveau %d)" % lvl]
 	d_info.add_theme_color_override("font_color", Color(0.8, 0.85, 0.95) if ok else Color(1.0, 0.5, 0.45))
@@ -1190,7 +1218,7 @@ func _show_detail() -> void:
 		var nl := _lbl(d_bonus, 12, Color(0.6, 0.63, 0.72))
 		nl.text = "(bonus au niveau 1)"
 	# défi
-	var goal := Equip.next_goal(sel)
+	var goal := 0 if cur >= Equip.MAX_LEVEL else int(d["levels"][cur - 1]["next"])
 	if not have:
 		d_goal.text = "DÉFI : %s (ne progresse que si l'objet est porté)" % String(sd.get("goal_name", "")).to_lower()
 		d_bar.visible = false
@@ -1199,10 +1227,10 @@ func _show_detail() -> void:
 		d_bar.visible = false
 	else:
 		d_goal.text = "Niveau %d / %d · DÉFI : %s  %d / %d vers le niveau %d%s" % [cur, Equip.MAX_LEVEL, String(sd.get("goal_name", "")).to_lower(),
-			Equip.progress(sel), goal, cur + 1, "" if worn else "  (à porter pour progresser)"]
+			prg, goal, cur + 1, "" if worn else "  (à porter pour progresser)"]
 		d_bar.visible = true
 		d_bar.max_value = goal
-		d_bar.value = Equip.progress(sel)
+		d_bar.value = prg
 	# aperçu des niveaux 1 à 5
 	var heads := ["NIV.", _short(d["stat1"]), _short(d["stat2"]) if d["stat2"] != "" else "", "DÉFI"]
 	for h in heads:
@@ -1229,6 +1257,8 @@ func _show_detail() -> void:
 		var np := pts + cur
 		if other != "" and Equip.def(other).get("set", "") == d["set"]:
 			np -= Equip.level(other)
+		if other == sel:
+			other = ""
 		lines.append("En l'équipant : %d pt%s → %s" % [np, "s" if np > 1 else "", _bonus_text(d["set"], np)])
 		if other != "":
 			lines.append("(remplace %s)" % String(Equip.def(other)["name"]).to_lower())
@@ -1236,16 +1266,28 @@ func _show_detail() -> void:
 	d_set.text = "\n".join(lines)
 	# action
 	d_act.visible = have
-	d_act.text = "RETIRER" if worn else "ÉQUIPER"
+	d_act.text = "RETIRER" if worn else ("PORTER CELUI-CI" if worn_id else "ÉQUIPER")
 	d_act.disabled = not worn and not ok
 	d_act.tooltip_text = "" if ok or worn else "Niveau %d requis" % Equip.req(sel)
+	d_copy.visible = cps.size() > 1
+	d_copy.text = "EXEMPLAIRE %d/%d ▸" % [sel_copy + 1, cps.size()]
+	d_del.visible = have
+	d_del.tooltip_text = "Supprimer cet exemplaire (niv. %d) : rend %d %% des ressources de sa recette." % [cur, int(round(Equip.recycle_pct(cur)))] if have else ""
 
 
 func _toggle_sel() -> void:
 	if sel == "" or Items.count(p, sel) <= 0:
 		return
 	var d := Equip.def(sel)
-	if Equip.is_equipped(sel):
+	if sel_copy > 0:   # autre exemplaire : devient l'exemplaire actif (et porté)
+		if not Equip.is_equipped(sel) and not Equip.can_equip(sel):
+			Sfx.play("empty", -6.0)
+			return
+		Equip.select_copy(p, sel, sel_copy)
+		sel_copy = 0
+		if not Equip.is_equipped(sel):
+			Equip.equip(sel)
+	elif Equip.is_equipped(sel):
 		Equip.unequip(d["slot"])
 	elif not Equip.equip(sel):
 		Sfx.play("empty", -6.0)
@@ -1281,3 +1323,32 @@ static func _num(key: String, v: float) -> String:
 func _focus_safe(c: Control) -> void:
 	if is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
 		c.grab_focus()
+
+
+## SUPPRIMER : confirmation, puis l'exemplaire affiché disparaît et rend une part de ses ressources.
+func _delete_sel() -> void:
+	var cps := Equip.copies(p, sel)
+	if sel == "" or cps.is_empty():
+		return
+	var k := clampi(sel_copy, 0, cps.size() - 1)
+	var lv := int(cps[k].get("lv", 1))
+	var gain := Equip.recycle_gain(sel, lv)
+	var parts: Array[String] = []
+	for r in gain:
+		parts.append("%d × %s" % [int(gain[r]), String(Items.LIST[r]["name"]).to_lower()])
+	var worn := Equip.is_equipped(sel) and k == 0
+	var keep := sel
+	p.hud.confirm("SUPPRIMER L'ÉQUIPEMENT", "Supprimer %s (niveau %d)%s ?\nTu récupères %d %% des ressources : %s." % [
+		String(Equip.def(sel)["name"]), lv, " (porté : il sera retiré)" if worn else "", int(round(Equip.recycle_pct(lv))),
+		", ".join(parts) if not parts.is_empty() else "rien"], func():
+		Equip.recycle(p, keep, k)
+		Sfx.play("coin", -3.0, 0.9)
+		refresh()
+		_fill_grid()
+		sel = ""
+		_select(keep)
+		if is_instance_valid(d_name):
+			d_desc.text = "Supprimé : +" + ", +".join(parts) if not parts.is_empty() else "Supprimé."
+		var f: Control = d_act if d_act.visible else (eq_btns.get(keep) if eq_btns.has(keep) else null)
+		if f:
+			f.call_deferred("grab_focus"))

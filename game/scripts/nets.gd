@@ -16,8 +16,11 @@ var done := false
 var mesh: MeshInstance3D
 
 
-static func chance(net: String, sp: String) -> float:
-	return float(AD.V.get("nets.%s.%s" % [net, sp], 0.0))
+static func chance(net: String, sp: String, lvl := 1) -> float:
+	var c := float(AD.V.get("nets.%s.%s" % [net, sp], 0.0))
+	if lvl > 1:   # monstres : plus il est haut niveau, plus il est dur à capturer
+		c *= maxf(float(AD.V["nets.level_min"]), 1.0 - float(AD.V["nets.level_pen"]) * (lvl - 1))
+	return c
 
 
 ## Petit filet visible (en main et en vol) : un carré de mailles (deux grilles de barres fines) + bordure.
@@ -111,7 +114,7 @@ func _land(at: Vector3) -> void:
 		if Pets.full():
 			if hud:
 				hud.flash_message("Plus de place pour un animal (%d / %d) : relâches-en un (inventaire, ANIMAUX)" % [Settings.pets.size(), Pets.slots()])
-		elif randf() < chance(net_id, sp):
+		elif randf() < chance(net_id, sp, int(target.get("level")) if target.get("level") != null else 1):
 			_capture(target, sp, hud)
 		else:
 			if hud:

@@ -45,6 +45,7 @@ var spike_cd := 7.0
 ## Fiche affichée quand on le vise (hud.gd) : nom, niveau, barre rouge.
 var display_name: String = AD.V["bramble.name"]
 var hostile := true
+var species := "bramble"   # capture au filet (nets.gd, pets.gd) : un seul « Ronceux », quelle que soit la variante
 var level := 1                  # choisi par world_stream.gd (distance à la stèle) avant l'ajout
 var max_hp := 100.0
 var dmg_k := 1.0
@@ -80,6 +81,8 @@ func _ready() -> void:
 		return
 	add_to_group("creature_hostile")   # aide à la visée
 	rng.seed = hash(home) + 13
+	if not alpha:
+		add_to_group("capturable")   # filet de capture (nets.gd) : tout Ronceux sauf le boss
 	if alpha:
 		level = int(AD.V["alpha.level"])
 		display_name = AD.V["alpha.name"]
@@ -214,6 +217,7 @@ func _give_alpha_loot(by: Node3D) -> void:
 ## Vaincu : réputation et expérience de son niveau (classeur, onglet Monstres) pour le joueur.
 func _die(by: Node3D = null) -> void:
 	dead = true
+	remove_from_group("capturable")
 	var lv: Dictionary = AD.BRAMBLE_LEVELS[level - 1]
 	Settings.bramble_kills += 1   # quête, défis
 	load("res://scripts/challenges.gd").on_kill("alpha" if alpha else "bramble", 0 if alpha else variant)
@@ -777,6 +781,19 @@ class Rock extends Node3D:
 
 
 ## Équipement déjà possédé (il ne tombe qu'une fois).
-func _is_owned_equip(by: Node, item: String) -> bool:
-	var It = load("res://scripts/items.gd")
-	return It.LIST.get(item, {}).get("equip", false) and It.count(by, item) > 0
+func _is_owned_equip(_by: Node, _item: String) -> bool:
+	return false   # plusieurs exemplaires autorisés (chacun son niveau)
+
+
+## Pris au filet (nets.gd) : pas de butin ni d'expérience ; il rapetisse et disparaît.
+func captured() -> void:
+	if dead:
+		return
+	dead = true
+	remove_from_group("capturable")
+	remove_from_group("creature_hostile")
+	if glow:
+		glow.light_energy = 0.0
+	var tw := create_tween()
+	tw.tween_property(self, "scale", Vector3.ONE * 0.01, 0.35)
+	tw.tween_callback(queue_free)
