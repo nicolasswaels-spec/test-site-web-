@@ -231,6 +231,7 @@ func _set_tab(t: int) -> void:
 	for i in tab_btns.size():
 		tab_btns[i].button_pressed = i == t
 		tab_btns[i].modulate = Color.WHITE if i == t else Color(1, 1, 1, 0.55)
+	var jid := job_id()
 	_refresh_job()
 	for c in filt_row.get_children():
 		filt_row.remove_child(c)
