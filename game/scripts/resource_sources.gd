@@ -23,6 +23,9 @@ const MONSTERS := {
 	"limule": ["limule.name", "limule", "limule"],
 	"charred": ["charred.name", "charred", "charred"],
 	"magmadrake": ["magmadrake.name", "magmadrake", "magmadrake"],
+	"sylvan": ["sylvan.name", "sylvan", "sylvan"],
+	"imp": ["imp.name", "imp", "imp"],
+	"wraith": ["wraith.name", "wraith", "wraith"],
 }
 const KINDS := {"monster": "MONSTRES", "harvest": "RÉCOLTE", "animal": "ANIMAUX", "chest": "COFFRES", "quest": "QUÊTES", "craft": "FABRICATION"}
 

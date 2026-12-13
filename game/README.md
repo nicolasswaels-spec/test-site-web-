@@ -154,6 +154,7 @@ Menu principal : la caméra avance lentement dans la forêt au crépuscule (vrai
 - Éclair de Zeus : modèle Meshy (visuel OpenArt, marbre fissuré retexturé), lumière des fissures ajoutée par
   `tools/blender/glow_weapon.py`, mis à l'échelle par `finalize_meshy_weapon.py` ; rayons de lumière animés dans le jeu.
 - Ennemis : squelettes animés du pack **KayKit Character Pack: Skeletons** de [Kay Lousberg](https://www.kaylousberg.com), licence **CC0**. Fichiers dans `assets/skeletons/`.
+- Monstres des bords de la zone 1 (arbre ancien, diablotin, spectre des brumes) : pack **Cute Animated Monsters** de [Quaternius](https://quaternius.com), licence **CC0** (`assets/creatures/edge/`).
 - Tout le reste (fusil, hache, sphère, constructions, sons, shaders) est généré par le code du jeu.
 - Polices : **Lilita One** (titres, boutons) et **Nunito** (textes), licence **SIL Open Font License** (`assets/fonts/`, fichiers OFL inclus).
 - Logo « ZONE ZÉRO », illustration de l'écran titre / de chargement (`assets/ui/keyart.jpg`) et icônes peintes des ressources et des armes (`assets/ui/`) : générés avec **OpenArt** (Seedream 5.5, GPT Image 2.5) pour ce projet.

@@ -22,9 +22,13 @@ const VARIANT_ATTACKS := {
 	"limule": ["pince, ruée rasante", "pince, ruée rasante"],
 	"charred": ["griffes, ruée", "griffes, ruée"],
 	"magmadrake": ["morsure, ruée", "morsure, ruée"],
+	"sylvan": ["morsure, ruée", "morsure, ruée"],
+	"imp": ["morsure, ruée rapide", "morsure, ruée rapide"],
+	"wraith": ["morsure, longue ruée flottante", "morsure, longue ruée flottante"],
 }
 const KIND_OF := {"bramble": "bramble", "champignard": "champi", "boar": "boar",
-	"lavaslime": "lavaslime", "limule": "limule", "charred": "charred", "magmadrake": "magmadrake"}
+	"lavaslime": "lavaslime", "limule": "limule", "charred": "charred", "magmadrake": "magmadrake",
+	"sylvan": "sylvan", "imp": "imp", "wraith": "wraith"}
 
 ## Créatures présentes dans la forêt (les autres viendront avec leurs zones).
 const BEASTS := [
@@ -44,6 +48,12 @@ const BEASTS := [
 		"where": "Terres de braise (zone 2), toujours seul."},
 	{"id": "magmadrake", "corrupt": true, "z2": true, "desc": "Un jeune dragon aux écailles de magma. Le plus dangereux des terres de braise : morsure puissante et ruée rapide. (Modèle gratuit CC0.)",
 		"where": "Terres de braise (zone 2), toujours seul ; plus fort loin de la sphère."},
+	{"id": "sylvan", "corrupt": true, "desc": "Une vieille souche réveillée par la corruption, des branches tordues en guise de bois sur la tête. Lente mais énorme et très résistante ; elle mord fort et, quand elle se tasse, va se ruer sur toi. (Modèle gratuit CC0, Quaternius.)",
+		"where": "Lisière des Anciens (bord nord, niveaux 30 à 45) et Confins maudits (coin sud-est, niveaux 45 à 60). Toujours seul."},
+	{"id": "imp", "corrupt": true, "desc": "Un petit diable cornu, vert ou écarlate, qui ricane en te fonçant dessus. Moins de vie que l'arbre ancien, mais rapide et mordant ; ses ruées sont courtes et vives. (Modèle gratuit CC0, Quaternius.)",
+		"where": "Crêtes du soufre (bord est, niveaux 32 à 47) et Confins maudits (coin sud-est, niveaux 45 à 60). Seul ou à deux."},
+	{"id": "wraith", "corrupt": true, "desc": "Un drap de brume qui flotte au ras du sol... ou un crâne qui erre tout seul. Il te repère de loin et se jette sur toi sur une longue distance. (Modèle gratuit CC0, Quaternius.)",
+		"where": "Val des brumes (bord sud, niveaux 35 à 50) et Confins maudits (coin sud-est, niveaux 45 à 60). Seul ou à deux."},
 	{"id": "moss", "corrupt": false, "desc": "Une boule de mousse tiède et curieuse. Caressé, il offre une feuille et suit le voyageur un moment. Le tuer coûte de la réputation.",
 		"where": "Partout, surtout dans la Prairie des chats autour de la stèle. Ronceux et champignards le chassent : s'il est attaqué, il s'enfuit en bondissant."},
 	{"id": "fawn", "corrupt": false, "desc": "Un faon pâle aux bois couverts de petits champignons lumineux. Craintif : il fuit qui court vers lui ou le bruit d'un tir. En s'approchant en marchant, on peut le caresser (une fois par faon).",
@@ -316,7 +326,7 @@ func focus_first() -> void:
 
 
 ## Zone où trouver l'entrée choisie ("" : partout).
-const MONSTER_OF := {"champi": "champignard", "wolf": "wolf", "boar": "boar"}
+const MONSTER_OF := {"champi": "champignard", "wolf": "wolf", "boar": "boar", "sylvan": "sylvan", "imp": "imp", "wraith": "wraith"}
 
 ## Zones où trouver l'entrée choisie ([] : partout).
 func _zones_of(id: String) -> Array:
@@ -537,7 +547,7 @@ func select(id: String) -> void:
 					_drop_row(e["item"], float(e["chance"]), "×%d · Ronceux alpha seulement" % int(e["min"]))
 				_equip_row("bramble")
 				_variant_rows("bramble")
-			"champi", "wolf", "boar":
+			"champi", "wolf", "boar", "sylvan", "imp", "wraith":
 				var rg := _level_range(id)
 				var tab: Array = AD.CHAMPI_LEVELS if id == "champi" else AD.BEAST_LEVELS[id]
 				var lo: Dictionary = tab[int(rg[0]) - 1]

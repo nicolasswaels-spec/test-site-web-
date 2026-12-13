@@ -21,7 +21,8 @@ const Prog = preload("res://scripts/progression.gd")
 const Items = preload("res://scripts/items.gd")
 
 const MONSTER_NAMES := {"bramble": ["Ronceux", "bramble"], "champignard": ["Champignards", "champi"],
-	"wolf": ["Loups-garous", ""], "boar": ["Sangliers", "boar"]}
+	"wolf": ["Loups-garous", ""], "boar": ["Sangliers", "boar"], "sylvan": ["Arbres anciens", "sylvan"],
+	"imp": ["Diablotins", "imp"], "wraith": ["Spectres des brumes", "wraith"]}
 
 
 static func defs() -> Array:

@@ -38,6 +38,8 @@ const BASE := [
 	{"id": "dg_boar", "kind": "dg_gate", "dungeon": "boar", "name": String(AD.V["dg_boar.name"]), "sub": "Une arche de pierre couverte de boue... ça grogne, en dessous.", "pos": Vector3(AD.V["dg_boar.entrance_x"], 0, AD.V["dg_boar.entrance_z"]), "r": 14.0, "bare": 8.0},
 	{"id": "dg_champi", "kind": "dg_gate", "dungeon": "champi", "name": String(AD.V["dg_champi.name"]), "sub": "Des filaments lumineux sortent de l'arche, comme des racines.", "pos": Vector3(AD.V["dg_champi.entrance_x"], 0, AD.V["dg_champi.entrance_z"]), "r": 14.0, "bare": 8.0},
 	{"id": "dg_wolf", "kind": "dg_gate", "dungeon": "wolf", "name": String(AD.V["dg_wolf.name"]), "sub": "Des os rongés devant une arche sombre. Une odeur de fauve.", "pos": Vector3(AD.V["dg_wolf.entrance_x"], 0, AD.V["dg_wolf.entrance_z"]), "r": 14.0, "bare": 8.0},
+	{"id": "dg_sylvan", "kind": "dg_gate", "dungeon": "sylvan", "name": String(AD.V["dg_sylvan.name"]), "sub": "Une arche de racines noueuses ; une lueur dorée bat tout au fond.", "pos": Vector3(AD.V["dg_sylvan.entrance_x"], 0, AD.V["dg_sylvan.entrance_z"]), "r": 14.0, "bare": 8.0},
+	{"id": "dg_imp", "kind": "dg_gate", "dungeon": "imp", "name": String(AD.V["dg_imp.name"]), "sub": "Une arche noircie qui sent le soufre. Des ricanements montent des profondeurs.", "pos": Vector3(AD.V["dg_imp.entrance_x"], 0, AD.V["dg_imp.entrance_z"]), "r": 14.0, "bare": 8.0},
 	{"id": "lac_o", "kind": "lac", "lake": Vector3(-1350, 0, -300), "name": "LE LAC DE L'OUEST", "sub": "Un ponton oublié au bord d'un lac sombre.", "pos": Vector3(-1258, 0, -300), "r": 26.0},
 ]
 
@@ -161,6 +163,8 @@ const GATE_COLORS := {
 	"boar": [Color(0.85, 0.5, 0.15, 0.55), Color(1.0, 0.6, 0.25), Color(0.28, 0.18, 0.09), Color(0, 0, 0)],
 	"champi": [Color(0.3, 0.8, 1.0, 0.55), Color(0.35, 0.85, 1.0), Color(0.45, 0.25, 0.7), Color(0.3, 0.8, 1.0)],
 	"wolf": [Color(0.35, 0.45, 0.9, 0.55), Color(0.5, 0.6, 1.0), Color(0.86, 0.83, 0.74), Color(0, 0, 0)],
+	"sylvan": [Color(0.85, 0.8, 0.25, 0.55), Color(1.0, 0.85, 0.35), Color(0.3, 0.2, 0.1), Color(0.8, 0.65, 0.15)],
+	"imp": [Color(0.4, 1.0, 0.3, 0.55), Color(0.45, 1.0, 0.35), Color(0.22, 0.05, 0.04), Color(0.35, 1.0, 0.25)],
 }
 
 

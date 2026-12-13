@@ -136,7 +136,7 @@ for r in need("side_quests"):
                         "giver": (str(r[9]).strip() if len(r) > 9 and r[9] not in (None, "") else "sphère")})
 
 NQ_TYPES = {"tuer": "kill", "apporter": "collect", "explorer": "explore", "zone2": "zone2", "sauvetage": "wolf"}
-NQ_MONSTERS = ("bramble", "champignard", "wolf", "boar")
+NQ_MONSTERS = ("bramble", "champignard", "wolf", "boar", "sylvan", "imp", "wraith")
 npc_quests = []
 for r in tables.get("npc_quests", []):
     qid = str(r[0]).strip()
@@ -260,7 +260,7 @@ for r in need("zone_spawns"):
                         "min": int(num(r[3], "groupe min")), "max": int(num(r[4], "groupe max")),
                         "lv_min": int(num(r[5], "niveau min")), "lv_max": int(num(r[6], "niveau max"))})
 beast_levels = {}
-for mid in ["wolf", "boar", "lavaslime", "limule", "charred", "magmadrake"]:
+for mid in ["wolf", "boar", "lavaslime", "limule", "charred", "magmadrake", "sylvan", "imp", "wraith"]:
     beast_levels[mid] = [{"level": int(num(row[0], mid)), "hp": num(row[1], "PV"), "dmg": num(row[2], "dégâts"), "speed": num(row[3], "vitesse"),
                           "size": num(row[4], "taille"), "rep": int(num(row[5], "rep"))} for row in need(mid + "_levels")]
 chests = []

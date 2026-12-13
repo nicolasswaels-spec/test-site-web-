@@ -413,6 +413,9 @@ static func _set_col(sid: String) -> Color:
 		"ermite": return Color(0.45, 0.7, 1.0)
 		"chasseur": return Color(1.0, 0.6, 0.3)
 		"crepu": return Color(0.72, 0.6, 1.0)
+		"sylve": return Color(0.85, 0.62, 0.35)
+		"diable": return Color(1.0, 0.3, 0.35)
+		"brume": return Color(0.75, 0.88, 1.0)
 	return Color(0.85, 0.85, 0.85)
 
 

@@ -50,4 +50,14 @@ DEFS = [
 ("lava_fang","CROC DE LAVE",1,"magma_serpent","Serpent de magma","Un croc incandescent qui goutte de lave.","a long glowing serpent fang made of molten lava, dripping"),
 ("ash_veil","VOILE DE CENDRE",0,"ash_wraith","Spectre de cendre","Un lambeau de voile de cendre qui flotte tout seul.","a floating tattered strip of grey ashen cloth with tiny embers"),
 ("spectral_essence","ESSENCE SPECTRALE",1,"ash_wraith","Spectre de cendre","Une fiole où tourbillonne une âme de cendre et de braises.","a small glass phial with a swirling ghostly grey smoke and glowing ember eyes inside"),
+# monstres des bords de la zone 1 (haut niveau) : commune par variante (« monstre.vN »), rare par famille
+("ancient_bark","ÉCORCE ANCIENNE",0,"sylvan.v1","Arbre ancien","Un épais morceau d'écorce brune, creusée de sillons comme un vieux visage.","a thick chunk of ancient dark brown tree bark with deep grooves and a little moss"),
+("ash_branch","BRANCHE CENDRÉE",0,"sylvan.v2","Arbre cendré","Une branche grise et sèche, légère comme de la cendre, mais dure comme de l'os.","a dry twisted grey ash-colored branch with a few small dead twigs"),
+("first_seed","GRAINE DU PREMIER ARBRE",1,"sylvan","Arbre ancien","Une grosse graine dorée qui bat doucement, comme un cœur. Rare.","a big golden glowing tree seed shaped like an acorn with a tiny green sprout and leaf"),
+("green_horn","CORNE VERTE",0,"imp.v1","Diablotin vert","Une petite corne recourbée, d'un vert sombre, encore tiède.","a small curved dark green demon horn with a lighter tip"),
+("scarlet_horn","CORNE ÉCARLATE",0,"imp.v2","Diablotin écarlate","Une corne rouge striée de beige, qui sent le soufre.","a curved ridged red and beige striped demon horn"),
+("imp_heart","CŒUR DE DIABLOTIN",1,"imp","Diablotin","Un petit cœur rouge qui crépite de flammes vertes. Rare.","a small glowing red heart crackling with little green flames"),
+("spectral_veil","VOILE SPECTRAL",0,"wraith.v1","Spectre des brumes","Un lambeau de voile blanc et froid, qui flotte tout seul.","a floating tattered strip of pale white ghostly cloth with a soft blue glow"),
+("bone_shard","ÉCLAT D'OS",0,"wraith.v2","Crâne errant","Un éclat d'os jauni, poli par les années.","a jagged yellowed bone shard fragment, polished and old"),
+("mist_tear","LARME DE BRUME",1,"wraith","Spectre des brumes","Une goutte de brume figée, bleu pâle, qui ne s'évapore jamais. Rare.","a single glowing pale blue teardrop made of frozen mist with swirling fog inside"),
 ]

@@ -18,6 +18,7 @@ const AD = preload("res://scripts/adventure_data.gd")
 const CreatureLevel = preload("res://scripts/creature_level.gd")
 const ChampiScript = preload("res://scripts/creature_champignard.gd")
 const BeastScript = preload("res://scripts/creature_beast.gd")
+const EdgeScript = preload("res://scripts/creature_edge.gd")   # arbre ancien, diablotin, spectre (bords de la zone 1)
 const Zones = preload("res://scripts/zones.gd")
 const HarvestScript = preload("res://scripts/harvest_node.gd")
 const ChestScript = preload("res://scripts/world_chest.gd")
@@ -671,6 +672,8 @@ func _spawn_zone_monsters(root: Node3D, k: Vector2i, r: RandomNumberGenerator) -
 						_add_creature(root, ChampiScript, p, {"level": lv, "group": grp})
 					"wolf", "boar":
 						_add_creature(root, BeastScript, p, {"kind": sp["monster"], "level": lv, "group": grp})
+					"sylvan", "imp", "wraith":   # bords de la zone 1 (haut niveau)
+						_add_creature(root, EdgeScript, p, {"kind": sp["monster"], "level": lv, "group": grp})
 				break
 
 

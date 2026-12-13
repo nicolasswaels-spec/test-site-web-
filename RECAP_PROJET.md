@@ -867,3 +867,29 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - Chaque case affiche à gauche le niveau de métier requis : vert = atteint, orange = 3 niveaux ou moins, rouge = plus loin.
   La quantité (×N) passe en bas à droite de l'icône.
 - À droite de FABRIQUER : « +N XP » (XP de la recette × quantité choisie).
+
+## Bords de la zone 1 : 3 familles de haut niveau, 4 zones, 3 panoplies, 4 quêtes de PNJ, 2 donjons
+- Modèles GRATUITS CC0 : pack « Cute Animated Monsters » de Quaternius (assets/creatures/edge/, FBX + texture, LICENSE.txt).
+  Style « mignon » : à valider (pas très effrayant pour du très haut niveau).
+- creature_edge.gd (hérite de creature_beast.gd : coup + ruée comme le loup) : ARBRE ANCIEN « sylvan » (Tree ; variante
+  ARBRE CENDRÉ teintée), DIABLOTIN « imp » (GreenDemon vert / Demon écarlate : un modèle par variante), SPECTRE DES BRUMES
+  « wraith » (Ghost, flotte, lueur / CRÂNE ERRANT : Skull). Le modèle est ramené à 1 m (fit) puis × taille du niveau ;
+  texture posée à la main (dress) ; animations « MonsterArmature|Idle / Walk / Bite_Front / Death ».
+- Classeur, onglet Monstres : sections « BORDS DE LA ZONE 1 » (13 réglages, 2 variantes) + tables de niveaux 1 à 60
+  (<id>_levels ; ajoutées à la liste beast_levels de xlsx_to_adventure.py) ; XP xp.sylvan/imp/wraith.*.
+  Ressources (tools/loot_defs.py) : ÉCORCE ANCIENNE / BRANCHE CENDRÉE + rare GRAINE DU PREMIER ARBRE ; CORNE VERTE /
+  CORNE ÉCARLATE + rare CŒUR DE DIABLOTIN ; VOILE SPECTRAL / ÉCLAT D'OS + rare LARME DE BRUME (icônes OpenArt).
+- Zones (onglet Zones) : edge_north LISIÈRE DES ANCIENS (arbres 30-45), edge_east CRÊTES DU SOUFRE (diablotins 32-47),
+  edge_south VAL DES BRUMES (spectres 35-50), edge_se CONFINS MAUDITS (les trois, 45-60 ; en L). Contours tracés à ~120 m
+  des lieux des quêtes de bas niveau (Tour de l'est, mine, ruines du nord, cercle du sud, camp du sud-est). Moins de Ronceux
+  (bramble.reduced_zone). world_stream._spawn_zone_monsters → EdgeScript.
+- Panoplies (bricoleur = niveau requis) : ARBRE ANCIEN « sylve » (niv. 30-34 : vie, résistance fixe, vitalité ; bonus
+  20 PV + 0,5 résistance fixe / point), DIABLOTIN « diable » (35-39 : dommages fixes, critique, force ; 1,5 dommage + 0,8 %
+  crit), BRUMES « brume » (40-44 : dégâts critiques, résistance %, précision ; 5 % + 0,6 %). Objectifs kill_sylvan /
+  kill_imp / kill_wraith. Chaque objet tombe aussi à 0,5 % sur sa variante (2 variantes : la cape tombe de la 2e).
+- Quêtes de PNJ (rang PROTECTEUR, GARDIEN pour la dernière) : nq_sylvain (8 arbres), nq_alchimiste (10 cornes écarlates),
+  nq_fossoyeur (10 spectres), nq_confins (explorer LA PIERRE DES CONFINS, au fond de la zone mixte).
+- 2 donjons (dungeon.gd DEFS / THEMES, pois.gd dg_gate + GATE_COLORS, réglages dg_sylvan.* / dg_imp.*) : LE CŒUR DE LA
+  SOUCHE (arbres 40→48, maître LE PREMIER ARBRE niv. 52) et LA FOURNAISE DES DIABLOTINS (diablotins 44→52 par 1-2,
+  ARCHIDIABLOTIN niv. 56). Clés CLÉ DE LA SOUCHE (bricoleur 38) / CLÉ DU SOUFRE (42) ; quêtes de la sphère
+  infiltrer_souche / infiltrer_fournaise. Pas de donjon pour le spectre (demande de l'utilisateur).

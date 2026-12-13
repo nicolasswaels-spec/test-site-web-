@@ -128,6 +128,9 @@ Pièges connus (déjà rencontrés) :
 - Le test de démarrage (`--quit-after`) ne charge pas la scène du monde : une erreur de script dans pois.gd / main.gd
   peut passer inaperçue. Toujours lancer aussi un test qui charge scenes/main.tscn en mode aventure.
 
+- Bords de la zone 1 (arbre ancien, diablotin, spectre ; niveaux 30-60, 2 donjons) : jamais joués. À valider : style
+  « mignon » des modèles Quaternius, difficulté (PV ~2 000 au niv. 30 à ~6 700 au niv. 60), forme des zones (bandes étroites à l'est, L au sud-est).
+
 ## Ma demande
 
 [À COMPLÉTER]

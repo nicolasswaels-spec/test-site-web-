@@ -3,6 +3,8 @@ extends Node
 ##  - « ronce » : LE DOMAINE DE LA RONCE (Ronceux, maître : Ronceux alpha) — détaillé ci-dessous ;
 ##  - « boar » : LA BAUGE DU GRAND SANGLIER (sangliers, clé de la bauge, réglages dg_boar.*) ;
 ##  - « champi » : LA CHAMPIGNONNIÈRE PROFONDE (champignards par groupes, clé mycélienne, dg_champi.*) ;
+##  - « sylvan » : LE CŒUR DE LA SOUCHE (arbres anciens, clé de la souche, dg_sylvan.*) ;
+##  - « imp » : LA FOURNAISE DES DIABLOTINS (diablotins, clé du soufre, dg_imp.*) ;
 ##  - « wolf » : L'ANTRE DU GRAND MÉCHANT LOUP (quête « Sauver les villageois », sans clé, une seule salle : PLAN_LAIR).
 ##    1re rencontre : le loup est invulnérable, enrage et nous tue (mort scénarisée : main.scripted_death, pas de
 ##    perte de réputation) ; 2e rencontre (balles en argent) : vulnérable, appelle des loups.
@@ -32,6 +34,7 @@ const Nature = preload("res://scripts/nature.gd")
 const BrambleScript = preload("res://scripts/creature_bramble.gd")
 const BeastScript = preload("res://scripts/creature_beast.gd")
 const ChampiScript = preload("res://scripts/creature_champignard.gd")
+const EdgeScript = preload("res://scripts/creature_edge.gd")   # arbre ancien, diablotin (donjons des bords de la zone 1)
 const NQ = preload("res://scripts/npc_quests.gd")
 
 const ORIGIN := Vector3(5000.0, 0.0, 5000.0)   # coin du plan (loin du monde : x > X_MIN)
@@ -50,8 +53,13 @@ const DEFS := {
 		"place": "LA ZONE AUX CHAMPIGNONS", "key_name": "CLÉ MYCÉLIENNE"},
 	"wolf": {"p": "dg_wolf.", "key": "", "quest": "", "mob": "wolf", "mobs": "Loups", "place": "LES COLLINES DES LOUPS",
 		"key_name": "", "lair": true},
+	# bords de la zone 1 (haut niveau) : le spectre des brumes n'a pas de donjon
+	"sylvan": {"p": "dg_sylvan.", "key": "key_sylvan", "quest": "infiltrer_souche", "mob": "sylvan", "mobs": "Arbres anciens",
+		"place": "LA LISIÈRE DES ANCIENS", "key_name": "CLÉ DE LA SOUCHE"},
+	"imp": {"p": "dg_imp.", "key": "key_imp", "quest": "infiltrer_fournaise", "mob": "imp", "mobs": "Diablotins",
+		"place": "LES CRÊTES DU SOUFRE", "key_name": "CLÉ DU SOUFRE"},
 }
-const IDS := ["ronce", "boar", "champi", "wolf"]
+const IDS := ["ronce", "boar", "champi", "wolf", "sylvan", "imp"]
 ## Ambiance : lumières (salles, torches, flammes), fond / brouillard / ambiante, décor des murs.
 const THEMES := {
 	"ronce": {"room": Color(1.0, 0.25, 0.15), "hall": Color(1.0, 0.6, 0.4), "torch": Color(1.0, 0.55, 0.25), "flame": Color(1.0, 0.62, 0.22),
@@ -66,6 +74,12 @@ const THEMES := {
 	"wolf": {"room": Color(0.5, 0.65, 1.0), "hall": Color(0.6, 0.75, 1.0), "torch": Color(0.55, 0.7, 1.0), "flame": Color(0.7, 0.85, 1.0),
 		"portal": Color(0.6, 0.8, 1.0), "bg": Color(0.01, 0.015, 0.03), "fog": Color(0.03, 0.04, 0.06), "amb": Color(0.3, 0.34, 0.45),
 		"vine": Color(0.18, 0.16, 0.14), "thorn": Color(0.85, 0.82, 0.74), "glow": Color(0.0, 0.0, 0.0), "tiles": false, "bones": true},
+	"sylvan": {"room": Color(1.0, 0.82, 0.35), "hall": Color(0.75, 1.0, 0.5), "torch": Color(1.0, 0.85, 0.4), "flame": Color(1.0, 0.9, 0.45),
+		"portal": Color(0.9, 1.0, 0.5), "bg": Color(0.015, 0.025, 0.01), "fog": Color(0.05, 0.07, 0.03), "amb": Color(0.36, 0.42, 0.28),
+		"vine": Color(0.32, 0.22, 0.12), "thorn": Color(0.24, 0.36, 0.12), "glow": Color(0.9, 0.75, 0.2), "tiles": false, "mud": true},
+	"imp": {"room": Color(1.0, 0.25, 0.2), "hall": Color(0.45, 1.0, 0.35), "torch": Color(0.4, 1.0, 0.3), "flame": Color(0.5, 1.0, 0.35),
+		"portal": Color(0.5, 1.0, 0.4), "bg": Color(0.03, 0.005, 0.005), "fog": Color(0.08, 0.02, 0.02), "amb": Color(0.45, 0.28, 0.26),
+		"vine": Color(0.16, 0.05, 0.05), "thorn": Color(0.2, 0.06, 0.04), "glow": Color(0.35, 1.0, 0.25), "tiles": true, "bones": true},
 }
 ## Antre du loup : entrée, un couloir, une grande salle fermée par une porte (la seule ouverture).
 const PLAN_LAIR := [
@@ -873,6 +887,10 @@ func _spawn_boss() -> void:
 		"champi":
 			boss = main.stream._add_creature(root, ChampiScript, bc, {"level": int(V("boss_level")), "boss_scale": float(V("boss_scale")),
 				"boss_hp": float(V("boss_hp")), "boss_name": String(V("boss_name")), "group": {}})
+		"sylvan", "imp":
+			boss = main.stream._add_creature(root, EdgeScript, bc, {"kind": String(DEFS[did]["mob"]), "level": int(V("boss_level")),
+				"boss_scale": float(V("boss_scale")), "boss_hp": float(V("boss_hp")), "boss_name": String(V("boss_name")),
+				"variant": 2 if did == "sylvan" else 1})
 		_:
 			boss = main.stream._add_creature(root, BeastScript, bc, {"kind": String(DEFS[did]["mob"]), "level": int(V("boss_level")),
 				"boss_scale": float(V("boss_scale")), "boss_hp": float(V("boss_hp")), "boss_name": String(V("boss_name")),
@@ -903,6 +921,9 @@ func _spawn_in(tag: String, lv: int, p, group := {}, near := Vector3.INF) -> voi
 		"champi":
 			m = main.stream._add_creature(root, ChampiScript, pos, {"level": lv, "group": group})
 			col = Color(0.5, 0.85, 1.0)
+		"sylvan", "imp":
+			m = main.stream._add_creature(root, EdgeScript, pos, {"kind": String(DEFS[did]["mob"]), "level": lv})
+			col = Color(0.5, 0.35, 0.18) if did == "sylvan" else Color(0.4, 1.0, 0.3)
 		_:
 			m = main.stream._add_creature(root, BeastScript, pos, {"kind": String(DEFS[did]["mob"]), "level": lv})
 			col = Color(0.45, 0.32, 0.2) if did == "boar" else Color(0.6, 0.7, 0.9)

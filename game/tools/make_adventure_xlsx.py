@@ -60,7 +60,11 @@ EQ_SETS = [("ronce", "PANOPLIE DE LA RONCE NOIRE", "flat_dmg", 0.6, "thorns", 1.
            ("ermite", "PANOPLIE DE L'ERMITE", "st_water", 2.0, "hp", 12.0, "harvest", "Récoltes réussies"),
            ("chasseur", "PANOPLIE DU CHASSEUR", "crit", 0.8, "crit_dmg", 3.0, "kill", "Monstres vaincus (tous)"),
            # animaux gentils (lapin-luciole, hibou-boule) : seulement à la table de création
-           ("crepu", "PANOPLIE DU CRÉPUSCULE", "crit_dmg", 2.5, "hp", 6.0, "harvest", "Récoltes réussies")]
+           ("crepu", "PANOPLIE DU CRÉPUSCULE", "crit_dmg", 2.5, "hp", 6.0, "harvest", "Récoltes réussies"),
+           # monstres des bords de la zone 1 (haut niveau)
+           ("sylve", "PANOPLIE DE L'ARBRE ANCIEN", "hp", 20.0, "flat_res", 0.5, "kill_sylvan", "Arbres anciens vaincus"),
+           ("diable", "PANOPLIE DU DIABLOTIN", "flat_dmg", 1.5, "crit", 0.8, "kill_imp", "Diablotins vaincus"),
+           ("brume", "PANOPLIE DES BRUMES", "crit_dmg", 5.0, "pct_res", 0.6, "kill_wraith", "Spectres des brumes vaincus")]
 # id, nom, panoplie, emplacement, carac 1, valeurs 1-5, carac 2, valeurs 1-5, description, recette (ing1, q1, ing2, q2)
 EQUIP = [
     ("eq_ronce_amulet", "AMULETTE D'ÉPINES", "ronce", "amulet", "flat_dmg", [2, 3, 4, 5, 7], "", None,
@@ -135,10 +139,43 @@ EQUIP = [
      "Des chaussons de plumes et de duvet : on marche sans un bruit, comme un hibou.", ("PLUME CRÉPUSCULE", 5, "DUVET DE LUCIOLE", 3)),
     ("eq_crepu_cape", "CAPE DU CRÉPUSCULE", "crepu", "cape", "crit_dmg", [10, 15, 20, 27, 35], "hp", [15, 21, 28, 36, 46],
      "Une cape de plumes indigo semée d'étoiles, avec deux petites aigrettes de hibou sur la capuche.", ("PLUME CRÉPUSCULE", 6, "PLUME D'ÉTOILE", 1)),
+    # --- panoplie de l'arbre ancien (bord nord) : vie, résistance fixe, vitalité
+    ("eq_sylve_amulet", "CŒUR D'AUBIER", "sylve", "amulet", "hp", [60, 85, 115, 150, 195], "flat_res", [2, 2, 3, 3, 4],
+     "Un nœud de bois vivant où bat une sève dorée ; l'écorce se referme sur les blessures.", ("ÉCORCE ANCIENNE", 14, "GRAINE DU PREMIER ARBRE", 1)),
+    ("eq_sylve_ring", "ANNEAU DE RACINES", "sylve", "ring", "st_fire", [16, 24, 33, 44, 58], "", None,
+     "De fines racines enroulées en anneau, qui serrent un peu plus quand le danger approche.", ("ÉCORCE ANCIENNE", 12, "RACINE NOUEUSE", 10)),
+    ("eq_sylve_belt", "CEINTURE D'ÉCORCE", "sylve", "belt", "flat_res", [3, 4, 5, 6, 8], "", None,
+     "Une large bande d'écorce cendrée, dure comme une armure.", ("BRANCHE CENDRÉE", 16, "", None)),
+    ("eq_sylve_boots", "BOTTES-SOUCHES", "sylve", "boots", "hp", [40, 56, 76, 100, 130], "st_fire", [10, 15, 21, 28, 36],
+     "Deux petites souches creusées : on y est planté comme un vieil arbre.", ("BRANCHE CENDRÉE", 12, "ÉCORCE ANCIENNE", 8)),
+    ("eq_sylve_cape", "MANTEAU DE FEUILLAGE", "sylve", "cape", "hp", [80, 112, 150, 196, 255], "flat_res", [2, 3, 4, 5, 6],
+     "Un lourd manteau de feuilles d'automne et de branches, qui bruisse même sans vent.", ("BRANCHE CENDRÉE", 14, "GRAINE DU PREMIER ARBRE", 2)),
+    # --- panoplie du diablotin (bord est) : dommages fixes, critique, force
+    ("eq_diable_amulet", "CORNE PORTE-BONHEUR", "diable", "amulet", "flat_dmg", [6, 8, 11, 14, 18], "crit", [4, 5, 6, 8, 10],
+     "Une petite corne verte cerclée d'or ; elle chauffe juste avant un coup chanceux.", ("CORNE VERTE", 14, "CŒUR DE DIABLOTIN", 1)),
+    ("eq_diable_ring", "ANNEAU DE SOUFRE", "diable", "ring", "crit", [4, 5, 7, 9, 11], "", None,
+     "Un anneau noir où dansent de minuscules flammes vertes.", ("CORNE VERTE", 12, "MINERAI DE BRAISE", 10)),
+    ("eq_diable_belt", "CEINTURE À GRIFFES", "diable", "belt", "st_earth", [18, 26, 36, 48, 62], "", None,
+     "Une ceinture de cuir rouge hérissée de petites griffes, bouclée d'une tête de diablotin.", ("CORNE ÉCARLATE", 16, "", None)),
+    ("eq_diable_boots", "SABOTS DU DIABLOTIN", "diable", "boots", "flat_dmg", [4, 6, 8, 10, 13], "st_earth", [12, 17, 24, 32, 42],
+     "Des sabots rouges et fendus : on bondit au combat comme un diablotin.", ("CORNE ÉCARLATE", 12, "CORNE VERTE", 8)),
+    ("eq_diable_cape", "CAPE AUX AILES RUBIS", "diable", "cape", "flat_dmg", [7, 10, 13, 17, 22], "crit", [3, 4, 5, 7, 9],
+     "Deux petites ailes de chauve-souris rouge rubis cousues sur une cape sombre.", ("CORNE ÉCARLATE", 14, "CŒUR DE DIABLOTIN", 2)),
+    # --- panoplie des brumes (bord sud) : dégâts critiques, résistance, précision
+    ("eq_brume_amulet", "FIOLE DE BRUME", "brume", "amulet", "crit_dmg", [30, 42, 56, 74, 96], "pct_res", [2, 3, 3, 4, 5],
+     "Une fiole où tourne une brume pâle ; elle souffle froid quand on vise.", ("VOILE SPECTRAL", 14, "LARME DE BRUME", 1)),
+    ("eq_brume_ring", "ANNEAU D'OS", "brume", "ring", "st_air", [18, 26, 36, 48, 62], "", None,
+     "Un anneau taillé dans un os blanc, gravé de petites étoiles.", ("ÉCLAT D'OS", 12, "VOILE SPECTRAL", 6)),
+    ("eq_brume_belt", "CEINTURE DE LINCEUL", "brume", "belt", "pct_res", [3, 4, 5, 6, 8], "", None,
+     "Une étoffe pâle et légère, qui flotte toute seule autour de la taille.", ("ÉCLAT D'OS", 16, "", None)),
+    ("eq_brume_boots", "CHAUSSONS FANTÔMES", "brume", "boots", "crit_dmg", [20, 28, 38, 50, 65], "st_air", [10, 15, 21, 28, 36],
+     "On ne les entend pas, on ne les voit presque pas : seuls les pas dans la brume.", ("VOILE SPECTRAL", 12, "ÉCLAT D'OS", 8)),
+    ("eq_brume_cape", "SUAIRE DES BRUMES", "brume", "cape", "crit_dmg", [36, 50, 67, 88, 114], "pct_res", [2, 3, 4, 5, 6],
+     "Un grand voile de brume tissée, déchiré au bas, qui laisse une traînée pâle derrière soi.", ("VOILE SPECTRAL", 14, "LARME DE BRUME", 2)),
 ]
 EQ_THRESH = {"ronce": [20, 60, 150, 300], "myc": [30, 90, 200, 400], "faon": [20, 60, 150, 300],
              "voyageur": [40, 120, 300, 600], "ermite": [30, 90, 200, 400], "chasseur": [50, 150, 350, 700],
-             "crepu": [25, 75, 180, 350]}
+             "crepu": [25, 75, 180, 350], "sylve": [40, 120, 280, 550], "diable": [40, 120, 280, 550], "brume": [40, 120, 280, 550]}
 SLOT_NAMES = {"amulet": "Amulette", "ring": "Anneau", "belt": "Ceinture", "boots": "Bottes", "cape": "Cape"}
 
 wb = Workbook()
@@ -455,7 +492,8 @@ r = section(ws, 4, "EXPÉRIENCE GAGNÉE EN TUANT UN MONSTRE (type × niveau du m
 XP_MON = [("bramble", "Ronceux", 5, 2.5), ("champi", "Champignard", 10, 5), ("wolf", "Loup-garou", 12, 4),
           ("boar", "Sanglier-racine", 9, 3),
           ("lavaslime", "Slime de lave (zone 2)", 14, 4), ("limule", "Limule de braise (zone 2)", 14, 4),
-          ("charred", "Ronceux calciné (zone 2)", 16, 5), ("magmadrake", "Dragonnet de magma (zone 2)", 18, 5), ("alpha", "Ronceux alpha (maître du donjon, niveau alpha.level)", 60, 0)]
+          ("charred", "Ronceux calciné (zone 2)", 16, 5), ("magmadrake", "Dragonnet de magma (zone 2)", 18, 5), ("sylvan", "Arbre ancien (bords de la zone 1)", 22, 5), ("imp", "Diablotin (bords de la zone 1)", 22, 5),
+          ("wraith", "Spectre des brumes (bords de la zone 1)", 24, 5.5), ("alpha", "Ronceux alpha (maître du donjon, niveau alpha.level)", 60, 0)]
 rows_ = []
 for mid_, mn_, b_, pl_ in XP_MON:
     rows_.append(("%s : XP au niveau 1" % mn_, b_, "XP", "XP d'un monstre de ton niveau = ce nombre + (XP par niveau) × (niveau du monstre − 1), arrondi à l'entier inférieur." if mid_ == "bramble" else "", "xp.%s.base" % mid_))
@@ -566,7 +604,7 @@ r = params(ws, r, [
     ("Densité de forêt minimale", 0.55, "", "0 = n'importe où, 1 = cœur des forêts les plus denses seulement.", "bramble.min_density"),
     ("Hauteur minimale au-dessus de l'eau", 3, "m", "Le tient loin des berges.", "bramble.water_margin"),
     ("Niveau max dans le monde ouvert", 5, "niv.", "Les niveaux au-delà (6, 7) sont réservés au Domaine de la ronce (Ronceux alpha).", "bramble.world_max_level"),
-    ("Zones où il est plus rare", "mushroom_zone, twisted_wood, wolf_den, boar_wallow", "", "Domaines des autres monstres : moins de Ronceux (voir ci-dessous). Identifiants séparés par des virgules.", "bramble.reduced_zone"),
+    ("Zones où il est plus rare", "mushroom_zone, twisted_wood, wolf_den, boar_wallow, edge_north, edge_east, edge_south, edge_se", "", "Domaines des autres monstres : moins de Ronceux (voir ci-dessous). Identifiants séparés par des virgules.", "bramble.reduced_zone"),
     ("… chance d'apparition multipliée par", 0.5, "×", "0,5 = deux fois moins de Ronceux dans cette zone.", "bramble.reduced_mult"),
     ("Chasse aux chats mousse : rayon", 14, "m", "Ronceux et champignards attaquent un chat mousse qui passe à cette distance (le joueur reste prioritaire).", "monsters.hunt_r"),
 ])
@@ -688,15 +726,17 @@ for mname, mid, lst_ in LOOT_ROWS:
         put(ws, row, 6, kind, fill=SUB_FILL if kind == "rare" else None)
         put(ws, row, 7, mid, GREY)
         i += 1
-EQ_MONSTER = {"ronce": ("RONCEUX", "bramble"), "myc": ("CHAMPIGNARD", "champignard"), "faon": ("FAON LUNAIRE", "fawn")}
+EQ_MONSTER = {"ronce": ("RONCEUX", "bramble"), "myc": ("CHAMPIGNARD", "champignard"), "faon": ("FAON LUNAIRE", "fawn"),
+              "sylve": ("ARBRE ANCIEN", "sylvan"), "diable": ("DIABLOTIN", "imp"), "brume": ("SPECTRE DES BRUMES", "wraith")}
 # variantes : amulette + anneau (1), ceinture + bottes (2), cape (3) ; le faon n'a pas de variante
 EQ_VARIANT = {"amulet": 1, "ring": 1, "belt": 2, "boots": 2, "cape": 3}
-EQ_VNAME = {"ronce": ["RONCEUX", "RONCEUX ÉPINEUX", "RONCEUX ÉCARLATE"], "myc": ["CHAMPIGNARD", "CHAMPIGNARD AZUR", "CHAMPIGNARD ROUILLE"]}
+EQ_VNAME = {"ronce": ["RONCEUX", "RONCEUX ÉPINEUX", "RONCEUX ÉCARLATE"], "myc": ["CHAMPIGNARD", "CHAMPIGNARD AZUR", "CHAMPIGNARD ROUILLE"],
+            "sylve": ["ARBRE ANCIEN", "ARBRE CENDRÉ"], "diable": ["DIABLOTIN VERT", "DIABLOTIN ÉCARLATE"], "brume": ["SPECTRE DES BRUMES", "CRÂNE ERRANT"]}
 for (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in EQUIP:
     if pn not in EQ_MONSTER:   # panoplies neutres : seulement à la table de création
         continue
     row = r + 1 + i
-    vv = EQ_VARIANT[sl] if pn in EQ_VNAME else 0
+    vv = min(EQ_VARIANT[sl], len(EQ_VNAME[pn])) if pn in EQ_VNAME else 0   # 2 variantes : la cape tombe de la 2e
     put(ws, row, 1, EQ_VNAME[pn][vv - 1] if vv else EQ_MONSTER[pn][0], BOLD)
     put(ws, row, 2, n_, BLUE)
     put(ws, row, 3, 0.005, BLUE, "0.0%", align=Alignment(horizontal="center"))
@@ -850,6 +890,39 @@ for (mid, mname, solo, v1, v2, vals) in Z2_MON:
         put(ws, row, 11, "=ROUNDUP(B%d/%s,0)" % (row, REF["weapon.pistol.damage"]), BLACK, "0", align=Alignment(horizontal="center"))
     r += 42
 
+# bords de la zone 1 (haut niveau) : modèles gratuits CC0 (Quaternius, assets/creatures/edge), comportement du loup
+EDGE_MON = [
+    ("sylvan", "ARBRE ANCIEN", "seul", ("ARBRE ANCIEN", "#FFFFFF"), ("ARBRE CENDRÉ", "#9A9AA4"),
+     [18, 60, 1.2, 6.6, 14, 2.6, 22, 0.9, 18, 10, 4, 12, 7],
+     lambda l: [l, int(140 + 40 * (l - 1) + 1.2 * (l - 1) ** 2), round(1 + 0.12 * (l - 1), 2), 1.0, round(2.2 + 0.01 * (l - 1), 2), 6 + l]),
+    ("imp", "DIABLOTIN", "seul ou à deux", ("DIABLOTIN VERT", "#FFFFFF"), ("DIABLOTIN ÉCARLATE", "#FFFFFF"),
+     [22, 70, 2.2, 9.0, 11, 2.0, 17, 0.6, 24, 12, 4, 14, 5],
+     lambda l: [l, int(100 + 34 * (l - 1) + 1.0 * (l - 1) ** 2), round(1 + 0.12 * (l - 1), 2), 1.0, round(1.6 + 0.01 * (l - 1), 2), 6 + l]),
+    ("wraith", "SPECTRE DES BRUMES", "seul ou à deux", ("SPECTRE DES BRUMES", "#DCE8FF"), ("CRÂNE ERRANT", "#FFFFFF"),
+     [24, 70, 1.8, 8.0, 12, 2.4, 19, 0.7, 20, 14, 5, 16, 6],
+     lambda l: [l, int(110 + 36 * (l - 1) + 1.1 * (l - 1) ** 2), round(1 + 0.13 * (l - 1), 2), 1.0, round(1.9 + 0.01 * (l - 1), 2), 7 + l])]
+for (mid, mname, solo, v1, v2, vals, lvf) in EDGE_MON:
+    r = section(ws, r, "BORDS DE LA ZONE 1 — %s (%s) : coup au contact et ruée" % (mname, solo))
+    prm = [("Nom affiché", mname, "", "Modèle gratuit (CC0, Quaternius), pas dans le style du jeu.", mid + ".name")]
+    prm += [(a_, vals[i_], u_, "", mid + "." + k_) for i_, (a_, u_, k_) in enumerate(Z2_KEYS)]
+    prm += [("Variante 1 : nom", v1[0], "", "", mid + ".v1.name"), ("Variante 1 : teinte", v1[1], "", "Multipliée par la texture du modèle (blanc : couleurs d'origine).", mid + ".v1.color"),
+            ("Variante 1 : part des apparitions", 0.6, "", "", mid + ".v1.weight"),
+            ("Variante 2 : nom", v2[0], "", "Diablotin et spectre : un autre modèle (diablotin rouge, crâne)." if mid != "sylvan" else "", mid + ".v2.name"),
+            ("Variante 2 : teinte", v2[1], "", "", mid + ".v2.color"),
+            ("Variante 2 : part des apparitions", 0.4, "", "", mid + ".v2.weight")]
+    r = params(ws, r, prm)
+    r = section(ws, r, "Niveaux du %s (1 à 60)" % mname.lower())
+    table_mark(ws, r, mid + "_levels")
+    header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "Taille (m)", "Réputation gagnée", "XP (même niveau)", "", "", "", "Tirs de pistolet"])
+    for i in range(60):
+        vals_ = lvf(i + 1)
+        row = r + 1 + i
+        for c_, v in enumerate(vals_):
+            put(ws, row, c_ + 1, v, BLUE, '"×"0.00' if c_ in (2, 3) else None, align=Alignment(horizontal="center"))
+        put(ws, row, 7, "=ROUNDDOWN(%s+%s*(A%d-1),0)" % (REF["xp.%s.base" % mid], REF["xp.%s.per_level" % mid], row), BLACK, "0", align=Alignment(horizontal="center"))
+        put(ws, row, 11, "=ROUNDUP(B%d/%s,0)" % (row, REF["weapon.pistol.damage"]), BLACK, "0", align=Alignment(horizontal="center"))
+    r += 62
+
 r = section(ws, r, "ZONE 2 (volcanique) : apparitions et dangers")
 r = params(ws, r, [
     ("Niveau des monstres près de la sphère de la zone 2", 20, "niv.", "Le niveau monte avec la distance à la sphère de la zone 2.", "z2.lv_min"),
@@ -982,6 +1055,14 @@ SIDE = [("infiltrer_ronce", "INFILTRER LE DOMAINE DES RONCES",
          "Sous la zone aux champignons pulse un mycélium géant. Son cœur, un Champignard ancestral, réveille tous les autres. Prends cette clé et descends l'abattre.",
          "Va à la Champignonnière profonde (zone aux champignons) et vaincs le Champignard ancestral", 300, 900, "key_champi", 1,
          "SPORES DE CHAMPIGNARD ×10, CŒUR DE MYCÉLIUM ×3, POTION DE RÉSURRECTION ×1", "sphère"),
+        ("infiltrer_souche", "INFILTRER LE CŒUR DE LA SOUCHE",
+         "Tout au nord, sous la Lisière des Anciens, le Premier Arbre s'est réveillé : c'est lui qui fait se lever les vieilles souches. Prends cette clé et va l'abattre.",
+         "Va au Cœur de la souche (Lisière des Anciens, bord nord) et vaincs le Premier Arbre", 600, 3000, "key_sylvan", 1,
+         "ÉCORCE ANCIENNE ×12, GRAINE DU PREMIER ARBRE ×2, GRANDE POTION DE SOIN ×2", "sphère"),
+        ("infiltrer_fournaise", "INFILTRER LA FOURNAISE",
+         "Aux Crêtes du soufre, un Archidiablotin attise une fournaise sous la roche : chaque nuit, de nouveaux diablotins en sortent. Prends cette clé et éteins-la.",
+         "Va à la Fournaise des diablotins (Crêtes du soufre, bord est) et vaincs l'Archidiablotin", 700, 3600, "key_imp", 1,
+         "CORNE VERTE ×8, CORNE ÉCARLATE ×8, CŒUR DE DIABLOTIN ×2", "sphère"),
         ("ronceux_coeur", "UN RONCEUX QUI A DU CŒUR",
          "Un Ronceux pacifique, non loin de la stèle, voudrait apaiser le cœur d'un de ses frères corrompus.",
          "Rapporte un cœur de ronce au Ronceux au cœur, puis pose le cœur apaisé sur l'autel du Grand Roncier", 0, 300, "", "",
@@ -1137,6 +1218,14 @@ r = section(ws, r, "LA CHAMPIGNONNIÈRE PROFONDE (lue par le jeu) : entrée dans
 r = params(ws, r, dg_params("dg_champi.", "LA CHAMPIGNONNIÈRE PROFONDE", 615, -797, 1, 10, 16, 26, 2, 10, 3, 5,
                             "CHAMPIGNARD ANCESTRAL", 30, 2.2, 4, 0, 0, 1, 1, 0, "Champignards"))
 r += 1
+r = section(ws, r, "LE CŒUR DE LA SOUCHE (lue par le jeu) : entrée à la Lisière des Anciens (bord nord), clé de la souche")
+r = params(ws, r, dg_params("dg_sylvan.", "LE CŒUR DE LA SOUCHE", 520, -1620, 1, 4, 40, 48, 2, 9, 1, 1,
+                            "LE PREMIER ARBRE", 52, 1.7, 5, 6, 16, 42, 50, 2, "Arbres anciens"))
+r += 1
+r = section(ws, r, "LA FOURNAISE DES DIABLOTINS (lue par le jeu) : entrée aux Crêtes du soufre (bord est), clé du soufre")
+r = params(ws, r, dg_params("dg_imp.", "LA FOURNAISE DES DIABLOTINS", 1640, -420, 1, 6, 44, 52, 1.5, 7, 1, 2,
+                            "ARCHIDIABLOTIN", 56, 1.6, 5, 5, 12, 46, 54, 3, "Diablotins"))
+r += 1
 r = section(ws, r, "L'ANTRE DU GRAND MÉCHANT LOUP (lue par le jeu) : quête « Sauver les villageois », pas de clé")
 r = params(ws, r, [p_ for p_ in dg_params("dg_wolf.", "L'ANTRE DU GRAND MÉCHANT LOUP", -1093, 1118, 0, 0, 1, 1, 0, 0, 1, 1,
                                           "GRAND MÉCHANT LOUP", 25, 1.6, 6, 8, 15, 15, 22, 3, "Loups")
@@ -1256,7 +1345,7 @@ r += 2
 r = section(ws, r, "Objets (lus par le jeu)")
 table_mark(ws, r, "equipment")
 header(ws, r, ["Identifiant", "Nom", "Panoplie", "Emplacement", "Carac 1", "Carac 2", "Niveau requis", "Description"])
-EQ_REQ = {"ronce": 1, "faon": 3, "myc": 6, "voyageur": 8, "ermite": 10, "chasseur": 12, "crepu": 5}    # niveau requis du 1er objet ; puis +1 par emplacement (amulette, anneau, ceinture, bottes, cape)
+EQ_REQ = {"ronce": 1, "faon": 3, "myc": 6, "voyageur": 8, "ermite": 10, "chasseur": 12, "crepu": 5, "sylve": 30, "diable": 35, "brume": 40}    # niveau requis du 1er objet ; puis +1 par emplacement (amulette, anneau, ceinture, bottes, cape)
 SLOT_ORDER = ["amulet", "ring", "belt", "boots", "cape"]
 for i, (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in enumerate(EQUIP):
     rr = r + 1 + i
@@ -1304,6 +1393,12 @@ ws.row_dimensions[r + 1].height = 60
 NEW_ZONES = [("twisted_wood", "BOIS TORTUEUX", "-426,-1794; -425,-1792; -436,-1667; -440,-1650; -506,-1444; -579,-1250; -585,-1236; -696,-1042; -704,-1030; -719,-1010; -729,-998; -761,-979; -1038,-814; -1119,-779; -1157,-765; -1186,-757; -1489,-719; -1578,-710; -1654,-704; -1683,-702; -1739,-700; -1760,-706; -1772,-711; -1774,-715; -1766,-1072; -1733,-1349; -1654,-1721; -1646,-1725; -1628,-1731; -1602,-1735; -1582,-1737; -991,-1792; -482,-1794", -1152, -1191),
              ("wolf_den", "LA COMBE DES LOUPS", "-650,1790; -660,1792; -1442,1792; -1448,1790; -1466,1782; -1469,1772; -1739,824; -1741,816; -1547,741; -1509,735; -1347,735; -1327,737; -1161,767; -1139,771; -1093,785; -981,820; -945,842; -907,876; -892,892; -866,925; -799,1014; -791,1030; -765,1084; -757,1101; -733,1169; -713,1242; -686,1347; -656,1638; -654,1659", -1064, 1147),
              ("boar_wallow", "LA BAUGE DES SANGLIERS", "-47,1169; -47,983; -41,824; -39,797; -37,785; -33,769; 88,607; 100,591; 126,577; 215,539; 221,537; 270,521; 290,518; 428,514; 460,516; 474,518; 1054,644; 1210,765; 1216,773; 1272,852; 1264,866; 1212,947; 1196,965; 1123,1022; 872,1206; 822,1236; 789,1254; 729,1278; 676,1297; 292,1396; 270,1396; 252,1394; 242,1390; -13,1276; -21,1268; -35,1232; -39,1220; -45,1184", 441, 937)]
+# bords de la zone 1 (haut niveau) : une zone par famille + une zone mixte (sommet : vers le bord de la carte).
+# Contours tracés à ~120 m des lieux des quêtes de bas niveau (Tour de l'est, mine, ruines du nord, cercle du sud, camp du sud-est).
+NEW_ZONES += [("edge_north", "LISIÈRE DES ANCIENS", "-360,-1780; 1250,-1780; 1250,-1330; 620,-1330; 560,-1520; 200,-1520; 150,-1330; -360,-1330", 450, -1720),
+              ("edge_east", "CRÊTES DU SOUFRE", "1560,-1150; 1770,-1150; 1770,450; 1600,450; 1600,200; 1560,-100", 1710, -350),
+              ("edge_south", "VAL DES BRUMES", "-20,1470; 250,1470; 880,1360; 930,1770; -20,1770", 450, 1720),
+              ("edge_se", "CONFINS MAUDITS", "1400,620; 1770,620; 1770,1770; 1020,1770; 1000,1640; 1620,1640; 1620,1100; 1400,900", 1700, 1700)]
 for j_, (zid, zn, zp, zx, zz) in enumerate(NEW_ZONES):
     rr = r + 2 + j_
     put(ws, rr, 1, zid, GREY)
@@ -1326,12 +1421,14 @@ table_mark(ws, r, "zone_spawns")
 header(ws, r, ["Zone", "Monstre", "Chance d'un groupe par zone de 128 m", "Groupe : min", "Groupe : max", "Niveau min", "Niveau max"])
 ZSP = [("mushroom_zone", "champignard", 0.6, 3, 5, 1, 20), ("twisted_wood", "champignard", 0.35, 3, 5, 15, 40),
        ("twisted_wood", "wolf", 0.3, 1, 1, 15, 40), ("twisted_wood", "boar", 0.3, 1, 2, 15, 40),
-       ("wolf_den", "wolf", 0.45, 1, 1, 12, 30), ("boar_wallow", "boar", 0.5, 1, 2, 8, 20)]
+       ("wolf_den", "wolf", 0.45, 1, 1, 12, 30), ("boar_wallow", "boar", 0.5, 1, 2, 8, 20),
+       ("edge_north", "sylvan", 0.55, 1, 1, 30, 45), ("edge_east", "imp", 0.55, 1, 2, 32, 47), ("edge_south", "wraith", 0.55, 1, 2, 35, 50),
+       ("edge_se", "sylvan", 0.3, 1, 1, 45, 60), ("edge_se", "imp", 0.3, 1, 2, 45, 60), ("edge_se", "wraith", 0.3, 1, 2, 45, 60)]
 for j_, row_v in enumerate(ZSP):
     for c_, v in enumerate(row_v):
         put(ws, r + 1 + j_, c_ + 1, v, GREY if c_ < 2 else BLUE, "0%" if c_ == 2 else None, align=Alignment(horizontal="center") if c_ >= 2 else None)
 r += len(ZSP) + 2
-ws.cell(row=r, column=1, value="Monstres : champignard, wolf (loup-garou), boar (sanglier-racine). Les Ronceux restent partout (moins nombreux dans les zones : onglet Monstres).").font = NOTE
+ws.cell(row=r, column=1, value="Monstres : champignard, wolf (loup-garou), boar (sanglier-racine), sylvan (arbre ancien), imp (diablotin), wraith (spectre des brumes). Les Ronceux restent partout (moins nombreux dans les zones : onglet Monstres).").font = NOTE
 
 # ================================================================== Coffres
 ws = sheet("Coffres", "COFFRES DE LA FORÊT", "Coffres posés au hasard sur la carte (aventure). On les ouvre avec E / X ; ils reviennent après un long délai.",
@@ -1564,6 +1661,10 @@ ITEMS += [("CLÉ DE LA BAUGE", "Une lourde clé taillée dans une défense de sa
            "Table de création (bricoleur niveau 12), ou quête « Infiltrer la bauge ».", "non", "key_boar"),
           ("CLÉ MYCÉLIENNE", "Une clé de pied de champignon, coiffée d'un chapeau violet constellé de points lumineux. Elle ouvre la Champignonnière profonde.",
            "Table de création (bricoleur niveau 20), ou quête « Infiltrer la champignonnière ».", "non", "key_champi"),
+          ("CLÉ DE LA SOUCHE", "Une vieille clé taillée dans une racine noueuse ; au creux de son anneau feuillu bat une graine dorée. Elle ouvre le Cœur de la souche.",
+           "Table de création (bricoleur niveau 38), ou quête « Infiltrer le Cœur de la souche ».", "non", "key_sylvan"),
+          ("CLÉ DU SOUFRE", "Une lourde clé de fer noir, coiffée d'une tête de diablotin qui ricane entre de petites flammes vertes. Elle ouvre la Fournaise des diablotins.",
+           "Table de création (bricoleur niveau 42), ou quête « Infiltrer la Fournaise ».", "non", "key_imp"),
           ("RECETTE DES BALLES EN ARGENT (1/3)", "Un morceau de parchemin déchiré : le début d'une recette, une balle et un croissant de lune.",
            "Quête « Sauver les villageois » : le Vieux puits.", "non", "silver_recipe_1"),
           ("RECETTE DES BALLES EN ARGENT (2/3)", "Un morceau de parchemin déchiré : le milieu d'une recette, des proportions de minerai.",
@@ -1628,7 +1729,11 @@ for c_, v in enumerate(["POTION DE SPHÈRE", "FEUILLE DE CHAT MOUSSE", 6, "ÉCOR
     put(ws, rr + 7, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
 for c_, v in enumerate(["POTION DE RÉINITIALISATION I", "CŒUR DE RONCE", 1, "FEUILLE DE CHAT MOUSSE", 8, 1, "", "herboriste", 10, 4]):
     put(ws, rr + 8, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
-r += 13 + len(EQUIP)
+for c_, v in enumerate(["CLÉ DE LA SOUCHE", "ÉCORCE ANCIENNE", 10, "GRAINE DU PREMIER ARBRE", 1, 1, "", "bricoleur", 38, 6]):
+    put(ws, rr + 9, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
+for c_, v in enumerate(["CLÉ DU SOUFRE", "CORNE ÉCARLATE", 10, "CŒUR DE DIABLOTIN", 1, 1, "", "bricoleur", 42, 6]):
+    put(ws, rr + 10, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
+r += 15 + len(EQUIP)
 ws.cell(row=r, column=1, value="Métier « herboriste » (potions) ou « bricoleur » (filets, équipements, clé) : recette fabriquée à la TABLE DE CRÉATION, rangée par métier ; « Niveau du métier » : niveau requis ; « XP du métier » : expérience par exemplaire fabriqué. Sans métier : à la sphère (munitions du pistolet).").font = NOTE
 r += 1
 ws.cell(row=r, column=1, value="Équipements : niveau de bricoleur = niveau requis de l'objet (onglet Équipements). Herboriste : la recette coûte moins cher avec le niveau (onglet Métiers).").font = NOTE
