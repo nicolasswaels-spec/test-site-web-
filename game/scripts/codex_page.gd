@@ -350,6 +350,16 @@ func _equip_row(monster: String) -> void:
 	_equip_line(AD.LOOT.get(monster, []), "")
 
 
+## Ressource commune propre à chaque variante (la rare est commune à la famille : AD.LOOT[monstre]).
+func _variant_res_rows(kind: String) -> void:
+	if kind == "" or not Variants.has(kind):
+		return
+	for v in range(1, Variants.count(kind) + 1):
+		for e in Variants.loot(kind, v):
+			if not Items.LIST.get(e["item"], {}).get("equip", false):
+				_drop_row(e["item"], float(e["chance"]), "×%d · %s seulement" % [int(e["min"]), Variants.vname(kind, v).to_lower()])
+
+
 func _equip_line(loot: Array, prefix: String) -> void:
 	var ids: Array = []
 	var base := 0.0
@@ -503,6 +513,7 @@ func select(id: String) -> void:
 				for e in AD.LOOT.get("bramble", []):
 					var q := "×%d" % int(e["min"]) if int(e["min"]) == int(e["max"]) else "×%d à %d" % [int(e["min"]), int(e["max"])]
 					_drop_row(e["item"], float(e["chance"]), q + " par obtention")
+				_variant_res_rows("bramble")
 				for e in AD.LOOT.get("bramble_alpha", []):
 					_drop_row(e["item"], float(e["chance"]), "×%d · Ronceux alpha seulement" % int(e["min"]))
 				_equip_row("bramble")
@@ -518,6 +529,7 @@ func select(id: String) -> void:
 				for e in AD.LOOT.get(mon, []):
 					var q2 := "×%d" % int(e["min"]) if int(e["min"]) == int(e["max"]) else "×%d à %d" % [int(e["min"]), int(e["max"])]
 					_drop_row(e["item"], float(e["chance"]), q2 + " par obtention")
+				_variant_res_rows(KIND_OF.get(mon, ""))
 				_equip_row(mon)
 				_variant_rows(KIND_OF.get(mon, ""))
 			"moss":

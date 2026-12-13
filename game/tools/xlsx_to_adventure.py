@@ -26,14 +26,15 @@ for ws in wb.worksheets:
             if v is None:
                 raise SystemExit(f"{ws.title}!B{r} ({k}) : valeur manquante")
             V[k.strip()] = v
-        t = ws.cell(r, 12).value
-        if isinstance(t, str) and t.startswith("table:"):
-            rows = []
-            rr = r + 1
-            while ws.cell(rr, 1).value not in (None, ""):
-                rows.append([ws.cell(rr, c).value for c in range(1, 12)])
-                rr += 1
-            tables[t[6:]] = rows
+        for tc in (12, 40):   # colonne 40 : tableaux larges (plus de 11 colonnes, ex. npc_quests)
+            t = ws.cell(r, tc).value
+            if isinstance(t, str) and t.startswith("table:"):
+                rows = []
+                rr = r + 1
+                while ws.cell(rr, 1).value not in (None, ""):
+                    rows.append([ws.cell(rr, c).value for c in range(1, 12 if tc == 12 else 40)])
+                    rr += 1
+                tables[t[6:]] = rows
 
 
 def need(name):
@@ -133,6 +134,34 @@ for r in need("side_quests"):
                         "item_n": int(num(r[7], f"Quête {r[0]} quantité")) if r[7] not in (None, "") else 0,
                         "rewards": _rewards(r[8] if len(r) > 8 else None, r[0]),
                         "giver": (str(r[9]).strip() if len(r) > 9 and r[9] not in (None, "") else "sphère")})
+
+NQ_TYPES = {"tuer": "kill", "apporter": "collect", "explorer": "explore", "zone2": "zone2"}
+NQ_MONSTERS = ("bramble", "champignard", "wolf", "boar")
+npc_quests = []
+for r in tables.get("npc_quests", []):
+    qid = str(r[0]).strip()
+    t = NQ_TYPES.get(str(r[9]).strip().lower())
+    if t is None:
+        raise SystemExit(f"Quête {qid} : type « {r[9]} » inconnu (tuer, apporter, explorer, zone2)")
+    target = str(r[10] or "").strip()
+    if t == "kill" and target not in NQ_MONSTERS:
+        raise SystemExit(f"Quête {qid} : monstre « {target} » inconnu ({', '.join(NQ_MONSTERS)})")
+    if t == "collect":
+        target = item_id(target, f"Quête {qid} cible")
+    npc_quests.append({"id": qid, "name": str(r[1]).strip(), "npc": str(r[2]).strip(), "model": str(r[3]).strip(),
+                       "color": str(r[4] or "#FFFFFF").strip(), "x": num(r[5], f"Quête {qid} x"), "z": num(r[6], f"Quête {qid} z"),
+                       "place": str(r[7] or "").strip(), "rank": str(r[8] or "").strip(), "type": t, "target": target,
+                       "variant": int(num(r[11], f"Quête {qid} variante")) if r[11] not in (None, "") else 0,
+                       "qty": int(num(r[12], f"Quête {qid} quantité")) if r[12] not in (None, "") else 1,
+                       "spot_x": num(r[13], f"Quête {qid} lieu x") if r[13] not in (None, "") else 0.0,
+                       "spot_z": num(r[14], f"Quête {qid} lieu z") if r[14] not in (None, "") else 0.0,
+                       "spot_name": str(r[15] or "").strip(), "rep": int(num(r[16], f"Quête {qid} réputation")),
+                       "xp": int(num(r[17], f"Quête {qid} expérience")), "rewards": _rewards(r[18], qid),
+                       "desc": str(r[19] or "").strip(), "goal": str(r[20] or "").strip(),
+                       "say_intro": str(r[21] or "").strip(), "say_accept": str(r[22] or "").strip(),
+                       "say_wait": str(r[23] or "").strip(), "say_ready": str(r[24] or "").strip(),
+                       "say_done": str(r[25] or "").strip(), "spot_text": str(r[26] or "").strip(),
+                       "item": "", "item_n": 0, "giver": "npc"})
 
 donations = {}
 for r in need("donations"):
@@ -298,6 +327,9 @@ txt = ["extends RefCounted",
        "const DONATIONS := " + gd(donations),
        "",
        "## Offrande : passage au rang (nom du rang atteint -> coût).",
+       "## Quêtes des habitants (PNJ) : onglet Quêtes, tableau npc_quests (npc_quests.gd).",
+       "const NPC_QUESTS := " + gd(npc_quests),
+       "",
        "const RANKUPS := " + gd(rankups),
        "",
        "## Butin des monstres : identifiant -> [{item, chance, min, max, rare}].",

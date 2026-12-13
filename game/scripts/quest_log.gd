@@ -9,6 +9,7 @@ extends RefCounted
 const AD = preload("res://scripts/adventure_data.gd")
 const Prog = preload("res://scripts/progression.gd")
 const RQ = preload("res://scripts/ronceux_quest.gd")
+const NQ = preload("res://scripts/npc_quests.gd")
 
 
 static func tracked(id: String) -> bool:
@@ -24,7 +25,7 @@ static func set_tracked(id: String, on: bool) -> void:
 ## Quêtes secondaires acceptées : [{id, name, desc, goal, rep, xp, rewards, giver, state}], en cours d'abord.
 static func side_list(archived: bool) -> Array:
 	var out := []
-	for d in AD.SIDE_QUESTS:
+	for d in AD.SIDE_QUESTS + AD.NPC_QUESTS:
 		var st := Prog.side_state(d["id"])
 		if st == "" or ((st == "claimed") != archived):
 			continue
@@ -38,6 +39,8 @@ static func side_list(archived: bool) -> Array:
 static func side_text(id: String, p) -> String:
 	if id == RQ.ID:
 		return RQ.track_text(p)
+	if NQ.is_npc_quest(id):
+		return NQ.track_text(id, p)
 	var d := Prog.side_def(id)
 	match Prog.side_state(id):
 		"active":

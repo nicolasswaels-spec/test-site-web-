@@ -7,7 +7,8 @@ const AD = preload("res://scripts/adventure_data.gd")
 const Mats = preload("res://scripts/mats.gd")
 const Nature = preload("res://scripts/nature.gd")
 
-const LIST := [
+## Lieux fixes ; LIST y ajoute les habitants des quêtes (npc_quests.gd) et la Faille de braise.
+const BASE := [
 	{"id": "lac", "name": "LE LAC DU MIROIR", "sub": "Un vieux ponton s'avance sur l'eau calme.", "pos": Vector3(185, 0, -128), "r": 26.0},
 	{"id": "ruines", "name": "LES RUINES DU GUET", "sub": "Des colonnes brisées, gravées des mêmes runes que la stèle.", "pos": Vector3(-434, 0, 275), "r": 20.0},
 	{"id": "tour", "name": "LA TOUR ABANDONNÉE", "sub": "Une tour de guet en bois, désertée depuis longtemps.", "pos": Vector3(661, 0, 489), "r": 14.0},
@@ -35,6 +36,30 @@ const LIST := [
 	{"id": "roncier", "name": "LE GRAND RONCIER", "sub": "Des ronces partout, à hauteur d'homme... et au milieu, un autel.", "pos": Vector3(AD.V["rc.roncier_x"], 0, AD.V["rc.roncier_z"]), "r": float(AD.V["rc.roncier_r"]), "guards": int(AD.V["rc.roncier_guards"]), "bare": 8.0},
 	{"id": "lac_o", "kind": "lac", "lake": Vector3(-1350, 0, -300), "name": "LE LAC DE L'OUEST", "sub": "Un ponton oublié au bord d'un lac sombre.", "pos": Vector3(-1258, 0, -300), "r": 26.0},
 ]
+
+
+static var LIST: Array = _all()
+
+
+## Lieux fixes + un lieu par habitant qui donne une quête (« npc_quest ») + la Faille de braise (quête « zone2 »).
+## « silent » : pas d'annonce ni de losange sur la carte (habitant posé près de la stèle).
+static func _all() -> Array:
+	var out: Array = BASE.duplicate()
+	for d in AD.NPC_QUESTS:
+		var pl := String(d.get("place", ""))
+		out.append({"id": "npc_" + String(d["id"]), "kind": "npc_quest", "quest": d["id"], "name": pl if pl != "" else String(d["npc"]),
+			"sub": "%s attend quelqu'un..." % _cap(String(d["npc"])), "pos": Vector3(float(d["x"]), 0, float(d["z"])),
+			"r": float(AD.V["nq.clear_r"]), "bare": 7.0, "silent": pl == "LA STÈLE"})
+		if d["type"] == "zone2":
+			out.append({"id": "faille", "kind": "faille", "quest": d["id"], "name": String(d["spot_name"]),
+				"sub": "Une crevasse incandescente fend la montagne. Il en sort une chaleur étouffante.",
+				"pos": Vector3(float(d["spot_x"]), 0, float(d["spot_z"])), "r": 16.0, "bare": 12.0})
+	return out
+
+
+static func _cap(s: String) -> String:
+	var l := s.to_lower()
+	return l.substr(0, 1).to_upper() + l.substr(1)
 
 
 ## Modèle de lieu (ruines, tour, cercle, camp, arbre, lac).
@@ -101,6 +126,14 @@ static func build(poi: Dictionary, stream) -> Node3D:
 			root.add_child(load("res://scripts/npc_ronceux.gd").new())
 		"roncier":
 			_roncier(root, body, gy, float(poi["r"]))
+		"npc_quest":
+			if not poi.get("silent", false):
+				_campfire(root, body, gy)
+			var npc = load("res://scripts/npc_quest.gd").new()
+			npc.setup(String(poi["quest"]))
+			root.add_child(npc)
+		"faille":
+			_faille(root, body, gy)
 		"arbre":
 			var mi := MeshInstance3D.new()
 			mi.mesh = Nature.dead_tree(2)
@@ -351,6 +384,83 @@ static func _camp(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
 	Mats.box(root, Vector3(0.8, 0.7, 0.8), crate, Vector3(-0.6, gy.call(-0.6, -4.3) + 0.35, -4.3), Vector3(0, -10, 0))
 	Mats.cylinder(root, 0.4, 0.4, 1.0, wood, Vector3(1.2, gy.call(1.2, -3.8) + 0.5, -3.8))
 	_solid(body, Vector3(-1.1, gy.call(-1.1, -4.1) + 0.4, -4.1), Vector3(2.0, 0.8, 1.0))
+
+
+## Petit campement d'habitant : feu de camp, caisse, rondin (le PNJ est au centre, le feu à côté).
+static func _campfire(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
+	var wood := _wood_mat()
+	var c := Vector3(2.6, 0, 1.4)
+	var fy: float = gy.call(c.x, c.z)
+	for i in 5:
+		var a := TAU * i / 5.0
+		Mats.cylinder(root, 0.1, 0.1, 1.0, wood, c + Vector3(cos(a) * 0.25, fy + 0.18, sin(a) * 0.25), Vector3(70, rad_to_deg(a), 0))
+	Mats.sphere(root, 0.3, Mats.col(Color(1.0, 0.4, 0.1), 0.5, 3.0), c + Vector3(0, fy + 0.12, 0), 8)
+	var li := OmniLight3D.new()
+	li.light_color = Color(1.0, 0.55, 0.25)
+	li.light_energy = 1.6
+	li.omni_range = 7.0
+	li.position = c + Vector3(0, fy + 0.9, 0)
+	root.add_child(li)
+	var crate := _wood_mat(Color(0.42, 0.30, 0.18))
+	Mats.box(root, Vector3(0.9, 0.7, 0.7), crate, Vector3(-2.2, gy.call(-2.2, -1.8) + 0.35, -1.8), Vector3(0, 20, 0))
+	_solid(body, Vector3(-2.2, gy.call(-2.2, -1.8) + 0.35, -1.8), Vector3(0.9, 0.7, 0.7))
+	Mats.cylinder(root, 0.3, 0.3, 1.6, wood, Vector3(1.2, gy.call(1.2, -2.6) + 0.3, -2.6), Vector3(0, 30, 90))
+
+
+## Faille de braise (quête « zone2 ») : crevasse incandescente entre des aiguilles de basalte ; le repère de
+## quête (quest_spot.gd) apparaît au centre tant que la quête est en cours.
+static func _faille(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
+	var V = load("res://scripts/volcanic.gd")
+	var rk: Material = V.rock_material()
+	for i in 9:
+		var a := TAU * i / 9.0 + 0.3
+		var rr := 7.5 + (i % 3) * 1.6
+		var p := Vector3(cos(a) * rr, 0, sin(a) * rr)
+		var mi := MeshInstance3D.new()
+		mi.mesh = V.mesh(["rock_spire", "rock_crag", "rock_block"][i % 3])
+		mi.material_override = rk
+		mi.scale = Vector3.ONE * (2.2 + (i % 4) * 0.6)
+		mi.rotation.y = a * 1.7
+		mi.position = p + Vector3(0, gy.call(p.x, p.z) - 0.3, 0)
+		root.add_child(mi)
+		_solid(body, mi.position + Vector3(0, 1.5, 0), Vector3(2.4, 3.0, 2.4), a)
+	# crevasse : lave au fond d'une fente allongée
+	var lava := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2.2, 9.0)
+	lava.mesh = pm
+	lava.material_override = V.lava_material()
+	lava.position = Vector3(0, gy.call(0.0, 0.0) + 0.05, 0)
+	lava.rotation.y = 0.5
+	root.add_child(lava)
+	var li := OmniLight3D.new()
+	li.light_color = Color(1.0, 0.45, 0.12)
+	li.light_energy = 4.0
+	li.omni_range = 16.0
+	li.position = Vector3(0, gy.call(0.0, 0.0) + 1.5, 0)
+	root.add_child(li)
+	var sm := CPUParticles3D.new()
+	sm.amount = 24
+	sm.lifetime = 3.0
+	sm.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	sm.emission_box_extents = Vector3(0.8, 0.1, 4.0)
+	sm.direction = Vector3.UP
+	sm.spread = 15.0
+	sm.initial_velocity_min = 1.5
+	sm.initial_velocity_max = 3.0
+	sm.gravity = Vector3(0, 0.3, 0)
+	sm.scale_amount_min = 0.08
+	sm.scale_amount_max = 0.18
+	var sp := SphereMesh.new()
+	sp.radius = 0.5
+	sp.height = 1.0
+	sp.radial_segments = 6
+	sp.rings = 3
+	sm.mesh = sp
+	sm.material_override = Mats.col(Color(1.0, 0.5, 0.15), 0.5, 4.0)
+	sm.rotation.y = 0.5
+	sm.position = Vector3(0, gy.call(0.0, 0.0) + 0.2, 0)
+	root.add_child(sm)
 
 
 ## Point d'un lieu (repère local tourné) -> monde.

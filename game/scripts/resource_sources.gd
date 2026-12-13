@@ -42,7 +42,7 @@ static func sources(id: String) -> Array:
 			for v in range(1, Variants.count(m[2]) + 1):
 				for e in Variants.loot(m[2], v):
 					if e["item"] == id:
-						out.append({"kind": "monster", "name": Variants.vname(m[2], v), "icon": _bi(m[1]), "text": "%s par obtention · variante du %s" % [_qty(e), nm.to_lower()], "rate": float(e["chance"])})
+						out.append({"kind": "monster", "name": Variants.vname(m[2], v), "icon": _bi(m[1]), "text": "%s par obtention%s" % [_qty(e), "" if v == 1 else " · variante du %s" % nm.to_lower()], "rate": float(e["chance"])})
 	# récolte
 	for h in AD.HARVEST:
 		if h["item"] == id:
@@ -66,7 +66,7 @@ static func sources(id: String) -> Array:
 		if c["item"] == id:
 			out.append({"kind": "chest", "name": "COFFRE " + String(c["name"]), "icon": "", "text": _qty(c) + " · coffres cachés dans la forêt", "rate": -1.0})
 	# quêtes
-	for q in AD.SIDE_QUESTS:
+	for q in AD.SIDE_QUESTS + AD.NPC_QUESTS:
 		for rw in q.get("rewards", []):
 			if rw[0] == id:
 				out.append({"kind": "quest", "name": String(q["name"]), "icon": "", "text": "Récompense : ×%d" % int(rw[1]), "rate": -1.0})

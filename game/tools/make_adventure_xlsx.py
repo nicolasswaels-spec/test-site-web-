@@ -14,6 +14,7 @@ from openpyxl import Workbook
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from loot_defs import DEFS as LOOT_DEFS
+import npc_quests_defs as NQ
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
@@ -55,21 +56,21 @@ EQUIP = [
     ("eq_ronce_ring", "ANNEAU DE RONCE", "ronce", "ring", "flat_dmg", [1, 2, 3, 4, 5], "thorns", [1, 1, 2, 2, 3],
      "Une tige de ronce enroulée sur elle-même ; ses épines piquent qui s'approche trop.", ("RONCE", 8, "FEUILLE DE CHAT MOUSSE", 4)),
     ("eq_ronce_belt", "CEINTURE TRESSÉE", "ronce", "belt", "thorns", [2, 3, 4, 5, 7], "", None,
-     "Des ronces tressées serré, fermées par un nœud d'épines encore chaud.", ("RONCE", 14, "", None)),
+     "Des ronces tressées serré, fermées par un nœud d'épines encore chaud.", ("RONCE ÉPINEUSE", 14, "", None)),
     ("eq_ronce_boots", "BOTTES ÉPINEUSES", "ronce", "boots", "thorns", [1, 2, 3, 4, 5], "flat_dmg", [1, 1, 2, 2, 3],
-     "Du cuir d'écorce hérissé d'épines rougies : on ne les frappe pas impunément.", ("RONCE", 10, "ÉCORCE LUNAIRE", 4)),
+     "Du cuir d'écorce hérissé d'épines rougies : on ne les frappe pas impunément.", ("RONCE ÉPINEUSE", 10, "ÉCORCE LUNAIRE", 4)),
     ("eq_ronce_cape", "CAPE DE RONCES NOIRES", "ronce", "cape", "flat_dmg", [1, 2, 2, 3, 4], "thorns", [1, 2, 3, 4, 5],
-     "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.", ("RONCE", 12, "MÛRE", 1)),
+     "Une cape de ronces et de feuilles sombres ; des braises couvent entre les épines.", ("RONCE ÉCARLATE", 12, "MÛRE", 1)),
     ("eq_myc_amulet", "AMULETTE DE SPORES", "myc", "amulet", "poison", [5, 7, 9, 11, 14], "pct_res", [1, 1, 2, 2, 3],
      "Un petit chapeau violet serti de racines ; il souffle des spores à chaque tir.", ("SPORES DE CHAMPIGNARD", 8, "CŒUR DE MYCÉLIUM", 1)),
     ("eq_myc_ring", "ANNEAU MYCÉLIEN", "myc", "ring", "pct_res", [2, 3, 4, 5, 6], "flat_res", [0, 0, 1, 1, 1],
      "Une racine pâle cerclée de mycélium luisant.", ("SPORES DE CHAMPIGNARD", 8, "FEUILLE DE CHAT MOUSSE", 4)),
     ("eq_myc_belt", "CEINTURE DE RACINES", "myc", "belt", "flat_res", [1, 1, 2, 2, 3], "", None,
-     "Des racines tressées où poussent de petits champignons en console.", ("SPORES DE CHAMPIGNARD", 14, "", None)),
+     "Des racines tressées où poussent de petits champignons en console.", ("SPORES AZUR", 14, "", None)),
     ("eq_myc_boots", "BOTTES DE CHAMPIGNARD", "myc", "boots", "flat_res", [1, 1, 1, 2, 2], "pct_res", [1, 2, 3, 4, 5],
-     "Des pieds de racine solides comme ceux d'un champignard.", ("SPORES DE CHAMPIGNARD", 10, "ÉCORCE LUNAIRE", 4)),
+     "Des pieds de racine solides comme ceux d'un champignard.", ("SPORES AZUR", 10, "ÉCORCE LUNAIRE", 4)),
     ("eq_myc_cape", "CAPE-CHAPEAU", "myc", "cape", "poison", [3, 4, 6, 8, 10], "pct_res", [2, 3, 4, 5, 6],
-     "Un grand chapeau violet en guise de capuche, des lamelles pour manteau.", ("SPORES DE CHAMPIGNARD", 12, "ÉCORCE LUNAIRE", 6)),
+     "Un grand chapeau violet en guise de capuche, des lamelles pour manteau.", ("SPORES ROUILLE", 12, "ÉCORCE LUNAIRE", 6)),
     ("eq_faon_amulet", "AMULETTE DE BOIS DE LUNE", "faon", "amulet", "loot", [8, 11, 14, 18, 24], "hp", [5, 7, 9, 12, 15],
      "Un fragment de bois de faon et un croissant d'argent ; il guide vers les trésors.", ("VELOURS LUNAIRE", 1, "BOIS DE LUNE", 1)),
     ("eq_faon_ring", "ANNEAU DE VELOURS", "faon", "ring", "hp", [14, 19, 25, 32, 40], "loot", [3, 4, 5, 6, 8],
@@ -301,7 +302,7 @@ for i, row_v in enumerate([
         ("mag", "CHARGEUR", 1, 2, "balles en plus", "VOYAGEUR", "", "RONCE", 15, "FEUILLE DE CHAT MOUSSE", 20),
         ("handling", "MANIABILITÉ", 1, 0.15, "rechargement plus rapide (%)", "VOYAGEUR", "", "MINERAI DE BRAISE", 5, "ÉCORCE LUNAIRE", 15),
         ("power", "PUISSANCE MAGIQUE", 1, 5, "dégâts en plus", "VOYAGEUR", "INFILTRER LE DOMAINE DES RONCES", "CŒUR DE RONCE", 1, "", None),
-        ("mag", "CHARGEUR", 2, 3, "balles en plus", "GARDIEN DES SPHÈRES", "", "RONCE", 40, "CROC D'ÉCORCE", 10),
+        ("mag", "CHARGEUR", 2, 3, "balles en plus", "GARDIEN DES SPHÈRES", "", "RONCE ÉCARLATE", 20, "CROC D'ÉCORCE", 10),
         ("handling", "MANIABILITÉ", 2, 0.15, "rechargement plus rapide (%)", "GARDIEN DES SPHÈRES", "", "MINERAI DE BRAISE", 20, "RÉSINE D'AMBRE", 10),
         ("power", "PUISSANCE MAGIQUE", 2, 8, "dégâts en plus", "GARDIEN DES SPHÈRES", "", "CŒUR DE RONCE", 3, "ÉPINE MAÎTRESSE", 1),
         ("ammo", "BALLES EN ARGENT", 1, 0, "débloque la fabrication des balles en argent", "GARDIEN DES SPHÈRES", "", "QUARTZ LUNAIRE", 10, "MINERAI DE BRAISE", 10)]):
@@ -555,8 +556,14 @@ r += 2
 r = section(ws, r, "Butin des monstres (lu par le jeu ; tiré à chaque monstre vaincu)")
 table_mark(ws, r, "loot")
 header(ws, r, ["Monstre", "Ressource", "Chance", "Quantité min", "Quantité max", "Type", "Identifiant monstre"])
-LOOT_ROWS = [("RONCEUX", "bramble", [("RONCE", 0), ("CŒUR DE RONCE", 1)]), ("CHAMPIGNARD", "champignard", [("SPORES DE CHAMPIGNARD", 0), ("CŒUR DE MYCÉLIUM", 1)]),
-             ("LOUP-GAROU", "wolf", [("CROC D'ÉCORCE", 0), ("ŒIL D'AMBRE", 1)]), ("SANGLIER-RACINE", "boar", [("RACINE NOUEUSE", 0), ("DÉFENSE ANCESTRALE", 1)])]
+# ressource commune : une par monstre (variante comprise, identifiant « monstre.vN ») ; rare : une par famille
+LOOT_ROWS = [("RONCEUX", "bramble.v1", [("RONCE", 0)]), ("RONCEUX ÉPINEUX", "bramble.v2", [("RONCE ÉPINEUSE", 0)]),
+             ("RONCEUX ÉCARLATE", "bramble.v3", [("RONCE ÉCARLATE", 0)]), ("RONCEUX (toutes variantes)", "bramble", [("CŒUR DE RONCE", 1)]),
+             ("CHAMPIGNARD", "champignard.v1", [("SPORES DE CHAMPIGNARD", 0)]), ("CHAMPIGNARD AZUR", "champignard.v2", [("SPORES AZUR", 0)]),
+             ("CHAMPIGNARD ROUILLE", "champignard.v3", [("SPORES ROUILLE", 0)]), ("CHAMPIGNARD (toutes variantes)", "champignard", [("CŒUR DE MYCÉLIUM", 1)]),
+             ("LOUP-GAROU", "wolf", [("CROC D'ÉCORCE", 0), ("ŒIL D'AMBRE", 1)]),
+             ("SANGLIER-RACINE", "boar.v1", [("RACINE NOUEUSE", 0)]), ("SANGLIER MOUSSU", "boar.v2", [("RACINE MOUSSUE", 0)]),
+             ("SANGLIER CENDRÉ", "boar.v3", [("RACINE CENDRÉE", 0)]), ("SANGLIER-RACINE (toutes variantes)", "boar", [("DÉFENSE ANCESTRALE", 1)])]
 for (_i, _n, _rr, _mid, _mn, _d, _en) in LOOT_DEFS:
     for row_ in LOOT_ROWS:
         if row_[1] == _mid:
@@ -595,7 +602,7 @@ for (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in EQUIP:
     put(ws, row, 7, EQ_MONSTER[pn][1] + (".v%d" % vv if vv else ""), GREY)
     i += 1
 r += i + 2
-ws.cell(row=r, column=1, value="Équipements : 0,5 % chacun sur leur monstre, seulement si on ne l'a pas déjà (un seul exemplaire). Identifiant « monstre.vN » : seulement la variante N (ressources : toutes les variantes).").font = NOTE
+ws.cell(row=r, column=1, value="Équipements : 0,5 % chacun sur leur monstre, seulement si on ne l'a pas déjà (un seul exemplaire). Identifiant « monstre.vN » : seulement la variante N. Ressource commune : une par variante ; ressource rare : une par famille (toutes variantes).").font = NOTE
 r += 1
 ws.cell(row=r, column=1, value="Chaque ligne est tirée indépendamment (on peut avoir la commune ET la rare). Seul le Ronceux est en jeu ; les autres créatures (y compris les gentilles) sont prêtes pour plus tard.").font = NOTE
 r += 2
@@ -793,6 +800,25 @@ ws.cell(row=r, column=1, value="Objets en récompense : noms du tableau des ress
 r += 2
 ws.cell(row=r, column=1, value="Donnée par : « sphère » (onglet QUÊTES de la sphère) ou « ronceux » (le Ronceux au cœur, dialogue ; récompenses versées à l'autel du Grand Roncier).").font = NOTE
 r += 2
+r = section(ws, r, "Quêtes des habitants (PNJ, « ! » sur la carte ; lues par le jeu)")
+r = params(ws, r, [
+    ("Distance pour discuter avec un habitant", 3.4, "m", "", "nq.talk_r"),
+    ("Clairière autour d'un habitant", 14, "m", "Ni monstre, ni arbre (lieu du PNJ, annoncé à l'écran la première fois).", "nq.clear_r"),
+    ("Distance pour examiner un lieu de quête", 4.0, "m", "Quêtes « explorer » et « zone2 » : un repère lumineux marque l'endroit tant que la quête est en cours.", "nq.spot_r"),
+])
+header(ws, r, NQ.COLS)
+ws.cell(row=r, column=40, value="table:npc_quests").font = GREY   # tableau large : repère en colonne 40
+for i, row_v in enumerate(NQ.QUESTS):
+    for c_, v in enumerate(row_v):
+        put(ws, r + 1 + i, c_ + 1, v, GREY if c_ == 0 else BLUE, align=Alignment(horizontal="center") if isinstance(v, (int, float)) else (WRAP if c_ >= 19 else None))
+r += len(NQ.QUESTS) + 2
+for t in ["Types : « tuer » (Cible : bramble / champignard / wolf / boar ; Variante : 0 = toutes, 1 à 3 = une seule), « apporter » (Cible : NOM de l'objet, rendu au PNJ),",
+          "« explorer » (aller au lieu, EXAMINER, puis revenir voir le PNJ), « zone2 » (franchir la faille : la quête se termine en arrivant dans la zone volcanique, qui est débloquée).",
+          "Rang requis : avant ce rang de réputation, le « ! » est grisé sur la carte et le PNJ demande de revenir plus tard. Modèles : voyageur, ronceux, champignard, chat, faon.",
+          "Les quêtes se valident auprès du PNJ (« ? » sur la carte et au-dessus de lui) ; réputation au-delà du maximum : mise en réserve, comme les défis."]:
+    ws.cell(row=r, column=1, value=t).font = NOTE
+    r += 1
+r += 1
 r = section(ws, r, "Quête « Un ronceux qui a du cœur » : lieux et dialogues (lus par le jeu)")
 r = params(ws, r, [
     ("Ronceux au cœur : position x", -222, "m", "Sud-ouest de la stèle, à ~310 m (les Ronceux apparaissent au-delà de 280 m).", "rc.npc_x"),
@@ -1110,7 +1136,7 @@ header(ws, r, ["Rang atteint", "Ingrédient 1", "Quantité 1", "Ingrédient 2", 
                "Récompense : niveau max d'expérience", "Récompense : améliorations d'armes (palier)"])
 RANKS_UP = [("VOYAGEUR", "FEUILLE DE CHAT MOUSSE", 10, "ÉCORCE LUNAIRE", 3, None, None, 10, 1),
             ("AMI DE LA FORÊT", "FEUILLE DE CHAT MOUSSE", 20, "ÉCORCE LUNAIRE", 8, "MINERAI DE BRAISE", 3, None, None),
-            ("PROTECTEUR", "RONCE", 20, "SPORES DE CHAMPIGNARD", 15, "QUARTZ LUNAIRE", 3, None, None),
+            ("PROTECTEUR", "RONCE ÉPINEUSE", 15, "SPORES AZUR", 15, "QUARTZ LUNAIRE", 3, None, None),
             ("GARDIEN DES SPHÈRES", "CŒUR DE RONCE", 3, "CŒUR DE MYCÉLIUM", 2, "ÉPINE MAÎTRESSE", 1, None, 2)]
 for i, row_v in enumerate(RANKS_UP):
     for c, v in enumerate(row_v):
@@ -1241,6 +1267,13 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
 # butin des créatures (commun / rare) : 4 premiers monstres + tools/loot_defs.py
 ITEMS += [(n, d, "%s (%s)." % (mn, "rare" if rr else "commun"), "non", i) for (i, n, rr, mid, mn, d, en) in LOOT_DEFS]
 ITEMS += [(n, d, h, "non", i) for (n, d, h, i) in [('RONCE', 'Une bouture de ronce noire aux épines encore rougies. Souple et coriace.', 'Ronceux (commun).', 'bramble_thorn'), ('CŒUR DE RONCE', "Un cœur d'épines tressées, où bat encore une lueur rouge. Rare.", 'Ronceux (rare).', 'bramble_heart'), ('SPORES DE CHAMPIGNARD', 'Une petite bourse de spores luminescentes. Ne pas respirer.', 'Champignard (commun).', 'spores'), ('CŒUR DE MYCÉLIUM', 'Un noyau de filaments blancs où poussent de minuscules champignons lumineux. Rare.', 'Champignard (rare).', 'mycelium_heart'), ("CROC D'ÉCORCE", "Un croc de bois dur, aussi tranchant qu'une lame.", 'Loup-écorce (commun).', 'bark_fang'), ("ŒIL D'AMBRE", "Une gemme d'ambre en forme d'œil, tiède, qui semble encore regarder. Rare.", 'Loup-écorce (rare).', 'amber_eye'), ('RACINE NOUEUSE', 'Un morceau de racine épais et noueux, encore plein de terre.', 'Sanglier-racine (commun).', 'knotted_root'), ('DÉFENSE ANCESTRALE', 'Une défense de racine polie, veinée de sève dorée et gravée de runes. Rare.', 'Sanglier-racine (rare).', 'ancestral_tusk')]]
+# ressources communes des variantes (icônes : teinte de la variante sur l'icône de base, tools/tint_variant_icons.py)
+ITEMS += [("RONCE ÉPINEUSE", "Une ronce violette hérissée d'épines fines comme des aiguilles.", "Ronceux épineux (commun).", "non", "bramble_thorn2"),
+          ("RONCE ÉCARLATE", "Une ronce rouge vif, brûlante au toucher, qui crépite encore.", "Ronceux écarlate (commun).", "non", "bramble_thorn3"),
+          ("SPORES AZUR", "Une bourse de spores bleues qui pétillent comme du givre.", "Champignard azur (commun).", "non", "spores2"),
+          ("SPORES ROUILLE", "Une bourse de spores orangées, lourdes et collantes.", "Champignard rouille (commun).", "non", "spores3"),
+          ("RACINE MOUSSUE", "Une racine couverte d'une mousse épaisse et humide.", "Sanglier moussu (commun).", "non", "root2"),
+          ("RACINE CENDRÉE", "Une racine grise et sèche, qui s'effrite en cendre.", "Sanglier cendré (commun).", "non", "root3")]
 # objets de quête (icône assets/ui/quest/<id>.png)
 ITEMS += [("CŒUR DE RONCEUX APAISÉ", "Un cœur de ronce rendu au calme : sa lueur rouge est devenue d'un vert tendre, et il bat doucement.",
            "Quête « Un ronceux qui a du cœur » : le Ronceux au cœur, contre un cœur de ronce.", "non", "bramble_heart_calm"),

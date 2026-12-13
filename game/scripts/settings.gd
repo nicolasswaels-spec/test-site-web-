@@ -36,6 +36,7 @@ var pen_chest := {}          # coffre de l'enclos : objet -> quantité
 var captures := {}           # monde ouvert : animaux capturés depuis le début (espèce -> nombre ; quête)
 var weapon2 := ""            # monde ouvert : filet équipé en ARME 2 (net_basic, net_fine) ; "" : rien
 var dungeon_run := {}        # monde ouvert : course du donjon en cours ({cleared: salles libérées}) ; {} = aucune
+var zone2_unlocked := false  # monde ouvert : zone 2 (volcanique) débloquée (quête « L'appel de la braise »)
 var side_quests := {}        # monde ouvert : quêtes secondaires de la sphère (id -> {state: active / done / claimed})
 var quest_track := {}       # suivi de quête (menu pause, onglet QUÊTES) : id -> vrai si affichée à l'écran ("main" : quête principale)
 var revive_on := true         # monde ouvert : potion de résurrection activée (inventaire)

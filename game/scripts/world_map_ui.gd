@@ -22,6 +22,8 @@ var highlight := {}     # {zone: id ou "" (partout), label, color} : surbrillanc
 
 class MapView extends Control:
 	const PoisL = preload("res://scripts/pois.gd")
+	const NQ = preload("res://scripts/npc_quests.gd")
+	const RQ = preload("res://scripts/ronceux_quest.gd")
 	const WaypointIcon = preload("res://scripts/waypoint.gd")
 	var last_center := Vector2.ZERO
 	var last_span := 3600.0
@@ -64,6 +66,8 @@ class MapView extends Control:
 			var at := w2v(c.x, c.z, center, span)
 			if not Rect2(Vector2.ZERO, size).has_point(at):
 				continue
+			if poi.get("silent", false):
+				continue
 			var known: bool = ui.main != null and ui.main.discovered.has(poi["id"])
 			var col := Color(1.0, 0.82, 0.35) if known else Color(0.85, 0.85, 0.9, 0.75)
 			_diamond(at, 9.0, col)
@@ -76,6 +80,7 @@ class MapView extends Control:
 			var at := w2v(o.x, o.z, center, span)
 			_diamond(at, 11.0, Color(0.3, 1.0, 0.9))
 			_text(font, at + Vector2(0, -18), "La stèle", Color(0.6, 1.0, 0.95))
+		_draw_npc_quests(center, span, font)
 		# cible de la quête
 		if ui.main and ui.main.quest and ui.main.quest.get("current_target") != null:
 			var q: Vector3 = ui.main.quest.current_target
@@ -108,6 +113,41 @@ class MapView extends Control:
 		draw_line(Vector2(20, y), Vector2(20 + px500, y), Color(1.0, 0.95, 0.85), 2.0)
 		draw_string(font, Vector2(20, y - 8), "500 m", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.95, 0.85))
 		draw_string(font, Vector2(size.x - 34, 34), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.9, 0.6))
+	## Habitants qui donnent une quête : « ! » doré (à prendre), gris (rang insuffisant), « ? » (à rendre) ;
+	## lieux à visiter des quêtes en cours (cercle pulsant + nom). Visibles même si le lieu n'est pas découvert.
+	func _draw_npc_quests(center: Vector2, span: float, font: Font) -> void:
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
+		var marks: Array = []   # [position monde, texte, couleur, nom]
+		for d in NQ.defs():
+			var mk := NQ.marker(d, ui.p)
+			if mk != "":
+				var col := Color(0.62, 0.62, 0.68) if mk == "!rank" else Color(1.0, 0.82, 0.25)
+				marks.append([NQ.npc_pos(d), "?" if mk == "?" else "!", col, NQ._cap(String(d["npc"])) + ("  (rang %s)" % String(d["rank"]).to_lower() if mk == "!rank" else "")])
+		# Ronceux au cœur (ronceux_quest.gd)
+		var st := RQ.step()
+		var has_heart: bool = ui.p != null and load("res://scripts/items.gd").count(ui.p, RQ.HEART) > 0
+		if st == 0 or (st == 1 and has_heart):
+			marks.append([RQ.npc_pos(), "!" if st == 0 else "?", Color(1.0, 0.82, 0.25), "Ronceux au cœur"])
+		for m in marks:
+			var at := w2v(m[0].x, m[0].z, center, span)
+			if not Rect2(Vector2.ZERO, size).has_point(at):
+				continue
+			var c: Color = m[2]
+			draw_circle(at + Vector2(0, -2), 13.0, Color(0.08, 0.05, 0.02, 0.85))
+			draw_arc(at + Vector2(0, -2), 13.0, 0, TAU, 24, c, 2.5)
+			draw_string(font, at + Vector2(-5 if m[1] == "!" else -7, 7), m[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, c)
+			_text(font, at + Vector2(0, 26), m[3], c)
+		# lieux à visiter (quêtes en cours)
+		var spots: Array = NQ.active_spots()
+		if st == 2:
+			spots.append({"pos": RQ.roncier_pos(), "name": "Le Grand Roncier"})
+		for sp in spots:
+			var at := w2v(sp["pos"].x, sp["pos"].z, center, span)
+			if not Rect2(Vector2.ZERO, size).has_point(at):
+				continue
+			draw_arc(at, 11.0 + 4.0 * pulse, 0, TAU, 32, Color(1.0, 0.6, 0.2), 3.0)
+			draw_circle(at, 4.0, Color(1.0, 0.6, 0.2))
+			_text(font, at + Vector2(0, 30), NQ._cap(String(sp["name"])), Color(1.0, 0.75, 0.45))
 	## Surbrillance demandée depuis le bestiaire / les ressources : une zone (contour lumineux, extérieur
 	## assombri) ou toute la carte (« partout »).
 	func _draw_highlight(center: Vector2, span: float, font: Font) -> void:

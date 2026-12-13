@@ -12,6 +12,7 @@ const UI = preload("res://scripts/ui.gd")
 const AD = preload("res://scripts/adventure_data.gd")
 const RQ = preload("res://scripts/ronceux_quest.gd")
 const Items = preload("res://scripts/items.gd")
+const NQ = preload("res://scripts/npc_quests.gd")
 
 signal close_requested
 
@@ -27,6 +28,8 @@ var btn_row: HBoxContainer
 var pages: Array = []
 var page := 0
 var choices: Array = []      # [[texte, Callable], ...] sur la dernière page
+var portrait: TextureRect
+var qid := ""                # habitant (npc_quest.gd) : identifiant de sa quête ; "" : Ronceux au cœur
 var _tw: Tween
 
 
@@ -60,14 +63,10 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 26)
 	frame.add_child(row)
-	var portrait := TextureRect.new()
+	portrait = TextureRect.new()
 	portrait.custom_minimum_size = Vector2(250, 250)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var tex := "res://assets/ui/bestiary/bramble.png"
-	if ResourceLoader.exists(tex):
-		portrait.texture = load(tex)
-	portrait.modulate = Color(String(AD.V["rc.npc_color"])).lerp(Color.WHITE, 0.35)
 	row.add_child(portrait)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -94,7 +93,19 @@ func _ready() -> void:
 func open(player) -> void:
 	p = player
 	visible = true
+	qid = ""
+	if npc and npc.has_method("npc_name"):   # habitant qui donne une quête (npc_quests.gd)
+		qid = String(npc.quest_id)
+		name_lbl.text = npc.npc_name()
+		var tp: String = npc.portrait()
+		portrait.texture = load(tp) if tp != "" and ResourceLoader.exists(tp) else null
+		portrait.modulate = npc.tint().lerp(Color.WHITE, 0.55)
+		_start_nq()
+		return
 	name_lbl.text = String(AD.V["rc.npc_name"])
+	var tex := "res://assets/ui/bestiary/bramble.png"
+	portrait.texture = load(tex) if ResourceLoader.exists(tex) else null
+	portrait.modulate = Color(String(AD.V["rc.npc_color"])).lerp(Color.WHITE, 0.35)
 	_start()
 
 
@@ -120,6 +131,64 @@ func _start() -> void:
 			_say(RQ.pages("rc.say_go"), [["AU REVOIR", _close]])
 		_:
 			_say(RQ.pages("rc.say_done"), [["AU REVOIR", _close]])
+
+
+# ------------------------------------------------------------------ habitants (npc_quests.gd)
+
+func _start_nq() -> void:
+	var d := NQ.def(qid)
+	if d.is_empty():
+		_say(["..."], [["AU REVOIR", _close]])
+		return
+	match NQ.state(qid):
+		"":
+			if not NQ.rank_ok(d):
+				_say(["Hmm... On ne te connaît pas encore assez, par ici. Reviens me voir quand tu seras [b]%s[/b] (réputation de la sphère)." % String(d["rank"])], [["AU REVOIR", _close]])
+				return
+			var summary := "[b]%s[/b]\n%s\n[color=#ffd98a]Récompense : %s[/color]" % [String(d["name"]), String(d["goal"]), NQ.rewards_text(d)]
+			_say(NQ.pages(String(d["say_intro"])) + [summary], [["ACCEPTER", _nq_accept], ["PAS MAINTENANT", _close]])
+		"active":
+			if NQ.ready(qid, p):
+				var it := String(Items.LIST.get(d["target"], {}).get("name", d["target"]))
+				_say([String(d["say_ready"])], [["DONNER %s ×%d" % [it, int(d["qty"])], _nq_ask_give], ["PAS ENCORE", _close]])
+			else:
+				_say([String(d["say_wait"]) + "\n\n[color=#ffd98a]" + NQ.track_text(qid, p) + "[/color]"], [["AU REVOIR", _close]])
+		"done":
+			_say([String(d["say_ready"])], [["RECEVOIR LA RÉCOMPENSE", _nq_turn_in]])
+		_:
+			_say([String(d["say_done"])], [["AU REVOIR", _close]])
+
+
+func _nq_accept() -> void:
+	var d := NQ.def(qid)
+	if not NQ.accept(qid, p):
+		_close()
+		return
+	Sfx.play("coin", -2.0, 1.2)
+	_save()
+	_say(NQ.pages(String(d["say_accept"])) + ["[b]Quête acceptée : %s[/b]\n%s" % [String(d["name"]), String(d["goal"])]], [["EN ROUTE", _close]])
+
+
+func _nq_ask_give() -> void:
+	var d := NQ.def(qid)
+	var it := String(Items.LIST.get(d["target"], {}).get("name", d["target"]))
+	if p and p.hud:
+		p.hud.confirm("DONNER %s ×%d" % [it, int(d["qty"])], "%s garde ces objets et te donne ta récompense." % NQ._cap(String(d["npc"])), _nq_turn_in)
+	else:
+		_nq_turn_in()
+
+
+func _nq_turn_in() -> void:
+	var res := NQ.turn_in(qid, p)
+	if res.is_empty():
+		_start_nq()
+		return
+	Sfx.play("coin", 0.0, 1.2)
+	_save()
+	var t := "[b]Quête terminée ![/b]\n+%d réputation · +%d XP" % [int(res[0]) + int(res[1]), int(res[2])]
+	if int(res[1]) > 0:
+		t += "\n(%d gardés en réserve pour le rang suivant)" % int(res[1])
+	_say([t, String(NQ.def(qid)["say_done"])], [["MERCI", _close]])
 
 
 func _say(pg: Array, ch: Array) -> void:

@@ -476,7 +476,7 @@ func _npc_near(p) -> Node3D:
 
 func _check_discoveries() -> void:
 	for poi in Pois.LIST:
-		if discovered.has(poi["id"]):
+		if discovered.has(poi["id"]) or poi.get("silent", false):
 			continue
 		var c: Vector3 = poi["pos"]
 		for p in players:
@@ -485,6 +485,35 @@ func _check_discoveries() -> void:
 				hud.show_center(poi["name"], poi["sub"], 4.0)
 				Sfx.play("equip", -6.0)
 				break
+
+
+## Quêtes des habitants : un repère lumineux (quest_spot.gd) par lieu à examiner tant que la quête est en cours.
+var _quest_spots := {}
+var _quest_spot_t := 0.0
+func _update_quest_spots(delta: float) -> void:
+	_quest_spot_t -= delta
+	if _quest_spot_t > 0.0:
+		return
+	_quest_spot_t = 0.5
+	var NQ = load("res://scripts/npc_quests.gd")
+	var want := {}
+	for s in NQ.active_spots():
+		want[s["id"]] = s
+	for id in _quest_spots.keys():
+		if not want.has(id) or not is_instance_valid(_quest_spots[id]):
+			if is_instance_valid(_quest_spots[id]):
+				_quest_spots[id].queue_free()
+			_quest_spots.erase(id)
+	for id in want:
+		if _quest_spots.has(id):
+			continue
+		var s: Dictionary = want[id]
+		var pos: Vector3 = s["pos"]
+		var n: Node3D = load("res://scripts/quest_spot.gd").new()
+		n.setup(id, String(s["type"]))
+		add_child(n)
+		n.global_position = Vector3(pos.x, stream.height_at(pos.x, pos.z), pos.z)
+		_quest_spots[id] = n
 
 
 ## Lucioles et braises (créées par _build_scenery en mode défense).
@@ -1442,6 +1471,7 @@ func _process(delta: float) -> void:
 				if pl.hud and (quest == null or quest.intro_done):
 					pl.hud.update_zone(pl.global_position, delta)
 			_check_discoveries()
+			_update_quest_spots(delta)
 			autosave_t += delta
 			if autosave_t >= SaveGame.AUTOSAVE:
 				autosave_t = 0.0

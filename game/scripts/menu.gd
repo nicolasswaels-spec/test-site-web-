@@ -290,6 +290,7 @@ func _build_ui() -> void:
 			Settings.equipped = {}
 			Settings.equip_prog = {}
 			Settings.side_quests = {}
+			Settings.zone2_unlocked = false
 			Settings.quest_track = {}
 			Settings.dungeon_run = {}
 			Settings.quick_slot = ""
@@ -320,6 +321,7 @@ func _build_ui() -> void:
 			Settings.equipped = {}
 			Settings.equip_prog = {}
 			Settings.side_quests = {}
+			Settings.zone2_unlocked = false
 			Settings.quest_track = {}
 			Settings.dungeon_run = {}
 			Settings.quick_slot = ""

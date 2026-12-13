@@ -705,3 +705,17 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - Relief (aventure) : on marche jusqu'à 55° (move.slope_max, floor_max_angle du joueur) ; au-delà, en avançant contre
   le terrain (StaticBody du groupe « terrain », world_stream), on l'escalade à move.climb_speed (3 m/s) pendant
   move.climb_time (1,2 s), rechargé au sol (player.gd : scramble_t / scrambling). Test : paroi de 70° → +2,8 m.
+
+### Ressources communes par variante, quêtes des habitants
+- Butin : une ressource COMMUNE par variante (AD.LOOT["<monstre>.vN"]), la ressource RARE reste une par famille
+  (AD.LOOT["<monstre>"]). Ronceux : RONCE / RONCE ÉPINEUSE / RONCE ÉCARLATE + CŒUR DE RONCE ; champignards :
+  SPORES / SPORES AZUR / SPORES ROUILLE + CŒUR DE MYCÉLIUM ; sangliers : RACINE NOUEUSE / MOUSSUE / CENDRÉE +
+  DÉFENSE ANCESTRALE ; loup inchangé. 6 icônes nouvelles = re-teintes des icônes de base (tools/tint_variant_icons.py).
+  Recettes mises à jour (ceintures/bottes/capes, CHARGEUR 2, passage PROTECTEUR) ; le bestiaire liste « ×N · <variante> seulement ».
+- Quêtes des habitants : 11 quêtes (classeur, onglet Quêtes des habitants, table npc_quests ; source Python
+  tools/npc_quests_defs.py) → AD.NPC_QUESTS. Types : kill (famille, variante facultative), collect (objet à donner,
+  avec confirmation), explore (lieu à EXAMINER : colonne de lumière, main._update_quest_spots), zone2 (FAILLE DE BRAISE).
+  PNJ : scripts/npc_quest.gd (modèle voyageur/ronceux/champignard, « ! » / « ? » au-dessus de la tête), posés comme
+  lieux par pois.gd (feu de camp). Logique : scripts/npc_quests.gd ; dialogue générique dans dialogue_ui.gd ; carte :
+  pastilles « ! » (or ; grise si rang insuffisant) et « ? », cercles pulsants pour les lieux à examiner.
+  Rang requis par quête (INCONNU → GARDIEN DES SPHÈRES). Réglages : nq.talk_r, nq.clear_r, nq.spot_r.

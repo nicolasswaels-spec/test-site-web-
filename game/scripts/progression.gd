@@ -230,7 +230,7 @@ static func claim_challenge(id: String) -> Array:
 ## Settings.side_quests : id -> {state} ; « active » (acceptée), « done » (objectif rempli), « claimed » (validée).
 
 static func side_def(id: String) -> Dictionary:
-	for d in AD.SIDE_QUESTS:
+	for d in AD.SIDE_QUESTS + AD.NPC_QUESTS:   # quêtes de la sphère et quêtes des habitants (npc_quests.gd)
 		if d["id"] == id:
 			return d
 	return {}

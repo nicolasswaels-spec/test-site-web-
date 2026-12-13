@@ -113,6 +113,8 @@ Pièges connus (déjà rencontrés) :
 - Escalade du relief (55° praticables + 1,2 s d'escalade au-delà) : testée automatiquement seulement ; peut permettre de
   sortir de zones prévues fermées.
   Courbe d'XP : 40 / 80 / 120 / 250 / 700 puis 1350 (6→7).
+- Quêtes des habitants (11) : testées automatiquement (accepter, tuer, examiner, dialogue) ; textes, récompenses et
+  emplacements des PNJ à valider en jeu. Les PNJ « voyageur » partagent le même modèle (teinte différente).
 - Le test de démarrage (`--quit-after`) ne charge pas la scène du monde : une erreur de script dans pois.gd / main.gd
   peut passer inaperçue. Toujours lancer aussi un test qui charge scenes/main.tscn en mode aventure.
 

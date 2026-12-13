@@ -56,6 +56,7 @@ static func on_kill(kind: String, variant := 0) -> void:
 	if variant > 0:
 		add("kill.%s.v%d" % [kind, variant])
 	add("kill.all")
+	load("res://scripts/npc_quests.gd").on_kill(kind, variant)   # quêtes des habitants
 
 
 static func rare_count() -> int:
