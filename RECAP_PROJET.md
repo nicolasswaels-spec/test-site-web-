@@ -860,3 +860,10 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - PANOPLIE DU CRÉPUSCULE (« crepu », bricoleur dès 5, objectif récoltes) : bonus 2,5 % dégâts critiques + 6 PV par point ;
   PENDENTIF DE LUCIOLE, ANNEAU DE PLUMES, CEINTURE DE DUVET, CHAUSSONS DE PLUMES, CAPE DU CRÉPUSCULE (icônes OpenArt).
 - Bestiaire (codex_page), provenances (resource_sources), compagnon / enclos (bonds), couleur de panoplie lilas.
+
+## Table de création : niveau du métier, niveau des recettes, XP gagnée
+- Sous les filtres : « BRICOLEUR · NIVEAU n / max » + barre d'expérience vers le niveau suivant (« x / y XP ») ;
+  rafraîchie à chaque fabrication et changement d'onglet (craft_table.gd _refresh_job).
+- Chaque case affiche à gauche le niveau de métier requis : vert = atteint, orange = 3 niveaux ou moins, rouge = plus loin.
+  La quantité (×N) passe en bas à droite de l'icône.
+- À droite de FABRIQUER : « +N XP » (XP de la recette × quantité choisie).
