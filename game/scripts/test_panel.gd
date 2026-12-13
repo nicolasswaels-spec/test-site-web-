@@ -7,7 +7,7 @@ extends ColorRect
 const UI = preload("res://scripts/ui.gd")
 const Items = preload("res://scripts/items.gd")
 const Prog = preload("res://scripts/progression.gd")
-const SPECIAL := {"xp": ["EXPÉRIENCE"], "rep": ["RÉPUTATION"]}
+const SPECIAL := {"xp": ["EXPÉRIENCE"], "rep": ["RÉPUTATION"], "rank": ["RANG DE RÉPUTATION"], "zone2": ["ZONE 2"]}
 
 signal close_requested
 
@@ -63,6 +63,8 @@ func _ready() -> void:
 	# progression d'abord, puis toutes les ressources du catalogue (une nouvelle ressource y apparaît d'elle-même)
 	_entry("xp", "✦ EXPÉRIENCE", null)
 	_entry("rep", "◆ RÉPUTATION", null)
+	_entry("rank", "◆ RANG (± n rangs)", null)
+	_entry("zone2", "✦ ZONE 2 (ajouter : débloquer)", null)
 	for id in Items.LIST:
 		_entry(id, Items.LIST[id]["name"], load(Items.LIST[id]["icon"]))
 	# sélecteur de nombre (caché tant qu'aucun objet n'est choisi)
@@ -127,6 +129,10 @@ func _state(id: String) -> String:
 		"rep":
 			return "Réputation %d / %d · rang %s%s" % [Settings.reputation, Prog.rep_max(), Prog.AD.REPUTATION[Prog.rank()][0],
 				("  · réserve %d" % Settings.rep_reserve) if Settings.rep_reserve > 0 else ""]
+		"rank":
+			return "Rang %d / %d : %s" % [Prog.rank() + 1, Prog.AD.REPUTATION.size(), Prog.AD.REPUTATION[Prog.rank()][0]]
+		"zone2":
+			return "Zone 2 : %s (bouton VOYAGER de la sphère)" % ("débloquée" if Settings.zone2_unlocked else "verrouillée")
 	return "Tu en as %d." % Items.count(p, id)
 
 
@@ -147,6 +153,13 @@ func _add(dir: int) -> void:
 			n = Prog.add_xp(n)
 		"rep":
 			n = Prog.add_rep(n)
+		"rank":
+			var before_r := Prog.rank()
+			Settings.rep_rank = clampi(Settings.rep_rank + n, 0, Prog.AD.REPUTATION.size() - 1)
+			Settings.reputation = maxi(Settings.reputation, Prog.rep_min())
+			n = Prog.rank() - before_r
+		"zone2":
+			Settings.zone2_unlocked = dir > 0
 		_:
 			var before := Items.count(p, current)
 			Items.add(p, current, n)

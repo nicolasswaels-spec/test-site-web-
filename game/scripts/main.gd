@@ -104,6 +104,7 @@ shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_disabled;
 uniform sampler2D ash_tex : source_color, filter_linear_mipmap, repeat_enable;   // sol de cendre (OpenArt)
 uniform bool world_mode = false;   // monde ouvert : forêt partout (pas de zone 2 ni de volcan)
+uniform float z2_x0 = 1e9;         // monde ouvert : au-delà (x), terres de braise de la zone 2 (sol volcanique)
 varying vec3 wpos;
 varying vec3 wnrm;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wnrm = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; }
@@ -135,7 +136,7 @@ void fragment() {
 	// biome 3 (volcan) : basalte sombre parcouru de fissures de lave
 	vec2 c3 = vec2(-170.0, -160.0);
 	float r3 = length(wpos.xz - c3);
-	float b3 = world_mode ? 0.0 : smoothstep(74.0, 56.0, r3 + noise(wpos.xz * 0.1) * 8.0);
+	float b3 = world_mode ? step(z2_x0, wpos.x) : smoothstep(74.0, 56.0, r3 + noise(wpos.xz * 0.1) * 8.0);
 	// cendre volcanique peinte (texture OpenArt), deux échelles mélangées pour casser la répétition
 	vec3 ash_a = texture(ash_tex, wpos.xz / 9.0).rgb;
 	vec3 ash_b = texture(ash_tex, wpos.zx / 23.0 + vec2(0.37, 0.61)).rgb;
@@ -146,7 +147,11 @@ void fragment() {
 	dirt = mix(dirt, basalt * 0.85, b3);
 	r = min(min(r, r2), r3);
 	ALBEDO = mix(dirt, grass, smoothstep(4.5, 7.0, r + dirt_n));
-	if (world_mode) {
+	if (world_mode && wpos.x > z2_x0) {
+		// zone 2 : roche plus sombre sur les pentes raides
+		float slope2 = 1.0 - clamp(normalize(wnrm).y, 0.0, 1.0);
+		ALBEDO = mix(ALBEDO, vec3(0.06, 0.05, 0.055), smoothstep(0.3, 0.5, slope2) * 0.7);
+	} else if (world_mode) {
 		// sentiers de terre battue
 		float pd = path_dist(wpos) + (noise(wpos.xz * 0.6) - 0.5) * 1.6;
 		ALBEDO = mix(dirt * 1.1, ALBEDO, smoothstep(-0.5, 1.2, pd));
@@ -287,6 +292,7 @@ var zone := 1                 # sphère défendue : 1 puis 2
 var zone2_unlocked := false
 var orb1
 var orb2
+var orb_z2: Node3D              # monde ouvert : sphère de la zone 2 (terres de braise)
 var orb2_beacon: Node3D   # colonne de lumière vers l'objectif suivant
 var orb3
 var zone3_unlocked := false
@@ -516,6 +522,137 @@ func _update_quest_spots(delta: float) -> void:
 		_quest_spots[id] = n
 
 
+# ------------------------------------------------------------------ zone 2 (terres de braise)
+
+## Vrai si la position est dans la zone 2 (monde ouvert).
+func in_zone2(pos: Vector3) -> bool:
+	return world and stream != null and WorldStream.in_zone2(pos.x)
+
+
+## Voyage d'une zone à l'autre (bouton VOYAGER de la sphère, ou la FAILLE DE BRAISE de la quête).
+## Tous les joueurs suivent ; la sphère « courante » (réapparition, menu) devient celle de la zone d'arrivée.
+func travel_zone(z: int, p, via_quest := false) -> void:
+	if not world or (z == 2 and not via_quest and not Settings.zone2_unlocked):
+		return
+	var o: Node3D = orb_z2 if z == 2 else orb1
+	stream.preload_around(o.global_position)
+	for i in players.size():
+		var pl = players[i]
+		var spot: Vector3 = o.global_position + Vector3(1.2 + i * 1.5, 0.0, 6.0)
+		pl.global_position = Vector3(spot.x, stream.height_at(spot.x, spot.z) + 0.3, spot.z)
+		pl.velocity = Vector3.ZERO
+		pl.rotation.y = atan2(pl.global_position.x - o.global_position.x, pl.global_position.z - o.global_position.z)
+	orb = o
+	Sfx.play("equip", -4.0)
+	if z == 2 and via_quest:
+		load("res://scripts/npc_quests.gd").arrived_zone2(p)
+		hud.show_center("LES TERRES DE BRAISE", "Quête terminée : L'APPEL DE LA BRAISE\nLa sphère peut désormais te faire voyager entre la forêt et la zone 2 (VOYAGER).", 7.0)
+	elif z == 2:
+		hud.show_center("LES TERRES DE BRAISE", "Zone 2 · monstres de niveau %d à %d" % [int(AD.V["z2.lv_min"]), int(AD.V["z2.lv_max"])], 4.0)
+	else:
+		hud.show_center("LA FORÊT", "Retour à la sphère de la forêt", 3.0)
+	Music.play_region("game", "volcano" if z == 2 else "")
+	SaveGame.save(self)
+
+
+var _z2_now := false
+var _lava_t := 0.0
+## Chaque image (monde ouvert) : sphère courante selon la zone du joueur 1, ambiance volcanique, dégâts de la lave.
+func _update_zone2(delta: float) -> void:
+	if orb_z2 == null:
+		return
+	var z2 := in_zone2(player.global_position)
+	var want: Node3D = orb_z2 if z2 else orb1
+	if orb != want:
+		orb = want
+	if z2 != _z2_now:
+		_z2_now = z2
+		Music.play_region("game", "volcano" if z2 else "")
+	_world_biome(z2, delta)
+	_lava_t -= delta
+	if _lava_t > 0.0:
+		return
+	_lava_t = 0.5
+	for pl in players:
+		if pl.dead or not in_zone2(pl.global_position):
+			continue
+		if stream.ground_y(pl.global_position.x, pl.global_position.z) < WorldStream.WATER_Y + 0.05 \
+				and pl.global_position.y < WorldStream.WATER_Y + 0.8:
+			pl.take_damage(float(AD.V["z2.lava_dps"]) * 0.5)
+
+
+## Ambiance de la zone 2 : brouillard rougeoyant, braises et cendres autour du joueur (au lieu des lucioles).
+var _biome_base := {}
+func _world_biome(z2: bool, delta: float) -> void:
+	if world_env == null:
+		return
+	if _biome_base.is_empty():
+		_biome_base = {"fog": world_env.fog_light_color, "amb": world_env.ambient_light_color, "dens": world_env.fog_density}
+	var cur: float = get_meta("z2_k", 0.0)
+	cur = move_toward(cur, 1.0 if z2 else 0.0, delta * 0.8)
+	set_meta("z2_k", cur)
+	world_env.fog_light_color = (_biome_base["fog"] as Color).lerp(Color(0.32, 0.14, 0.12), cur)
+	world_env.ambient_light_color = (_biome_base["amb"] as Color).lerp(Color(0.42, 0.26, 0.28), cur)
+	world_env.fog_density = lerpf(float(_biome_base["dens"]), float(_biome_base["dens"]) * 1.4, cur)
+	if embers == null:
+		_build_world_embers()
+	embers.emitting = cur > 0.3
+	ash.emitting = cur > 0.3
+	if fireflies:
+		fireflies.emitting = cur < 0.7
+	embers.global_position = player.global_position + Vector3(0, 1.5, 0)
+	ash.global_position = player.global_position + Vector3(0, 4.0, 0)
+
+
+func _build_world_embers() -> void:
+	embers = CPUParticles3D.new()
+	embers.amount = 150 if high else 70
+	embers.lifetime = 6.0
+	embers.local_coords = false
+	embers.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	embers.emission_box_extents = Vector3(24, 5, 24)
+	embers.direction = Vector3.UP
+	embers.spread = 180.0
+	embers.gravity = Vector3(0.25, 0.55, 0.1)
+	embers.initial_velocity_min = 0.3
+	embers.initial_velocity_max = 1.4
+	embers.scale_amount_min = 0.4
+	embers.scale_amount_max = 1.3
+	var em := StandardMaterial3D.new()
+	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	em.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	em.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	em.albedo_color = Color(1.0, 0.55, 0.18)
+	em.albedo_texture = Volcanic.soft_dot()
+	em.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var eq := QuadMesh.new()
+	eq.size = Vector2(0.11, 0.11)
+	eq.material = em
+	embers.mesh = eq
+	embers.emitting = false
+	add_child(embers)
+	ash = CPUParticles3D.new()
+	ash.amount = 160 if high else 70
+	ash.lifetime = 8.0
+	ash.local_coords = false
+	ash.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	ash.emission_box_extents = Vector3(24, 6, 24)
+	ash.direction = Vector3.DOWN
+	ash.spread = 40.0
+	ash.gravity = Vector3(0.2, -0.35, 0)
+	ash.initial_velocity_min = 0.1
+	ash.initial_velocity_max = 0.4
+	var am := em.duplicate() as StandardMaterial3D
+	am.albedo_color = Color(0.55, 0.52, 0.5, 0.8)
+	am.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	var aq := QuadMesh.new()
+	aq.size = Vector2(0.06, 0.06)
+	aq.material = am
+	ash.mesh = aq
+	ash.emitting = false
+	add_child(ash)
+
+
 ## Lucioles et braises (créées par _build_scenery en mode défense).
 func _build_fireflies_only() -> void:
 	fireflies = CPUParticles3D.new()
@@ -550,6 +687,9 @@ func _start_world() -> void:
 	homestead = load("res://scripts/homestead.gd").new()
 	add_child(homestead)
 	homestead.setup(self, orb.global_position)
+	orb_z2 = OrbScript.new()
+	add_child(orb_z2)
+	orb_z2.global_position = Vector3(WorldStream.Z2_ORB.x, stream.height_at(WorldStream.Z2_ORB.x, WorldStream.Z2_ORB.z), WorldStream.Z2_ORB.z)
 	companion_follow = load("res://scripts/companion_follow.gd").new()
 	companion_follow.main = self
 	add_child(companion_follow)
@@ -657,6 +797,7 @@ func _build_ground() -> void:
 	mat.shader = sh
 	mat.set_shader_parameter("ash_tex", load("res://assets/nature/volcanic/tex_ash.jpg"))
 	mat.set_shader_parameter("world_mode", world)
+	mat.set_shader_parameter("z2_x0", WorldStream.Z2_X0 - 400.0 if world else 1e9)
 	ground_mat = mat
 	if world:
 		return   # monde ouvert : sol en relief, collisions, herbe et plantes par morceaux (world_stream.gd)
@@ -973,6 +1114,9 @@ func clamp_to_area(p: Vector3) -> Vector3:
 	if world:
 		if dungeon_ctl and dungeon_ctl.active:
 			return p   # donjon : ses murs de ronces arrêtent le joueur
+		if WorldStream.in_zone2(p.x):   # zone 2 : ses murailles, puis le bord de la région
+			return Vector3(clampf(p.x, WorldStream.Z2_X0 + 20.0, WorldStream.Z2_X1 - 20.0), p.y,
+					clampf(p.z, WorldStream.Z2_Z0 + 20.0, WorldStream.Z2_Z1 - 20.0))
 		var lim := WORLD_SIZE * 0.5 - 30.0   # monde ouvert : seul le bord du monde arrête
 		return Vector3(clampf(p.x, -lim, lim), p.y, clampf(p.z, -lim, lim))
 	if sky_unlocked and p.y > SKY_Y - 6.0:
@@ -1440,6 +1584,11 @@ func _process(delta: float) -> void:
 			var lim := WORLD_SIZE * 0.5 - 30.0
 			if not (dungeon_ctl and dungeon_ctl.active):   # donjon : loin du monde, ses murs suffisent
 				for pl in players:
+					if in_zone2(pl.global_position):   # zone 2 : ses propres bords (clamp_to_area)
+						var c2 := clamp_to_area(pl.global_position)
+						pl.global_position.x = c2.x
+						pl.global_position.z = c2.z
+						continue
 					pl.global_position.x = clampf(pl.global_position.x, -lim, lim)
 					pl.global_position.z = clampf(pl.global_position.z, -lim, lim)
 			# filet de sécurité : jamais sous le sol (ex. téléportation avant que le terrain n'existe)
@@ -1472,6 +1621,7 @@ func _process(delta: float) -> void:
 					pl.hud.update_zone(pl.global_position, delta)
 			_check_discoveries()
 			_update_quest_spots(delta)
+			_update_zone2(delta)
 			autosave_t += delta
 			if autosave_t >= SaveGame.AUTOSAVE:
 				autosave_t = 0.0

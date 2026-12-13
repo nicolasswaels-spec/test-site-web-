@@ -18,8 +18,13 @@ const VARIANT_ATTACKS := {
 	"bramble": ["griffe, caillou lancé, bond", "griffe, volée d'épines, épines surgissantes", "griffe (souvent double), onde de ronces"],
 	"champi": ["coup de chapeau, spore, nuage toxique, ronde", "coup de chapeau, gerbe de spores, bond écrasant", "coup de chapeau, pluie de spores, ronde"],
 	"boar": ["boutoir, charge, sillon de racines", "boutoir, double charge, piétinement", "boutoir, triple sillon (pas de charge)"],
+	"lavaslime": ["coup au contact, bond", "coup au contact, bond"],
+	"limule": ["pince, ruée rasante", "pince, ruée rasante"],
+	"charred": ["griffes, ruée", "griffes, ruée"],
+	"magmadrake": ["morsure, ruée", "morsure, ruée"],
 }
-const KIND_OF := {"bramble": "bramble", "champignard": "champi", "boar": "boar"}
+const KIND_OF := {"bramble": "bramble", "champignard": "champi", "boar": "boar",
+	"lavaslime": "lavaslime", "limule": "limule", "charred": "charred", "magmadrake": "magmadrake"}
 
 ## Créatures présentes dans la forêt (les autres viendront avec leurs zones).
 const BEASTS := [
@@ -31,6 +36,14 @@ const BEASTS := [
 		"where": "Toujours seul. La Combe des loups (sud-ouest) et le Bois tortueux (nord-ouest)."},
 	{"id": "boar", "corrupt": true, "desc": "Un sanglier couvert de racines, des cristaux rouges sur le dos. Un peu moins de vie que le loup-garou. Tête baissée, il gratte le sol : la charge arrive, tout droit.",
 		"where": "Seul ou à deux. La Bauge des sangliers (autour du moulin) et le Bois tortueux (nord-ouest)."},
+	{"id": "lavaslime", "corrupt": true, "z2": true, "desc": "Une goutte de lave vivante qui avance en tremblotant. Lente et pleine de vie ; quand elle se tasse, elle va bondir sur toi. (Modèle gratuit CC0.)",
+		"where": "Terres de braise (zone 2), souvent à plusieurs. Niveau selon la distance à la sphère de la braise."},
+	{"id": "limule", "corrupt": true, "z2": true, "desc": "Une limule à carapace brûlante qui file au ras du sol. Rapide ; elle se ramasse avant de foncer droit devant. (Modèle gratuit CC0.)",
+		"where": "Terres de braise (zone 2), seule ou à deux."},
+	{"id": "charred", "corrupt": true, "z2": true, "desc": "Un géant de bois calciné, un arbre mort sur la tête. Beaucoup de vie, longues griffes ; accroupi, il va se ruer sur toi. (Modèle gratuit CC0.)",
+		"where": "Terres de braise (zone 2), toujours seul."},
+	{"id": "magmadrake", "corrupt": true, "z2": true, "desc": "Un jeune dragon aux écailles de magma. Le plus dangereux des terres de braise : morsure puissante et ruée rapide. (Modèle gratuit CC0.)",
+		"where": "Terres de braise (zone 2), toujours seul ; plus fort loin de la sphère."},
 	{"id": "moss", "corrupt": false, "desc": "Une boule de mousse tiède et curieuse. Caressé, il offre une feuille et suit le voyageur un moment. Le tuer coûte de la réputation.",
 		"where": "Partout, surtout dans la Prairie des chats autour de la stèle. Ronceux et champignards le chassent : s'il est attaqué, il s'enfuit en bondissant."},
 	{"id": "fawn", "corrupt": false, "desc": "Un faon pâle aux bois couverts de petits champignons lumineux. Craintif : il fuit qui court vers lui ou le bruit d'un tir. En s'approchant en marchant, on peut le caresser (une fois par faon).",
@@ -204,6 +217,8 @@ func _build_list() -> void:
 	entries.clear()
 	if mode == "beasts":
 		for b in BEASTS:
+			if b.get("z2", false) and not Settings.zone2_unlocked:
+				continue   # monstres de la zone 2 : seulement une fois la zone débloquée
 			entries.append(b["id"])
 	else:
 		entries = res_ids()
@@ -532,6 +547,19 @@ func select(id: String) -> void:
 				_variant_res_rows(KIND_OF.get(mon, ""))
 				_equip_row(mon)
 				_variant_rows(KIND_OF.get(mon, ""))
+			"lavaslime", "limule", "charred", "magmadrake":
+				var lo_l := int(AD.V["z2.lv_min"])
+				var hi_l := int(AD.V["z2.lv_max"])
+				var tab2: Array = AD.BEAST_LEVELS[id]
+				var lo2: Dictionary = tab2[lo_l - 1]
+				var hi2: Dictionary = tab2[hi_l - 1]
+				d_stats.text = "Niveaux : %d à %d\nPV : %d à %d\nTaille : %s à %s m" % [lo_l, hi_l, int(lo2["hp"]), int(hi2["hp"]),
+					String.num(float(lo2["size"]), 2), String.num(float(hi2["size"]), 1)]
+				for e in AD.LOOT.get(id, []):
+					var q3 := "×%d" % int(e["min"]) if int(e["min"]) == int(e["max"]) else "×%d à %d" % [int(e["min"]), int(e["max"])]
+					_drop_row(e["item"], float(e["chance"]), q3 + " par obtention")
+				_variant_res_rows(id)
+				_variant_rows(id)
 			"moss":
 				d_stats.text = "Niveau : —\nPV : %d" % int(AD.V["moss.hp"])
 				_drop_row("moss_leaf", 1.0, "×%d" % int(AD.V["moss.leaves_death"]), "s'il est tué (−réputation)")

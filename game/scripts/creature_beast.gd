@@ -85,16 +85,7 @@ func _ready() -> void:
 	size = float(lv["size"]) * rng.randf_range(0.95, 1.05)
 	pivot = Node3D.new()
 	add_child(pivot)
-	var path := "res://assets/creatures/%s.glb" % kind
-	if ResourceLoader.exists(path):
-		model = (load(path) as PackedScene).instantiate() as Node3D
-		Mats.fix_glb_textures(model, path)
-		model.rotation.y = MODEL_YAW
-		pivot.add_child(model)
-		if Variants.has(kind):
-			Variants.tint(model, Variants.color(kind, variant))
-		for mi in model.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).visibility_range_end = 140.0
+	_build_model()
 	pivot.scale = Vector3.ONE * size
 	yaw = rng.randf() * TAU
 	body = StaticBody3D.new()
@@ -102,7 +93,9 @@ func _ready() -> void:
 	body.collision_mask = 0
 	body.set_meta("creature", self)
 	var cs := CollisionShape3D.new()
-	if kind == "wolf":   # debout : capsule (la tête en haut)
+	if _custom_shape(cs):
+		pass
+	elif kind == "wolf":   # debout : capsule (la tête en haut)
 		var cap := CapsuleShape3D.new()
 		cap.radius = 0.3 * size
 		cap.height = 1.0 * size
@@ -119,6 +112,25 @@ func _ready() -> void:
 	if not group.has("members"):
 		group["members"] = []
 	(group["members"] as Array).append(self)
+
+
+## Modèle (assets/creatures/<kind>.glb), teinté selon la variante. Remplacé par creature_z2.gd.
+func _build_model() -> void:
+	var path := "res://assets/creatures/%s.glb" % kind
+	if ResourceLoader.exists(path):
+		model = (load(path) as PackedScene).instantiate() as Node3D
+		Mats.fix_glb_textures(model, path)
+		model.rotation.y = MODEL_YAW
+		pivot.add_child(model)
+		if Variants.has(kind):
+			Variants.tint(model, Variants.color(kind, variant))
+		for mi in model.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).visibility_range_end = 140.0
+
+
+## Forme de collision propre (creature_z2.gd) : vrai si elle a été posée.
+func _custom_shape(_cs: CollisionShape3D) -> bool:
+	return false
 
 
 func _ground(p: Vector3) -> float:

@@ -1643,6 +1643,7 @@ func _build_inventory() -> void:
 		root.add_child(world_orb_panel)
 		world_orb_panel.close_requested.connect(close_extra)
 		world_orb_panel.launch_requested.connect(_world_launch)
+		world_orb_panel.travel_requested.connect(_world_travel)
 		map_panel = WorldMapUI.new()
 		root.add_child(map_panel)
 		craft_table_panel = CraftTable.new()
@@ -1785,6 +1786,14 @@ func close_extra() -> void:
 	if _solo():
 		get_tree().paused = false
 	_refresh_mouse()
+
+
+## VOYAGER (menu de la sphère) : forêt <-> zone 2.
+func _world_travel() -> void:
+	var p = menu_player
+	close_extra()
+	if main and p:
+		main.travel_zone(1 if main.in_zone2(p.global_position) else 2, p, false)
 
 
 func _world_launch() -> void:

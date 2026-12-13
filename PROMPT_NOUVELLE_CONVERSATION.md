@@ -115,6 +115,10 @@ Pièges connus (déjà rencontrés) :
   Courbe d'XP : 40 / 80 / 120 / 250 / 700 puis 1350 (6→7).
 - Quêtes des habitants (11) : testées automatiquement (accepter, tuer, examiner, dialogue) ; textes, récompenses et
   emplacements des PNJ à valider en jeu. Les PNJ « voyageur » partagent le même modèle (teinte différente).
+- Zone 2 (terres de braise) : testée automatiquement (quête d'accès, faille, voyage, monstres, butin, carte, bestiaire),
+  jamais jouée. À valider : difficulté (niveaux 20-40, dégâts de la lave), lisibilité des monstres CC0 (pas dans le style,
+  attaques = celles du loup : pas d'attaque à distance), orientation de la limule, absence de récolte et de coffres
+  en zone 2, pas de recettes utilisant les nouvelles ressources volcaniques pour l'instant.
 - Le test de démarrage (`--quit-after`) ne charge pas la scène du monde : une erreur de script dans pois.gd / main.gd
   peut passer inaperçue. Toujours lancer aussi un test qui charge scenes/main.tscn en mode aventure.
 

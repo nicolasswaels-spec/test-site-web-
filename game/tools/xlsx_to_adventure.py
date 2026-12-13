@@ -250,7 +250,7 @@ for r in need("zone_spawns"):
                         "min": int(num(r[3], "groupe min")), "max": int(num(r[4], "groupe max")),
                         "lv_min": int(num(r[5], "niveau min")), "lv_max": int(num(r[6], "niveau max"))})
 beast_levels = {}
-for mid in ["wolf", "boar"]:
+for mid in ["wolf", "boar", "lavaslime", "limule", "charred", "magmadrake"]:
     beast_levels[mid] = [{"level": int(num(row[0], mid)), "hp": num(row[1], "PV"), "dmg": num(row[2], "dégâts"), "speed": num(row[3], "vitesse"),
                           "size": num(row[4], "taille"), "rep": int(num(row[5], "rep"))} for row in need(mid + "_levels")]
 chests = []

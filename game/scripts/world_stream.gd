@@ -20,6 +20,17 @@ const BeastScript = preload("res://scripts/creature_beast.gd")
 const Zones = preload("res://scripts/zones.gd")
 const HarvestScript = preload("res://scripts/harvest_node.gd")
 const ChestScript = preload("res://scripts/world_chest.gd")
+const Z2Script = preload("res://scripts/creature_z2.gd")
+const Volcanic = preload("res://scripts/volcanic.gd")
+
+## ZONE 2 (volcanique) : région à part, loin à l'est de la forêt (on y va par la sphère, pas à pied).
+## Bornes alignées sur les morceaux de 128 m ; murailles de roche sur les bords ; volcan au nord.
+const Z2_X0 := 7040.0
+const Z2_X1 := 8576.0
+const Z2_Z0 := -768.0
+const Z2_Z1 := 768.0
+const Z2_ORB := Vector3(7808, 0, 450)        # sphère de la zone 2 (arrivée)
+const Z2_VOLCANO := Vector2(7808, -330)      # sommet du volcan (cratère)
 # apparitions : classeur de l'aventure (onglets « Monstres » et « Créatures pacifiques »)
 const BRAMBLE_CHANCE: float = AD.V["bramble.spawn_chance"]   # Ronceux : chance par morceau (forêt dense, loin de l'eau)
 const BRAMBLE_COUNT := Vector2i(int(AD.V["bramble.count_min"]), int(AD.V["bramble.count_max"]))   # nombre par morceau
@@ -80,6 +91,9 @@ var _hills := FastNoiseLite.new()
 var _mount := FastNoiseLite.new()
 var _fine := FastNoiseLite.new()
 var water: MeshInstance3D
+var _lava_noise := FastNoiseLite.new()
+var _water_mat: Material
+var _in_z2_water := false
 
 
 func _init() -> void:
@@ -92,6 +106,9 @@ func _init() -> void:
 	_fine.seed = 3
 	_fine.frequency = 0.03
 	_fine.fractal_octaves = 2
+	_lava_noise.seed = 55
+	_lava_noise.frequency = 0.0035
+	_lava_noise.fractal_octaves = 2
 
 
 func _ready() -> void:
@@ -150,7 +167,37 @@ func _poi_base(poi: Dictionary) -> float:
 	return _poi_h[poi["id"]]
 
 
+## Vrai dans la région de la zone 2 (tout ce qui est loin à l'est).
+static func in_zone2(x: float) -> bool:
+	return x > Z2_X0 - 400.0
+
+
+## Relief de la zone 2 : basalte bosselé, volcan à cratère, coulées de lave (creux sous le niveau de la lave),
+## murailles sur les bords, replat autour de la sphère.
+func _z2_height(x: float, z: float) -> float:
+	var h := _hills.get_noise_2d(x * 1.3, z * 1.3) * 9.0 + 4.0
+	h += _fine.get_noise_2d(x, z) * 1.4
+	var dv := Vector2(x - Z2_VOLCANO.x, z - Z2_VOLCANO.y).length()
+	h += 95.0 * exp(-pow(dv / 170.0, 2.0))
+	if dv < 46.0:
+		h -= (46.0 - dv) / 46.0 * 38.0   # cratère
+	var ds := Vector2(x - Z2_ORB.x, z - Z2_ORB.z).length()
+	# coulées de lave : lignes sinueuses (bruit), loin de la sphère et du cratère
+	var ln := absf(_lava_noise.get_noise_2d(x, z))
+	# interrompues par endroits (passages de roche : on circule sans traverser la lave)
+	var gap := _hills.get_noise_2d(x * 1.3 + 911.0, z * 1.3 - 377.0)
+	if ds > 120.0 and dv > 150.0 and ln < 0.05 and gap > -0.12:
+		var k := smoothstep(-0.12, 0.0, gap)
+		h = lerpf(h, WATER_Y - 1.0, k * (1.0 - smoothstep(0.02, 0.05, ln)))
+	# murailles sur les bords (on ne sort pas de la zone)
+	var e := minf(minf(x - Z2_X0, Z2_X1 - x), minf(z - Z2_Z0, Z2_Z1 - z))
+	h += smoothstep(150.0, 0.0, e) * 75.0
+	return lerpf(2.0, h, smoothstep(30.0, 110.0, ds))
+
+
 func _raw_height(x: float, z: float) -> float:
+	if in_zone2(x):
+		return _z2_height(x, z)
 	var h := _hills.get_noise_2d(x, z) * 20.0 + 4.5   # +4,5 : seuls les creux profonds deviennent des mares
 	h += maxf(0.0, _mount.get_noise_2d(x, z) - 0.06) * 170.0          # quelques vraies montagnes
 	h += _fine.get_noise_2d(x, z) * 0.8
@@ -285,6 +332,12 @@ func _process(_d: float) -> void:
 	if first and water:
 		# l'eau suit le joueur (par pas de 64 m : le motif reste fixe dans le monde)
 		water.position = Vector3(snappedf(first.global_position.x, 64.0), WATER_Y, snappedf(first.global_position.z, 64.0))
+		var z2 := in_zone2(first.global_position.x)
+		if z2 != _in_z2_water:   # zone 2 : le plan d'eau devient une nappe de lave
+			_in_z2_water = z2
+			if _water_mat == null:
+				_water_mat = water.material_override
+			water.material_override = Volcanic.lava_material() if z2 else _water_mat
 	# au plus un morceau et un détail créés par image : pas d'à-coup
 	var built_chunk := false
 	var built_detail := false
@@ -349,6 +402,8 @@ func _min_dist(k: Vector2i) -> float:
 
 
 func _inside(k: Vector2i) -> bool:
+	if k.x * CHUNK >= Z2_X0 - 1.0:
+		return (k.x + 1) * CHUNK <= Z2_X1 + 1.0 and k.y * CHUNK >= Z2_Z0 - 1.0 and (k.y + 1) * CHUNK <= Z2_Z1 + 1.0
 	var half := size * 0.5
 	return k.x * CHUNK >= -half and (k.x + 1) * CHUNK <= half and k.y * CHUNK >= -half and (k.y + 1) * CHUNK <= half
 
@@ -389,6 +444,9 @@ func _build_chunk(k: Vector2i) -> Node3D:
 	root.position = Vector3(k.x * CHUNK, 0, k.y * CHUNK)
 	add_child(root)
 	_build_terrain(root, k)
+	if in_zone2(root.position.x):
+		_build_z2_chunk(root, k)
+		return root
 	var r := _rng(k, 1)
 	var pine_x: Array = []
 	var maple_x: Array = []
@@ -679,6 +737,119 @@ func _spawn_chest(root: Node3D, k: Vector2i) -> void:
 		return
 
 
+# ------------------------------------------------------------------ zone 2 (volcanique)
+
+var _z2_rocks: Array = []
+var _z2_tree: Mesh
+
+
+## Décor d'un morceau de la zone 2 : rochers de basalte, arbres calcinés, braises du cratère, monstres.
+func _build_z2_chunk(root: Node3D, k: Vector2i) -> void:
+	if _z2_rocks.is_empty():
+		_z2_rocks = [Volcanic.mesh("meshy_rock")]
+		_z2_tree = Volcanic.mesh("meshy_tree")
+	var r := _rng(k, 71)
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	root.add_child(body)
+	var rock_x: Array = []
+	var tree_x: Array = []
+	for i in 22:
+		var local := Vector3(r.randf() * CHUNK, 0, r.randf() * CHUNK)
+		var wp := root.position + local
+		var sc := r.randf_range(0.8, 4.5)
+		var rot := r.randf() * TAU
+		var gy := ground_y(wp.x, wp.z)
+		if gy < WATER_Y + 0.3 or Vector2(wp.x - Z2_ORB.x, wp.z - Z2_ORB.z).length() < 26.0:
+			continue
+		local.y = gy - 0.25 * sc
+		rock_x.append(Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(sc, sc * r.randf_range(0.8, 1.6), sc)), local))
+		if sc > 1.8:
+			var rs := CollisionShape3D.new()
+			var sp := SphereShape3D.new()
+			sp.radius = 0.45 * sc
+			rs.shape = sp
+			rs.position = local + Vector3(0, 0.4 * sc, 0)
+			body.add_child(rs)
+	for i in 10:
+		var local := Vector3(r.randf() * CHUNK, 0, r.randf() * CHUNK)
+		var wp := root.position + local
+		var gy := ground_y(wp.x, wp.z)
+		if gy < WATER_Y + 0.6 or ground_slope(wp.x, wp.z) > 0.6 or Vector2(wp.x - Z2_ORB.x, wp.z - Z2_ORB.z).length() < 30.0:
+			continue
+		var sc := r.randf_range(6.0, 11.0)
+		local.y = gy - 0.2
+		tree_x.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(sc, sc, sc)), local))
+		var cs := CollisionShape3D.new()
+		cs.shape = _trunk
+		cs.position = local + Vector3(0, 3.0, 0)
+		body.add_child(cs)
+	for mmi in [_multimesh(root, _z2_rocks[0], rock_x, null, 0.0), _multimesh(root, _z2_tree, tree_x, null, 0.0)]:
+		if mmi:
+			(mmi as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# cratère : lac de lave et lueur
+	var cc := Vector3(Z2_VOLCANO.x, 0, Z2_VOLCANO.y)
+	if cc.x >= root.position.x and cc.x < root.position.x + CHUNK and cc.z >= root.position.z and cc.z < root.position.z + CHUNK:
+		var lake := MeshInstance3D.new()
+		var cy := CylinderMesh.new()
+		cy.top_radius = 30.0
+		cy.bottom_radius = 30.0
+		cy.height = 0.4
+		lake.mesh = cy
+		lake.material_override = Volcanic.lava_material()
+		lake.position = cc - root.position + Vector3(0, height_at(cc.x, cc.z) + 2.5, 0)
+		root.add_child(lake)
+		var gl := OmniLight3D.new()
+		gl.light_color = Color(1.0, 0.42, 0.1)
+		gl.light_energy = 8.0
+		gl.omni_range = 70.0
+		gl.position = lake.position + Vector3(0, 10, 0)
+		root.add_child(gl)
+	_spawn_z2_monsters(root, k, r)
+
+
+## Niveau d'un monstre de la zone 2 : monte avec la distance à la sphère de la zone 2.
+func z2_level(p: Vector3, r: RandomNumberGenerator) -> int:
+	var t := clampf(Vector2(p.x - Z2_ORB.x, p.z - Z2_ORB.z).length() / float(AD.V["z2.lv_dist"]), 0.0, 1.0)
+	var lv := int(round(lerpf(float(AD.V["z2.lv_min"]), float(AD.V["z2.lv_max"]), t))) + r.randi_range(-1, 1)
+	return clampi(lv, 1, 40)
+
+
+func _spawn_z2_monsters(root: Node3D, k: Vector2i, r: RandomNumberGenerator) -> void:
+	var kinds := ["lavaslime", "limule", "charred", "magmadrake"]
+	for g in int(AD.V["z2.groups"]):
+		if r.randf() >= float(AD.V["z2.spawn_chance"]) * (1.0 if g == 0 else 0.5):
+			continue
+		var tot := 0.0
+		for kd in kinds:
+			tot += float(AD.V["z2.w." + kd])
+		var x := r.randf() * tot
+		var kind: String = kinds[kinds.size() - 1]
+		for kd in kinds:
+			x -= float(AD.V["z2.w." + kd])
+			if x <= 0.0:
+				kind = kd
+				break
+		var n := 1
+		if kind == "lavaslime":
+			n = r.randi_range(1, int(AD.V["z2.slime_group"]))
+		elif kind == "limule":
+			n = r.randi_range(1, 2)
+		var c := root.position + Vector3(r.randf_range(16, CHUNK - 16), 0, r.randf_range(16, CHUNK - 16))
+		if ground_y(c.x, c.z) < WATER_Y + 0.6 or ground_slope(c.x, c.z) > 0.6:
+			continue
+		if Vector2(c.x - Z2_ORB.x, c.z - Z2_ORB.z).length() < float(AD.V["z2.safe_r"]):
+			continue
+		var grp := {}
+		var lv := z2_level(c, r)
+		for i in n:
+			var q := c + Vector3(r.randf_range(-5, 5), 0, r.randf_range(-5, 5))
+			if ground_y(q.x, q.z) < WATER_Y + 0.4:
+				q = c
+			_add_creature(root, Z2Script, q, {"kind": kind, "level": lv, "group": grp})
+
+
 func _add_creature(root: Node3D, script: GDScript, p: Vector3, props := {}) -> Node3D:
 	var c: Node3D = script.new()
 	c.stream = self
@@ -754,6 +925,8 @@ func _build_details(k: Vector2i) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(k.x * CHUNK, 0, k.y * CHUNK)
 	add_child(root)
+	if in_zone2(root.position.x):
+		return root   # zone 2 : ni herbe ni fleurs
 	var r := _rng(k, 2)
 	var tiles := int(CHUNK / DETAIL_TILE)
 	var grass_d := 0.9 if high else 0.4

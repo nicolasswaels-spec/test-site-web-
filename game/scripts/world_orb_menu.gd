@@ -10,6 +10,7 @@ const Items = preload("res://scripts/items.gd")
 
 signal close_requested
 signal launch_requested
+signal travel_requested         # VOYAGER : passer d'une zone à l'autre (zone 2 débloquée)
 
 const STONE := Color(0.11, 0.12, 0.17)
 const STONE_LIGHT := Color(0.19, 0.21, 0.28)
@@ -33,6 +34,9 @@ var tab_quests: Button
 var tab_challenges: Button
 var tab_body: RichTextLabel
 var launch_b: Button
+var travel_b: Button            # VOYAGER (caché tant que la zone 2 n'est pas débloquée)
+var title_lbl: Label
+var launch_note: Label
 var tab := 0
 var main_view: Control
 var offer_view: VBoxContainer
@@ -137,6 +141,7 @@ func _ready() -> void:
 	frame.add_child(col)
 	var title := Label.new()
 	title.text = "◆  SPHÈRE DE LA FORÊT  ◆"
+	title_lbl = title
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.style_title(title, 48, RUNE)
 	col.add_child(title)
@@ -250,11 +255,17 @@ func _ready() -> void:
 	upg_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	upg_btn.pressed.connect(func(): _show_view(upgrade_view))
 	acts.add_child(upg_btn)
+	travel_b = _button("✦  VOYAGER", 24, true)
+	travel_b.custom_minimum_size = Vector2(0, 60)
+	travel_b.pressed.connect(func(): travel_requested.emit())
+	travel_b.visible = false
+	right.add_child(travel_b)
 	launch_b = _button("⚔  LANCER LA DÉFENSE", 28, true)
 	launch_b.custom_minimum_size = Vector2(0, 74)
 	launch_b.pressed.connect(func(): launch_requested.emit())
 	right.add_child(launch_b)
-	right.add_child(_label("Protège la sphère contre les vagues de squelettes (mini-jeu).", 15, Color(0.6, 0.65, 0.75), true))
+	launch_note = _label("Protège la sphère contre les vagues de squelettes (mini-jeu).", 15, Color(0.6, 0.65, 0.75), true)
+	right.add_child(launch_note)
 	var close := _button("FERMER", 18)
 	close_btn = close
 	close.pressed.connect(func(): close_requested.emit())
@@ -827,6 +838,13 @@ static func level_of(_rep: int) -> int:
 
 
 func _refresh() -> void:
+	# zone 2 débloquée : bouton VOYAGER ; dans la zone 2, pas de défense (mini-jeu de la forêt)
+	var z2: bool = p != null and p.get("main") != null and p.main.has_method("in_zone2") and p.main.in_zone2(p.global_position)
+	travel_b.visible = Settings.zone2_unlocked
+	travel_b.text = "✦  VOYAGER : RETOUR À LA FORÊT" if z2 else "✦  VOYAGER : LES TERRES DE BRAISE (ZONE 2)"
+	title_lbl.text = "◆  SPHÈRE DE LA BRAISE  ◆" if z2 else "◆  SPHÈRE DE LA FORÊT  ◆"
+	launch_b.visible = not z2
+	launch_note.visible = not z2
 	var rep: int = Settings.reputation
 	var lv := level_of(rep)
 	level_name.text = LEVELS[lv][0]

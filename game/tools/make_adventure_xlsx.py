@@ -362,7 +362,9 @@ ws = sheet("Monstres", "MONSTRES (créatures hostiles)", "Barre de vie ROUGE ave
 ws.column_dimensions["D"].width = 14
 r = section(ws, 4, "EXPÉRIENCE GAGNÉE EN TUANT UN MONSTRE (type × niveau du monstre × écart de niveau avec toi)")
 XP_MON = [("bramble", "Ronceux", 5, 2.5), ("champi", "Champignard", 10, 5), ("wolf", "Loup-garou", 12, 4),
-          ("boar", "Sanglier-racine", 9, 3), ("alpha", "Ronceux alpha (maître du donjon, niveau alpha.level)", 60, 0)]
+          ("boar", "Sanglier-racine", 9, 3),
+          ("lavaslime", "Slime de lave (zone 2)", 14, 4), ("limule", "Limule de braise (zone 2)", 14, 4),
+          ("charred", "Ronceux calciné (zone 2)", 16, 5), ("magmadrake", "Dragonnet de magma (zone 2)", 18, 5), ("alpha", "Ronceux alpha (maître du donjon, niveau alpha.level)", 60, 0)]
 rows_ = []
 for mid_, mn_, b_, pl_ in XP_MON:
     rows_.append(("%s : XP au niveau 1" % mn_, b_, "XP", "XP d'un monstre de ton niveau = ce nombre + (XP par niveau) × (niveau du monstre − 1), arrondi à l'entier inférieur." if mid_ == "bramble" else "", "xp.%s.base" % mid_))
@@ -563,7 +565,16 @@ LOOT_ROWS = [("RONCEUX", "bramble.v1", [("RONCE", 0)]), ("RONCEUX ÉPINEUX", "br
              ("CHAMPIGNARD ROUILLE", "champignard.v3", [("SPORES ROUILLE", 0)]), ("CHAMPIGNARD (toutes variantes)", "champignard", [("CŒUR DE MYCÉLIUM", 1)]),
              ("LOUP-GAROU", "wolf", [("CROC D'ÉCORCE", 0), ("ŒIL D'AMBRE", 1)]),
              ("SANGLIER-RACINE", "boar.v1", [("RACINE NOUEUSE", 0)]), ("SANGLIER MOUSSU", "boar.v2", [("RACINE MOUSSUE", 0)]),
-             ("SANGLIER CENDRÉ", "boar.v3", [("RACINE CENDRÉE", 0)]), ("SANGLIER-RACINE (toutes variantes)", "boar", [("DÉFENSE ANCESTRALE", 1)])]
+             ("SANGLIER CENDRÉ", "boar.v3", [("RACINE CENDRÉE", 0)]), ("SANGLIER-RACINE (toutes variantes)", "boar", [("DÉFENSE ANCESTRALE", 1)]),
+             # zone 2 (volcanique)
+             ("SLIME DE LAVE", "lavaslime.v1", [("PIERRE PONCE", 0)]), ("SLIME D'OBSIDIENNE", "lavaslime.v2", [("ÉCLAT D'OBSIDIENNE", 0)]),
+             ("SLIME DE LAVE (toutes variantes)", "lavaslime", [("CŒUR DE CRATÈRE", 1)]),
+             ("LIMULE DE BRAISE", "limule.v1", [("CHARBON", 0)]), ("LIMULE DE CENDRE", "limule.v2", [("CENDRE TIÈDE", 0)]),
+             ("LIMULE DE BRAISE (toutes variantes)", "limule", [("DIAMANT BRUT", 1)]),
+             ("RONCEUX CALCINÉ", "charred.v1", [("RONCE CALCINÉE", 0)]), ("RONCEUX ARDENT", "charred.v2", [("ÉPINE ARDENTE", 0)]),
+             ("RONCEUX CALCINÉ (toutes variantes)", "charred", [("CŒUR DE BRAISE", 1)]),
+             ("DRAGONNET DE MAGMA", "magmadrake.v1", [("ÉCAILLE DE MAGMA", 0)]), ("DRAGONNET D'OBSIDIENNE", "magmadrake.v2", [("PLAQUE DE BASALTE", 0)]),
+             ("DRAGONNET DE MAGMA (toutes variantes)", "magmadrake", [("CROC DE LAVE", 1)])]
 for (_i, _n, _rr, _mid, _mn, _d, _en) in LOOT_DEFS:
     for row_ in LOOT_ROWS:
         if row_[1] == _mid:
@@ -705,6 +716,62 @@ for (mid, mname, solo, prm, lvf) in [
         put(ws, row, 7, "=ROUNDDOWN(%s+%s*(A%d-1),0)" % (REF["xp.%s.base" % mid], REF["xp.%s.per_level" % mid], row), BLACK, "0", align=Alignment(horizontal="center"))
         put(ws, row, 11, "=ROUNDUP(B%d/%s,0)" % (row, REF["weapon.pistol.damage"]), BLACK, "0", align=Alignment(horizontal="center"))
     r += 42
+
+# zone 2 (volcanique) : modèles gratuits CC0 (assets/creatures/z2), même comportement que le loup (griffes + ruée)
+Z2_MON = [
+    ("lavaslime", "SLIME DE LAVE", "en petits groupes", ("SLIME DE LAVE", "#FF7A3A"), ("SLIME D'OBSIDIENNE", "#6A5A80"),
+     [8, 50, 1.0, 5.0, 8, 1.4, 12, 0.9, 14, 7, 3, 9, 6]),
+    ("limule", "LIMULE DE BRAISE", "seule ou à deux", ("LIMULE DE BRAISE", "#FF9A60"), ("LIMULE DE CENDRE", "#9A9590"),
+     [16, 60, 1.6, 8.0, 7, 1.6, 10, 0.6, 22, 9, 4, 12, 5]),
+    ("charred", "RONCEUX CALCINÉ", "seul", ("RONCEUX CALCINÉ", "#6A5048"), ("RONCEUX ARDENT", "#FF7030"),
+     [20, 70, 1.8, 7.5, 11, 2.4, 14, 0.8, 20, 10, 4, 13, 6]),
+    ("magmadrake", "DRAGONNET DE MAGMA", "seul", ("DRAGONNET DE MAGMA", "#FF5A30"), ("DRAGONNET D'OBSIDIENNE", "#4A4060"),
+     [24, 80, 2.2, 9.0, 12, 2.2, 16, 0.7, 24, 12, 4, 14, 6])]
+Z2_LV = {"lavaslime": lambda l: [l, int(60 + 22 * (l - 1) + 0.7 * (l - 1) ** 2), round(1 + 0.1 * (l - 1), 2), 1.0, round(1.2 + 0.01 * (l - 1), 2), 3 + l],
+         "limule": lambda l: [l, int(50 + 20 * (l - 1) + 0.6 * (l - 1) ** 2), round(1 + 0.11 * (l - 1), 2), 1.0, round(1.6 + 0.012 * (l - 1), 2), 3 + l],
+         "charred": lambda l: [l, int(90 + 32 * (l - 1) + (l - 1) ** 2), round(1 + 0.12 * (l - 1), 2), 1.0, round(2.4 + 0.015 * (l - 1), 2), 4 + l],
+         "magmadrake": lambda l: [l, int(100 + 34 * (l - 1) + 1.1 * (l - 1) ** 2), round(1 + 0.13 * (l - 1), 2), 1.0, round(1.8 + 0.015 * (l - 1), 2), 5 + l]}
+Z2_KEYS = [("Rayon d'alerte", "m", "aggro_r"), ("Abandon de la poursuite", "m", "leash_r"), ("Vitesse au pas", "m/s", "walk"),
+           ("Vitesse de course", "m/s", "run"), ("Coup : dégâts", "PV", "claw_dmg"), ("Coup : portée", "m", "claw_range"),
+           ("Ruée : dégâts", "PV", "rush_dmg"), ("Ruée : préparation", "s", "rush_windup"), ("Ruée : vitesse", "m/s", "rush_speed"),
+           ("Ruée : longueur", "m", "rush_dist"), ("Ruée : distance min", "m", "rush_min"), ("Ruée : distance max", "m", "rush_max"),
+           ("Ruée : recharge", "s", "rush_cd")]
+for (mid, mname, solo, v1, v2, vals) in Z2_MON:
+    r = section(ws, r, "ZONE 2 — %s (%s) : coup au contact et ruée" % (mname, solo))
+    prm = [("Nom affiché", mname, "", "Modèle gratuit (CC0), pas dans le style du jeu.", mid + ".name")]
+    prm += [(a_, vals[i_], u_, "", mid + "." + k_) for i_, (a_, u_, k_) in enumerate(Z2_KEYS)]
+    prm += [("Variante 1 : nom", v1[0], "", "", mid + ".v1.name"), ("Variante 1 : teinte", v1[1], "", "Couleur appliquée au modèle (blanc à l'origine).", mid + ".v1.color"),
+            ("Variante 1 : part des apparitions", 0.6, "", "", mid + ".v1.weight"),
+            ("Variante 2 : nom", v2[0], "", "", mid + ".v2.name"), ("Variante 2 : teinte", v2[1], "", "", mid + ".v2.color"),
+            ("Variante 2 : part des apparitions", 0.4, "", "", mid + ".v2.weight")]
+    r = params(ws, r, prm)
+    r = section(ws, r, "Niveaux du %s (1 à 40)" % mname.lower())
+    table_mark(ws, r, mid + "_levels")
+    header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "Taille (m)", "Réputation gagnée", "XP (même niveau)", "", "", "", "Tirs de pistolet"])
+    for i in range(40):
+        vals_ = Z2_LV[mid](i + 1)
+        row = r + 1 + i
+        for c_, v in enumerate(vals_):
+            put(ws, row, c_ + 1, v, BLUE, '"×"0.00' if c_ in (2, 3) else None, align=Alignment(horizontal="center"))
+        put(ws, row, 7, "=ROUNDDOWN(%s+%s*(A%d-1),0)" % (REF["xp.%s.base" % mid], REF["xp.%s.per_level" % mid], row), BLACK, "0", align=Alignment(horizontal="center"))
+        put(ws, row, 11, "=ROUNDUP(B%d/%s,0)" % (row, REF["weapon.pistol.damage"]), BLACK, "0", align=Alignment(horizontal="center"))
+    r += 42
+
+r = section(ws, r, "ZONE 2 (volcanique) : apparitions et dangers")
+r = params(ws, r, [
+    ("Niveau des monstres près de la sphère de la zone 2", 20, "niv.", "Le niveau monte avec la distance à la sphère de la zone 2.", "z2.lv_min"),
+    ("Niveau des monstres au plus loin", 40, "niv.", "", "z2.lv_max"),
+    ("Distance du niveau maximum", 900, "m", "Au-delà : niveau max (± 1 au hasard).", "z2.lv_dist"),
+    ("Chance d'un groupe de monstres par morceau (128 m)", 0.75, "%", "", "z2.spawn_chance"),
+    ("Groupes max par morceau", 2, "", "", "z2.groups"),
+    ("Pas de monstres autour de la sphère", 60, "m", "", "z2.safe_r"),
+    ("Part des slimes de lave", 0.35, "", "Parts relatives des familles.", "z2.w.lavaslime"),
+    ("Part des limules de braise", 0.3, "", "", "z2.w.limule"),
+    ("Part des ronceux calcinés", 0.2, "", "", "z2.w.charred"),
+    ("Part des dragonnets de magma", 0.15, "", "", "z2.w.magmadrake"),
+    ("Slimes par groupe (max)", 3, "", "Les autres : 1 ou 2.", "z2.slime_group"),
+    ("Lave : dégâts par seconde", 25, "PV/s", "Dans les coulées et les mares de lave.", "z2.lava_dps"),
+])
 
 r = section(ws, r, "Monstres à venir (modèles 3D prêts, pas encore en jeu)")
 header(ws, r, ["Monstre", "Statut", "Idée", "", "", "", "Attaques", "", "", "Où"])
@@ -1274,6 +1341,20 @@ ITEMS += [("RONCE ÉPINEUSE", "Une ronce violette hérissée d'épines fines com
           ("SPORES ROUILLE", "Une bourse de spores orangées, lourdes et collantes.", "Champignard rouille (commun).", "non", "spores3"),
           ("RACINE MOUSSUE", "Une racine couverte d'une mousse épaisse et humide.", "Sanglier moussu (commun).", "non", "root2"),
           ("RACINE CENDRÉE", "Une racine grise et sèche, qui s'effrite en cendre.", "Sanglier cendré (commun).", "non", "root3")]
+# zone 2 (volcanique) : ressources des monstres (icônes assets/ui/loot/)
+ITEMS += [(n, d, h, "non", i) for (n, d, h, i) in [
+    ("PIERRE PONCE", "Une pierre grise criblée de trous, si légère qu'elle flotte.", "Slime de lave (commun).", "pumice"),
+    ("ÉCLAT D'OBSIDIENNE", "Un éclat de verre volcanique noir, plus coupant qu'un rasoir.", "Slime d'obsidienne (commun).", "obsidian_shard"),
+    ("CŒUR DE CRATÈRE", "Une bulle de magma figée qui palpite encore, chaude comme une braise. Rare.", "Slime de lave (rare).", "crater_heart"),
+    ("CHARBON", "Un bloc de charbon luisant, encore tiède.", "Limule de braise (commun).", "coal"),
+    ("CENDRE TIÈDE", "Une poignée de cendre fine qui ne refroidit jamais tout à fait.", "Limule de cendre (commun).", "warm_ash"),
+    ("DIAMANT BRUT", "Un diamant brut né sous la carapace d'une limule, sous une chaleur folle. Rare.", "Limule de braise (rare).", "rough_diamond"),
+    ("RONCE CALCINÉE", "Une ronce noircie par le feu, dure comme du fer.", "Ronceux calciné (commun).", "charred_thorn"),
+    ("ÉPINE ARDENTE", "Une épine incandescente qui fume dès qu'on la touche.", "Ronceux ardent (commun).", "burning_thorn"),
+    ("CŒUR DE BRAISE", "Un cœur de ronces brûlées où couve un feu qui ne s'éteint pas. Rare.", "Ronceux calciné (rare).", "ember_heart"),
+    ("ÉCAILLE DE MAGMA", "Une écaille rouge sombre, veinée de lave refroidie.", "Dragonnet de magma (commun).", "magma_scale"),
+    ("PLAQUE DE BASALTE", "Une plaque de basalte poli tombée du dos d'un dragonnet.", "Dragonnet d'obsidienne (commun).", "basalt_plate"),
+    ("CROC DE LAVE", "Un croc de dragonnet, brûlant de l'intérieur. Rare.", "Dragonnet de magma (rare).", "lava_fang")]]
 # objets de quête (icône assets/ui/quest/<id>.png)
 ITEMS += [("CŒUR DE RONCEUX APAISÉ", "Un cœur de ronce rendu au calme : sa lueur rouge est devenue d'un vert tendre, et il bat doucement.",
            "Quête « Un ronceux qui a du cœur » : le Ronceux au cœur, contre un cœur de ronce.", "non", "bramble_heart_calm"),

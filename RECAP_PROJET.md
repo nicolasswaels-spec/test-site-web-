@@ -719,3 +719,31 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
   lieux par pois.gd (feu de camp). Logique : scripts/npc_quests.gd ; dialogue générique dans dialogue_ui.gd ; carte :
   pastilles « ! » (or ; grise si rang insuffisant) et « ? », cercles pulsants pour les lieux à examiner.
   Rang requis par quête (INCONNU → GARDIEN DES SPHÈRES). Réglages : nq.talk_r, nq.clear_r, nq.spot_r.
+
+### Zone 2 : les TERRES DE BRAISE (volcanique)
+- Accès : quête d'habitant « L'APPEL DE LA BRAISE » (LA GARDIENNE, près de la stèle ; rang GARDIEN DES SPHÈRES = rang 5).
+  Elle fait apparaître la FAILLE DE BRAISE (lieu au nord-est de la forêt, (1250, -1000)) ; la franchir (confirmation)
+  téléporte en zone 2 et termine la quête (npc_quests.arrived_zone2) → Settings.zone2_unlocked (sauvegarde
+  « progression/zone2_debloquee »). Ensuite : bouton ✦ VOYAGER du menu de la sphère (caché tant que ce n'est pas débloqué),
+  dans les deux sens. Dans la zone 2 : « SPHÈRE DE LA BRAISE », pas de défense (mini-jeu de la forêt).
+- Monde : région à part loin à l'est (world_stream.gd : Z2_X0..Z2_X1 = 7040..8576, Z2_Z0..Z2_Z1 = −768..768 ; sphère
+  Z2_ORB (7808, 450), volcan Z2_VOLCANO (7808, −330)). Relief propre (_z2_height : basalte bosselé, volcan à cratère
+  + lac de lave, coulées de lave interrompues par des passages de roche, murailles sur les bords). Le plan d'eau devient
+  une nappe de lave (Volcanic.lava_material) ; lave = z2.lava_dps PV/s. Décor : rochers et arbres calcinés Meshy du
+  mini-jeu (assets/nature/volcanic), sol cendre du biome volcan (shader : uniform z2_x0), braises / cendres et brouillard
+  rougeoyant (main._world_biome), musique « volcano ». 2e sphère : main.orb_z2 ; main.orb suit la zone du joueur 1
+  (réapparition à la sphère de la zone). main.travel_zone(z, p, via_quest), main.in_zone2(pos).
+- Carte : assets/ui/world_map_z2.png générée d'après le terrain (tools/make_z2_map.py ; hauteurs dumpées par Godot) ;
+  world_map_ui.MapView.region() choisit la forêt ou la zone 2 selon la position du joueur.
+- Monstres (scripts/creature_z2.gd, sous-classe de creature_beast.gd : coup au contact + ruée annoncée) — modèles
+  GRATUITS CC0 du dépôt oosawak/cc0-monsters (assets/creatures/z2), animés par squelette, teintés + lueur :
+  SLIME DE LAVE (slime.glb) / SLIME D'OBSIDIENNE ; LIMULE DE BRAISE (limule.glb, « Swamp Limule ») / LIMULE DE CENDRE ;
+  RONCEUX CALCINÉ (forest_monster.glb) / RONCEUX ARDENT ; DRAGONNET DE MAGMA (dragon.glb, « Cethiel's Dragon ») /
+  DRAGONNET D'OBSIDIENNE. Ressources communes par variante, rare par famille : PIERRE PONCE / ÉCLAT D'OBSIDIENNE +
+  CŒUR DE CRATÈRE ; CHARBON / CENDRE TIÈDE + DIAMANT BRUT ; RONCE CALCINÉE / ÉPINE ARDENTE + CŒUR DE BRAISE ;
+  ÉCAILLE DE MAGMA / PLAQUE DE BASALTE + CROC DE LAVE. Classeur, onglet Monstres : sections ZONE 2 (stats, variantes,
+  niveaux 1-40) et « ZONE 2 : apparitions et dangers » (z2.lv_min 20 → z2.lv_max 40 selon la distance à la sphère,
+  parts des familles, lave). Bestiaire : 4 fiches (portraits rendus, assets/ui/bestiary/<kind>.png), visibles une fois
+  la zone 2 débloquée. Le rat (« Evil Giant Rat ») a été écarté : import cassé (poils éparpillés).
+- Menu TEST : « RANG (± n rangs) » et « ZONE 2 (ajouter : débloquer) ».
+- Portrait des PNJ voyageurs : assets/ui/npc_traveler.png (rendu du modèle traveler, capuche).

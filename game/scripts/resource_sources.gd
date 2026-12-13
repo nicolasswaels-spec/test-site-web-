@@ -17,6 +17,10 @@ const MONSTERS := {
 	"wolf": ["wolf.name", "wolf", ""],
 	"boar": ["boar.name", "boar", "boar"],
 	"fawn": ["fawn.name", "fawn", ""],
+	"lavaslime": ["lavaslime.name", "lavaslime", "lavaslime"],
+	"limule": ["limule.name", "limule", "limule"],
+	"charred": ["charred.name", "charred", "charred"],
+	"magmadrake": ["magmadrake.name", "magmadrake", "magmadrake"],
 }
 const KINDS := {"monster": "MONSTRES", "harvest": "RÉCOLTE", "animal": "ANIMAUX", "chest": "COFFRES", "quest": "QUÊTES", "craft": "FABRICATION"}
 

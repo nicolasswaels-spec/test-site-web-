@@ -33,8 +33,15 @@ class MapView extends Control:
 		return (v / size - Vector2(0.5, 0.5)) * last_span + last_center
 	const ZOOMS_L := [1.0, 2.0, 4.0]
 	const WORLD_L := 3600.0
+	const WS = preload("res://scripts/world_stream.gd")
 	var ui
 	var tex: Texture2D
+	var tex_z2: Texture2D   # zone 2 : carte générée d'après le terrain (tools/make_z2_map.py)
+	## Région affichée : [côté (m), centre (x, z), texture] — forêt, ou zone 2 si le joueur y est.
+	func region() -> Array:
+		if ui and ui.main and ui.main.has_method("in_zone2") and ui.p and ui.main.in_zone2(ui.p.global_position):
+			return [WS.Z2_X1 - WS.Z2_X0, Vector2((WS.Z2_X0 + WS.Z2_X1) * 0.5, (WS.Z2_Z0 + WS.Z2_Z1) * 0.5), tex_z2]
+		return [WORLD_L, Vector2.ZERO, tex]
 	func _process(_d: float) -> void:
 		if is_visible_in_tree():
 			queue_redraw()
@@ -45,19 +52,23 @@ class MapView extends Control:
 		if ui == null or ui.p == null:
 			return
 		var zoom: float = ZOOMS_L[ui.zoom_i]
-		var span: float = WORLD_L / zoom
+		var reg := region()
+		var wl: float = reg[0]
+		var org: Vector2 = reg[1]
+		var t: Texture2D = reg[2]
+		var span: float = wl / zoom
 		var pp: Vector3 = ui.p.global_position
-		var half := WORLD_L * 0.5
-		var cx := clampf(pp.x, -half + span * 0.5, half - span * 0.5) if zoom > 1.0 else 0.0
-		var cz := clampf(pp.z, -half + span * 0.5, half - span * 0.5) if zoom > 1.0 else 0.0
+		var half := wl * 0.5
+		var cx := clampf(pp.x, org.x - half + span * 0.5, org.x + half - span * 0.5) if zoom > 1.0 else org.x
+		var cz := clampf(pp.z, org.y - half + span * 0.5, org.y + half - span * 0.5) if zoom > 1.0 else org.y
 		var center := Vector2(cx, cz)
 		last_center = center
 		last_span = span
 		# portion de la carte affichée
-		var u0 := (cx - span * 0.5 + half) / WORLD_L
-		var v0 := (cz - span * 0.5 + half) / WORLD_L
-		var ts := Vector2(tex.get_width(), tex.get_height())
-		draw_texture_rect_region(tex, Rect2(Vector2.ZERO, size), Rect2(Vector2(u0, v0) * ts, ts / zoom))
+		var u0 := (cx - span * 0.5 - (org.x - half)) / wl
+		var v0 := (cz - span * 0.5 - (org.y - half)) / wl
+		var ts := Vector2(t.get_width(), t.get_height())
+		draw_texture_rect_region(t, Rect2(Vector2.ZERO, size), Rect2(Vector2(u0, v0) * ts, ts / zoom))
 		var font := ThemeDB.fallback_font
 		_draw_highlight(center, span, font)
 		# lieux remarquables
@@ -79,7 +90,7 @@ class MapView extends Control:
 			var o: Vector3 = ui.main.orb.global_position
 			var at := w2v(o.x, o.z, center, span)
 			_diamond(at, 11.0, Color(0.3, 1.0, 0.9))
-			_text(font, at + Vector2(0, -18), "La stèle", Color(0.6, 1.0, 0.95))
+			_text(font, at + Vector2(0, -18), "La sphère de la braise" if reg[2] == tex_z2 else "La stèle", Color(0.6, 1.0, 0.95))
 		_draw_npc_quests(center, span, font)
 		# cible de la quête
 		if ui.main and ui.main.quest and ui.main.quest.get("current_target") != null:
@@ -240,6 +251,7 @@ func _ready() -> void:
 	var mv := MapView.new()
 	mv.ui = self
 	mv.tex = load(MAP)
+	mv.tex_z2 = load("res://assets/ui/world_map_z2.png")
 	mv.custom_minimum_size = Vector2(720, 720)
 	mv.clip_contents = true
 	frame.add_child(mv)
@@ -279,8 +291,10 @@ func toggle_waypoint(v: Vector2) -> void:
 	if main == null:
 		return
 	var w: Vector2 = view.v2w(v)
-	var half := WORLD * 0.5 - 40.0
-	w = w.clamp(Vector2(-half, -half), Vector2(half, half))
+	var reg: Array = view.region()
+	var half: float = float(reg[0]) * 0.5 - 40.0
+	var org: Vector2 = reg[1]
+	w = w.clamp(org - Vector2(half, half), org + Vector2(half, half))
 	if main.waypoint != null:
 		var old: Vector3 = main.waypoint
 		# clic sur le repère existant (à 14 px près) : on l'enlève
