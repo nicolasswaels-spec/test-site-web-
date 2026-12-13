@@ -292,11 +292,14 @@ func _tile(r: Dictionary) -> Button:
 	nl.text = String(it["name"])
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nl.clip_text = true
+	nl.max_lines_visible = 2
+	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	nl.add_theme_font_size_override("font_size", 11)
+	nl.add_theme_constant_override("line_spacing", -3)
 	nl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.8))
-	nl.position = Vector2(3, 80)
-	nl.size = Vector2(106, 34)
+	nl.position = Vector2(3, 78)
+	nl.custom_minimum_size = Vector2(106, 0)
+	nl.size = Vector2(106, 38)
 	nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(nl)
 	if lk != "":
