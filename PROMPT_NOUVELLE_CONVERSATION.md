@@ -118,7 +118,9 @@ Pièges connus (déjà rencontrés) :
 - Zone 2 (terres de braise) : testée automatiquement (quête d'accès, faille, voyage, monstres, butin, carte, bestiaire),
   jamais jouée. À valider : difficulté (niveaux 20-40, dégâts de la lave), lisibilité des monstres CC0 (pas dans le style,
   attaques = celles du loup : pas d'attaque à distance), orientation de la limule, absence de récolte et de coffres
-  en zone 2, pas de recettes utilisant les nouvelles ressources volcaniques pour l'instant.
+  en zone 2. Les ressources volcaniques servent au FUSIL D'ASSAUT (création + améliorations à la sphère de la braise).
+- Fusil d'assaut (aventure) : testé automatiquement (forge, améliorations, ARME 1, sauvegarde), jamais joué. Coûts et
+  stats (onglet Armes) à équilibrer ; pas d'aspect « usé » ni d'image 2D dédiée (icône w_rifle du mini-jeu).
 - Le test de démarrage (`--quit-after`) ne charge pas la scène du monde : une erreur de script dans pois.gd / main.gd
   peut passer inaperçue. Toujours lancer aussi un test qui charge scenes/main.tscn en mode aventure.
 

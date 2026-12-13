@@ -102,7 +102,7 @@ func floor_y(x: float, z: float) -> float:
 
 
 func contains(x: float, _z: float) -> bool:
-	return x > X_MIN
+	return x > X_MIN and x < 6500.0   # au-delà : zone 2 (world_stream.Z2_X0 = 7040)
 
 
 ## Cases d'une salle ('1'..'5', 'E', 'B').

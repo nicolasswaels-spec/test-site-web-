@@ -301,6 +301,8 @@ func _build_ui() -> void:
 			Settings.pen = []
 			Settings.pen_chest = {}
 			Settings.weapon2 = ""
+			Settings.rifle_owned = false
+			Settings.weapon1 = "pistol"
 			Settings.captures = {}
 			_on_start())
 	else:
@@ -332,6 +334,8 @@ func _build_ui() -> void:
 			Settings.pen = []
 			Settings.pen_chest = {}
 			Settings.weapon2 = ""
+			Settings.rifle_owned = false
+			Settings.weapon1 = "pistol"
 			Settings.captures = {}
 			_on_start())
 	_menu_button(col, "DÉFENSE DES SPHÈRES", false, func(): _on_start())

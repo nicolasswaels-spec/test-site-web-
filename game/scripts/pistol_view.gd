@@ -8,9 +8,13 @@ const PISTOL := "res://assets/weapons/pistol.glb"
 var pivot: Node3D
 var spin := 0.5
 var fit := 0.32
+var model_path := PISTOL      # autre modèle possible (fusil d'assaut : sphère de la braise)
+var worn := true              # aspect usé (pistolet) ; false : arme neuve
 
 
-func _init(view_size := Vector2(600, 400)) -> void:
+func _init(view_size := Vector2(600, 400), path := PISTOL, is_worn := true) -> void:
+	model_path = path
+	worn = is_worn
 	stretch = true
 	custom_minimum_size = view_size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -48,9 +52,10 @@ func _ready() -> void:
 	sv.add_child(rim)
 	pivot = Node3D.new()
 	sv.add_child(pivot)
-	var inst := (load(PISTOL) as PackedScene).instantiate() as Node3D
-	Mats.fix_glb_textures(inst, PISTOL)
-	Worn.apply(inst)
+	var inst := (load(model_path) as PackedScene).instantiate() as Node3D
+	Mats.fix_glb_textures(inst, model_path)
+	if worn:
+		Worn.apply(inst)
 	pivot.add_child(inst)
 	var box := _bounds(inst, Transform3D.IDENTITY)
 	if box.size != Vector3.ZERO:

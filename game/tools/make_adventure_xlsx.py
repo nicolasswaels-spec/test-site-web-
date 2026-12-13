@@ -313,6 +313,42 @@ for i, row_v in enumerate([
 r += 9
 ws.cell(row=r, column=1, value="Un niveau par ligne. Rang requis : rang de réputation à atteindre (GARDIEN DES SPHÈRES = niveau 5 ; il débloque aussi le palier 2). Quête requise : nom d'une quête secondaire (à VALIDER à la sphère). Branche ammo : débloque la munition dont la colonne « Débloquée par » vaut ammo (tableau Munitions).").font = NOTE
 r += 2
+# fusil d'assaut : sphère de la braise (zone 2) — création puis améliorations (identifiants r_*)
+r = section(ws, r, "Fusil d'assaut (sphère de la braise, zone 2 : CRÉATION puis AMÉLIORATIONS)")
+r = params(ws, r, [
+    ("Nom affiché", "FUSIL D'ASSAUT", "", "Arme 1 au choix avec le pistolet usé (inventaire, PERSONNAGE).", "weapon.rifle.name"),
+    ("Dégâts par balle", 16.0, "PV", "× FORCE, comme le pistolet.", "weapon.rifle.damage"),
+    ("Intervalle entre deux tirs", 0.12, "s", "Tir automatique (gâchette maintenue).", "weapon.rifle.interval"),
+    ("Chargeur", 30, "balles", "", "weapon.rifle.mag"),
+    ("Durée du rechargement", 2.0, "s", "", "weapon.rifle.reload"),
+])
+r = section(ws, r, "Création du fusil d'assaut (sphère de la braise)")
+table_mark(ws, r, "rifle_craft")
+header(ws, r, ["Ingrédient", "Quantité"])
+RIFLE_CRAFT = [("CŒUR DE BRAISE", 1), ("ÉCAILLE DE MAGMA", 10), ("RONCE CALCINÉE", 15), ("CHARBON", 10)]
+for i, (n_, q_) in enumerate(RIFLE_CRAFT):
+    put(ws, r + 1 + i, 1, n_, BLUE)
+    put(ws, r + 1 + i, 2, q_, BLUE, align=Alignment(horizontal="center"))
+r += len(RIFLE_CRAFT) + 2
+r = section(ws, r, "Améliorations du fusil d'assaut (sphère de la braise, AMÉLIORATIONS)")
+table_mark(ws, r, "rifle_upgrades")
+header(ws, r, ["Branche", "Nom", "Niveau", "Effet", "Unité", "Rang requis", "Quête requise", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2"])
+for i, row_v in enumerate([
+        ("r_mag", "CHARGEUR", 1, 10, "balles en plus", "GARDIEN DES SPHÈRES", "", "PIERRE PONCE", 20, "CHARBON", 15),
+        ("r_handling", "MANIABILITÉ", 1, 0.15, "rechargement plus rapide (%)", "GARDIEN DES SPHÈRES", "", "CENDRE TIÈDE", 15, "ÉPINE ARDENTE", 10),
+        ("r_power", "PUISSANCE MAGIQUE", 1, 4, "dégâts en plus", "GARDIEN DES SPHÈRES", "", "CŒUR DE CRATÈRE", 1, "ÉCAILLE DE MAGMA", 15),
+        ("r_rate", "CADENCE", 1, 0.1, "tirs plus rapides (%)", "GARDIEN DES SPHÈRES", "", "RONCE CALCINÉE", 20, "PIERRE PONCE", 15),
+        ("r_mag", "CHARGEUR", 2, 15, "balles en plus", "GARDIEN DES SPHÈRES", "", "ÉCLAT D'OBSIDIENNE", 20, "CENDRE TIÈDE", 15),
+        ("r_handling", "MANIABILITÉ", 2, 0.15, "rechargement plus rapide (%)", "GARDIEN DES SPHÈRES", "", "PLAQUE DE BASALTE", 12, "DIAMANT BRUT", 1),
+        ("r_power", "PUISSANCE MAGIQUE", 2, 6, "dégâts en plus", "GARDIEN DES SPHÈRES", "", "CROC DE LAVE", 2, "CŒUR DE BRAISE", 2),
+        ("r_rate", "CADENCE", 2, 0.1, "tirs plus rapides (%)", "GARDIEN DES SPHÈRES", "", "ÉPINE ARDENTE", 20, "PLAQUE DE BASALTE", 10)]):
+    for c, v in enumerate(row_v):
+        f_ = GREY if c == 0 else BLUE
+        put(ws, r + 1 + i, c + 1, v, f_, "0%" if (c == 3 and isinstance(v, float)) else None,
+            align=Alignment(horizontal="center") if isinstance(v, (int, float)) else None)
+r += 10
+ws.cell(row=r, column=1, value="Mêmes règles que le pistolet. Les branches commencent par r_ (fusil). Les effets s'ajoutent niveau par niveau ; CADENCE : intervalle entre deux tirs réduit de ce pourcentage.").font = NOTE
+r += 2
 r = section(ws, r, "Armes à venir (à définir)")
 header(ws, r, ["Arme", "Dégâts", "Intervalle (s)", "Chargeur", "Comment l'obtenir"])
 for i in range(4):

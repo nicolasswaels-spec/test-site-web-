@@ -34,6 +34,8 @@ var companion := -1          # animal équipé en COMPAGNON (id), -1 : aucun
 var pen := []                # ids des animaux dans l'enclos
 var pen_chest := {}          # coffre de l'enclos : objet -> quantité
 var captures := {}           # monde ouvert : animaux capturés depuis le début (espèce -> nombre ; quête)
+var rifle_owned := false   # monde ouvert : fusil d'assaut créé (sphère de la braise, zone 2)
+var weapon1 := "pistol"     # monde ouvert : ARME 1 équipée ("pistol" : pistolet usé, "rifle" : fusil d'assaut)
 var weapon2 := ""            # monde ouvert : filet équipé en ARME 2 (net_basic, net_fine) ; "" : rien
 var dungeon_run := {}        # monde ouvert : course du donjon en cours ({cleared: salles libérées}) ; {} = aucune
 var zone2_unlocked := false  # monde ouvert : zone 2 (volcanique) débloquée (quête « L'appel de la braise »)

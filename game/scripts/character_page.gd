@@ -342,8 +342,11 @@ func focus_first() -> void:
 
 ## Objets possibles pour une case : [id, nom, icône]. ARME 1 : le pistolet usé ; sinon, les équipements possédés.
 func _choices(id: String) -> Array:
-	if id == "weapon1":
-		return [["", "PISTOLET USÉ", "res://assets/ui/w_pistol_worn.png"]]
+	if id == "weapon1":   # pistolet usé ; fusil d'assaut une fois forgé (sphère de la braise, zone 2)
+		var w1: Array = [["pistol", "PISTOLET USÉ", "res://assets/ui/w_pistol_worn.png"]]
+		if Settings.rifle_owned:
+			w1.append(["rifle", String(AD.V["weapon.rifle.name"]), "res://assets/ui/w_rifle.png"])
+		return w1
 	var out: Array = []
 	if id == "weapon2":   # filets de capture
 		for iid in Items.LIST:
@@ -371,7 +374,7 @@ func _slot(id: String, sname: String) -> void:
 	if id == "quick":
 		_quick_slot(sname)
 		return
-	if id == "weapon2" or id == "pet":
+	if id == "weapon2" or id == "pet" or id == "weapon1":
 		_special_slot(id, sname)
 		return
 	if id != "weapon1" and id != "weapon2":
@@ -442,15 +445,18 @@ func _special_slot(id: String, sname: String) -> void:
 	for c in pick_row.get_children():
 		c.queue_free()
 	var ch := _choices(id)
-	if ch.is_empty():
+	if id == "weapon1":
+		slot_info.text = "ARME 1 : choisis l'arme en main." + ("" if Settings.rifle_owned else "  (Fusil d'assaut : à forger à la sphère de la braise, zone 2.)")
+	elif ch.is_empty():
 		slot_info.text = ("ARME 2 : aucun filet. Fabrique-en à la table de création (BRICOLEUR), près de la sphère." if id == "weapon2"
 			else "COMPAGNON : aucun animal disponible. Capture-en au filet (ARME 2) ; ceux de l'enclos n'y sont pas proposés.")
 		return
-	slot_info.text = ("ARME 2 : le filet se prend en main avec Y / 2 et se lance avec le tir." if id == "weapon2"
-		else "COMPAGNON : il te suit partout (ni PV, ni attaquable), gagne autant d'expérience que toi et te donne son bonus.") + "  (re-choisir le retire)"
+	if id != "weapon1":
+		slot_info.text = ("ARME 2 : le filet se prend en main avec Y / 2 et se lance avec le tir." if id == "weapon2"
+			else "COMPAGNON : il te suit partout (ni PV, ni attaquable), gagne autant d'expérience que toi et te donne son bonus.") + "  (re-choisir le retire)"
 	for o in ch:
 		var key: String = o[0]
-		var worn: bool = (Settings.weapon2 == key) if id == "weapon2" else (str(Settings.companion) == key)
+		var worn: bool = (Settings.weapon1 == key) if id == "weapon1" else ((Settings.weapon2 == key) if id == "weapon2" else (str(Settings.companion) == key))
 		var b := Button.new()
 		b.text = " %s%s" % [o[1], "  ✓" if worn else ""]
 		b.icon = load(o[2])
@@ -459,7 +465,11 @@ func _special_slot(id: String, sname: String) -> void:
 		b.custom_minimum_size = Vector2(0, 46)
 		b.add_theme_font_size_override("font_size", 14)
 		b.pressed.connect(func():
-			if id == "weapon2":
+			if id == "weapon1":
+				Settings.weapon1 = key
+				if p and p.has_method("refresh_explore_gun"):
+					p.refresh_explore_gun()
+			elif id == "weapon2":
 				Settings.weapon2 = "" if Settings.weapon2 == key else key
 				if p and Settings.weapon2 == "" and p.has_method("hold_net"):
 					p.hold_net(false)
@@ -554,7 +564,8 @@ func _refresh_equipment() -> void:
 				pi.modulate = Color(1, 1, 1, 0.22)
 				(slot_lv[sid] as Label).text = ""
 			continue
-		if sid == "weapon1":
+		if sid == "weapon1":   # pistolet usé ou fusil d'assaut (Settings.weapon1)
+			(slot_icons[sid] as TextureRect).texture = load("res://assets/ui/w_rifle.png" if Settings.weapon1 == "rifle" and Settings.rifle_owned else "res://assets/ui/w_pistol_worn.png")
 			continue
 		var ic: TextureRect = slot_icons[sid]
 		var iid := Equip.equipped(sid)
@@ -924,15 +935,18 @@ func _fill_totals() -> void:
 	_tot_line("PV MAXIMUM", stat_color("hp"), _n(hp_base + hp_lv + hp_pts + hp_eq[0] + hp_eq[1] + hp_pet),
 		[["base", _n(hp_base)], ["niveau", "+" + _n(hp_lv)], ["VITALITÉ", "+" + _n(hp_pts)], ["objets", "+" + _n(hp_eq[0])], ["panoplies", "+" + _n(hp_eq[1])], ["compagnon", "+" + _n(hp_pet)]])
 	# --- attaque
-	_tot_head("ATTAQUE (pistolet usé)")
-	var dbase := float(AD.V["weapon.pistol.damage"])
-	var dpow := Prog.upgrade_value("power")
+	var rf: bool = Settings.weapon1 == "rifle" and Settings.rifle_owned   # ARME 1 : fusil d'assaut ou pistolet usé
+	var wk := "rifle" if rf else "pistol"
+	var pre := "r_" if rf else ""
+	_tot_head("ATTAQUE (%s)" % ("fusil d'assaut" if rf else "pistolet usé"))
+	var dbase := float(AD.V["weapon.%s.damage" % wk])
+	var dpow := Prog.upgrade_value(pre + "power")
 	var force := _tiers("earth") * float(Prog.stat_def("earth")["value"])
 	var fd := _eq_split("flat_dmg")
 	var ammo: float = p.ammo_bonus() if p.has_method("ammo_bonus") else 0.0
 	var per_shot: float = (dbase + dpow) * (1.0 + force) + ammo + fd[0] + fd[1]
 	_tot_line("DÉGÂTS PAR BALLE", stat_color("flat_dmg"), _n(per_shot, 1),
-		[["pistolet", _n(dbase)], ["PUISSANCE", "+" + _n(dpow)], ["FORCE", "+%s %%" % _n(force * 100.0)], ["munition", "+" + _n(ammo)],
+		[["fusil" if rf else "pistolet", _n(dbase)], ["PUISSANCE", "+" + _n(dpow)], ["FORCE", "+%s %%" % _n(force * 100.0)], ["munition", "+" + _n(ammo)],
 			["dommages fixes (objets)", "+" + _n(fd[0])], ["dommages fixes (panoplies)", "+" + _n(fd[1])]])
 	var crit := float(AD.V["stats.crit_base"]) + _tiers("air") * float(Prog.stat_def("air")["value"])
 	_tot_line("COUP CRITIQUE", Color(1.0, 0.75, 0.4), "%s %%" % _n(crit * 100.0, 1),
@@ -958,10 +972,13 @@ func _fill_totals() -> void:
 	_tot_line("CHANCE DE BUTIN", stat_color("loot"), "+%s %%" % _n(ch + lt[0] + lt[1] + lpet, 1),
 		[["CHANCE", "+%s %%" % _n(ch, 1)], ["objets", "+%s %%" % _n(lt[0], 1)], ["panoplies", "+%s %%" % _n(lt[1], 1)], ["compagnon", "+%s %%" % _n(lpet, 1)]])
 	# --- pistolet
-	_tot_head("PISTOLET")
-	var rl := float(AD.V["weapon.pistol.reload"]) * (1.0 - Prog.upgrade_value("handling"))
-	_tot_line("CHARGEUR", Color(0.8, 0.85, 1.0), "%d balles" % int(p.gun_mag(0)), [["améliorations (CHARGEUR)", "+" + _n(Prog.upgrade_value("mag"))]])
-	_tot_line("RECHARGEMENT", Color(0.8, 0.85, 1.0), "%s s" % _n(rl, 2), [["MANIEMENT", "−%s %%" % _n(Prog.upgrade_value("handling") * 100.0)]])
+	_tot_head("FUSIL D'ASSAUT" if rf else "PISTOLET")
+	var rl := float(AD.V["weapon.%s.reload" % wk]) * (1.0 - Prog.upgrade_value(pre + "handling"))
+	_tot_line("CHARGEUR", Color(0.8, 0.85, 1.0), "%d balles" % int(p.gun_mag(p.W.RIFLE if rf else p.W.PISTOL)), [["améliorations (CHARGEUR)", "+" + _n(Prog.upgrade_value(pre + "mag"))]])
+	_tot_line("RECHARGEMENT", Color(0.8, 0.85, 1.0), "%s s" % _n(rl, 2), [["MANIEMENT", "−%s %%" % _n(Prog.upgrade_value(pre + "handling") * 100.0)]])
+	if rf:
+		var iv := float(AD.V["weapon.rifle.interval"]) * (1.0 - Prog.upgrade_value("r_rate"))
+		_tot_line("CADENCE", Color(0.8, 0.85, 1.0), "%s tirs / s" % _n(1.0 / iv, 1), [["CADENCE", "−%s %% d'intervalle" % _n(Prog.upgrade_value("r_rate") * 100.0)]])
 
 
 ## Couleur d'une caractéristique d'équipement (bonus mis en évidence).

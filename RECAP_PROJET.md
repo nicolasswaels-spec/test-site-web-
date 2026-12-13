@@ -746,4 +746,16 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
   parts des familles, lave). Bestiaire : 4 fiches (portraits rendus, assets/ui/bestiary/<kind>.png), visibles une fois
   la zone 2 débloquée. Le rat (« Evil Giant Rat ») a été écarté : import cassé (poils éparpillés).
 - Menu TEST : « RANG (± n rangs) » et « ZONE 2 (ajouter : débloquer) ».
+- SPHÈRE DE LA BRAISE = sphère du FUSIL D'ASSAUT : le bouton AMÉLIORATIONS y devient « FUSIL D'ASSAUT »
+  (world_orb_menu.rifle_view ; le pistolet 3D de gauche est remplacé par le fusil, PistolView(size, path, worn)).
+  Tant qu'il n'existe pas : CRÉATION (AD.RIFLE_CRAFT, classeur onglet Armes, table « Création du fusil d'assaut » :
+  CŒUR DE BRAISE ×1, ÉCAILLE DE MAGMA ×10, RONCE CALCINÉE ×15, CHARBON ×10) avec confirmation → Settings.rifle_owned
+  (sauvegarde « progression/fusil_assaut ») et équipé en ARME 1 (Settings.weapon1 = "rifle", sauvegarde
+  « progression/arme1 »). Ensuite : 4 fiches d'AMÉLIORATIONS (table « Améliorations du fusil d'assaut », ids r_mag,
+  r_handling, r_power, r_rate ; 2 niveaux chacune, rang GARDIEN DES SPHÈRES, ressources volcaniques), mêmes règles et
+  fonctions Prog.upgrade_* que le pistolet (les lignes vont dans AD.WEAPON_UPGRADES). Stats de base : onglet Armes,
+  weapon.rifle.* (16 dégâts, 0,12 s, 30 balles, 2 s). CADENCE : intervalle réduit de x %.
+- ARME 1 (PERSONNAGE) : PISTOLET USÉ ou FUSIL D'ASSAUT (une fois forgé). player.explore_gun() / refresh_explore_gun()
+  (appelé au passage en exploration, au chargement, à la forge et au changement d'ARME 1). En aventure, seule l'ARME 1
+  choisie est en main (+ filet en ARME 2) ; gun_mag / gun_interval / gun_damage / rechargement ont une branche fusil.
 - Portrait des PNJ voyageurs : assets/ui/npc_traveler.png (rendu du modèle traveler, capuche).

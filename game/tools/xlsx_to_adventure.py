@@ -189,6 +189,16 @@ for r in need("weapon_upgrades"):
             cost[item_id(r[c], f"Amélioration {r[1]}")] = int(num(r[c + 1], f"Amélioration {r[1]} quantité"))
     upgrades.append({"id": str(r[0]).strip(), "name": str(r[1]).strip(), "level": int(num(r[2], "niveau")), "value": num(r[3], "effet"),
                      "unit": str(r[4] or ""), "rank": str(r[5] or "").strip(), "quest": str(r[6] or "").strip(), "cost": cost})
+for r in need("rifle_upgrades"):   # fusil d'assaut (sphère de la braise) : mêmes règles, branches r_*
+    cost = {}
+    for c in (7, 9):
+        if r[c] not in (None, ""):
+            cost[item_id(r[c], f"Amélioration fusil {r[1]}")] = int(num(r[c + 1], f"Amélioration fusil {r[1]} quantité"))
+    upgrades.append({"id": str(r[0]).strip(), "name": str(r[1]).strip(), "level": int(num(r[2], "niveau")), "value": num(r[3], "effet"),
+                     "unit": str(r[4] or ""), "rank": str(r[5] or "").strip(), "quest": str(r[6] or "").strip(), "cost": cost, "weapon": "rifle"})
+rifle_craft = {}
+for r in need("rifle_craft"):
+    rifle_craft[item_id(r[0], "Création du fusil")] = int(num(r[1], "Création du fusil quantité"))
 loot = {}
 for r in need("loot"):
     _iid = item_id(r[1], f"Butin {r[0]}")
@@ -344,6 +354,9 @@ txt = ["extends RefCounted",
        "",
        "## Améliorations du pistolet usé (une entrée par niveau).",
        "const WEAPON_UPGRADES := " + gd(upgrades),
+       "",
+       "## Création du fusil d'assaut (sphère de la braise, zone 2) : objet -> quantité.",
+       "const RIFLE_CRAFT := " + gd(rifle_craft),
        "",
        "## Récolte : éléments de la forêt (chance par zone, taux d'obtention, repousse).",
        "const HARVEST := " + gd(harvest),

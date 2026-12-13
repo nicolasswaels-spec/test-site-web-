@@ -83,6 +83,18 @@ var upg_btn: Button
 var upg_cards := {}            # branche -> {panel, level, effect, cost, lock, buy}
 var upg_msg: Label
 var upg_back_btn: Button
+var rifle_view: VBoxContainer   # sphère de la braise : FUSIL D'ASSAUT (création puis améliorations)
+var rifle_craft_box: VBoxContainer
+var rifle_craft_cost: VBoxContainer
+var rifle_craft_btn: Button
+var rifle_upg_box: GridContainer
+var rifle_cards := {}           # branche r_* -> {panel, level, effect, cost, lock, buy}
+var rifle_msg: Label
+var rifle_back_btn: Button
+var rifle_stats: Label
+var view_rifle                   # fusil d'assaut 3D (menu principal, zone 2)
+var left_name: Label
+var left_note: Label
 
 
 ## Panneau de pierre avec un liseré de runes turquoise qui pulse.
@@ -152,6 +164,7 @@ func _ready() -> void:
 	_build_offer(col)
 	_build_craft(col)
 	_build_upgrades(col)
+	_build_rifle(col)
 	_build_challenges(col)
 
 	# --- gauche : le pistolet usé
@@ -161,10 +174,19 @@ func _ready() -> void:
 	var pv_frame := PanelContainer.new()
 	pv_frame.add_theme_stylebox_override("panel", _inset())
 	left.add_child(pv_frame)
+	var pv_stack := Control.new()
+	pv_stack.custom_minimum_size = Vector2(520, 420)
+	pv_frame.add_child(pv_stack)
 	view = PistolView.new(Vector2(520, 420))
-	pv_frame.add_child(view)
-	left.add_child(_label("PISTOLET USÉ", 26, Color(0.85, 0.87, 0.92), true))
-	left.add_child(_label("Cristal éteint · la sphère pourrait peut-être le rallumer", 17, Color(0.6, 0.65, 0.75), true))
+	pv_stack.add_child(view)
+	view_rifle = PistolView.new(Vector2(520, 420), "res://assets/weapons/rifle.glb", false)
+	view_rifle.fit = 0.42
+	view_rifle.visible = false
+	pv_stack.add_child(view_rifle)
+	left_name = _label("PISTOLET USÉ", 26, Color(0.85, 0.87, 0.92), true)
+	left.add_child(left_name)
+	left_note = _label("Cristal éteint · la sphère pourrait peut-être le rallumer", 17, Color(0.6, 0.65, 0.75), true)
+	left.add_child(left_note)
 
 	# --- droite : réputation, quêtes / défis, lancer la défense
 	var right := VBoxContainer.new()
@@ -253,7 +275,7 @@ func _ready() -> void:
 	acts.add_child(craft_b)
 	upg_btn = _button("AMÉLIORATIONS", 20)
 	upg_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	upg_btn.pressed.connect(func(): _show_view(upgrade_view))
+	upg_btn.pressed.connect(func(): _show_view(rifle_view if _in_z2() else upgrade_view))
 	acts.add_child(upg_btn)
 	travel_b = _button("✦  VOYAGER", 24, true)
 	travel_b.custom_minimum_size = Vector2(0, 60)
@@ -532,19 +554,202 @@ func _build_upgrades(col: VBoxContainer) -> void:
 	upgrade_view.add_child(back)
 
 
+## FUSIL D'ASSAUT (sphère de la braise, zone 2) : tant qu'il n'existe pas, sa CRÉATION (AD.RIFLE_CRAFT,
+## confirmation) ; ensuite ses AMÉLIORATIONS (branches r_* de AD.WEAPON_UPGRADES, mêmes règles que le pistolet).
+const RIFLE_BRANCHES := ["r_power", "r_mag", "r_handling", "r_rate"]
+
+func _card(cards: Dictionary, b: String, parent: Control) -> void:
+	var pc := PanelContainer.new()
+	pc.custom_minimum_size = Vector2(300, 0)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.11, 0.06, 0.04, 0.95)
+	st.border_color = Color(0.85, 0.42, 0.18)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(6)
+	st.set_content_margin_all(10)
+	pc.add_theme_stylebox_override("panel", st)
+	parent.add_child(pc)
+	var c := VBoxContainer.new()
+	c.add_theme_constant_override("separation", 4)
+	pc.add_child(c)
+	var nm := _label("", 19, Color(1.0, 0.75, 0.4), false)
+	c.add_child(nm)
+	var lv := _label("", 14, Color(0.8, 0.75, 0.7), false)
+	c.add_child(lv)
+	var ef := _label("", 14, Color(0.6, 1.0, 0.75), false)
+	ef.custom_minimum_size = Vector2(276, 0)
+	c.add_child(ef)
+	var cost := VBoxContainer.new()
+	c.add_child(cost)
+	var lock := _label("", 14, Color(1.0, 0.55, 0.45), false)
+	lock.custom_minimum_size = Vector2(276, 0)
+	c.add_child(lock)
+	var buy := _button("AMÉLIORER", 17, true)
+	buy.custom_minimum_size = Vector2(0, 40)
+	buy.pressed.connect(func(): _ask_upgrade(b))
+	c.add_child(buy)
+	cards[b] = {"panel": pc, "name": nm, "level": lv, "effect": ef, "cost": cost, "lock": lock, "buy": buy}
+
+
+func _build_rifle(col: VBoxContainer) -> void:
+	rifle_view = VBoxContainer.new()
+	rifle_view.visible = false
+	rifle_view.add_theme_constant_override("separation", 10)
+	col.add_child(rifle_view)
+	rifle_view.add_child(_label("FUSIL D'ASSAUT", 34, Color(1.0, 0.7, 0.35), true))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	rifle_view.add_child(row)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 8)
+	row.add_child(left)
+	var fr := PanelContainer.new()
+	fr.add_theme_stylebox_override("panel", _inset())
+	left.add_child(fr)
+	var rv = PistolView.new(Vector2(460, 360), "res://assets/weapons/rifle.glb", false)
+	rv.fit = 0.42
+	fr.add_child(rv)
+	rifle_stats = _label("", 16, Color(0.85, 0.8, 0.75), false)
+	rifle_stats.custom_minimum_size = Vector2(460, 0)
+	left.add_child(rifle_stats)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 10)
+	right.custom_minimum_size = Vector2(640, 0)
+	row.add_child(right)
+	# création
+	rifle_craft_box = VBoxContainer.new()
+	rifle_craft_box.add_theme_constant_override("separation", 10)
+	right.add_child(rifle_craft_box)
+	rifle_craft_box.add_child(_label("CRÉATION", 26, Color(1.0, 0.85, 0.5), false))
+	var intro := _label("La sphère de la braise peut forger un fusil d'assaut : tir automatique, gros chargeur. "
+		+ "Il se choisit ensuite en ARME 1 (inventaire, PERSONNAGE) à la place du pistolet usé.", 17, Color(0.78, 0.82, 0.9), false)
+	intro.custom_minimum_size = Vector2(620, 0)
+	rifle_craft_box.add_child(intro)
+	var cp := PanelContainer.new()
+	cp.add_theme_stylebox_override("panel", _inset())
+	rifle_craft_box.add_child(cp)
+	rifle_craft_cost = VBoxContainer.new()
+	rifle_craft_cost.add_theme_constant_override("separation", 6)
+	cp.add_child(rifle_craft_cost)
+	rifle_craft_btn = _button("⚒  FORGER LE FUSIL D'ASSAUT", 24, true)
+	rifle_craft_btn.custom_minimum_size = Vector2(0, 64)
+	rifle_craft_btn.pressed.connect(_ask_rifle_craft)
+	rifle_craft_box.add_child(rifle_craft_btn)
+	# améliorations
+	rifle_upg_box = GridContainer.new()
+	rifle_upg_box.columns = 2
+	rifle_upg_box.add_theme_constant_override("h_separation", 14)
+	rifle_upg_box.add_theme_constant_override("v_separation", 14)
+	right.add_child(rifle_upg_box)
+	for b in RIFLE_BRANCHES:
+		_card(rifle_cards, b, rifle_upg_box)
+	rifle_msg = _label("", 17, Color(0.6, 1.0, 0.7), true)
+	rifle_view.add_child(rifle_msg)
+	rifle_back_btn = _button("RETOUR", 20)
+	rifle_back_btn.pressed.connect(func(): _show_view(main_view))
+	rifle_view.add_child(rifle_back_btn)
+
+
+func rifle_affordable() -> bool:
+	for k in AD.RIFLE_CRAFT:
+		if Items.count(p, k) < int(AD.RIFLE_CRAFT[k]):
+			return false
+	return true
+
+
+func _refresh_rifle() -> void:
+	var owned: bool = Settings.rifle_owned
+	rifle_craft_box.visible = not owned
+	rifle_upg_box.visible = owned
+	var mag := int(AD.V["weapon.rifle.mag"]) + int(Prog.upgrade_value("r_mag"))
+	var iv := float(AD.V["weapon.rifle.interval"]) * (1.0 - Prog.upgrade_value("r_rate"))
+	var rl := float(AD.V["weapon.rifle.reload"]) * (1.0 - Prog.upgrade_value("r_handling"))
+	var dmg := (float(AD.V["weapon.rifle.damage"]) + Prog.upgrade_value("r_power")) * Prog.damage_mult()
+	rifle_stats.text = "%s%s\nDégâts par balle : %d  ·  Cadence : %.1f tirs / s\nChargeur : %d balles  ·  Rechargement : %.2f s" % [
+		String(AD.V["weapon.rifle.name"]), ("  ·  ÉQUIPÉ (ARME 1)" if owned and Settings.weapon1 == "rifle" else ("  ·  dans l'inventaire" if owned else "  ·  pas encore forgé")),
+		int(dmg), 1.0 / iv, mag, rl]
+	if owned:
+		_refresh_cards(rifle_cards)
+		return
+	for k in rifle_craft_cost.get_children():
+		k.queue_free()
+	for k in AD.RIFLE_CRAFT:
+		var it: Dictionary = Items.LIST[k]
+		var have := Items.count(p, k)
+		var need := int(AD.RIFLE_CRAFT[k])
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 8)
+		var ic := TextureRect.new()
+		ic.texture = load(it["icon"])
+		ic.custom_minimum_size = Vector2(40, 40)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		r.add_child(ic)
+		var l := _label("%d × %s  (%d / %d)" % [need, String(it["name"]).to_lower(), mini(have, need), need], 18,
+			Color(0.6, 1.0, 0.7) if have >= need else Color(1.0, 0.6, 0.5), false)
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		r.add_child(l)
+		rifle_craft_cost.add_child(r)
+	rifle_craft_btn.disabled = not rifle_affordable()
+
+
+func _ask_rifle_craft() -> void:
+	if Settings.rifle_owned or not rifle_affordable():
+		return
+	var parts: Array[String] = []
+	for k in AD.RIFLE_CRAFT:
+		parts.append("%d × %s" % [int(AD.RIFLE_CRAFT[k]), String(Items.LIST[k]["name"]).to_lower()])
+	p.hud.confirm("FORGER LE FUSIL D'ASSAUT", "Forger le fusil d'assaut ?\nIl sera équipé en ARME 1 (le pistolet usé reste dans l'inventaire).\n\nCoût : %s" % ", ".join(parts),
+		func(): craft_rifle())
+
+
+## Forge le fusil (ingrédients retirés) et l'équipe en ARME 1. Renvoie false si impossible.
+func craft_rifle() -> bool:
+	if Settings.rifle_owned or not rifle_affordable():
+		return false
+	for k in AD.RIFLE_CRAFT:
+		Items.add(p, k, -int(AD.RIFLE_CRAFT[k]))
+	Settings.rifle_owned = true
+	Settings.weapon1 = "rifle"
+	p.refresh_explore_gun()
+	Sfx.play("coin", 0.0, 0.8)
+	rifle_msg.text = "Fusil d'assaut forgé et équipé en ARME 1 !"
+	if p.hud:
+		p.hud.show_center("FUSIL D'ASSAUT", "Forgé dans la braise · équipé en ARME 1", 3.0)
+	if p.get("main") and p.main.has_method("save_now"):
+		p.main.save_now()
+	_refresh_rifle()
+	rifle_back_btn.call_deferred("grab_focus")
+	return true
+
+
 func _upg_effect(u: Dictionary, b: String) -> String:
 	var v := float(u["value"])
 	match b:
 		"mag":
-			var m: int = p.gun_mag(0)
+			var m: int = p.gun_mag(p.W.PISTOL)
 			return "+%d balles dans le chargeur (%d → %d)" % [int(v), m, m + int(v)]
 		"handling":
 			var base := float(AD.V["weapon.pistol.reload"])
 			var now := base * (1.0 - Prog.upgrade_value("handling"))
 			return "Rechargement %d %% plus rapide (%.2f s → %.2f s)" % [int(round(v * 100)), now, now - base * v]
 		"power":
-			var d: float = p.gun_damage(0)
+			var d: float = p.gun_damage(p.W.PISTOL)
 			return "+%d dégâts par balle (%d → %d)" % [int(v), int(d), int(d + v * Prog.damage_mult())]
+		"r_mag":
+			var m: int = p.gun_mag(p.W.RIFLE)
+			return "+%d balles dans le chargeur (%d → %d)" % [int(v), m, m + int(v)]
+		"r_handling":
+			var base := float(AD.V["weapon.rifle.reload"])
+			var now := base * (1.0 - Prog.upgrade_value("r_handling"))
+			return "Rechargement %d %% plus rapide (%.2f s → %.2f s)" % [int(round(v * 100)), now, now - base * v]
+		"r_power":
+			var d: float = p.gun_damage(p.W.RIFLE)
+			return "+%d dégâts par balle (%d → %d)" % [int(v), int(d), int(d + v * Prog.damage_mult())]
+		"r_rate":
+			var base := float(AD.V["weapon.rifle.interval"])
+			var now := base * (1.0 - Prog.upgrade_value("r_rate"))
+			return "Cadence %d %% plus rapide (%.1f → %.1f tirs / s)" % [int(round(v * 100)), 1.0 / now, 1.0 / maxf(now - base * v, 0.01)]
 		"ammo":
 			for a in AD.AMMO:
 				if String(a.get("upgrade", "")) == b:
@@ -556,8 +761,12 @@ func _upg_effect(u: Dictionary, b: String) -> String:
 
 
 func _refresh_upgrades() -> void:
-	for b in upg_cards:
-		var c: Dictionary = upg_cards[b]
+	_refresh_cards(upg_cards)
+
+
+func _refresh_cards(cards: Dictionary) -> void:
+	for b in cards:
+		var c: Dictionary = cards[b]
 		var u := Prog.upgrade_next(b)
 		var cur := Prog.upgrade_level(b)
 		var mx := 0
@@ -611,9 +820,14 @@ func _ask_upgrade(b: String) -> void:
 			if Prog.buy_upgrade(p, u):
 				upg_msg.text = "%s amélioré au niveau %d !" % [u["name"], int(u["level"])]
 				Sfx.play("coin", 0.0, 1.2)
-				if b == "mag":
-					p.ammo = mini(p.ammo + int(u["value"]), p.gun_mag(0))
-			_refresh_upgrades())
+				if b == "mag" and p.weapon == p.W.PISTOL:
+					p.ammo = mini(p.ammo + int(u["value"]), p.gun_mag(p.W.PISTOL))
+				elif b == "r_mag" and p.weapon == p.W.RIFLE:
+					p.ammo = mini(p.ammo + int(u["value"]), p.gun_mag(p.W.RIFLE))
+				if rifle_msg:
+					rifle_msg.text = upg_msg.text
+			_refresh_upgrades()
+			_refresh_rifle())
 
 
 ## CRÉATION : liste des objets à gauche ; clic : grande fiche à droite (description, coût,
@@ -697,7 +911,7 @@ func _build_craft(col: VBoxContainer) -> void:
 
 
 func _show_view(v: Control) -> void:
-	for x in [main_view, offer_view, craft_view, upgrade_view, chal_view]:
+	for x in [main_view, offer_view, craft_view, upgrade_view, chal_view, rifle_view]:
 		x.visible = x == v
 	if v == main_view:
 		launch_b.call_deferred("grab_focus")
@@ -722,6 +936,10 @@ func _show_view(v: Control) -> void:
 		upg_msg.text = ""
 		_refresh_upgrades()
 		upg_back_btn.call_deferred("grab_focus")
+	elif v == rifle_view:
+		rifle_msg.text = ""
+		_refresh_rifle()
+		(rifle_craft_btn if not Settings.rifle_owned and not rifle_craft_btn.disabled else rifle_back_btn).call_deferred("grab_focus")
 	else:
 		offer_msg.text = ""
 		_refresh_offer()
@@ -833,18 +1051,31 @@ func _button(t: String, size: int, primary := false) -> Button:
 
 
 ## Niveau de réputation atteint (index dans LEVELS).
+func _in_z2() -> bool:
+	return p != null and p.get("main") != null and p.main.has_method("in_zone2") and p.main.in_zone2(p.global_position)
+
+
 static func level_of(_rep: int) -> int:
 	return Prog.rank()   # rang explicite (passage par offrande)
 
 
 func _refresh() -> void:
 	# zone 2 débloquée : bouton VOYAGER ; dans la zone 2, pas de défense (mini-jeu de la forêt)
-	var z2: bool = p != null and p.get("main") != null and p.main.has_method("in_zone2") and p.main.in_zone2(p.global_position)
+	var z2 := _in_z2()
 	travel_b.visible = Settings.zone2_unlocked
 	travel_b.text = "✦  VOYAGER : RETOUR À LA FORÊT" if z2 else "✦  VOYAGER : LES TERRES DE BRAISE (ZONE 2)"
 	title_lbl.text = "◆  SPHÈRE DE LA BRAISE  ◆" if z2 else "◆  SPHÈRE DE LA FORÊT  ◆"
 	launch_b.visible = not z2
 	launch_note.visible = not z2
+	upg_btn.text = "FUSIL D'ASSAUT" if z2 else "AMÉLIORATIONS"
+	view.visible = not z2
+	view_rifle.visible = z2
+	left_name.text = (String(AD.V["weapon.rifle.name"]) if z2 else "PISTOLET USÉ")
+	if z2:
+		left_note.text = "Forgé dans la braise · AMÉLIORATIONS : bouton FUSIL D'ASSAUT" if Settings.rifle_owned \
+			else "La sphère de la braise peut le forger (bouton FUSIL D'ASSAUT)"
+	else:
+		left_note.text = "Cristal éteint · la sphère pourrait peut-être le rallumer"
 	var rep: int = Settings.reputation
 	var lv := level_of(rep)
 	level_name.text = LEVELS[lv][0]
@@ -1199,6 +1430,7 @@ func open(player) -> void:
 	p = player
 	visible = true
 	view.reset_pose()
+	view_rifle.reset_pose()
 	_show_view(main_view)
 	launch_b.call_deferred("grab_focus")
 

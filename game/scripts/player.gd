@@ -844,11 +844,11 @@ func hold_net(on: bool) -> void:
 		net_view.queue_free()
 		net_view = null
 	net_held = on
-	if gun_data.has(W.PISTOL):
-		gun_data[W.PISTOL]["node"].visible = not on
+	if gun_data.has(weapon):
+		gun_data[weapon]["node"].visible = not on
 	Sfx.play("equip", -8.0, 1.3 if on else 1.0)
 	if hud and on:
-		hud.flash_message("%s ×%d en main : tir pour le lancer · Y / 1 : pistolet" % [Items.LIST[Settings.weapon2]["name"], Items.count(self, Settings.weapon2)])
+		hud.flash_message("%s ×%d en main : tir pour le lancer · Y / 1 : arme 1" % [Items.LIST[Settings.weapon2]["name"], Items.count(self, Settings.weapon2)])
 
 
 ## Lance le filet en main (consommé) : en cloche, vers le viseur (nets.gd).
@@ -876,21 +876,40 @@ func throw_net() -> void:
 	if Items.count(self, nid) <= 0:
 		hold_net(false)
 		if hud:
-			hud.flash_message("Plus de filet : retour au pistolet")
+			hud.flash_message("Plus de filet : retour à l'arme 1")
 
 
 ## Passe le joueur en exploration : pistolet usé (cristal éteint), rien d'autre en main.
 func set_explore() -> void:
 	explore = true
 	hp = EXPLORE_START_HP
-	loadout = [W.PISTOL, -1]
 	var gd: Dictionary = gun_data[W.PISTOL]
 	Worn.apply(gd["model"])
 	(gd["glow"] as OmniLight3D).light_color = Color.BLACK
-	_select_weapon(W.PISTOL, true)
-	ammo = gun_mag(W.PISTOL)   # chargeur du pistolet usé (classeur de l'aventure)
 	ammo_type = "base"
 	mag_type = "base"
+	refresh_explore_gun()
+
+
+## Aventure : ARME 1 équipée (Settings.weapon1). Le fusil d'assaut seulement une fois créé
+## (sphère de la braise, zone 2 : Settings.rifle_owned).
+func explore_gun() -> int:
+	return W.RIFLE if Settings.weapon1 == "rifle" and Settings.rifle_owned else W.PISTOL
+
+
+## Aventure : met en main l'ARME 1 choisie (chargeur plein). Appelé au passage en exploration,
+## au chargement d'une sauvegarde, à la création du fusil et au changement d'ARME 1 (inventaire).
+func refresh_explore_gun() -> void:
+	if not explore:
+		return
+	if net_held:
+		hold_net(false)
+	has_rifle = Settings.rifle_owned
+	var w := explore_gun()
+	loadout = [w, -1]
+	mags[w] = gun_mag(w)
+	_select_weapon(w, true)
+	ammo = gun_mag(w)
 
 
 func _pick_piece(p: int) -> void:
@@ -1045,6 +1064,8 @@ func god_mult(w: int) -> float:
 
 
 func gun_mag(w: int) -> int:
+	if explore and w == W.RIFLE:
+		return int(AD.V["weapon.rifle.mag"]) + int(Prog.upgrade_value("r_mag"))   # fusil d'assaut + CHARGEUR (sphère de la braise)
 	if explore and w == W.PISTOL:
 		return int(AD.V["weapon.pistol.mag"]) + int(Prog.upgrade_value("mag"))   # pistolet usé + amélioration CHARGEUR
 	var lvl := gun_lvl(w, "mag")
@@ -1054,12 +1075,16 @@ func gun_mag(w: int) -> int:
 
 
 func gun_interval(w: int) -> float:
+	if explore and w == W.RIFLE:
+		return float(AD.V["weapon.rifle.interval"]) * (1.0 - Prog.upgrade_value("r_rate"))   # CADENCE
 	if explore and w == W.PISTOL:
 		return AD.V["weapon.pistol.interval"]
 	return GUNS[w]["interval"] * Upg.fire_interval_mult(gun_lvl(w, "rate"), GUN_KEYS[w]) / god_mult(w)
 
 
 func gun_damage(w: int) -> float:
+	if explore and w == W.RIFLE:
+		return (float(AD.V["weapon.rifle.damage"]) + Prog.upgrade_value("r_power")) * Prog.damage_mult()
 	if explore and w == W.PISTOL:
 		# pistolet usé + PUISSANCE MAGIQUE, × FORCE (points de caractéristiques)
 		return (float(AD.V["weapon.pistol.damage"]) + Prog.upgrade_value("power")) * Prog.damage_mult()
@@ -1170,7 +1195,7 @@ func buy_upgrade(item: String, branch: String) -> bool:
 
 
 func _select_weapon(w: int, force := false) -> void:
-	if explore and w != W.PISTOL:
+	if explore and w != explore_gun():
 		return
 	if w == W.RIFLE and not has_rifle:
 		if hud:
@@ -1487,7 +1512,10 @@ func _start_reload() -> void:
 		return
 	reloading = true
 	if explore:
-		reload_t = float(AD.V["weapon.pistol.reload"]) * (1.0 - Prog.upgrade_value("handling"))   # MANIABILITÉ
+		if weapon == W.RIFLE:
+			reload_t = float(AD.V["weapon.rifle.reload"]) * (1.0 - Prog.upgrade_value("r_handling"))
+		else:
+			reload_t = float(AD.V["weapon.pistol.reload"]) * (1.0 - Prog.upgrade_value("handling"))   # MANIABILITÉ
 		Sfx.play("reload", -2.0)
 		return
 	reload_t = GUNS[weapon]["reload"] * Upg.reload_mult(gun_lvl(weapon, "reload"), GUN_KEYS[weapon]) * (0.75 if has_skill("A4") else 1.0) / god_mult(weapon)
