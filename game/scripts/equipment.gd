@@ -164,11 +164,11 @@ static func stat(key: String) -> float:
 	var pts := set_points()
 	for sid in pts:
 		total += float(set_bonus(sid, pts[sid]).get(key, 0.0))
+	total += Pets.equip_stat(key)   # compagnon : Ronceux (dommages fixes, renvoi), lapin-luciole (résistance), hibou-boule (dégâts critiques)
 	if key == "pct_res":
 		total = minf(total, float(AD.V["equip.pct_res_cap"]))
 	if key == "loot":
 		total += Pets.loot_bonus()   # compagnon faon lunaire
-	total += Pets.equip_stat(key)   # compagnon Ronceux : dommages fixes, renvoi
 	return total
 
 

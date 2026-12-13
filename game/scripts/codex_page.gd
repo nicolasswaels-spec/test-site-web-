@@ -48,6 +48,10 @@ const BEASTS := [
 		"where": "Partout, surtout dans la Prairie des chats autour de la stèle. Ronceux et champignards le chassent : s'il est attaqué, il s'enfuit en bondissant."},
 	{"id": "fawn", "corrupt": false, "desc": "Un faon pâle aux bois couverts de petits champignons lumineux. Craintif : il fuit qui court vers lui ou le bruit d'un tir. En s'approchant en marchant, on peut le caresser (une fois par faon).",
 		"where": "Rare ; plus souvent au bord de l'eau, loin de la stèle."},
+	{"id": "bunny", "corrupt": false, "desc": "Une boule de duvet crème aux longues oreilles, avec deux antennes de luciole qui brillent au crépuscule. Caressé, il laisse un peu de duvet. Le tuer coûte de la réputation.",
+		"where": "Plaines et berges, un peu loin de la stèle ; souvent à deux."},
+	{"id": "owl", "corrupt": false, "desc": "Un petit hibou tout rond, plumes indigo et jabot lilas, qui se dandine plus qu'il ne vole. Caressé, il offre une plume. Le tuer coûte de la réputation.",
+		"where": "Plus rare, toujours seul, loin de la stèle."},
 ]
 const FAMILY := {"arbre": "ARBRE", "fleur": "PLANTE", "rocher": "ROCHER"}
 
@@ -573,6 +577,14 @@ func select(id: String) -> void:
 				for e in AD.LOOT.get("fawn", []):
 					_drop_row(e["item"], float(e["chance"]), "×%d par obtention" % int(e["min"]), "s'il est tué")
 				_equip_row("fawn")
+			"bunny", "owl":
+				d_stats.text = "Niveau : —\nPV : %d" % int(AD.V["%s.hp" % id])
+				var pd: Dictionary = AD.PETS[id]
+				var rb := _lbl(d_drops, 14, Color(0.7, 0.85, 0.75))
+				rb.text = "Caresse : ×%d %s, et %s de chance d'un(e) %s." % [int(AD.V["%s.pet_qty" % id]), String(Items.LIST[pd["item"]]["name"]).to_lower(),
+					pct(Prog.drop_rate(float(AD.V["%s.pet_rare" % id]))), String(Items.LIST[pd["rare"]]["name"]).to_lower()]
+				for e in AD.LOOT.get(id, []):
+					_drop_row(e["item"], float(e["chance"]), "×%d par obtention" % int(e["min"]), "s'il est tué (−réputation)")
 	else:
 		var it: Dictionary = Items.LIST[id]
 		d_desc.text = String(it.get("desc", ""))

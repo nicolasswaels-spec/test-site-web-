@@ -58,7 +58,9 @@ EQ_SETS = [("ronce", "PANOPLIE DE LA RONCE NOIRE", "flat_dmg", 0.6, "thorns", 1.
            # panoplies neutres (aucun monstre attitré) : paliers d'éléments, critique
            ("voyageur", "PANOPLIE DU VOYAGEUR", "st_earth", 2.0, "st_fire", 2.0, "kill", "Monstres vaincus (tous)"),
            ("ermite", "PANOPLIE DE L'ERMITE", "st_water", 2.0, "hp", 12.0, "harvest", "Récoltes réussies"),
-           ("chasseur", "PANOPLIE DU CHASSEUR", "crit", 0.8, "crit_dmg", 3.0, "kill", "Monstres vaincus (tous)")]
+           ("chasseur", "PANOPLIE DU CHASSEUR", "crit", 0.8, "crit_dmg", 3.0, "kill", "Monstres vaincus (tous)"),
+           # animaux gentils (lapin-luciole, hibou-boule) : seulement à la table de création
+           ("crepu", "PANOPLIE DU CRÉPUSCULE", "crit_dmg", 2.5, "hp", 6.0, "harvest", "Récoltes réussies")]
 # id, nom, panoplie, emplacement, carac 1, valeurs 1-5, carac 2, valeurs 1-5, description, recette (ing1, q1, ing2, q2)
 EQUIP = [
     ("eq_ronce_amulet", "AMULETTE D'ÉPINES", "ronce", "amulet", "flat_dmg", [2, 3, 4, 5, 7], "", None,
@@ -122,9 +124,21 @@ EQUIP = [
      "Du feutre gris et de la fourrure : la proie n'entend rien venir.", ("CROC D'ÉCORCE", 8, "FEUILLE DE CHAT MOUSSE", 10)),
     ("eq_cha_cape", "MANTEAU DE PLUMES", "chasseur", "cape", "crit_dmg", [18, 27, 37, 49, 64], "crit", [2, 3, 4, 5, 6],
      "Des plumes noires et pourpres agrafées d'os : la cape des grands chasseurs.", ("DÉFENSE ANCESTRALE", 2, "ŒIL D'AMBRE", 2)),
+    # --- panoplie du crépuscule (lapin-luciole, hibou-boule)
+    ("eq_crepu_amulet", "PENDENTIF DE LUCIOLE", "crepu", "amulet", "crit_dmg", [8, 12, 16, 21, 28], "hp", [10, 14, 19, 25, 32],
+     "Une petite bulle de verre où dort une lueur de luciole ; elle s'éveille au crépuscule.", ("DUVET DE LUCIOLE", 4, "LUEUR DE LUCIOLE", 1)),
+    ("eq_crepu_ring", "ANNEAU DE PLUMES", "crepu", "ring", "crit_dmg", [6, 9, 12, 16, 21], "", None,
+     "Des plumes indigo enroulées sur un fil d'argent : léger comme un hibou qui plane.", ("PLUME CRÉPUSCULE", 4, "FEUILLE DE CHAT MOUSSE", 4)),
+    ("eq_crepu_belt", "CEINTURE DE DUVET", "crepu", "belt", "hp", [20, 28, 37, 48, 62], "", None,
+     "Un duvet crème rembourré, bouclé d'une luciole dorée.", ("DUVET DE LUCIOLE", 6, "ÉCORCE LUNAIRE", 3)),
+    ("eq_crepu_boots", "CHAUSSONS DE PLUMES", "crepu", "boots", "hp", [12, 17, 23, 30, 38], "crit_dmg", [4, 6, 8, 11, 14],
+     "Des chaussons de plumes et de duvet : on marche sans un bruit, comme un hibou.", ("PLUME CRÉPUSCULE", 5, "DUVET DE LUCIOLE", 3)),
+    ("eq_crepu_cape", "CAPE DU CRÉPUSCULE", "crepu", "cape", "crit_dmg", [10, 15, 20, 27, 35], "hp", [15, 21, 28, 36, 46],
+     "Une cape de plumes indigo semée d'étoiles, avec deux petites aigrettes de hibou sur la capuche.", ("PLUME CRÉPUSCULE", 6, "PLUME D'ÉTOILE", 1)),
 ]
 EQ_THRESH = {"ronce": [20, 60, 150, 300], "myc": [30, 90, 200, 400], "faon": [20, 60, 150, 300],
-             "voyageur": [40, 120, 300, 600], "ermite": [30, 90, 200, 400], "chasseur": [50, 150, 350, 700]}
+             "voyageur": [40, 120, 300, 600], "ermite": [30, 90, 200, 400], "chasseur": [50, 150, 350, 700],
+             "crepu": [25, 75, 180, 350]}
 SLOT_NAMES = {"amulet": "Amulette", "ring": "Anneau", "belt": "Ceinture", "boots": "Bottes", "cape": "Cape"}
 
 wb = Workbook()
@@ -914,8 +928,34 @@ r = params(ws, r, [
     ("Caresse : velours lunaire", 1, "", "Comme le chat mousse : on s'approche en marchant et on le caresse (une fois par faon).", "fawn.pet_velvet"),
     ("Caresse : chance d'un bois de lune", 0.10, "%", "En plus du velours (ressource rare).", "fawn.pet_antler"),
 ])
-ws.cell(row=r, column=1, value="Butin du faon lunaire : à définir (il ne laisse rien pour l'instant).").font = NOTE
-ws.cell(row=r, column=1).fill = TODO_FILL
+r += 1
+r = section(ws, r, "Lapin-luciole — boule de duvet aux antennes de luciole, dans les plaines")
+r = params(ws, r, [
+    ("Nom affiché", "LAPIN-LUCIOLE", "", "", "bunny.name"),
+    ("PV", 20, "PV", "", "bunny.hp"),
+    ("Hauteur du modèle", 0.9, "m", "", "bunny.height"),
+    ("Vitesse (bonds)", 2.2, "m/s", "Il sautille comme le chat mousse, en plus vif.", "bunny.speed"),
+    ("Hauteur des bonds", 0.45, "m", "", "bunny.hop"),
+    ("Rayon de promenade", 16, "m", "", "bunny.wander_r"),
+    ("Chance par zone", 0.3, "%", "Un petit groupe (1 à 2) par zone de 128 m, plaines et berges.", "bunny.chance"),
+    ("Jamais à moins de (de la stèle)", 120, "m", "", "bunny.min_dist"),
+    ("Caresse : duvet de luciole", 1, "", "Une caresse par lapin (comme le chat mousse).", "bunny.pet_qty"),
+    ("Caresse : chance d'une lueur de luciole", 0.08, "%", "En plus du duvet (ressource rare).", "bunny.pet_rare"),
+])
+r = section(ws, r, "Hibou-boule — petit hibou tout rond, plus rare, en lisière de forêt")
+r = params(ws, r, [
+    ("Nom affiché", "HIBOU-BOULE", "", "", "owl.name"),
+    ("PV", 25, "PV", "", "owl.hp"),
+    ("Hauteur du modèle", 0.85, "m", "", "owl.height"),
+    ("Vitesse (dandinement)", 1.2, "m/s", "Il se dandine à petits pas.", "owl.speed"),
+    ("Hauteur des petits sauts", 0.12, "m", "", "owl.hop"),
+    ("Rayon de promenade", 10, "m", "", "owl.wander_r"),
+    ("Chance par zone", 0.12, "%", "Seul, en lisière de forêt.", "owl.chance"),
+    ("Jamais à moins de (de la stèle)", 250, "m", "", "owl.min_dist"),
+    ("Caresse : plume crépuscule", 1, "", "Une caresse par hibou.", "owl.pet_qty"),
+    ("Caresse : chance d'une plume d'étoile", 0.06, "%", "En plus de la plume (ressource rare).", "owl.pet_rare"),
+])
+ws.cell(row=r, column=1, value="Tués : ils laissent leur butin (onglet Monstres, butin) mais coûtent de la réputation, comme un chat mousse.").font = NOTE
 
 # ================================================================== Quêtes
 ws = sheet("Quêtes", "QUÊTES", "Chapitre 1 : « Une stèle, une forêt ».", [10, 44, 14, 50, 26, 26])
@@ -1216,7 +1256,7 @@ r += 2
 r = section(ws, r, "Objets (lus par le jeu)")
 table_mark(ws, r, "equipment")
 header(ws, r, ["Identifiant", "Nom", "Panoplie", "Emplacement", "Carac 1", "Carac 2", "Niveau requis", "Description"])
-EQ_REQ = {"ronce": 1, "faon": 3, "myc": 6, "voyageur": 8, "ermite": 10, "chasseur": 12}    # niveau requis du 1er objet ; puis +1 par emplacement (amulette, anneau, ceinture, bottes, cape)
+EQ_REQ = {"ronce": 1, "faon": 3, "myc": 6, "voyageur": 8, "ermite": 10, "chasseur": 12, "crepu": 5}    # niveau requis du 1er objet ; puis +1 par emplacement (amulette, anneau, ceinture, bottes, cape)
 SLOT_ORDER = ["amulet", "ring", "belt", "boots", "cape"]
 for i, (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in enumerate(EQUIP):
     rr = r + 1 + i
@@ -1465,9 +1505,9 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
          ("POTION DE SPHÈRE", "Une fiole ronde où flotte une petite sphère turquoise. À peine bue, la sphère de la stèle t'appelle et tu réapparais devant elle.",
           "Table de création (herboriste niveau 5).", "oui", "potion_orb"),
          ("POTION DE SOIN", "Restaure {soin} PV, sans dépasser le maximum.", "Table de création (herboriste).", "oui", "potion_heal"),
-         ("FILET DE CHANVRE", "Un filet de corde tressée, lesté de petites pierres. À équiper en ARME 2 : on le lance (tir) sur un animal pour le capturer. Chances : chat mousse {net_basic_moss}, faon lunaire {net_basic_fawn}, Ronceux {net_basic_bramble} (moins si le monstre est de haut niveau).",
+         ("FILET DE CHANVRE", "Un filet de corde tressée, lesté de petites pierres. À équiper en ARME 2 : on le lance (tir) sur un animal pour le capturer. Chances : chat mousse {net_basic_moss}, faon lunaire {net_basic_fawn}, Ronceux {net_basic_bramble}, lapin-luciole {net_basic_bunny}, hibou-boule {net_basic_owl} (moins si le monstre est de haut niveau).",
           "Table de création (bricoleur niveau 1).", "non", "net_basic"),
-         ("FILET LUNAIRE", "Un filet fin de velours lunaire, aux mailles qui brillent. À équiper en ARME 2. Chances : chat mousse {net_fine_moss}, faon lunaire {net_fine_fawn}, Ronceux {net_fine_bramble} (moins si le monstre est de haut niveau).",
+         ("FILET LUNAIRE", "Un filet fin de velours lunaire, aux mailles qui brillent. À équiper en ARME 2. Chances : chat mousse {net_fine_moss}, faon lunaire {net_fine_fawn}, Ronceux {net_fine_bramble}, lapin-luciole {net_fine_bunny}, hibou-boule {net_fine_owl} (moins si le monstre est de haut niveau).",
           "Table de création (bricoleur niveau 5).", "non", "net_fine"),
          ("PERLE DE MOUSSE", "Une perle verte et tiède, roulée en secret par un chat mousse heureux. Très rare.",
           "Enclos : chat mousse (rare).", "non", "moss_pearl"),
@@ -1628,10 +1668,11 @@ r += 1
 r = section(ws, r, "Récolte : caresses des animaux (niveau de RÉCOLTE de départ)")
 table_mark(ws, r, "job_pet")
 header(ws, r, ["Animal", "Identifiant", "À partir du niveau"])
-for i_, row_v in enumerate([("CHATS MOUSSE", "moss", 1), ("FAONS LUNAIRES", "fawn", 11)]):
+JOB_PET_ROWS = [("CHATS MOUSSE", "moss", 1), ("LAPINS-LUCIOLES", "bunny", 5), ("FAONS LUNAIRES", "fawn", 11), ("HIBOUX-BOULES", "owl", 15)]
+for i_, row_v in enumerate(JOB_PET_ROWS):
     for c_, v in enumerate(row_v):
         put(ws, r + 1 + i_, c_ + 1, v, GREY if c_ == 1 else BLUE, align=Alignment(horizontal="center") if c_ >= 2 else None)
-r += 4
+r += len(JOB_PET_ROWS) + 2
 ws.cell(row=r, column=1, value="Bonus = (niveau de RÉCOLTE − niveau de départ) × bonus par niveau, sans plafond : chats mousse +12 % au niveau 2, +348 % au niveau 30 (1 feuille → ~4,5).").font = NOTE
 r += 2
 r = section(ws, r, "Ami des animaux (élevage)")
@@ -1664,6 +1705,10 @@ r = params(ws, r, [
     ("Filet lunaire : chance sur un faon lunaire", 0.5, "%", "", "nets.net_fine.fawn"),
     ("Filet de chanvre : chance sur un Ronceux", 0.15, "%", "Toute variante, sauf le boss (Ronceux alpha). Le Ronceux capturé est un simple RONCEUX (pas de variante).", "nets.net_basic.bramble"),
     ("Filet lunaire : chance sur un Ronceux", 0.3, "%", "", "nets.net_fine.bramble"),
+    ("Filet de chanvre : chance sur un lapin-luciole", 0.4, "%", "", "nets.net_basic.bunny"),
+    ("Filet lunaire : chance sur un lapin-luciole", 0.8, "%", "", "nets.net_fine.bunny"),
+    ("Filet de chanvre : chance sur un hibou-boule", 0.2, "%", "", "nets.net_basic.owl"),
+    ("Filet lunaire : chance sur un hibou-boule", 0.5, "%", "", "nets.net_fine.owl"),
     ("Monstres : malus de capture par niveau", 0.04, "%", "Chance × (1 − ce nombre × (niveau du monstre − 1)) : Ronceux niveau 6 avec 4 % → chance × 0,8.", "nets.level_pen"),
     ("Monstres : malus de capture plancher", 0.25, "%", "La chance n'est jamais multipliée par moins que ça (monstres de très haut niveau).", "nets.level_min"),
     ("Vitesse du filet lancé", 16, "m/s", "Il retombe en cloche (gravité).", "nets.speed"),
@@ -1684,6 +1729,8 @@ r = params(ws, r, [
     ("Ronceux (enclos) : chance de RONCE ÉPINEUSE", 0.3, "%", "", "pets.bramble.thorn2"),
     ("Ronceux (enclos) : chance de RONCE ÉCARLATE", 0.2, "%", "", "pets.bramble.thorn3"),
     ("Taille du Ronceux apprivoisé", 0.55, "×", "× la taille du Ronceux sauvage (compagnon et enclos).", "pets.bramble.model_scale"),
+    ("Lapin-luciole : résistance par niveau", 0.15, "% rés.", "Compagnon : + ce nombre × (niveau − 1) % de résistance (niveau 100 : +15 %).", "pets.bunny.res"),
+    ("Hibou-boule : dégâts critiques par niveau", 0.5, "% crit.", "Compagnon : + ce nombre × (niveau − 1) % de dégâts critiques (niveau 100 : +50 %).", "pets.owl.crit_dmg"),
     ("Faon lunaire : points de panoplie du faon", 1, "pts", "Compagnon : compte comme ce nombre de points dans la panoplie du faon lunaire (quel que soit son niveau).", "pets.fawn.set_points"),
 ])
 r = section(ws, r, "Compagnon qui te suit (visuel seulement : ni PV, ni collision, pas attaquable)")
@@ -1694,6 +1741,8 @@ r = params(ws, r, [
     ("Téléportation au-delà de", 14, "m", "Trop loin (voyage, donjon, chute) : il réapparaît à côté de toi.", "pets.follow.teleport"),
     ("Taille du chat mousse", 1.5, "×", "Taille du modèle (compagnon et enclos).", "pets.moss.model_scale"),
     ("Taille du faon lunaire", 0.8, "×", "× la taille du faon sauvage (compagnon et enclos).", "pets.fawn.model_scale"),
+    ("Taille du lapin-luciole", 0.8, "×", "× la taille du lapin sauvage (compagnon et enclos).", "pets.bunny.model_scale"),
+    ("Taille du hibou-boule", 0.8, "×", "× la taille du hibou sauvage (compagnon et enclos).", "pets.owl.model_scale"),
 ])
 r = section(ws, r, "Enclos (près de la sphère)")
 r = params(ws, r, [
@@ -1704,7 +1753,9 @@ header(ws, r, ["Identifiant", "Animal", "Ressource produite", "Temps de producti
                "Accélération par niveau", "Chance rare en plus par niveau"])
 PETS = [("moss", "CHAT MOUSSE", "FEUILLE DE CHAT MOUSSE", 60, "PERLE DE MOUSSE", 0.001, 0.01, 0.00002),
         ("fawn", "FAON LUNAIRE", "VELOURS LUNAIRE", 120, "BOIS DE LUNE", 0.005, 0.01, 0.00005),
-        ("bramble", "RONCEUX", "RONCE", 90, "CŒUR DE RONCE", 0.003, 0.01, 0.00003)]
+        ("bramble", "RONCEUX", "RONCE", 90, "CŒUR DE RONCE", 0.003, 0.01, 0.00003),
+        ("bunny", "LAPIN-LUCIOLE", "DUVET DE LUCIOLE", 75, "LUEUR DE LUCIOLE", 0.004, 0.01, 0.00004),
+        ("owl", "HIBOU-BOULE", "PLUME CRÉPUSCULE", 100, "PLUME D'ÉTOILE", 0.004, 0.01, 0.00004)]
 for i_, row_v in enumerate(PETS):
     for c_, v in enumerate(row_v):
         put(ws, r + 1 + i_, c_ + 1, v, GREY if c_ == 0 else BLUE, align=Alignment(horizontal="center") if c_ in (3, 5, 6, 7) else None,

@@ -12,6 +12,7 @@ const Mats = preload("res://scripts/mats.gd")
 const Pois = preload("res://scripts/pois.gd")
 const MossScript = preload("res://scripts/creature_moss.gd")
 const FawnScript = preload("res://scripts/creature_fawn.gd")
+const CritterScript = preload("res://scripts/creature_critter.gd")   # lapin-luciole, hibou-boule
 const BrambleScript = preload("res://scripts/creature_bramble.gd")
 const AD = preload("res://scripts/adventure_data.gd")
 const CreatureLevel = preload("res://scripts/creature_level.gd")
@@ -618,6 +619,17 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 				else center + Vector3(r.randf_range(-50, 50), 0, r.randf_range(-50, 50))
 			if ground_y(p.x, p.z) > WATER_Y + 0.4:
 				_add_creature(root, FawnScript, p)
+	# lapins-lucioles (plaines, 1 à 2) et hibou-boule (seul) : classeur, onglet « Créatures pacifiques »
+	var home_d := Vector2(center.x - clear_center.x, center.z - clear_center.z).length()
+	for sp in ["bunny", "owl"]:
+		if home_d < float(AD.V["%s.min_dist" % sp]) or r.randf() >= float(AD.V["%s.chance" % sp]):
+			continue
+		var gc := center + Vector3(r.randf_range(-48, 48), 0, r.randf_range(-48, 48))
+		for i in (r.randi_range(1, 2) if sp == "bunny" else 1):
+			var p := gc + Vector3(r.randf_range(-6, 6), 0, r.randf_range(-6, 6))
+			var gy := ground_y(p.x, p.z)
+			if gy > WATER_Y + 0.4 and gy < MOSS_ALT_MAX and ground_slope(p.x, p.z) < 0.5 and not Pois.blocks(p):
+				_add_creature(root, CritterScript, p, {"species": sp})
 
 
 ## Monstres des zones (classeur, onglet Zones, tableau « Qui apparaît où » : AD.ZONE_SPAWNS) : pour chaque ligne

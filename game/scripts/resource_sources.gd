@@ -17,6 +17,8 @@ const MONSTERS := {
 	"wolf": ["wolf.name", "wolf", ""],
 	"boar": ["boar.name", "boar", "boar"],
 	"fawn": ["fawn.name", "fawn", ""],
+	"bunny": ["bunny.name", "bunny", ""],
+	"owl": ["owl.name", "owl", ""],
 	"lavaslime": ["lavaslime.name", "lavaslime", "lavaslime"],
 	"limule": ["limule.name", "limule", "limule"],
 	"charred": ["charred.name", "charred", "charred"],
@@ -41,7 +43,7 @@ static func sources(id: String) -> Array:
 		var nm := String(AD.V.get(m[0], key))
 		for e in AD.LOOT.get(key, []):
 			if e["item"] == id:
-				out.append({"kind": "monster", "name": nm, "icon": _bi(m[1]), "text": _qty(e) + " par obtention" + (" · s'il est tué" if key == "fawn" else ""), "rate": float(e["chance"])})
+				out.append({"kind": "monster", "name": nm, "icon": _bi(m[1]), "text": _qty(e) + " par obtention" + (" · s'il est tué" if key in ["fawn", "bunny", "owl"] else ""), "rate": float(e["chance"])})
 		if m[2] != "" and Variants.has(m[2]):
 			for v in range(1, Variants.count(m[2]) + 1):
 				for e in Variants.loot(m[2], v):
@@ -59,6 +61,12 @@ static func sources(id: String) -> Array:
 		out.append({"kind": "animal", "name": String(AD.V["fawn.name"]), "icon": _bi("fawn"), "text": "Caresse : ×%d (une fois par faon)" % int(AD.V["fawn.pet_velvet"]), "rate": -1.0})
 	if id == "moon_antler":
 		out.append({"kind": "animal", "name": String(AD.V["fawn.name"]), "icon": _bi("fawn"), "text": "Caresse (une fois par faon)", "rate": float(AD.V["fawn.pet_antler"])})
+	for sp in ["bunny", "owl"]:   # caresses des petits animaux (creature_critter.gd)
+		var cd: Dictionary = AD.PETS[sp]
+		if cd["item"] == id:
+			out.append({"kind": "animal", "name": String(AD.V["%s.name" % sp]), "icon": _bi(sp), "text": "Caresse : ×%d (une fois par animal)" % int(AD.V["%s.pet_qty" % sp]), "rate": -1.0})
+		if cd["rare"] == id:
+			out.append({"kind": "animal", "name": String(AD.V["%s.name" % sp]), "icon": _bi(sp), "text": "Caresse (une fois par animal)", "rate": float(AD.V["%s.pet_rare" % sp])})
 	for sp in AD.PETS:
 		var pd: Dictionary = AD.PETS[sp]
 		if pd["item"] == id:

@@ -72,7 +72,7 @@ for r in need("items"):
     for n_ in range(1, 7):
         items[ident]["desc"] = items[ident]["desc"].replace("{reset%d}" % n_, "%g" % V.get("items.potion_reset%d.max_level" % n_, 0))
     for k_ in ("net_basic", "net_fine"):
-        for a_ in ("moss", "fawn", "bramble"):
+        for a_ in ("moss", "fawn", "bramble", "bunny", "owl"):
             items[ident]["desc"] = items[ident]["desc"].replace("{%s_%s}" % (k_, a_), "%d %%" % round(100 * V.get("nets.%s.%s" % (k_, a_), 0)))
     name_to_id[str(r[0]).strip().upper()] = ident
 

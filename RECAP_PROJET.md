@@ -840,3 +840,23 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
   nets.level_min. Capturé = simple RONCEUX (pets.gd, modèle bramble.glb réduit). Enclos (90 s) : une ronce par
   production, RONCE 50 % / ÉPINEUSE 30 % / ÉCARLATE 20 % (pets.bramble.thorn1..3), rare CŒUR DE RONCE. Compagnon :
   +1 dommage fixe et +1 renvoi tous les pets.bramble.lv_step (5) niveaux (Pets.equip_stat, ajouté à Equip.stat).
+
+## Lapin-luciole et hibou-boule (animaux gentils de la zone 1) + panoplie du crépuscule
+- Modèles Meshy (assets/creatures/bunny.glb, owl.glb) : centrés sur leur milieu, ~1,9 m ; Pets.fit_model les pose au
+  sol, à la hauteur <espèce>.height, tournés vers -Z. Il reste 9 crédits Meshy (≈ aucun modèle de plus possible).
+- NB : la planche « Créatures retenues · gentilles » validée avec l'utilisateur proposait d'autres animaux (chat mousse
+  givré, escargot-champignon, grenouille-nénuphar, loutre-feuille ; ressources déjà dans tools/loot_defs.py). Ces deux-là
+  ont été faits par erreur ; l'utilisateur les a gardés. À l'avenir : vérifier la planche validée avant de dépenser.
+- creature_critter.gd (générique, props {"species": "bunny" / "owl"}) : sautille (lapin) ou se dandine (hibou) comme le
+  chat mousse ; groupes creature_pet + capturable. Caresse (une fois) : <espèce>.pet_qty de la ressource commune
+  (DUVET DE LUCIOLE / PLUME CRÉPUSCULE) + chance <espèce>.pet_rare de la rare (LUEUR DE LUCIOLE / PLUME D'ÉTOILE), bonus
+  du métier (tranches JOB_PET : lapin dès RÉCOLTE 5, hibou dès 15). Tué : butin AD.LOOT[espèce] et perte de réputation
+  comme un chat mousse (Prog.moss_killed).
+- Apparition (world_stream.gd, après le faon) : <espèce>.chance par morceau, au-delà de <espèce>.min_dist de la stèle,
+  sous l'altitude moss.alt_max ; lapins 1 à 2, hibou seul.
+- Filets : chanvre 40 % / lunaire 80 % (lapin), 20 % / 50 % (hibou). Enclos (AD.PETS) : 75 s et 100 s.
+  Compagnon : lapin +pets.bunny.res × (niv − 1) % de résistance (avant le plafond), hibou +pets.owl.crit_dmg × (niv − 1) %
+  de dégâts critiques (Pets.equip_stat).
+- PANOPLIE DU CRÉPUSCULE (« crepu », bricoleur dès 5, objectif récoltes) : bonus 2,5 % dégâts critiques + 6 PV par point ;
+  PENDENTIF DE LUCIOLE, ANNEAU DE PLUMES, CEINTURE DE DUVET, CHAUSSONS DE PLUMES, CAPE DU CRÉPUSCULE (icônes OpenArt).
+- Bestiaire (codex_page), provenances (resource_sources), compagnon / enclos (bonds), couleur de panoplie lilas.

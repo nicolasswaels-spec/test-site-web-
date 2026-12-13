@@ -196,7 +196,7 @@ func _process(delta: float) -> void:
 			n.position.x += step.x
 			n.position.z += step.z
 			n.rotation.y = lerp_angle(n.rotation.y, atan2(-step.x, -step.z), delta * 4.0)   # les modèles regardent vers -Z
-		n.position.y = _ly(n.position) + (absf(sin(tm * 6.0 + float(id))) * 0.12 if a["sp"] == "moss" and to.length() > 0.2 else 0.0)
+		n.position.y = _ly(n.position) + (absf(sin(tm * 6.0 + float(id))) * 0.12 if a["sp"] in ["moss", "bunny", "owl"] and to.length() > 0.2 else 0.0)
 
 
 ## Montre exactement les animaux de Settings.pen.

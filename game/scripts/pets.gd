@@ -4,7 +4,8 @@ extends RefCounted
 ##  - Settings.companion : id de l'animal équipé en COMPAGNON (-1 : aucun). Il gagne autant d'expérience que le
 ##    joueur (Prog.add_xp), courbe propre (pets.xp_first + pets.xp_step × (niv − 1)), jusqu'au niveau pets.max_level.
 ##    Chat mousse : +pets.moss.hp × (niveau − 1) PV max. Faon lunaire : +pets.fawn.loot × (niveau − 1) % de butin
-##    et +pets.fawn.set_points point(s) de panoplie du faon (equipment.gd).
+##    et +pets.fawn.set_points point(s) de panoplie du faon (equipment.gd). Lapin-luciole : +pets.bunny.res × (niv − 1) %
+##    de résistance. Hibou-boule : +pets.owl.crit_dmg × (niv − 1) % de dégâts critiques. Ronceux : voir bramble_pts.
 ##  - Settings.pen : ids des animaux dans l'enclos (pen.slots places). Chacun produit sa ressource (AD.PETS) toutes
 ##    les « time ÷ (1 + speed × (niv − 1)) » secondes de jeu (« t » = temps accumulé), avec une chance de ressource
 ##    rare (rare_chance + rare_lv × (niv − 1)) ; quantité × (1 + bonus du métier AMI DES ANIMAUX). Tout va dans
@@ -13,9 +14,11 @@ extends RefCounted
 const AD = preload("res://scripts/adventure_data.gd")
 const Jobs = preload("res://scripts/jobs.gd")
 const ICONS := {"moss": "res://assets/ui/bestiary/moss.png", "fawn": "res://assets/ui/bestiary/fawn.png",
-	"bramble": "res://assets/ui/bestiary/bramble.png"}
+	"bramble": "res://assets/ui/bestiary/bramble.png", "bunny": "res://assets/ui/bestiary/bunny.png",
+	"owl": "res://assets/ui/bestiary/owl.png"}
 const MODELS := {"moss": "res://assets/creatures/moss.glb", "fawn": "res://assets/creatures/fawn.glb",
-	"bramble": "res://assets/creatures/bramble.glb"}
+	"bramble": "res://assets/creatures/bramble.glb", "bunny": "res://assets/creatures/bunny.glb",
+	"owl": "res://assets/creatures/owl.glb"}
 const NAME_MAX := 16
 const NAMES := ["Mousse", "Pompon", "Lichen", "Brindille", "Noisette", "Plume", "Sylve", "Fougère", "Truffe", "Myrtille",
 	"Grelot", "Lune", "Pistache", "Caillou", "Sorbet", "Zéphyr", "Praline", "Bouleau", "Givre", "Câline"]
@@ -74,12 +77,28 @@ static func make_model(sp: String) -> Node3D:
 	if sp == "moss":
 		inst.rotation.y = PI     # le modèle Meshy regarde vers +Z
 		inst.scale = Vector3.ONE * float(AD.V.get("pets.moss.model_scale", 1.5))
+	elif sp in ["bunny", "owl"]:   # modèles Meshy centrés : posés au sol, à la hauteur du classeur
+		fit_model(inst, float(AD.V["%s.height" % sp]) * float(AD.V["pets.%s.model_scale" % sp]))
 	elif sp == "bramble":   # Ronceux apprivoisé : même modèle que le monstre, plus petit
 		inst.rotation.y = PI
 		inst.scale = Vector3.ONE * float(AD.V["bramble.scale"]) * float(AD.V["pets.bramble.model_scale"])
 	else:
 		inst.scale = Vector3.ONE * float(AD.V["fawn.scale"]) * float(AD.V.get("pets.fawn.model_scale", 0.8))
 	return inst
+
+
+## Modèle Meshy centré sur son milieu : mis à la hauteur h (m), posé sur le sol (y = 0), tourné vers -Z.
+static func fit_model(inst: Node3D, h: float) -> void:
+	var box := AABB()
+	var first := true
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = (mi as MeshInstance3D).get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	var k := h / maxf(box.size.y, 0.01)
+	inst.scale = Vector3.ONE * k
+	inst.rotation.y = PI
+	inst.position.y = -box.position.y * k
 
 
 static func icon(sp: String) -> String:
@@ -202,9 +221,17 @@ static func bramble_pts(lv: int) -> int:
 ## Caractéristique d'équipement apportée par le compagnon (equipment.gd, Equip.stat).
 static func equip_stat(key: String) -> float:
 	var pt := companion()
-	if pt.is_empty() or pt["sp"] != "bramble" or not key in ["flat_dmg", "thorns"]:
+	if pt.is_empty():
 		return 0.0
-	return float(bramble_pts(int(pt["lv"])))
+	var lv := int(pt["lv"])
+	match pt["sp"]:
+		"bramble":
+			return float(bramble_pts(lv)) if key in ["flat_dmg", "thorns"] else 0.0
+		"bunny":   # lapin-luciole : résistance
+			return float(AD.V["pets.bunny.res"]) * (lv - 1) if key == "pct_res" else 0.0
+		"owl":     # hibou-boule : dégâts critiques
+			return float(AD.V["pets.owl.crit_dmg"]) * (lv - 1) if key == "crit_dmg" else 0.0
+	return 0.0
 
 
 ## « +12 PV maximum » / « +3 % butin · +1 point de panoplie du faon ».
@@ -213,6 +240,10 @@ static func bonus_text(pt: Dictionary, lv := -1) -> String:
 	if pt["sp"] == "bramble":
 		var b := bramble_pts(l)
 		return "+%d dommages fixes · +%d renvoi de dommages (+1 tous les %d niveaux)" % [b, b, int(AD.V["pets.bramble.lv_step"])]
+	if pt["sp"] == "bunny":
+		return "+%s %% résistance" % String.num(float(AD.V["pets.bunny.res"]) * (l - 1), 1).trim_suffix(".0")
+	if pt["sp"] == "owl":
+		return "+%s %% dégâts critiques" % String.num(float(AD.V["pets.owl.crit_dmg"]) * (l - 1), 1).trim_suffix(".0")
 	if pt["sp"] == "moss":
 		return "+%d PV maximum" % int(float(AD.V["pets.moss.hp"]) * (l - 1))
 	var lb := float(AD.V["pets.fawn.loot"]) * (l - 1)

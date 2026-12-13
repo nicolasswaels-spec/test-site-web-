@@ -70,8 +70,8 @@ func _process(delta: float) -> void:
 	yaw = lerp_angle(yaw, face, clampf(delta * 6.0, 0.0, 1.0))
 	global_position.y = _ground(global_position, p)
 	model.rotation.y = yaw
-	model.position.y = absf(sin(_t * 9.0)) * 0.14 * moving if sp == "moss" else 0.0
-	label.position = Vector3(0, 1.05 if sp == "moss" else 1.6, 0)
+	model.position.y = absf(sin(_t * 9.0)) * (0.2 if sp == "bunny" else 0.14) * moving if sp in ["moss", "bunny", "owl"] else 0.0
+	label.position = Vector3(0, 1.05 if sp in ["moss", "bunny", "owl"] else 1.6, 0)
 
 
 ## Sol sous le compagnon : rayon vers le bas (monde, donjon), sinon hauteur du joueur.
