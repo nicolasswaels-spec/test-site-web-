@@ -135,14 +135,14 @@ for r in need("side_quests"):
                         "rewards": _rewards(r[8] if len(r) > 8 else None, r[0]),
                         "giver": (str(r[9]).strip() if len(r) > 9 and r[9] not in (None, "") else "sphère")})
 
-NQ_TYPES = {"tuer": "kill", "apporter": "collect", "explorer": "explore", "zone2": "zone2"}
+NQ_TYPES = {"tuer": "kill", "apporter": "collect", "explorer": "explore", "zone2": "zone2", "sauvetage": "wolf"}
 NQ_MONSTERS = ("bramble", "champignard", "wolf", "boar")
 npc_quests = []
 for r in tables.get("npc_quests", []):
     qid = str(r[0]).strip()
     t = NQ_TYPES.get(str(r[9]).strip().lower())
     if t is None:
-        raise SystemExit(f"Quête {qid} : type « {r[9]} » inconnu (tuer, apporter, explorer, zone2)")
+        raise SystemExit(f"Quête {qid} : type « {r[9]} » inconnu (tuer, apporter, explorer, zone2, sauvetage)")
     target = str(r[10] or "").strip()
     if t == "kill" and target not in NQ_MONSTERS:
         raise SystemExit(f"Quête {qid} : monstre « {target} » inconnu ({', '.join(NQ_MONSTERS)})")

@@ -306,7 +306,12 @@ static func level_hp() -> float:
 
 
 static func stat_bonus(id: String) -> float:
-	return stat_tiers(id) * float(stat_def(id).get("value", 0.0))
+	return (stat_tiers(id) + equip_tiers(id)) * float(stat_def(id).get("value", 0.0))
+
+
+## Paliers d'élément apportés par l'équipement (caractéristiques st_fire, st_earth, st_air, st_water).
+static func equip_tiers(id: String) -> int:
+	return int(load("res://scripts/equipment.gd").stat("st_" + id))
 
 
 static func points_total() -> int:
@@ -324,8 +329,15 @@ static func points_free() -> int:
 	return points_total() - points_spent()
 
 
+## Chance de coup critique : base + équipements (COUP CRITIQUE, en %).
 static func crit_chance() -> float:
-	return float(AD.V["stats.crit_base"]) + stat_bonus("air")
+	return float(AD.V["stats.crit_base"]) + load("res://scripts/equipment.gd").stat("crit") / 100.0
+
+
+## Multiplicateur d'un coup critique : base (stats.crit_mult) + PRÉCISION (air, +2 % par palier)
+## + équipements (DÉGÂTS CRITIQUES, en %).
+static func crit_mult() -> float:
+	return float(AD.V["stats.crit_mult"]) + stat_bonus("air") + load("res://scripts/equipment.gd").stat("crit_dmg") / 100.0
 
 
 static func damage_mult() -> float:

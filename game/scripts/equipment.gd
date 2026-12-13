@@ -183,7 +183,8 @@ static func on_event(goal: String, hud = null) -> void:
 	for slot in Settings.equipped:
 		var id: String = Settings.equipped[slot]
 		var d := def(id)
-		if d.is_empty() or set_def(d["set"]).get("goal", "") != goal:
+		var sg: String = set_def(d["set"]).get("goal", "") if not d.is_empty() else ""
+		if d.is_empty() or not (sg == goal or (sg == "kill" and goal.begins_with("kill_"))):   # « kill » : tout monstre
 			continue
 		var pr: Dictionary = Settings.equip_prog.get(id, {"lv": 1, "n": 0})
 		if int(pr["lv"]) >= MAX_LEVEL:

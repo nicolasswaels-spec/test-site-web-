@@ -520,7 +520,7 @@ func _process(delta: float) -> void:
 					guide_hint = g[0]
 					hl = g[1]
 				elif not in_dungeon and dctl:
-					target = dctl.entrance() + Vector3(0, 5.2, 0)
+					target = dctl.entrance("ronce") + Vector3(0, 5.2, 0)
 			else:
 				# à accepter, ou à valider (maître vaincu)
 				if in_orb_or(om):
@@ -740,7 +740,7 @@ func _refresh_text() -> void:
 			else:
 				tr_step.text = "Étape 9 : %s\n%s %s" % [_sentence(String(d.get("name", ""))), "✔" if st != "active" else "▸", d.get("goal", "")]
 				var dctl = main.get("dungeon_ctl")
-				if st == "active" and dctl and dctl.active:
+				if st == "active" and dctl and dctl.active and dctl.did == "ronce":
 					tr_step.text += "\n" + dctl.status_text()
 				if st == "done":
 					tr_step.text += "\n▸ Retourne à la sphère pour valider la quête (+%d réputation, +%d XP)" % [int(d["rep"]), int(d["xp"])]

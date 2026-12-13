@@ -111,4 +111,13 @@ QUESTS = [
  "Tu es revenu de la terre de feu ! La deuxième sphère t'a reconnu.",
  "Désormais, la sphère peut te mener d'une zone à l'autre. Approche-toi d'elle et choisis VOYAGER.",
  "La faille gronde et crache des braises. Au fond, une lueur orange t'appelle."),
+("nq_loup", "SAUVER LES VILLAGEOIS", "BERTILLE LA VILLAGEOISE", "voyageur", "#D8B888", -676, 1215, "LE HAMEAU DES COLLINES", "AMI DE LA FORÊT",
+ "sauvetage", "", 0, 30, -1093, 1118, "L'ANTRE DU GRAND MÉCHANT LOUP", 150, 1500, "GRANDE POTION DE SOIN ×3, POTION DE RÉSURRECTION ×1, BALLES EN ARGENT ×40",
+ "Un loup énorme terrorise le hameau des collines. Bertille cherche quelqu'un d'assez fou pour l'affronter.",
+ "Vaincre le Grand méchant loup dans son antre",
+ "Par pitié, aide-nous !|Un loup ÉNORME rôde autour du hameau. Il a déjà emporté nos bêtes, et la nuit dernière, il a griffé la porte de ma voisine.|Son antre est à l'ouest, dans les collines des loups : une grotte avec une seule ouverture. Va le chasser, je t'en supplie !",
+ "Merci ! L'antre est à l'ouest, au cœur des collines des loups. Je l'ai marqué sur ta carte. Sois prudent...",
+ "Le loup est toujours là-bas... je l'entends hurler chaque nuit.",
+ "Tu... tu l'as tué ? Le Grand méchant loup est mort ? Le hameau te doit tout ! Prends ça, c'est tout ce qu'on a de précieux.",
+ "Les enfants jouent de nouveau dehors, grâce à toi. Le hameau ne t'oubliera pas.", ""),
 ]

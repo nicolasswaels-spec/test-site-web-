@@ -37,6 +37,7 @@ var captures := {}           # monde ouvert : animaux capturés depuis le début
 var rifle_owned := false   # monde ouvert : fusil d'assaut créé (sphère de la braise, zone 2)
 var weapon1 := "pistol"     # monde ouvert : ARME 1 équipée ("pistol" : pistolet usé, "rifle" : fusil d'assaut)
 var weapon2 := ""            # monde ouvert : filet équipé en ARME 2 (net_basic, net_fine) ; "" : rien
+var dungeon_runs := {}       # autres donjons (dungeon.gd DEFS) : {id: {cleared}}
 var dungeon_run := {}        # monde ouvert : course du donjon en cours ({cleared: salles libérées}) ; {} = aucune
 var zone2_unlocked := false  # monde ouvert : zone 2 (volcanique) débloquée (quête « L'appel de la braise »)
 var side_quests := {}        # monde ouvert : quêtes secondaires de la sphère (id -> {state: active / done / claimed})

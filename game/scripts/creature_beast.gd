@@ -27,6 +27,13 @@ var level := 1
 var max_hp := 100.0
 var hp := 100.0
 var dead := false
+## Maître de donjon (dungeon.gd) : posés avant add_child.
+signal slain
+var boss_scale := 1.0
+var boss_hp := 1.0
+var boss_name := ""
+var invulnerable := false      # tirs sans effet (Grand méchant loup, 1re rencontre)
+var immune_hits := 0
 
 var stream
 var home := Vector3.ZERO
@@ -83,6 +90,12 @@ func _ready() -> void:
 	dmg_k = float(lv["dmg"])
 	spd_k = float(lv["speed"])
 	size = float(lv["size"]) * rng.randf_range(0.95, 1.05)
+	if boss_scale != 1.0 or boss_hp != 1.0 or boss_name != "":
+		size *= boss_scale
+		max_hp *= boss_hp
+		hp = max_hp
+		if boss_name != "":
+			display_name = boss_name
 	pivot = Node3D.new()
 	add_child(pivot)
 	_build_model()
@@ -165,6 +178,13 @@ func _alert(pl: Node3D) -> void:
 func shot(by: Node3D, dmg := 20.0) -> void:
 	if dead:
 		return
+	if invulnerable:
+		immune_hits += 1
+		if by and by.get("hud") and by.hud and immune_hits % 2 == 1:
+			by.hud.flash_message("AUCUN EFFET : les balles ricochent sur %s" % display_name)
+		if by and by.has_method("add_resource"):
+			_alert(by)
+		return
 	hp -= dmg
 	if hp <= 0.0:
 		_die(by)
@@ -176,6 +196,7 @@ func shot(by: Node3D, dmg := 20.0) -> void:
 func _die(by: Node3D = null) -> void:
 	_show_warn(false)
 	dead = true
+	slain.emit()
 	var lv: Dictionary = AD.BEAST_LEVELS[kind][level - 1]
 	load("res://scripts/challenges.gd").on_kill(kind, variant)   # défis
 	_give_loot(by)

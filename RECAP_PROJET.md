@@ -759,3 +759,46 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
   (appelé au passage en exploration, au chargement, à la forge et au changement d'ARME 1). En aventure, seule l'ARME 1
   choisie est en main (+ filet en ARME 2) ; gun_mag / gun_interval / gun_damage / rechargement ont une branche fusil.
 - Portrait des PNJ voyageurs : assets/ui/npc_traveler.png (rendu du modèle traveler, capuche).
+
+## Donjons sanglier / champignon, antre du loup, panoplies neutres, critiques
+
+- Domaine de la ronce : 8 s entre deux Ronceux dans les salles (dungeon.spawn_delay), renforts du maître toutes les
+  15 s (alpha.add_every), 3 renforts en vie au plus (alpha.adds_max).
+- dungeon.gd = contrôleur MULTI-DONJONS (un actif à la fois, `did`) : DEFS (préfixe du classeur, clé, quête, monstre),
+  THEMES (lumières, brouillard, ambiante, décor) et V(k) (réglage du donjon actif ; ronce : maître/renforts en alpha.*).
+  Même plan (PLAN, 5 salles + maître) pour ronce / bauge / champignonnière ; PLAN_LAIR (entrée + une grande salle à une
+  porte) pour l'antre. Classeur, onglet Donjon : sections dg_boar.*, dg_champi.*, dg_wolf.* (entrée, clés, monstres par
+  salle, niveaux, délais, taille de groupe, maître : nom / niveau / taille / PV, renforts) + wq.* (quête du loup).
+  * LA BAUGE DU GRAND SANGLIER (494, 883) : sangliers niv. 8 → 13, 6 par salle, 8 s ; GRAND SANGLIER niv. 15
+    (alpha 7 + 8), ×2,3 taille, ×4 PV, renforts sangliers (max 3, toutes les 15 s). CLÉ DE LA BAUGE (key_boar :
+    RACINE NOUEUSE ×4 + DÉFENSE ANCESTRALE ×1, bricoleur 12). Quête de la sphère « INFILTRER LA BAUGE ».
+  * LA CHAMPIGNONNIÈRE PROFONDE (615, -797) : champignards niv. 16 → 26, 10 par salle, apparus par GROUPES de 3 à 5
+    (dg_champi.group_min/max, alertés ensemble) toutes les 10 s ; CHAMPIGNARD ANCESTRAL niv. 30 SEUL, ×2,2 taille
+    (≈ 6 m), ×4 PV. CLÉ MYCÉLIENNE (key_champi : SPORES DE CHAMPIGNARD ×6 + CŒUR DE MYCÉLIUM ×1, bricoleur 20).
+    Quête « INFILTRER LA CHAMPIGNONNIÈRE ».
+  * Progression : ronce = Settings.dungeon_run (« progression/donjon_course ») ; autres =
+    Settings.dungeon_runs[id] (nouvelle clé « progression/donjons_courses », remise à zéro dans les 2 blocs de menu.gd).
+  * Entrées : lieux « dg_gate » de pois.gd (arche + voile aux couleurs du donjon, GATE_COLORS). Ambiances : bauge
+    ambre + flaques de boue + racines ; champignonnière violet/cyan + champignons lumineux et filaments ; antre bleu
+    froid + os. KayKit n'a que des bannières rouges : elles ne restent que dans la ronce.
+  * creature_beast.gd / creature_champignard.gd : boss_scale, boss_hp, boss_name, invulnerable (tirs « AUCUN EFFET »,
+    immune_hits), signal slain.
+- Quête des habitants « SAUVER LES VILLAGEOIS » (type « sauvetage » = wolf, npc_quests.gd wolf_*), BERTILLE LA
+  VILLAGEOISE au hameau des collines (-676, 1215), rang AMI DE LA FORÊT. Étapes (side_quests.nq_loup.step) :
+  1 aller à L'ANTRE DU GRAND MÉCHANT LOUP (-1093, 1118) : GRAND MÉCHANT LOUP niv. 25 (×1,6, ×6 PV) INVULNÉRABLE ; après
+  wq.immune_hits tirs ou wq.enrage_time s il ENRAGE (grandit, lumière rouge) et bondit : player.scripted_kill(),
+  main.scripted_death → ni potion de résurrection ni perte de réputation ; 2 revenir voir Bertille ; 3 trois
+  fragments (repères lumineux, wq.part1..3 : LE VIEUX PUITS, LA SOUCHE CREUSE, LE CAIRN DU CHASSEUR) → items
+  silver_recipe_1/2/3, réunis en RECETTE DES BALLES EN ARGENT ; 4 la rapporter : Settings.unlocks.silver_bullet (recette
+  à la sphère) ; avec 30 balles en argent, l'antre rouvre : loup vulnérable, renforts loups (max 3) ; vaincu → state done
+  → récompense chez Bertille. Icônes OpenArt : key_champi, silver_recipe_1..3, silver_recipe (assets/ui/quest).
+- BALLES EN ARGENT : plus d'amélioration « ammo » du pistolet (ligne et fiche retirées). Recette = MINERAI DE BRAISE ×2
+  + FLEUR D'AURORE ×1 → 10, débloquée par la quête ; utilisables dès qu'on en possède (Maëlle en donne aussi). +15
+  dégâts (bois +10), ×2,5 contre les loups (kind « wolf » : loups-garous et Grand méchant loup).
+- PANOPLIES NEUTRES (même système que les autres : niveaux, objectifs, bonus de panoplie) : VOYAGEUR (FORCE + VITALITÉ,
+  objectif « kill » = tous monstres), ERMITE (CHANCE + PV, récolte), CHASSEUR (COUP CRITIQUE % + DÉGÂTS CRITIQUES %).
+  15 objets eq_voy_* / eq_erm_* / eq_cha_*, icônes OpenArt (assets/ui/equip). Stats st_fire / st_earth / st_air /
+  st_water = points d'élément (Prog.equip_tiers, ajoutés à stat_bonus).
+- CRITIQUES : l'AIR (PRÉCISION) ne donne plus de chance de critique mais +2 % de DÉGÂTS CRITIQUES par point.
+  Prog.crit_chance() = stats.crit_base + objets « crit » ; Prog.crit_mult() = stats.crit_mult + PRÉCISION + « crit_dmg ».
+  Page PERSONNAGE : lignes COUP CRITIQUE et DÉGÂTS CRITIQUES détaillées.

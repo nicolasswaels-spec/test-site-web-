@@ -45,6 +45,7 @@ const WORLD_RESPAWN_TIME: float = AD.V["player.respawn_time"]  # aventure : dél
 const SaveGame = preload("res://scripts/save_game.gd")
 const QuestScript = preload("res://scripts/quest.gd")
 var quest: Node = null
+var scripted_death := false   # mort scénarisée (antre du loup, 1re rencontre) : ni potion ni pénalité
 var dungeon_ctl: Node = null   # donjon « Domaine de la ronce » (dungeon.gd)
 var autosave_t := 0.0
 const LECTERN_YAW := 0.0         # orientation du lutrin (le livre face au joueur qui arrive)
@@ -504,7 +505,8 @@ func _update_quest_spots(delta: float) -> void:
 	var NQ = load("res://scripts/npc_quests.gd")
 	var want := {}
 	for s in NQ.active_spots():
-		want[s["id"]] = s
+		if s["type"] != "lair":   # l'antre a déjà sa porte (dungeon.gd) : repère seulement sur la carte
+			want[s["id"]] = s
 	for id in _quest_spots.keys():
 		if not want.has(id) or not is_instance_valid(_quest_spots[id]):
 			if is_instance_valid(_quest_spots[id]):
@@ -584,8 +586,8 @@ func _update_zone2(delta: float) -> void:
 ## Ambiance de la zone 2 : brouillard rougeoyant, braises et cendres autour du joueur (au lieu des lucioles).
 var _biome_base := {}
 func _world_biome(z2: bool, delta: float) -> void:
-	if world_env == null:
-		return
+	if world_env == null or (dungeon_ctl and dungeon_ctl.active):
+		return   # donjon : son ambiance (dungeon.gd _set_mood) ne doit pas être écrasée
 	if _biome_base.is_empty():
 		_biome_base = {"fog": world_env.fog_light_color, "amb": world_env.ambient_light_color, "dens": world_env.fog_density}
 	var cur: float = get_meta("z2_k", 0.0)
@@ -3064,6 +3066,14 @@ func _on_orb_destroyed() -> void:
 
 
 func _on_player_died(p) -> void:
+	if world and scripted_death:
+		# antre du loup, 1re rencontre : la quête avance, aucune réputation perdue, pas de potion de résurrection
+		scripted_death = false
+		p.can_revive = false
+		p.respawn_t = WORLD_RESPAWN_TIME
+		load("res://scripts/npc_quests.gd").wolf_defeated()
+		p.hud.show_center("LE GRAND MÉCHANT LOUP T'A TERRASSÉ", "Tes balles ne lui ont rien fait... La stèle te ramène à elle.\n(Aucune réputation perdue.) Retourne voir la villageoise.", 4.5)
+		return
 	if world:
 		# potion de résurrection activée (inventaire) : on revit sur place, sans pénalité
 		var ItemsR = load("res://scripts/items.gd")

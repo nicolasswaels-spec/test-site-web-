@@ -34,6 +34,10 @@ const BASE := [
 	# et le Grand Roncier (autel du cœur, Ronceux autour)
 	{"id": "ronceux_pnj", "name": "LA CLAIRIÈRE DU RONCEUX", "sub": "Un Ronceux immobile... ses épines sont rentrées.", "pos": Vector3(AD.V["rc.npc_x"], 0, AD.V["rc.npc_z"]), "r": float(AD.V["rc.npc_clear"]), "bare": 7.0},
 	{"id": "roncier", "name": "LE GRAND RONCIER", "sub": "Des ronces partout, à hauteur d'homme... et au milieu, un autel.", "pos": Vector3(AD.V["rc.roncier_x"], 0, AD.V["rc.roncier_z"]), "r": float(AD.V["rc.roncier_r"]), "guards": int(AD.V["rc.roncier_guards"]), "bare": 8.0},
+	# entrées des donjons (dungeon.gd) : arche et portail aux couleurs du donjon ; « dungeon » = son identifiant
+	{"id": "dg_boar", "kind": "dg_gate", "dungeon": "boar", "name": String(AD.V["dg_boar.name"]), "sub": "Une arche de pierre couverte de boue... ça grogne, en dessous.", "pos": Vector3(AD.V["dg_boar.entrance_x"], 0, AD.V["dg_boar.entrance_z"]), "r": 14.0, "bare": 8.0},
+	{"id": "dg_champi", "kind": "dg_gate", "dungeon": "champi", "name": String(AD.V["dg_champi.name"]), "sub": "Des filaments lumineux sortent de l'arche, comme des racines.", "pos": Vector3(AD.V["dg_champi.entrance_x"], 0, AD.V["dg_champi.entrance_z"]), "r": 14.0, "bare": 8.0},
+	{"id": "dg_wolf", "kind": "dg_gate", "dungeon": "wolf", "name": String(AD.V["dg_wolf.name"]), "sub": "Des os rongés devant une arche sombre. Une odeur de fauve.", "pos": Vector3(AD.V["dg_wolf.entrance_x"], 0, AD.V["dg_wolf.entrance_z"]), "r": 14.0, "bare": 8.0},
 	{"id": "lac_o", "kind": "lac", "lake": Vector3(-1350, 0, -300), "name": "LE LAC DE L'OUEST", "sub": "Un ponton oublié au bord d'un lac sombre.", "pos": Vector3(-1258, 0, -300), "r": 26.0},
 ]
 
@@ -134,6 +138,8 @@ static func build(poi: Dictionary, stream) -> Node3D:
 			root.add_child(npc)
 		"faille":
 			_faille(root, body, gy)
+		"dg_gate":
+			_bramble_gate(root, body, gy, Vector3.ZERO, atan2(2.0 - c.x, 2.0 - c.z) - yaw, String(poi["dungeon"]))
 		"arbre":
 			var mi := MeshInstance3D.new()
 			mi.mesh = Nature.dead_tree(2)
@@ -149,7 +155,17 @@ static func build(poi: Dictionary, stream) -> Node3D:
 
 
 ## Arche du Domaine de la ronce : ouverture face à la stèle, portail rouge qui pulse, épines autour.
-static func _bramble_gate(root: Node3D, body: StaticBody3D, gy: Callable, l: Vector3, rot: float) -> void:
+## Couleurs des arches : [voile, lumière, épines, lueur des épines].
+const GATE_COLORS := {
+	"ronce": [Color(0.9, 0.12, 0.06, 0.55), Color(1.0, 0.2, 0.1), Color(0.1, 0.04, 0.05), Color(0.6, 0.05, 0.03)],
+	"boar": [Color(0.85, 0.5, 0.15, 0.55), Color(1.0, 0.6, 0.25), Color(0.28, 0.18, 0.09), Color(0, 0, 0)],
+	"champi": [Color(0.3, 0.8, 1.0, 0.55), Color(0.35, 0.85, 1.0), Color(0.45, 0.25, 0.7), Color(0.3, 0.8, 1.0)],
+	"wolf": [Color(0.35, 0.45, 0.9, 0.55), Color(0.5, 0.6, 1.0), Color(0.86, 0.83, 0.74), Color(0, 0, 0)],
+}
+
+
+static func _bramble_gate(root: Node3D, body: StaticBody3D, gy: Callable, l: Vector3, rot: float, dg := "ronce") -> void:
+	var gc: Array = GATE_COLORS[dg]
 	var g := Node3D.new()
 	g.name = "BrambleGate"
 	g.position = Vector3(l.x, gy.call(l.x, l.z) - 0.1, l.z)
@@ -175,23 +191,23 @@ static func _bramble_gate(root: Node3D, body: StaticBody3D, gy: Callable, l: Vec
 	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	dm.albedo_color = Color(0.9, 0.12, 0.06, 0.55)
+	dm.albedo_color = gc[0]
 	disc.material_override = dm
 	g.add_child(disc)
 	var tw := disc.create_tween().set_loops()
 	tw.tween_property(dm, "albedo_color:a", 0.8, 1.2)
 	tw.tween_property(dm, "albedo_color:a", 0.45, 1.2)
 	var li := OmniLight3D.new()
-	li.light_color = Color(1.0, 0.2, 0.1)
+	li.light_color = gc[1]
 	li.light_energy = 2.0
 	li.omni_range = 9.0
 	li.position = Vector3(0, 2.3, 1.0)
 	g.add_child(li)
 	# épines noires qui sortent du sol et grimpent sur l'arche
 	var thorn := StandardMaterial3D.new()
-	thorn.albedo_color = Color(0.1, 0.04, 0.05)
-	thorn.emission_enabled = true
-	thorn.emission = Color(0.6, 0.05, 0.03)
+	thorn.albedo_color = gc[2]
+	thorn.emission_enabled = gc[3] != Color(0, 0, 0)
+	thorn.emission = gc[3]
 	thorn.emission_energy_multiplier = 0.5
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77

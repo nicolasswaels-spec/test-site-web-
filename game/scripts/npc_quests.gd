@@ -7,7 +7,12 @@ extends RefCounted
 ##  - collect : rapporter `qty` objets `target` au PNJ (ils lui sont donnés) ;
 ##  - explore : aller au lieu (spot_x, spot_z), EXAMINER le repère lumineux (quest_spot.gd), revenir ;
 ##  - zone2 : franchir la FAILLE DE BRAISE (spot) : la quête se termine en arrivant dans la zone volcanique,
-##    qui est débloquée (Settings.zone2_unlocked ; bouton VOYAGER de la sphère).
+##    qui est débloquée (Settings.zone2_unlocked ; bouton VOYAGER de la sphère) ;
+##  - wolf (« sauvetage », SAUVER LES VILLAGEOIS) : en plusieurs étapes (Settings.side_quests[id].step) :
+##    1 aller à l'antre (lieu spot_x/z, dungeon.gd « wolf ») : le loup est invulnérable et nous tue (sans pénalité) ;
+##    2 revenir voir le PNJ ; 3 trouver les 3 fragments de recette (wq.part*_x/z) : réunis, ils forment la recette ;
+##    4 la rapporter : recette des balles en argent débloquée (sphère, CRÉATION) ; avec `qty` balles en argent,
+##    retourner à l'antre (2e combat) ; le loup vaincu : state done, revenir chercher la récompense.
 ## État : Settings.side_quests[id] = {state: active / done / claimed, n: progression} (mêmes états que les quêtes
 ## de la sphère : Prog.accept_side / claim_side ; journal : quest_log.gd).
 
@@ -71,6 +76,9 @@ static func ready(id: String, p) -> bool:
 	var st := state(id)
 	if st == "done":
 		return true
+	if d["type"] == "wolf" and st == "active":
+		var s := wolf_step(id)
+		return s == 2 or (s == 3 and p != null and Items.count(p, "silver_recipe") > 0)
 	return st == "active" and d["type"] == "collect" and p != null and Items.count(p, d["target"]) >= int(d["qty"])
 
 
@@ -88,6 +96,9 @@ static func accept(id: String, p) -> bool:
 	if not rank_ok(def(id)) or not Prog.accept_side(id, p):
 		return false
 	Settings.side_quests[id]["n"] = 0
+	if def(id)["type"] == "wolf":
+		Settings.side_quests[id]["step"] = 1
+		Settings.side_quests[id]["parts"] = []
 	if not Settings.quest_track.has(id):
 		Settings.quest_track[id] = true   # suivie d'office
 	return true
@@ -115,7 +126,7 @@ static func on_kill(kind: String, variant := 0) -> void:
 ## Rendre la quête au PNJ : objets rendus (collect), puis récompenses. [rep, réserve, xp] ou [].
 static func turn_in(id: String, p) -> Array:
 	var d := def(id)
-	if not ready(id, p):
+	if not ready(id, p) or (d["type"] == "wolf" and state(id) != "done"):
 		return []
 	if d["type"] == "collect" and state(id) == "active":
 		Items.add(p, d["target"], -int(d["qty"]))
@@ -151,6 +162,14 @@ static func active_spots() -> Array:
 	for d in AD.NPC_QUESTS:
 		if d["type"] in ["explore", "zone2"] and state(d["id"]) == "active":
 			out.append({"id": d["id"], "pos": spot_pos(d), "name": String(d["spot_name"]), "type": d["type"]})
+		elif d["type"] == "wolf" and state(d["id"]) == "active":
+			var s := wolf_step(d["id"])
+			if s == 3:
+				for i in [1, 2, 3]:
+					if not wolf_parts(d["id"]).has(i):
+						out.append({"id": "%s#%d" % [d["id"], i], "pos": part_pos(i), "name": String(AD.V["wq.part%d_name" % i]), "type": "part"})
+			elif s in [1, 4]:
+				out.append({"id": d["id"] + "#lair", "pos": spot_pos(d), "name": String(d["spot_name"]), "type": "lair"})
 	return out
 
 
@@ -172,6 +191,8 @@ static func track_text(id: String, p) -> String:
 			lines.append("%s %s   %d / %d" % ["✔" if ok else "▸", String(d["goal"]), mini(have, int(d["qty"])), int(d["qty"])])
 		"explore", "zone2":
 			lines.append("%s %s%s" % ["✔" if st == "done" else "▸", String(d["goal"]), "" if st == "done" else where(p, spot_pos(d))])
+		"wolf":
+			return wolf_track(id, p)
 	if ready(id, p):
 		lines.append("▸ Retourne voir %s%s" % [npc, where(p, npc_pos(d))])
 	return "\n".join(lines)
@@ -189,6 +210,146 @@ static func where(p, to: Vector3) -> String:
 	var dirs := ["est", "sud-est", "sud", "sud-ouest", "ouest", "nord-ouest", "nord", "nord-est"]
 	var a := fposmod(atan2(d.y, d.x), TAU)   # x vers l'est, z vers le sud
 	return "  (%d m, %s)" % [int(d.length()), dirs[int(round(a / (TAU / 8.0))) % 8]]
+
+
+# ------------------------------------------------------------------ Sauver les villageois (type « wolf »)
+
+static func wolf_def() -> Dictionary:
+	for d in AD.NPC_QUESTS:
+		if d["type"] == "wolf":
+			return d
+	return {}
+
+
+static func wolf_step(id: String) -> int:
+	return int(Settings.side_quests.get(id, {}).get("step", 1))
+
+
+static func wolf_parts(id: String) -> Array:
+	return Settings.side_quests.get(id, {}).get("parts", [])
+
+
+static func part_pos(i: int) -> Vector3:
+	return Vector3(float(AD.V["wq.part%d_x" % i]), 0, float(AD.V["wq.part%d_z" % i]))
+
+
+static func _set_step(id: String, s: int) -> void:
+	Settings.side_quests[id]["step"] = s
+	Settings.side_quests[id]["n"] = s
+
+
+## Antre du loup (dungeon.gd) : 0 fermé, 1 = 1re rencontre, 2 = combat réel (balles en argent en poche).
+static func wolf_lair_phase(p) -> int:
+	var d := wolf_def()
+	if d.is_empty() or state(d["id"]) != "active":
+		return 0
+	match wolf_step(d["id"]):
+		1:
+			return 1
+		4:
+			return 2 if p != null and Items.count(p, "silver_bullet") >= int(d["qty"]) else 0
+	return 0
+
+
+static func wolf_lair_block(p) -> String:
+	var d := wolf_def()
+	if d.is_empty():
+		return "L'entrée est bouchée."
+	var st := state(d["id"])
+	if st == "":
+		return "Une odeur de fauve s'échappe de la grotte... Quelqu'un, au hameau des collines, en sait sûrement plus."
+	if st != "active":
+		return "L'antre est vide : le Grand méchant loup n'est plus."
+	match wolf_step(d["id"]):
+		2:
+			return "Tes balles ne lui font rien. Retourne voir %s." % _cap(String(d["npc"]))
+		3:
+			return "Trouve d'abord les trois fragments de la recette des balles en argent."
+		4:
+			return "Il te faut %d balles en argent (tu en as %d) : fabrique-les à la sphère (CRÉATION)." % [int(d["qty"]), Items.count(p, "silver_bullet") if p else 0]
+	return "Le loup t'attend..."
+
+
+## 1re rencontre perdue (main._on_player_died, mort scénarisée) : revenir voir le PNJ.
+static func wolf_defeated() -> void:
+	var d := wolf_def()
+	if not d.is_empty() and state(d["id"]) == "active" and wolf_step(d["id"]) == 1:
+		_set_step(d["id"], 2)
+
+
+## Le loup vaincu au 2e combat (dungeon.gd) : objectif rempli.
+static func wolf_boss_slain() -> bool:
+	var d := wolf_def()
+	if d.is_empty() or state(d["id"]) != "active" or wolf_step(d["id"]) != 4:
+		return false
+	Settings.side_quests[d["id"]]["state"] = "done"
+	return true
+
+
+## Dialogue : le PNJ a entendu le récit de la défaite (étape 2 -> 3 : chercher les fragments).
+static func wolf_go_parts(id: String) -> void:
+	if wolf_step(id) == 2:
+		_set_step(id, 3)
+
+
+## Fragment examiné (quest_spot.gd, id « nq_loup#2 ») : le morceau de recette ; les trois réunis : la recette.
+static func examine_part(spot_id: String, p) -> String:
+	var parts := spot_id.split("#")
+	var id := parts[0]
+	var i := int(parts[1])
+	if state(id) != "active" or wolf_step(id) != 3 or wolf_parts(id).has(i):
+		return ""
+	var got: Array = wolf_parts(id).duplicate()
+	got.append(i)
+	Settings.side_quests[id]["parts"] = got
+	Items.add(p, "silver_recipe_%d" % i, 1)
+	if got.size() >= 3:
+		for j in [1, 2, 3]:
+			Items.add(p, "silver_recipe_%d" % j, -1)
+		Items.add(p, "silver_recipe", 1)
+		return "Les trois morceaux s'assemblent : la RECETTE DES BALLES EN ARGENT est complète !\nRapporte-la à %s." % _cap(String(def(id)["npc"]))
+	return "Fragment %d / 3 de la recette des balles en argent." % got.size()
+
+
+## Recette rapportée : le PNJ la garde, la recette des balles en argent est débloquée à la sphère.
+static func wolf_give_recipe(id: String, p) -> bool:
+	if wolf_step(id) != 3 or Items.count(p, "silver_recipe") < 1:
+		return false
+	Items.add(p, "silver_recipe", -1)
+	Settings.unlocks["silver_bullet"] = true
+	_set_step(id, 4)
+	return true
+
+
+static func wolf_track(id: String, p) -> String:
+	var d := def(id)
+	var npc := _cap(String(d["npc"]))
+	var st := state(id)
+	var lines: Array[String] = []
+	if st == "done":
+		return "✔ Le Grand méchant loup est vaincu\n▸ Retourne voir %s%s" % [npc, where(p, npc_pos(d))]
+	match wolf_step(id):
+		1:
+			lines.append("▸ Va à l'antre du Grand méchant loup%s" % where(p, spot_pos(d)))
+		2:
+			lines.append("✔ Le loup est invulnérable aux balles ordinaires...")
+			lines.append("▸ Retourne voir %s%s" % [npc, where(p, npc_pos(d))])
+		3:
+			var got := wolf_parts(id)
+			if p != null and Items.count(p, "silver_recipe") > 0:
+				lines.append("✔ Recette des balles en argent reconstituée")
+				lines.append("▸ Rapporte-la à %s%s" % [npc, where(p, npc_pos(d))])
+			else:
+				lines.append("▸ Trouver les fragments de la recette   %d / 3" % got.size())
+				for i in [1, 2, 3]:
+					if not got.has(i):
+						lines.append("   · %s%s" % [_cap(String(AD.V["wq.part%d_name" % i])), where(p, part_pos(i))])
+		4:
+			var have := Items.count(p, "silver_bullet") if p else 0
+			var q := int(d["qty"])
+			lines.append("%s Fabriquer des balles en argent (sphère, CRÉATION)   %d / %d" % ["✔" if have >= q else "▸", mini(have, q), q])
+			lines.append("%s Vaincre le Grand méchant loup dans son antre%s" % ["▸" if have >= q else "·", where(p, spot_pos(d)) if have >= q else ""])
+	return "\n".join(lines)
 
 
 static func pages(txt: String) -> Array:

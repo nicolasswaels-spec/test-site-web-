@@ -148,6 +148,9 @@ func _start_nq() -> void:
 			var summary := "[b]%s[/b]\n%s\n[color=#ffd98a]Récompense : %s[/color]" % [String(d["name"]), String(d["goal"]), NQ.rewards_text(d)]
 			_say(NQ.pages(String(d["say_intro"])) + [summary], [["ACCEPTER", _nq_accept], ["PAS MAINTENANT", _close]])
 		"active":
+			if d["type"] == "wolf":
+				_start_wolf(d)
+				return
 			if NQ.ready(qid, p):
 				var it := String(Items.LIST.get(d["target"], {}).get("name", d["target"]))
 				_say([String(d["say_ready"])], [["DONNER %s ×%d" % [it, int(d["qty"])], _nq_ask_give], ["PAS ENCORE", _close]])
@@ -157,6 +160,42 @@ func _start_nq() -> void:
 			_say([String(d["say_ready"])], [["RECEVOIR LA RÉCOMPENSE", _nq_turn_in]])
 		_:
 			_say([String(d["say_done"])], [["AU REVOIR", _close]])
+
+
+## SAUVER LES VILLAGEOIS : dialogue selon l'étape (npc_quests.gd, wolf_*).
+func _start_wolf(d: Dictionary) -> void:
+	var track := "\n\n[color=#ffd98a]" + NQ.track_text(qid, p) + "[/color]"
+	match NQ.wolf_step(qid):
+		2:
+			_say(NQ.pages(String(AD.V["wq.say_back"])), [["JE VAIS LES CHERCHER", _wolf_parts]])
+		3:
+			if Items.count(p, "silver_recipe") > 0:
+				_say([NQ.pages(String(AD.V["wq.say_recipe"]))[0]], [["DONNER LA RECETTE", _wolf_recipe], ["PAS ENCORE", _close]])
+			else:
+				_say(["Il me faut les trois morceaux du parchemin de mon grand-père." + track], [["AU REVOIR", _close]])
+		4:
+			var ok := Items.count(p, "silver_bullet") >= int(d["qty"])
+			_say([String(AD.V["wq.say_fight" if ok else "wq.say_craft"]) + track], [["AU REVOIR", _close]])
+		_:
+			_say([String(d["say_wait"]) + track], [["AU REVOIR", _close]])
+
+
+func _wolf_parts() -> void:
+	NQ.wolf_go_parts(qid)
+	Sfx.play("coin", -4.0, 1.2)
+	_save()
+	_say(["[b]Nouvel objectif[/b]\n" + NQ.track_text(qid, p)], [["EN ROUTE", _close]])
+
+
+func _wolf_recipe() -> void:
+	if not NQ.wolf_give_recipe(qid, p):
+		_start_nq()
+		return
+	Sfx.play("coin", 0.0, 1.0)
+	_save()
+	var pg := NQ.pages(String(AD.V["wq.say_recipe"]))
+	pg.pop_front()
+	_say(pg + ["[b]Recette débloquée : BALLES EN ARGENT[/b]\nÀ fabriquer à la sphère (CRÉATION).\n\n[color=#ffd98a]" + NQ.track_text(qid, p) + "[/color]"], [["MERCI", _close]])
 
 
 func _nq_accept() -> void:

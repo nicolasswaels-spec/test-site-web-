@@ -1739,9 +1739,14 @@ func update_zone(pos: Vector3, delta: float) -> void:
 	_zone_check = 0.4
 	var Z = load("res://scripts/zones.gd")
 	var z: String = Z.zone_at(pos.x, pos.z)
-	if z == cur_zone:
+	var zkey := z
+	if z == "bramble_domain":   # un titre par donjon (dungeon.gd did)
+		var sc0 = get_tree().current_scene
+		if sc0 and sc0.get("dungeon_ctl") and sc0.dungeon_ctl.active:
+			zkey = z + ":" + String(sc0.dungeon_ctl.did)
+	if zkey == cur_zone:
 		return
-	cur_zone = z
+	cur_zone = zkey
 	if zone_title == null:
 		zone_title = TextureRect.new()
 		zone_title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1761,6 +1766,10 @@ func update_zone(pos: Vector3, delta: float) -> void:
 		tw0.tween_property(zone_title, "modulate:a", 0.0, 0.6)
 		return
 	var path := "res://assets/ui/zones/%s.png" % z
+	if z == "bramble_domain":   # donjon actif : titre peint du donjon (assets/ui/zones/dg_<id>.png, ronce : bramble_domain)
+		var sc = get_tree().current_scene
+		if sc and sc.get("dungeon_ctl") and sc.dungeon_ctl.active and sc.dungeon_ctl.did != "ronce":
+			path = "res://assets/ui/zones/dg_%s.png" % sc.dungeon_ctl.did
 	zone_title.texture = load(path) if ResourceLoader.exists(path) else null
 	zone_label.text = "" if zone_title.texture else String(Z.zone_name(z))
 	# grand, en haut au centre...

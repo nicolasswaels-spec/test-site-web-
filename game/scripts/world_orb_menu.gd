@@ -473,7 +473,6 @@ const UPG_LAYOUT := {   # branche -> [position de la fiche, point visé sur l'im
 	"power": [Vector2(0, 0), Vector2(145, 190)],
 	"mag": [Vector2(0, 262), Vector2(92, 388)],
 	"handling": [Vector2(960, 0), Vector2(430, 42)],
-	"ammo": [Vector2(960, 282), Vector2(612, 82)],
 }
 const PISTOL_POS := Vector2(300, 60)
 

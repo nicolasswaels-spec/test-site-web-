@@ -121,6 +121,10 @@ Pièges connus (déjà rencontrés) :
   en zone 2. Les ressources volcaniques servent au FUSIL D'ASSAUT (création + améliorations à la sphère de la braise).
 - Fusil d'assaut (aventure) : testé automatiquement (forge, améliorations, ARME 1, sauvegarde), jamais joué. Coûts et
   stats (onglet Armes) à équilibrer ; pas d'aspect « usé » ni d'image 2D dédiée (icône w_rifle du mini-jeu).
+- Donjons BAUGE / CHAMPIGNONNIÈRE / ANTRE DU LOUP et quête « Sauver les villageois » : testés automatiquement
+  (entrée, salles, groupes, maîtres, renforts, mort scénarisée sans perte de réputation, fragments, recette, balles en
+  argent ×2,5, sauvegarde), jamais joués. Durée des salles de la champignonnière (10 champignards niv. 16-26) et PV des
+  maîtres à valider en jeu. Panoplies neutres et nouveaux critiques : testés automatiquement seulement.
 - Le test de démarrage (`--quit-after`) ne charge pas la scène du monde : une erreur de script dans pois.gd / main.gd
   peut passer inaperçue. Toujours lancer aussi un test qui charge scenes/main.tscn en mode aventure.
 

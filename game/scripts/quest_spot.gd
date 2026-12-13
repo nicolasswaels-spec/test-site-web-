@@ -20,7 +20,7 @@ func setup(id: String, k: String) -> void:
 
 func _ready() -> void:
 	add_to_group("npc_talk")
-	var col := Color(1.0, 0.85, 0.35) if kind == "explore" else Color(1.0, 0.45, 0.12)
+	var col := Color(1.0, 0.85, 0.35) if kind in ["explore", "part"] else Color(1.0, 0.45, 0.12)
 	beam = MeshInstance3D.new()
 	var cy := CylinderMesh.new()
 	cy.top_radius = 0.5
@@ -69,10 +69,21 @@ func reach() -> float:
 
 
 func verb(_p) -> String:
-	return "EXAMINER" if kind == "explore" else "FRANCHIR LA FAILLE"
+	return "EXAMINER" if kind in ["explore", "part"] else "FRANCHIR LA FAILLE"
 
 
 func interact(p) -> void:
+	if kind == "part":   # fragment de recette (Sauver les villageois)
+		var msg := NQ.examine_part(quest_id, p)
+		if msg != "" and p:
+			Sfx.play("coin", -2.0, 1.1)
+			var i := int(quest_id.split("#")[1])
+			if p.hud:
+				p.hud.show_center(String(AD.V["wq.part%d_name" % i]), String(AD.V["wq.part_text"]) + "\n\n" + msg, 5.0)
+			if p.get("main") and p.main.has_method("save_now"):
+				p.main.save_now()
+			queue_free()
+		return
 	var d := NQ.def(quest_id)
 	if d.is_empty() or p == null:
 		return

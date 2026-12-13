@@ -48,7 +48,10 @@ static func zone_at(x: float, z: float) -> String:
 
 
 static func zone_name(id: String) -> String:
-	if id == "bramble_domain":
+	if id == "bramble_domain":   # donjon actif (dungeon.gd : ronce, bauge, champignonnière, antre)
+		var sc = (Engine.get_main_loop() as SceneTree).current_scene
+		if sc and sc.get("dungeon_ctl") and sc.dungeon_ctl.active:
+			return sc.dungeon_ctl.dname()
 		return String(AD.V["dungeon.name"])
 	if id == "ember_lands":
 		return "LES TERRES DE BRAISE"

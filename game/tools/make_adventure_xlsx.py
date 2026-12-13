@@ -45,10 +45,20 @@ EQ_STATS = [("flat_dmg", "DOMMAGES FIXES", "pt", "Ajoutés à chaque tir qui tou
             ("pct_res", "RÉSISTANCE", "%", "Part des dégâts reçus annulée (plafond : paramètre ci-dessous)."),
             ("poison", "EMPOISONNEMENT", "%", "Part des dégâts d'un tir réinfligée en poison sur 3 s."),
             ("hp", "VIE", "pt", "PV maximum en plus."),
-            ("loot", "BUTIN", "%", "Ajouté aux chances d'obtention (comme la CHANCE).")]
+            ("loot", "BUTIN", "%", "Ajouté aux chances d'obtention (comme la CHANCE)."),
+            ("st_fire", "VITALITÉ (FEU)", "pt", "Paliers de VITALITÉ en plus, comme des points investis (onglet Caractéristiques)."),
+            ("st_earth", "FORCE (TERRE)", "pt", "Paliers de FORCE en plus (dégâts)."),
+            ("st_air", "PRÉCISION (AIR)", "pt", "Paliers de PRÉCISION en plus (dégâts critiques)."),
+            ("st_water", "CHANCE (EAU)", "pt", "Paliers de CHANCE en plus (butin)."),
+            ("crit", "COUP CRITIQUE", "%", "Chance de coup critique en plus (5 % de base + 1 % = 6 %)."),
+            ("crit_dmg", "DÉGÂTS CRITIQUES", "%", "Dégâts d'un coup critique en plus (150 % de base + 10 % = 160 %).")]
 EQ_SETS = [("ronce", "PANOPLIE DE LA RONCE NOIRE", "flat_dmg", 0.6, "thorns", 1.0, "kill_bramble", "Ronceux vaincus"),
            ("myc", "PANOPLIE DU MYCÉLIUM", "pct_res", 0.5, "poison", 1.0, "kill_champi", "Champignards vaincus"),
-           ("faon", "PANOPLIE DU FAON LUNAIRE", "hp", 5.0, "loot", 2.5, "harvest", "Récoltes réussies")]
+           ("faon", "PANOPLIE DU FAON LUNAIRE", "hp", 5.0, "loot", 2.5, "harvest", "Récoltes réussies"),
+           # panoplies neutres (aucun monstre attitré) : paliers d'éléments, critique
+           ("voyageur", "PANOPLIE DU VOYAGEUR", "st_earth", 0.5, "st_fire", 0.5, "kill", "Monstres vaincus (tous)"),
+           ("ermite", "PANOPLIE DE L'ERMITE", "st_water", 0.5, "hp", 4.0, "harvest", "Récoltes réussies"),
+           ("chasseur", "PANOPLIE DU CHASSEUR", "crit", 0.3, "crit_dmg", 2.0, "kill", "Monstres vaincus (tous)")]
 # id, nom, panoplie, emplacement, carac 1, valeurs 1-5, carac 2, valeurs 1-5, description, recette (ing1, q1, ing2, q2)
 EQUIP = [
     ("eq_ronce_amulet", "AMULETTE D'ÉPINES", "ronce", "amulet", "flat_dmg", [2, 3, 4, 5, 7], "", None,
@@ -81,8 +91,40 @@ EQUIP = [
      "Légères comme des sabots de faon : on court vers ce qui brille.", ("VELOURS LUNAIRE", 2, "", None)),
     ("eq_faon_cape", "CAPE DE VELOURS LUNAIRE", "faon", "cape", "hp", [12, 16, 21, 27, 34], "loot", [5, 7, 10, 13, 18],
      "Un velours lunaire, et deux petits bois sur la capuche.", ("VELOURS LUNAIRE", 3, "", None)),
+    # --- panoplies neutres
+    ("eq_voy_amulet", "BOUSSOLE DU VOYAGEUR", "voyageur", "amulet", "st_earth", [2, 3, 4, 5, 6], "st_fire", [1, 2, 2, 3, 4],
+     "Une boussole de laiton au bout d'un cordon de cuir ; son aiguille tremble vers l'aventure.", ("MINERAI DE BRAISE", 6, "ÉCORCE LUNAIRE", 6)),
+    ("eq_voy_ring", "ANNEAU DE CUIVRE", "voyageur", "ring", "st_earth", [1, 2, 3, 4, 5], "", None,
+     "Un anneau de cuivre martelé serti d'un petit éclat d'ambre.", ("MINERAI DE BRAISE", 8, "RÉSINE D'AMBRE", 2)),
+    ("eq_voy_belt", "CEINTURE DE ROUTE", "voyageur", "belt", "st_fire", [2, 3, 4, 6, 8], "", None,
+     "Du cuir épais, des bourses partout : tout ce qu'il faut pour la route.", ("RACINE NOUEUSE", 10, "ÉCORCE LUNAIRE", 6)),
+    ("eq_voy_boots", "BOTTES DE MARCHE", "voyageur", "boots", "st_fire", [1, 2, 3, 4, 5], "st_earth", [1, 1, 2, 2, 3],
+     "Rapiécées cent fois, et toujours prêtes pour cent lieues de plus.", ("RACINE NOUEUSE", 8, "FEUILLE DE CHAT MOUSSE", 8)),
+    ("eq_voy_cape", "CAPE DE VOYAGE", "voyageur", "cape", "st_earth", [2, 3, 4, 5, 7], "st_fire", [2, 3, 4, 5, 7],
+     "Une cape de laine verte délavée par la pluie et le soleil, fermée d'une agrafe de laiton.", ("CROC D'ÉCORCE", 8, "BAIES DE CRÉPUSCULE", 4)),
+    ("eq_erm_amulet", "LARME DE SAULE", "ermite", "amulet", "st_water", [2, 3, 4, 5, 6], "hp", [5, 7, 9, 12, 15],
+     "Une goutte de cristal bleu tenue par une branche de saule argentée.", ("FLEUR D'AURORE", 4, "QUARTZ LUNAIRE", 1)),
+    ("eq_erm_ring", "ANNEAU DE ROSÉE", "ermite", "ring", "st_water", [1, 2, 3, 4, 5], "", None,
+     "Du bois pâle tressé, une perle de rosée qui ne sèche jamais.", ("FLEUR D'AURORE", 3, "ÉCORCE LUNAIRE", 6)),
+    ("eq_erm_belt", "CORDELIÈRE D'HERBES", "ermite", "belt", "st_fire", [2, 3, 4, 5, 6], "st_water", [1, 1, 2, 2, 3],
+     "Une corde tressée où pendent des bouquets d'herbes séchées et de petites fioles.", ("FEUILLE DE CHAT MOUSSE", 12, "BAIES DE CRÉPUSCULE", 3)),
+    ("eq_erm_boots", "SANDALES DE L'ERMITE", "ermite", "boots", "st_water", [1, 2, 2, 3, 4], "st_fire", [1, 1, 2, 3, 4],
+     "Semelles de bois, bandes de tissu bleu et un peu de mousse : on n'entend pas ses pas.", ("RÉSINE D'AMBRE", 3, "ÉCORCE LUNAIRE", 8)),
+    ("eq_erm_cape", "ROBE DE L'ERMITE", "ermite", "cape", "st_water", [3, 4, 5, 6, 8], "hp", [8, 11, 14, 18, 24],
+     "Une longue robe gris-bleu doublée d'écorce, brodée de runes qui luisent la nuit.", ("CHAMPIGNON LUMINESCENT", 3, "FLEUR D'AURORE", 4)),
+    ("eq_cha_amulet", "CROC DU CHASSEUR", "chasseur", "amulet", "crit", [1, 1.5, 2, 2.5, 3], "crit_dmg", [5, 7, 9, 12, 15],
+     "Un énorme croc blanc noué de cordon rouge ; un éclat rouge y palpite à chaque tir.", ("CROC D'ÉCORCE", 10, "ŒIL D'AMBRE", 1)),
+    ("eq_cha_ring", "ŒIL DE FAUCON", "chasseur", "ring", "crit", [1, 1, 2, 2, 3], "", None,
+     "Une gemme dorée à pupille fendue, sertie d'acier sombre : rien ne lui échappe.", ("ŒIL D'AMBRE", 1, "MINERAI DE BRAISE", 8)),
+    ("eq_cha_belt", "CARTOUCHIÈRE", "chasseur", "belt", "crit_dmg", [8, 11, 14, 18, 22], "", None,
+     "Des rangées de balles rougeoyantes et un couteau à dépecer.", ("DÉFENSE ANCESTRALE", 1, "RACINE NOUEUSE", 10)),
+    ("eq_cha_boots", "BOTTES DE TRAQUE", "chasseur", "boots", "st_air", [2, 3, 4, 5, 6], "crit", [0.5, 0.5, 1, 1, 1.5],
+     "Du feutre gris et de la fourrure : la proie n'entend rien venir.", ("CROC D'ÉCORCE", 8, "FEUILLE DE CHAT MOUSSE", 10)),
+    ("eq_cha_cape", "MANTEAU DE PLUMES", "chasseur", "cape", "crit_dmg", [6, 9, 12, 15, 20], "crit", [1, 1, 1.5, 2, 2],
+     "Des plumes noires et pourpres agrafées d'os : la cape des grands chasseurs.", ("DÉFENSE ANCESTRALE", 2, "ŒIL D'AMBRE", 2)),
 ]
-EQ_THRESH = {"ronce": [20, 60, 150, 300], "myc": [30, 90, 200, 400], "faon": [20, 60, 150, 300]}
+EQ_THRESH = {"ronce": [20, 60, 150, 300], "myc": [30, 90, 200, 400], "faon": [20, 60, 150, 300],
+             "voyageur": [40, 120, 300, 600], "ermite": [30, 90, 200, 400], "chasseur": [50, 150, 350, 700]}
 SLOT_NAMES = {"amulet": "Amulette", "ring": "Anneau", "belt": "Ceinture", "boots": "Bottes", "cape": "Cape"}
 
 wb = Workbook()
@@ -283,7 +325,7 @@ header(ws, r, ["Munition", "Dégâts en plus", "Objet consommé", "Description",
 for i, (nm, bonus, item, desc, ident, unl, vs, vsm) in enumerate([
         ("BALLES ORDINAIRES", 0, "", "Infinies.", "base", "", "", None),
         ("BALLES EN BOIS", 10, "BALLES EN BOIS", "Plus de dégâts. Le chargeur se remplit avec ce qu'il reste ; à court, retour aux balles ordinaires.", "wood", "", "", None),
-        ("BALLES EN ARGENT", 15, "BALLES EN ARGENT", "Argent poli gravé de runes lunaires : plus de dégâts, et ×1,5 contre les loups-garous.", "silver", "ammo", "wolf", 1.5)]):
+        ("BALLES EN ARGENT", 15, "BALLES EN ARGENT", "Argent poli gravé de runes lunaires : un peu plus de dégâts que le bois, et ×2,5 contre les loups (loups-garous, Grand méchant loup). Recette : quête « Sauver les villageois ».", "silver", "", "wolf", 2.5)]):
     put(ws, r + 1 + i, 1, nm, BLUE)
     put(ws, r + 1 + i, 2, bonus, BLUE, align=Alignment(horizontal="center"))
     put(ws, r + 1 + i, 3, item, BLUE)
@@ -304,14 +346,13 @@ for i, row_v in enumerate([
         ("power", "PUISSANCE MAGIQUE", 1, 5, "dégâts en plus", "VOYAGEUR", "INFILTRER LE DOMAINE DES RONCES", "CŒUR DE RONCE", 1, "", None),
         ("mag", "CHARGEUR", 2, 3, "balles en plus", "GARDIEN DES SPHÈRES", "", "RONCE ÉCARLATE", 20, "CROC D'ÉCORCE", 10),
         ("handling", "MANIABILITÉ", 2, 0.15, "rechargement plus rapide (%)", "GARDIEN DES SPHÈRES", "", "MINERAI DE BRAISE", 20, "RÉSINE D'AMBRE", 10),
-        ("power", "PUISSANCE MAGIQUE", 2, 8, "dégâts en plus", "GARDIEN DES SPHÈRES", "", "CŒUR DE RONCE", 3, "ÉPINE MAÎTRESSE", 1),
-        ("ammo", "BALLES EN ARGENT", 1, 0, "débloque la fabrication des balles en argent", "GARDIEN DES SPHÈRES", "", "QUARTZ LUNAIRE", 10, "MINERAI DE BRAISE", 10)]):
+        ("power", "PUISSANCE MAGIQUE", 2, 8, "dégâts en plus", "GARDIEN DES SPHÈRES", "", "CŒUR DE RONCE", 3, "ÉPINE MAÎTRESSE", 1)]):
     for c, v in enumerate(row_v):
         f_ = GREY if c == 0 else BLUE
         put(ws, r + 1 + i, c + 1, v, f_, "0%" if (c == 3 and isinstance(v, float)) else None,
             align=Alignment(horizontal="center") if isinstance(v, (int, float)) else None)
 r += 9
-ws.cell(row=r, column=1, value="Un niveau par ligne. Rang requis : rang de réputation à atteindre (GARDIEN DES SPHÈRES = niveau 5 ; il débloque aussi le palier 2). Quête requise : nom d'une quête secondaire (à VALIDER à la sphère). Branche ammo : débloque la munition dont la colonne « Débloquée par » vaut ammo (tableau Munitions).").font = NOTE
+ws.cell(row=r, column=1, value="Un niveau par ligne. Rang requis : rang de réputation à atteindre (GARDIEN DES SPHÈRES = niveau 5 ; il débloque aussi le palier 2). Quête requise : nom d'une quête secondaire (à VALIDER à la sphère). Une munition dont la colonne « Débloquée par » vaut le nom d'une branche est verrouillée tant que cette branche n'est pas achetée (vide : utilisable dès qu'on en possède).").font = NOTE
 r += 2
 # fusil d'assaut : sphère de la braise (zone 2) — création puis améliorations (identifiants r_*)
 r = section(ws, r, "Fusil d'assaut (sphère de la braise, zone 2 : CRÉATION puis AMÉLIORATIONS)")
@@ -362,15 +403,15 @@ r = section(ws, 4, "Règles générales")
 r = params(ws, r, [
     ("Points de caractéristiques par niveau gagné", 5, "points", "Comme les points de caractéristiques de Dofus.", "stats.points_per_level"),
     ("PV maximum en plus par niveau gagné", 5, "PV", "S'ajoute aux points de caractéristiques à chaque niveau.", "stats.hp_per_level"),
-    ("Chance de coup critique de base", 0.05, "%", "Avant les points en AIR.", "stats.crit_base"),
-    ("Multiplicateur de dégâts d'un coup critique", 1.5, "×", "", "stats.crit_mult"),
+    ("Chance de coup critique de base", 0.05, "%", "Avant les équipements (caractéristique COUP CRITIQUE).", "stats.crit_base"),
+    ("Multiplicateur de dégâts d'un coup critique", 1.5, "×", "De base (150 %) ; + PRÉCISION (air) + équipements (DÉGÂTS CRITIQUES).", "stats.crit_mult"),
     ("Multiplicateur de dégâts d'un tir dans la tête", 1.5, "×", "Créatures de l'aventure (haut du corps). Cumulable avec le critique.", "stats.head_mult"),
 ])
 r = section(ws, r, "Les quatre éléments (lus par le jeu)")
 table_mark(ws, r, "stats")
 header(ws, r, ["Identifiant", "Nom", "Élément", "Effet de chaque palier", "Valeur par palier"])
 for i, (sid, nm, el, eff, val) in enumerate([("fire", "VITALITÉ", "Feu", "+2 PV maximum", 2), ("earth", "FORCE", "Terre", "+1 % de dégâts", 0.01),
-                                              ("air", "PRÉCISION", "Air", "+1 % de chance de coup critique", 0.01), ("water", "CHANCE", "Eau", "+1 % de butin (ressources communes et rares)", 0.01)]):
+                                              ("air", "PRÉCISION", "Air", "+2 % de dégâts critiques", 0.02), ("water", "CHANCE", "Eau", "+1 % de butin (ressources communes et rares)", 0.01)]):
     put(ws, r + 1 + i, 1, sid, GREY)
     put(ws, r + 1 + i, 2, nm, BLUE)
     put(ws, r + 1 + i, 3, el, BLUE)
@@ -558,9 +599,9 @@ r = params(ws, r, [
     ("Épines : délai avant de jaillir", 1.1, "s", "Temps pour sortir du cercle.", "alpha.spike_delay"),
     ("Épines : temps de recharge", 7, "s", "+ 0 à 3 s au hasard.", "alpha.spike_cd"),
     ("RENFORTS : premier Ronceux après", 5, "s", "De combat contre le maître (niveau 1).", "alpha.add_first"),
-    ("Renforts : puis un toutes les", 10, "s", "Niveau +1 à chaque renfort (2, 3, 4...).", "alpha.add_every"),
+    ("Renforts : puis un toutes les", 15, "s", "Niveau +1 à chaque renfort (2, 3, 4...).", "alpha.add_every"),
     ("Renforts : niveau maximum", 5, "niv.", "Atteint, tous les renforts suivants ont ce niveau.", "alpha.add_lv_max"),
-    ("Renforts : en vie au maximum", 6, "", "Au-delà, le suivant attend qu'un renfort tombe (évite l'emballement).", "alpha.adds_max"),
+    ("Renforts : en vie au maximum", 3, "", "Au-delà, le suivant attend qu'un renfort tombe (évite l'emballement).", "alpha.adds_max"),
 ])
 r += 1
 
@@ -638,6 +679,8 @@ EQ_MONSTER = {"ronce": ("RONCEUX", "bramble"), "myc": ("CHAMPIGNARD", "champigna
 EQ_VARIANT = {"amulet": 1, "ring": 1, "belt": 2, "boots": 2, "cape": 3}
 EQ_VNAME = {"ronce": ["RONCEUX", "RONCEUX ÉPINEUX", "RONCEUX ÉCARLATE"], "myc": ["CHAMPIGNARD", "CHAMPIGNARD AZUR", "CHAMPIGNARD ROUILLE"]}
 for (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in EQUIP:
+    if pn not in EQ_MONSTER:   # panoplies neutres : seulement à la table de création
+        continue
     row = r + 1 + i
     vv = EQ_VARIANT[sl] if pn in EQ_VNAME else 0
     put(ws, row, 1, EQ_VNAME[pn][vv - 1] if vv else EQ_MONSTER[pn][0], BOLD)
@@ -891,6 +934,14 @@ SIDE = [("infiltrer_ronce", "INFILTRER LE DOMAINE DES RONCES",
          "La sphère sent une ronce maîtresse grandir sous le Grand Arbre Mort. Prends cette clé de ronce, entre dans le Domaine de la ronce et terrasse son maître.",
          "Va au Domaine de la ronce (Grand Arbre Mort) et vaincs le maître du donjon", 150, 200, "key_ronce", 1,
          "RONCE ×5, CŒUR DE RONCE ×1, ÉPINE MAÎTRESSE ×1", "sphère"),
+        ("infiltrer_bauge", "INFILTRER LA BAUGE",
+         "Les sangliers deviennent fous au Bourbier : un Grand Sanglier s'est terré dans une bauge souterraine. Prends cette clé et va le déloger.",
+         "Va à la Bauge du Grand Sanglier (Bourbier des sangliers) et vaincs le maître du donjon", 200, 400, "key_boar", 1,
+         "RACINE NOUEUSE ×6, DÉFENSE ANCESTRALE ×2, GRANDE POTION DE SOIN ×1", "sphère"),
+        ("infiltrer_champi", "INFILTRER LA CHAMPIGNONNIÈRE",
+         "Sous la zone aux champignons pulse un mycélium géant. Son cœur, un Champignard ancestral, réveille tous les autres. Prends cette clé et descends l'abattre.",
+         "Va à la Champignonnière profonde (zone aux champignons) et vaincs le Champignard ancestral", 300, 900, "key_champi", 1,
+         "SPORES DE CHAMPIGNARD ×10, CŒUR DE MYCÉLIUM ×3, POTION DE RÉSURRECTION ×1", "sphère"),
         ("ronceux_coeur", "UN RONCEUX QUI A DU CŒUR",
          "Un Ronceux pacifique, non loin de la stèle, voudrait apaiser le cœur d'un de ses frères corrompus.",
          "Rapporte un cœur de ronce au Ronceux au cœur, puis pose le cœur apaisé sur l'autel du Grand Roncier", 0, 300, "", "",
@@ -917,6 +968,7 @@ for i, row_v in enumerate(NQ.QUESTS):
 r += len(NQ.QUESTS) + 2
 for t in ["Types : « tuer » (Cible : bramble / champignard / wolf / boar ; Variante : 0 = toutes, 1 à 3 = une seule), « apporter » (Cible : NOM de l'objet, rendu au PNJ),",
           "« explorer » (aller au lieu, EXAMINER, puis revenir voir le PNJ), « zone2 » (franchir la faille : la quête se termine en arrivant dans la zone volcanique, qui est débloquée).",
+          "« sauvetage » (Sauver les villageois, onglet Donjon : antre, fragments wq.*) : Lieu = l'antre ; Quantité = balles en argent à fabriquer avant le 2e combat.",
           "Rang requis : avant ce rang de réputation, le « ! » est grisé sur la carte et le PNJ demande de revenir plus tard. Modèles : voyageur, ronceux, champignard, chat, faon.",
           "Les quêtes se valident auprès du PNJ (« ? » sur la carte et au-dessus de lui) ; réputation au-delà du maximum : mise en réserve, comme les défis."]:
     ws.cell(row=r, column=1, value=t).font = NOTE
@@ -999,7 +1051,7 @@ r = params(ws, r, [
     ("Niveau de la première salle", 1, "niv.", "", "dungeon.lv_first"),
     ("Niveau de la dernière salle", 5, "niv.", "Les salles intermédiaires sont réparties entre les deux.", "dungeon.lv_last"),
     ("Délai avant le 1er Ronceux d'une salle", 1.5, "s", "Après la fermeture des portes.", "dungeon.first_spawn"),
-    ("Délai entre deux apparitions", 5, "s", "Les Ronceux d'une salle apparaissent un par un.", "dungeon.spawn_delay"),
+    ("Délai entre deux apparitions", 8, "s", "Les Ronceux d'une salle apparaissent un par un.", "dungeon.spawn_delay"),
     ("Taille d'une case du plan", 6, "m", "Le plan du donjon (salles et couloirs) est une grille ; murs de ronces de 7 m.", "dungeon.cell"),
 ])
 r += 1
@@ -1008,6 +1060,75 @@ for t in ["Déroulé : entrée → 5 salles de Ronceux reliées par des couloirs
           "Le maître vaincu : un portail de sortie s'ouvre au centre de sa salle (retour devant l'entrée) ; ses renforts se fanent.",
           "Mort ou sortie : réveil à la stèle ; la progression est gardée. À l'entrée : REPRENDRE (sans clé, à la salle en cours)",
           "ou RECOMMENCER (une clé). Une salle quittée en plein combat est à refaire en entier."]:
+    ws.cell(row=r, column=1, value=t).font = NOTE
+    r += 1
+r += 1
+# --- autres donjons : mêmes règles (clé, salles fermées, progression gardée), autres monstres et ambiance
+def dg_params(p, name, x, z, key_cost, per_room, lv_first, lv_last, first_spawn, delay, gmin, gmax, boss, blv, bscale, bhp,
+              add_first, add_every, add_lv, add_lv_max, adds_max, mob):
+    return [
+        ("Nom affiché", name, "", "", p + "name"),
+        ("Entrée : X", x, "m", "", p + "entrance_x"),
+        ("Entrée : Z", z, "m", "", p + "entrance_z"),
+        ("Clés consommées à l'entrée", key_cost, "", "0 = pas de clé (accès par la quête).", p + "key_cost"),
+        (mob + " par salle", per_room, "", "5 salles, comme le Domaine de la ronce.", p + "per_room"),
+        ("Niveau de la première salle", lv_first, "niv.", "", p + "lv_first"),
+        ("Niveau de la dernière salle", lv_last, "niv.", "Salles intermédiaires réparties entre les deux.", p + "lv_last"),
+        ("Délai avant la 1re apparition d'une salle", first_spawn, "s", "Après la fermeture des portes.", p + "first_spawn"),
+        ("Délai entre deux apparitions", delay, "s", "Entre deux monstres (ou deux groupes).", p + "spawn_delay"),
+        ("Taille d'un groupe : minimum", gmin, "", "Monstres qui apparaissent ensemble (1 = un par un).", p + "group_min"),
+        ("Taille d'un groupe : maximum", gmax, "", "", p + "group_max"),
+        ("Maître : nom affiché", boss, "", "", p + "boss_name"),
+        ("Maître : niveau", blv, "niv.", "Ligne du tableau des niveaux du monstre (PV, dégâts, vitesse, taille).", p + "boss_level"),
+        ("Maître : taille", bscale, "×", "En plus de la taille de son niveau.", p + "boss_scale"),
+        ("Maître : PV", bhp, "×", "Multiplie les PV de son niveau.", p + "boss_hp"),
+        ("Renforts : premier après", add_first, "s", "De combat contre le maître.", p + "add_first"),
+        ("Renforts : puis un toutes les", add_every, "s", "", p + "add_every"),
+        ("Renforts : niveau du premier", add_lv, "niv.", "+1 à chaque renfort.", p + "add_lv"),
+        ("Renforts : niveau maximum", add_lv_max, "niv.", "", p + "add_lv_max"),
+        ("Renforts : en vie au maximum", adds_max, "", "0 = le maître est seul.", p + "adds_max"),
+    ]
+r += 1
+r = section(ws, r, "LA BAUGE DU GRAND SANGLIER (lue par le jeu) : entrée au Bourbier des sangliers, clé de la bauge")
+r = params(ws, r, dg_params("dg_boar.", "LA BAUGE DU GRAND SANGLIER", 494, 883, 1, 6, 8, 13, 1.5, 8, 1, 1,
+                            "GRAND SANGLIER", 15, 2.3, 4, 5, 15, 8, 12, 3, "Sangliers"))
+r += 1
+r = section(ws, r, "LA CHAMPIGNONNIÈRE PROFONDE (lue par le jeu) : entrée dans la zone aux champignons, clé mycélienne")
+r = params(ws, r, dg_params("dg_champi.", "LA CHAMPIGNONNIÈRE PROFONDE", 615, -797, 1, 10, 16, 26, 2, 10, 3, 5,
+                            "CHAMPIGNARD ANCESTRAL", 30, 2.2, 4, 0, 0, 1, 1, 0, "Champignards"))
+r += 1
+r = section(ws, r, "L'ANTRE DU GRAND MÉCHANT LOUP (lue par le jeu) : quête « Sauver les villageois », pas de clé")
+r = params(ws, r, [p_ for p_ in dg_params("dg_wolf.", "L'ANTRE DU GRAND MÉCHANT LOUP", -1093, 1118, 0, 0, 1, 1, 0, 0, 1, 1,
+                                          "GRAND MÉCHANT LOUP", 25, 1.6, 6, 8, 15, 15, 22, 3, "Loups")
+                   if p_[4].split(".")[1] not in ("per_room", "lv_first", "lv_last", "first_spawn", "spawn_delay", "group_min", "group_max", "key_cost")] + [
+    ("Clés consommées à l'entrée", 0, "", "Antre : une seule salle fermée, accès par la quête.", "dg_wolf.key_cost"),
+    ("1re rencontre : tirs avant la rage", 6, "tirs", "Les balles ne lui font rien ; après ce nombre de tirs (ou le délai ci-dessous), il enrage.", "wq.immune_hits"),
+    ("1re rencontre : rage au plus tard après", 25, "s", "", "wq.enrage_time"),
+    ("1re rencontre : élan de la rage", 1.6, "s", "Il grandit, hurle, puis bondit : cette mort ne coûte pas de réputation.", "wq.enrage_windup"),
+    ("Fragment 1 de la recette : X", -406, "m", "Les 3 fragments : repères lumineux, à ~200-300 m du hameau.", "wq.part1_x"),
+    ("Fragment 1 : Z", 1215, "m", "", "wq.part1_z"),
+    ("Fragment 1 : nom du lieu", "LE VIEUX PUITS", "", "", "wq.part1_name"),
+    ("Fragment 2 : X", -642, "m", "", "wq.part2_x"),
+    ("Fragment 2 : Z", 1407, "m", "", "wq.part2_z"),
+    ("Fragment 2 : nom du lieu", "LA SOUCHE CREUSE", "", "", "wq.part2_name"),
+    ("Fragment 3 : X", -676, "m", "", "wq.part3_x"),
+    ("Fragment 3 : Z", 915, "m", "", "wq.part3_z"),
+    ("Fragment 3 : nom du lieu", "LE CAIRN DU CHASSEUR", "", "", "wq.part3_name"),
+    ("Texte au fragment trouvé", "Coincé sous une pierre, un morceau de parchemin roulé : une partie de la recette des balles en argent.", "", "", "wq.part_text"),
+    ("Dialogue : retour après la défaite (pages |)",
+     "Tu es vivant ! Je t'ai vu revenir en titubant... Alors c'est vrai : les balles ordinaires ne lui font rien.|"
+     "Mon grand-père parlait de BALLES EN ARGENT. Il avait écrit la recette, mais le parchemin a été déchiré et dispersé quand le loup a ravagé le hameau.|"
+     "J'ai marqué sur ta carte les TROIS endroits où on a retrouvé ses affaires. Rapporte-moi les trois morceaux !", "", "", "wq.say_back"),
+    ("Dialogue : recette rapportée (pages |)",
+     "La recette complète ! Voyons... du MINERAI DE BRAISE fondu, et une FLEUR D'AURORE pour la lueur de lune.|"
+     "Je te la recopie pour ta sphère : tu pourras y fabriquer des balles en argent (CRÉATION).|"
+     "Fabriques-en une bonne réserve, puis retourne dans l'antre. Cette fois, il saignera.", "", "", "wq.say_recipe"),
+    ("Dialogue : en attendant les balles", "Il te faut des balles en argent : fabrique-les à la sphère (minerai de braise et fleur d'aurore, métier de récolte niveau 20 pour la fleur).", "", "", "wq.say_craft"),
+    ("Dialogue : prêt pour le combat", "Tu as tes balles ? Alors va. L'antre est à l'ouest, dans les collines des loups. Que la lune te garde.", "", "", "wq.say_fight"),
+])
+r += 1
+for t in ["Antre : une seule grande salle fermée par une porte. 1re rencontre (quête) : le loup est invulnérable, enrage et nous tue (sans perte de réputation).",
+          "2e rencontre (balles en argent fabriquées) : il est vulnérable à toutes les balles, mais les balles en argent lui font ×2,5 (onglet Armes, Munitions) ; il appelle des loups."]:
     ws.cell(row=r, column=1, value=t).font = NOTE
     r += 1
 
@@ -1087,12 +1208,12 @@ ws.cell(row=r, column=1, value=("Points de panoplie = somme des niveaux des obje
                                 "1 objet niveau 3 = 3 points ; 1 niveau 3 + 2 niveau 1 = 5 points). Bonus entiers pour les points fixes "
                                 "(arrondi à l'inférieur), au dixième pour les %.")).font = NOTE
 r += 1
-ws.cell(row=r, column=1, value="Niveau requis : niveau du personnage à partir duquel l'objet peut être équipé. Objectifs possibles : kill_bramble (Ronceux vaincus), kill_champi (Champignards vaincus), harvest (récoltes réussies). Ils ne comptent que si l'objet est porté.").font = NOTE
+ws.cell(row=r, column=1, value="Niveau requis : niveau du personnage à partir duquel l'objet peut être équipé. Objectifs possibles : kill_bramble (Ronceux vaincus), kill_champi (Champignards vaincus), kill (tout monstre vaincu), harvest (récoltes réussies). Ils ne comptent que si l'objet est porté.").font = NOTE
 r += 2
 r = section(ws, r, "Objets (lus par le jeu)")
 table_mark(ws, r, "equipment")
 header(ws, r, ["Identifiant", "Nom", "Panoplie", "Emplacement", "Carac 1", "Carac 2", "Niveau requis", "Description"])
-EQ_REQ = {"ronce": 1, "faon": 3, "myc": 6}    # niveau requis du 1er objet ; puis +1 par emplacement (amulette, anneau, ceinture, bottes, cape)
+EQ_REQ = {"ronce": 1, "faon": 3, "myc": 6, "voyageur": 8, "ermite": 10, "chasseur": 12}    # niveau requis du 1er objet ; puis +1 par emplacement (amulette, anneau, ceinture, bottes, cape)
 SLOT_ORDER = ["amulet", "ring", "belt", "boots", "cape"]
 for i, (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in enumerate(EQUIP):
     rr = r + 1 + i
@@ -1365,8 +1486,8 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
           "Création à la sphère (1 écorce lunaire = 10 balles).", "non", "wood_bullet"),
          ("CLÉ DE RONCE", "Une clé de bois noir et de ronces tressées, au cœur rougeoyant. Elle ouvre le passage vers le Domaine de la ronce, près du Grand Arbre Mort.",
           "Table de création (bricoleur niveau 5), ou quête « Infiltrer le domaine des ronces ».", "non", "key_ronce"),
-         ("BALLES EN ARGENT", "Argent poli gravé de runes lunaires. Plus de dégâts que le bois, et les loups-garous les craignent (×1,5). Maintiens R / X pour les choisir.",
-          "Création à la sphère (amélioration BALLES EN ARGENT du pistolet).", "non", "silver_bullet")]
+         ("BALLES EN ARGENT", "Argent poli gravé de runes lunaires. Un peu plus de dégâts que le bois, et les loups les craignent (×2,5 contre les loups-garous et le Grand méchant loup). Maintiens R / X pour les choisir.",
+          "Création à la sphère (recette : quête « Sauver les villageois »).", "non", "silver_bullet")]
 # butin des créatures (commun / rare) : 4 premiers monstres + tools/loot_defs.py
 ITEMS += [(n, d, "%s (%s)." % (mn, "rare" if rr else "commun"), "non", i) for (i, n, rr, mid, mn, d, en) in LOOT_DEFS]
 ITEMS += [(n, d, h, "non", i) for (n, d, h, i) in [('RONCE', 'Une bouture de ronce noire aux épines encore rougies. Souple et coriace.', 'Ronceux (commun).', 'bramble_thorn'), ('CŒUR DE RONCE', "Un cœur d'épines tressées, où bat encore une lueur rouge. Rare.", 'Ronceux (rare).', 'bramble_heart'), ('SPORES DE CHAMPIGNARD', 'Une petite bourse de spores luminescentes. Ne pas respirer.', 'Champignard (commun).', 'spores'), ('CŒUR DE MYCÉLIUM', 'Un noyau de filaments blancs où poussent de minuscules champignons lumineux. Rare.', 'Champignard (rare).', 'mycelium_heart'), ("CROC D'ÉCORCE", "Un croc de bois dur, aussi tranchant qu'une lame.", 'Loup-écorce (commun).', 'bark_fang'), ("ŒIL D'AMBRE", "Une gemme d'ambre en forme d'œil, tiède, qui semble encore regarder. Rare.", 'Loup-écorce (rare).', 'amber_eye'), ('RACINE NOUEUSE', 'Un morceau de racine épais et noueux, encore plein de terre.', 'Sanglier-racine (commun).', 'knotted_root'), ('DÉFENSE ANCESTRALE', 'Une défense de racine polie, veinée de sève dorée et gravée de runes. Rare.', 'Sanglier-racine (rare).', 'ancestral_tusk')]]
@@ -1396,6 +1517,18 @@ ITEMS += [("CŒUR DE RONCEUX APAISÉ", "Un cœur de ronce rendu au calme : sa lu
            "Quête « Un ronceux qui a du cœur » : le Ronceux au cœur, contre un cœur de ronce.", "non", "bramble_heart_calm"),
           ("MÛRE", "Une grosse mûre noire et luisante, la première du Grand Roncier depuis bien longtemps. Sert à créer la cape de ronces noires.",
            "Quête « Un ronceux qui a du cœur » : autel du Grand Roncier.", "non", "blackberry")]
+ITEMS += [("CLÉ DE LA BAUGE", "Une lourde clé taillée dans une défense de sanglier, cerclée de racines. Elle ouvre la Bauge du Grand Sanglier.",
+           "Table de création (bricoleur niveau 12), ou quête « Infiltrer la bauge ».", "non", "key_boar"),
+          ("CLÉ MYCÉLIENNE", "Une clé de pied de champignon, coiffée d'un chapeau violet constellé de points lumineux. Elle ouvre la Champignonnière profonde.",
+           "Table de création (bricoleur niveau 20), ou quête « Infiltrer la champignonnière ».", "non", "key_champi"),
+          ("RECETTE DES BALLES EN ARGENT (1/3)", "Un morceau de parchemin déchiré : le début d'une recette, une balle et un croissant de lune.",
+           "Quête « Sauver les villageois » : le Vieux puits.", "non", "silver_recipe_1"),
+          ("RECETTE DES BALLES EN ARGENT (2/3)", "Un morceau de parchemin déchiré : le milieu d'une recette, des proportions de minerai.",
+           "Quête « Sauver les villageois » : la Souche creuse.", "non", "silver_recipe_2"),
+          ("RECETTE DES BALLES EN ARGENT (3/3)", "Un morceau de parchemin déchiré : la fin d'une recette, une fleur et une tête de loup.",
+           "Quête « Sauver les villageois » : le Cairn du chasseur.", "non", "silver_recipe_3"),
+          ("RECETTE DES BALLES EN ARGENT", "Les trois morceaux réunis : la recette complète des balles en argent, scellée de cire rouge. À rapporter au hameau.",
+           "Quête « Sauver les villageois » : les trois fragments réunis.", "non", "silver_recipe")]
 ITEMS += [(n, d, "Table de création, bricoleur (%s)." % [st[1] for st in EQ_SETS if st[0] == pn][0].lower(), "non", i) for (i, n, pn, sl, c1, v1, c2, v2, d, rec) in EQUIP]
 for i, (n, desc, how, use, ident) in enumerate(ITEMS):
     row = r + 1 + i
@@ -1436,7 +1569,7 @@ for j, (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in enumerate(EQUIP):
 rr = r + 3 + len(EQUIP)
 for c_, v in enumerate(["CLÉ DE RONCE", "RONCE", 3, "ÉCORCE LUNAIRE", 2, 1, "", "bricoleur", 5, 3]):
     put(ws, rr, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
-for c_, v in enumerate(["BALLES EN ARGENT", "QUARTZ LUNAIRE", 1, "MINERAI DE BRAISE", 1, 10, "amélioration : balles en argent"]):
+for c_, v in enumerate(["BALLES EN ARGENT", "MINERAI DE BRAISE", 2, "FLEUR D'AURORE", 1, 10, "quête : sauver les villageois"]):
     put(ws, rr + 1, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5) else None)
 for c_, v in enumerate(["GRANDE POTION DE SOIN", "FEUILLE DE CHAT MOUSSE", 15, "ÉCORCE LUNAIRE", 3, 1, "", "herboriste", 20, 3]):
     put(ws, rr + 2, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
@@ -1444,7 +1577,11 @@ for c_, v in enumerate(["FILET DE CHANVRE", "ÉCORCE LUNAIRE", 2, "FEUILLE DE CH
     put(ws, rr + 3, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
 for c_, v in enumerate(["FILET LUNAIRE", "VELOURS LUNAIRE", 2, "ÉCORCE LUNAIRE", 3, 1, "", "bricoleur", 5, 2]):
     put(ws, rr + 4, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
-r += 9 + len(EQUIP)
+for c_, v in enumerate(["CLÉ DE LA BAUGE", "RACINE NOUEUSE", 4, "DÉFENSE ANCESTRALE", 1, 1, "", "bricoleur", 12, 3]):
+    put(ws, rr + 5, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
+for c_, v in enumerate(["CLÉ MYCÉLIENNE", "SPORES DE CHAMPIGNARD", 6, "CŒUR DE MYCÉLIUM", 1, 1, "", "bricoleur", 20, 3]):
+    put(ws, rr + 6, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
+r += 11 + len(EQUIP)
 ws.cell(row=r, column=1, value="Métier « herboriste » (potions) ou « bricoleur » (filets, équipements, clé) : recette fabriquée à la TABLE DE CRÉATION, rangée par métier ; « Niveau du métier » : niveau requis ; « XP du métier » : expérience par exemplaire fabriqué. Sans métier : à la sphère (munitions du pistolet).").font = NOTE
 r += 1
 ws.cell(row=r, column=1, value="Équipements : niveau de bricoleur = niveau requis de l'objet (onglet Équipements). Herboriste : la recette coûte moins cher avec le niveau (onglet Métiers).").font = NOTE

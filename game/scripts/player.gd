@@ -1662,7 +1662,7 @@ func _shoot() -> void:
 			var head := explore and _creature_head(c, r.position)
 			dmg *= ammo_vs(c.get_meta("creature"))
 			if crit:
-				dmg *= float(AD.V["stats.crit_mult"])
+				dmg *= Prog.crit_mult()
 			if head:
 				dmg *= float(AD.V["stats.head_mult"])
 			var cr = c.get_meta("creature")
@@ -2930,6 +2930,25 @@ func take_damage(amount: float, src: Node = null) -> void:
 		tw.tween_property(head, "position:y", 0.35, 0.5)
 		tw.parallel().tween_property(head, "rotation:z", 0.6, 0.5)
 		died.emit()
+
+
+## Mort scénarisée (antre du loup) : ni esquive, ni bouclier, ni invulnérabilité.
+func scripted_kill() -> void:
+	if dead:
+		return
+	invuln_t = 0.0
+	shield = 0.0
+	hp = 0.0
+	dead = true
+	ghost.visible = false
+	viewmodel.visible = false
+	Sfx.play("hurt", 0.0)
+	if hud:
+		hud.damage_flash()
+	var tw := create_tween()
+	tw.tween_property(head, "position:y", 0.35, 0.5)
+	tw.parallel().tween_property(head, "rotation:z", 0.6, 0.5)
+	died.emit()
 
 
 func respawn(pos: Vector3, invuln := 3.0) -> void:

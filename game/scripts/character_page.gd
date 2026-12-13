@@ -12,7 +12,7 @@ extends VBoxContainer
 ##    peut y mettre (rien d'autre pour l'instant) ;
 ##  - à droite, les points de caractéristiques gagnés à chaque niveau (AD.V « stats.points_per_level »),
 ##    à répartir entre les quatre éléments (AD.STATS) : VITALITÉ (feu, PV), FORCE (terre, dégâts),
-##    PRÉCISION (air, critique), CHANCE (eau, butin). Le coût d'un palier augmente par tranches
+##    PRÉCISION (air, dégâts critiques), CHANCE (eau, butin). Le coût d'un palier augmente par tranches
 ##    (AD.STAT_COSTS). Les points ajoutés sont d'abord « en attente » : VALIDER (avec confirmation) les
 ##    applique pour de bon, ANNULER les retire.
 
@@ -641,7 +641,7 @@ func _fmt_bonus(id: String, tiers: int) -> String:
 		"earth":
 			return "+%d %% de dégâts" % int(round(v * 100))
 		"air":
-			return "+%d %% de chance de critique" % int(round(v * 100))
+			return "+%d %% de dégâts critiques" % int(round(v * 100))
 		"water":
 			return "+%d %% de butin" % int(round(v * 100))
 	return ""
@@ -669,12 +669,13 @@ func refresh() -> void:
 		(r["plus"] as Button).disabled = free < c
 		(r["minus"] as Button).disabled = pend <= 0
 	# résumé (avec les points en attente)
-	var hp := float(AD.V["player.max_hp"]) + Prog.level_hp() + Equip.stat("hp") + Pets.hp_bonus() + Prog.stat_tiers("fire", Settings.stat_points.get("fire", 0) + pending.get("fire", 0)) * float(Prog.stat_def("fire")["value"])
-	var dmg := 1.0 + Prog.stat_tiers("earth", Settings.stat_points.get("earth", 0) + pending.get("earth", 0)) * float(Prog.stat_def("earth")["value"])
-	var crit := float(AD.V["stats.crit_base"]) + Prog.stat_tiers("air", Settings.stat_points.get("air", 0) + pending.get("air", 0)) * float(Prog.stat_def("air")["value"])
-	var loot := 1.0 + Equip.stat("loot") / 100.0 + Prog.stat_tiers("water", Settings.stat_points.get("water", 0) + pending.get("water", 0)) * float(Prog.stat_def("water")["value"])
-	summary.text = "PV maximum : %d    ·    Dégâts : ×%.2f\nCoup critique : %d %% (dégâts ×%.1f)    ·    Butin : ×%.2f" % [
-		int(hp), dmg, int(round(crit * 100)), float(AD.V["stats.crit_mult"]), loot]
+	var hp := float(AD.V["player.max_hp"]) + Prog.level_hp() + Equip.stat("hp") + Pets.hp_bonus() + _tiers("fire") * float(Prog.stat_def("fire")["value"])
+	var dmg := 1.0 + _tiers("earth") * float(Prog.stat_def("earth")["value"])
+	var crit := Prog.crit_chance()
+	var cmult := float(AD.V["stats.crit_mult"]) + _tiers("air") * float(Prog.stat_def("air")["value"]) + Equip.stat("crit_dmg") / 100.0
+	var loot := 1.0 + Equip.stat("loot") / 100.0 + _tiers("water") * float(Prog.stat_def("water")["value"])
+	summary.text = "PV maximum : %d    ·    Dégâts : ×%.2f\nCoup critique : %s %% (dégâts %d %%)    ·    Butin : ×%.2f" % [
+		int(hp), dmg, _n(crit * 100.0, 1), int(round(cmult * 100.0)), loot]
 	validate_b.disabled = _pending_total() <= 0
 	cancel_b.disabled = _pending_total() <= 0
 	_refresh_equipment()
@@ -870,8 +871,8 @@ static func _eq_split(key: String) -> Array:
 
 
 ## Points (validés + en attente) d'un élément, en paliers.
-func _tiers(id: String) -> int:
-	return Prog.stat_tiers(id, int(Settings.stat_points.get(id, 0)) + int(pending.get(id, 0)))
+func _tiers(id: String) -> int:   # + paliers apportés par l'équipement (st_fire...)
+	return Prog.stat_tiers(id, int(Settings.stat_points.get(id, 0)) + int(pending.get(id, 0))) + Prog.equip_tiers(id)
 
 
 static func _n(v: float, dec := 0) -> String:
@@ -948,10 +949,14 @@ func _fill_totals() -> void:
 	_tot_line("DÉGÂTS PAR BALLE", stat_color("flat_dmg"), _n(per_shot, 1),
 		[["fusil" if rf else "pistolet", _n(dbase)], ["PUISSANCE", "+" + _n(dpow)], ["FORCE", "+%s %%" % _n(force * 100.0)], ["munition", "+" + _n(ammo)],
 			["dommages fixes (objets)", "+" + _n(fd[0])], ["dommages fixes (panoplies)", "+" + _n(fd[1])]])
-	var crit := float(AD.V["stats.crit_base"]) + _tiers("air") * float(Prog.stat_def("air")["value"])
+	var cr := _eq_split("crit")
+	var crit: float = float(AD.V["stats.crit_base"]) + (cr[0] + cr[1]) / 100.0
 	_tot_line("COUP CRITIQUE", Color(1.0, 0.75, 0.4), "%s %%" % _n(crit * 100.0, 1),
-		[["base", "%s %%" % _n(float(AD.V["stats.crit_base"]) * 100.0, 1)], ["PRÉCISION", "+%s %%" % _n(_tiers("air") * float(Prog.stat_def("air")["value"]) * 100.0, 1)],
-			["dégâts du critique", "×" + _n(float(AD.V["stats.crit_mult"]), 1)]])
+		[["base", "%s %%" % _n(float(AD.V["stats.crit_base"]) * 100.0, 1)], ["objets", "+%s %%" % _n(cr[0], 1)], ["panoplies", "+%s %%" % _n(cr[1], 1)]])
+	var cd := _eq_split("crit_dmg")
+	var air_cd := _tiers("air") * float(Prog.stat_def("air")["value"]) * 100.0
+	_tot_line("DÉGÂTS CRITIQUES", Color(1.0, 0.6, 0.35), "%s %%" % _n(float(AD.V["stats.crit_mult"]) * 100.0 + air_cd + cd[0] + cd[1], 1),
+		[["base", "%s %%" % _n(float(AD.V["stats.crit_mult"]) * 100.0)], ["PRÉCISION", "+%s %%" % _n(air_cd, 1)], ["objets", "+%s %%" % _n(cd[0], 1)], ["panoplies", "+%s %%" % _n(cd[1], 1)]])
 	var ps := _eq_split("poison")
 	_tot_line("EMPOISONNEMENT", stat_color("poison"), "%s %%" % _n(ps[0] + ps[1], 1), [["objets", "+%s %%" % _n(ps[0], 1)], ["panoplies", "+%s %%" % _n(ps[1], 1)]])
 	# --- défense

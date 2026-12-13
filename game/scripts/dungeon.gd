@@ -1,5 +1,14 @@
 extends Node
-## Donjon « LE DOMAINE DE LA RONCE » (classeur, onglet « Donjon »).
+## Donjons (classeur, onglet « Donjon ») : un seul contrôleur (main.dungeon_ctl), un donjon actif à la fois (did).
+##  - « ronce » : LE DOMAINE DE LA RONCE (Ronceux, maître : Ronceux alpha) — détaillé ci-dessous ;
+##  - « boar » : LA BAUGE DU GRAND SANGLIER (sangliers, clé de la bauge, réglages dg_boar.*) ;
+##  - « champi » : LA CHAMPIGNONNIÈRE PROFONDE (champignards par groupes, clé mycélienne, dg_champi.*) ;
+##  - « wolf » : L'ANTRE DU GRAND MÉCHANT LOUP (quête « Sauver les villageois », sans clé, une seule salle : PLAN_LAIR).
+##    1re rencontre : le loup est invulnérable, enrage et nous tue (mort scénarisée : main.scripted_death, pas de
+##    perte de réputation) ; 2e rencontre (balles en argent) : vulnérable, appelle des loups.
+## Entrées : lieux « dg_gate » de pois.gd (sauf la ronce : arche du Grand Arbre Mort). Ambiance : THEMES.
+## Progression : Settings.dungeon_run (ronce, clé de sauvegarde historique) et Settings.dungeon_runs[id] (autres).
+## --- Domaine de la ronce :
 ##  - Entrée : une arche de ronces au portail rouge, près du Grand Arbre Mort (pois.gd, lieu « arbre ») ;
 ##    on y entre avec une CLÉ DE RONCE (consommée : dungeon.key_cost).
 ##  - Le donjon est construit loin du monde (ORIGIN) : un plan en grille (PLAN) de salles et de couloirs,
@@ -21,13 +30,54 @@ const AD = preload("res://scripts/adventure_data.gd")
 const Items = preload("res://scripts/items.gd")
 const Nature = preload("res://scripts/nature.gd")
 const BrambleScript = preload("res://scripts/creature_bramble.gd")
+const BeastScript = preload("res://scripts/creature_beast.gd")
+const ChampiScript = preload("res://scripts/creature_champignard.gd")
+const NQ = preload("res://scripts/npc_quests.gd")
 
 const ORIGIN := Vector3(5000.0, 0.0, 5000.0)   # coin du plan (loin du monde : x > X_MIN)
 const X_MIN := 4000.0
 const FLOOR_Y := 0.0
 const WALL_Y := -20.0                          # « sol » d'une case de mur (infranchissable pour les créatures)
 const WALL_H := 6.0
-const QUEST := "infiltrer_ronce"
+## Définition des donjons : p = préfixe des réglages du classeur, key = clé d'entrée, quest = quête secondaire
+## remplie par le maître, mob = monstres, mobs = nom au pluriel, lair = plan de l'antre (une salle).
+const DEFS := {
+	"ronce": {"p": "dungeon.", "key": "key_ronce", "quest": "infiltrer_ronce", "mob": "bramble", "mobs": "Ronceux",
+		"place": "LE GRAND ARBRE MORT", "key_name": "CLÉ DE RONCE"},
+	"boar": {"p": "dg_boar.", "key": "key_boar", "quest": "infiltrer_bauge", "mob": "boar", "mobs": "Sangliers",
+		"place": "LE BOURBIER DES SANGLIERS", "key_name": "CLÉ DE LA BAUGE"},
+	"champi": {"p": "dg_champi.", "key": "key_champi", "quest": "infiltrer_champi", "mob": "champi", "mobs": "Champignards",
+		"place": "LA ZONE AUX CHAMPIGNONS", "key_name": "CLÉ MYCÉLIENNE"},
+	"wolf": {"p": "dg_wolf.", "key": "", "quest": "", "mob": "wolf", "mobs": "Loups", "place": "LES COLLINES DES LOUPS",
+		"key_name": "", "lair": true},
+}
+const IDS := ["ronce", "boar", "champi", "wolf"]
+## Ambiance : lumières (salles, torches, flammes), fond / brouillard / ambiante, décor des murs.
+const THEMES := {
+	"ronce": {"room": Color(1.0, 0.25, 0.15), "hall": Color(1.0, 0.6, 0.4), "torch": Color(1.0, 0.55, 0.25), "flame": Color(1.0, 0.62, 0.22),
+		"portal": Color(1.0, 0.55, 0.3), "bg": Color(0.025, 0.01, 0.02), "fog": Color(0.06, 0.035, 0.045), "amb": Color(0.42, 0.3, 0.36),
+		"vine": Color(0.2, 0.08, 0.09), "thorn": Color(0.12, 0.04, 0.05), "glow": Color(0.6, 0.06, 0.03), "tiles": true, "banners": true},
+	"boar": {"room": Color(1.0, 0.6, 0.25), "hall": Color(1.0, 0.75, 0.45), "torch": Color(1.0, 0.65, 0.3), "flame": Color(1.0, 0.7, 0.3),
+		"portal": Color(1.0, 0.8, 0.35), "bg": Color(0.03, 0.02, 0.01), "fog": Color(0.07, 0.05, 0.03), "amb": Color(0.45, 0.36, 0.26),
+		"vine": Color(0.3, 0.2, 0.1), "thorn": Color(0.26, 0.17, 0.08), "glow": Color(0.0, 0.0, 0.0), "tiles": false, "mud": true},
+	"champi": {"room": Color(0.45, 0.4, 1.0), "hall": Color(0.4, 0.9, 1.0), "torch": Color(0.35, 0.9, 1.0), "flame": Color(0.45, 1.0, 0.95),
+		"portal": Color(0.5, 0.95, 1.0), "bg": Color(0.015, 0.01, 0.03), "fog": Color(0.04, 0.03, 0.07), "amb": Color(0.32, 0.3, 0.45),
+		"vine": Color(0.85, 0.82, 0.75), "thorn": Color(0.5, 0.3, 0.7), "glow": Color(0.3, 0.8, 1.0), "tiles": false, "shrooms": true},
+	"wolf": {"room": Color(0.5, 0.65, 1.0), "hall": Color(0.6, 0.75, 1.0), "torch": Color(0.55, 0.7, 1.0), "flame": Color(0.7, 0.85, 1.0),
+		"portal": Color(0.6, 0.8, 1.0), "bg": Color(0.01, 0.015, 0.03), "fog": Color(0.03, 0.04, 0.06), "amb": Color(0.3, 0.34, 0.45),
+		"vine": Color(0.18, 0.16, 0.14), "thorn": Color(0.85, 0.82, 0.74), "glow": Color(0.0, 0.0, 0.0), "tiles": false, "bones": true},
+}
+## Antre du loup : entrée, un couloir, une grande salle fermée par une porte (la seule ouverture).
+const PLAN_LAIR := [
+	"######################",
+	"#EEEE#################",
+	"#EEEE.....BBBBBBBBB###",
+	"#EEEE#####BBBBBBBBB###",
+	"##########BBBBBBBBB###",
+	"##########BBBBBBBBB###",
+	"##########BBBBBBBBB###",
+	"######################",
+]
 ## # mur · . couloir · E entrée · 1 à 5 salles de Ronceux · B salle du maître
 const PLAN := [
 	"##############################",
@@ -53,6 +103,13 @@ const PLAN := [
 
 var main
 var active := false
+var did := "ronce"               # donjon actif (ou dernier construit)
+var plan: Array = PLAN
+var theme: Dictionary = THEMES["ronce"]
+var phase := 2                   # antre du loup : 1 = 1re rencontre (invulnérable), 2 = combat réel
+var enraged := false
+var _enrage_t := 0.0
+var _wolf_light: OmniLight3D = null
 var root: Node3D                 # le donjon construit (null dehors)
 var boss: Node3D = null
 var boss_dead := false
@@ -61,7 +118,7 @@ var cell: float = AD.V["dungeon.cell"]
 var _env: Environment = null
 var _env_saved := {}
 var _boss_announced := false
-const ROOMS := ["1", "2", "3", "4", "5", "B"]
+var ROOMS: Array = ["1", "2", "3", "4", "5", "B"]
 var cleared := 0                 # salles libérées dans cette course
 var fight := ""                  # salle en cours de combat ("" : aucune)
 var to_spawn := 0                # Ronceux encore à faire apparaître dans la salle
@@ -78,9 +135,9 @@ var closed_cells := {}           # case de couloir derrière une porte fermée -
 # ------------------------------------------------------------------ plan
 
 func _ch(cx: int, cz: int) -> String:
-	if cz < 0 or cz >= PLAN.size() or cx < 0 or cx >= String(PLAN[cz]).length():
+	if cz < 0 or cz >= plan.size() or cx < 0 or cx >= String(plan[cz]).length():
 		return "#"
-	return String(PLAN[cz])[cx]
+	return String(plan[cz])[cx]
 
 
 func _is_floor(cx: int, cz: int) -> bool:
@@ -108,8 +165,8 @@ func contains(x: float, _z: float) -> bool:
 ## Cases d'une salle ('1'..'5', 'E', 'B').
 func room_cells(tag: String) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for cz in PLAN.size():
-		for cx in String(PLAN[cz]).length():
+	for cz in plan.size():
+		for cx in String(plan[cz]).length():
 			if _ch(cx, cz) == tag:
 				out.append(Vector2i(cx, cz))
 	return out
@@ -123,15 +180,38 @@ func room_center(tag: String) -> Vector3:
 	return sum / maxf(1.0, cs.size())
 
 
+# ------------------------------------------------------------------ réglages
+
+## Réglage du donjon `id` (actif par défaut) : préfixe du classeur ; ronce : maître et renforts en alpha.*.
+func V(k: String, id := "") -> Variant:
+	if id == "":
+		id = did
+	if id == "ronce":
+		if k == "boss_name":
+			return AD.V["alpha.name"]
+		if k.begins_with("add") and AD.V.has("alpha." + k):
+			return AD.V["alpha." + k]
+		if k == "add_lv":
+			return 1
+		if k in ["group_min", "group_max"]:
+			return 1
+	var key: String = String(DEFS[id]["p"]) + k
+	return AD.V.get(key, 0)
+
+
+func dname(id := "") -> String:
+	return String(V("name", id))
+
+
 # ------------------------------------------------------------------ entrée / sortie
 
-func entrance() -> Vector3:
-	var x: float = AD.V["dungeon.entrance_x"]
-	var z: float = AD.V["dungeon.entrance_z"]
+func entrance(id := "") -> Vector3:
+	var x: float = float(V("entrance_x", id))
+	var z: float = float(V("entrance_z", id))
 	return Vector3(x, main.stream.ground_y(x, z) if main and main.stream else 0.0, z)
 
 
-## Où l'on ressort (et où la sauvegarde nous remet) : devant l'arche, côté stèle.
+## Où l'on ressort (et où la sauvegarde nous remet) : devant l'entrée, côté stèle.
 func exit_spot() -> Vector3:
 	var e := entrance()
 	var away := Vector3(2.0 - e.x, 0, 2.0 - e.z).normalized()
@@ -140,7 +220,7 @@ func exit_spot() -> Vector3:
 	return p
 
 
-## Message d'interaction (main.gd, chaque image) : entrée près de l'arche, sorties dans le donjon.
+## Message d'interaction (main.gd, chaque image) : entrée près d'une porte de donjon, sorties dans le donjon.
 func prompt(p) -> String:
 	var act: bool = Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked()
 	if active:
@@ -150,51 +230,103 @@ func prompt(p) -> String:
 					leave(p)
 				return "[E / X] " + String(ex[1])
 		return ""
-	var e := entrance()
-	if Vector2(p.global_position.x - e.x, p.global_position.z - e.z).length() > 4.5:
-		return ""
-	var keys: int = Items.count(p, "key_ronce")
-	var cost := int(AD.V["dungeon.key_cost"])
-	if has_run():
-		var n := int(Settings.dungeon_run.get("cleared", 0))
+	for id in IDS:
+		var e := entrance(id)
+		if Vector2(p.global_position.x - e.x, p.global_position.z - e.z).length() <= 4.5:
+			return _gate_prompt(p, id, act)
+	return ""
+
+
+func _gate_prompt(p, id: String, act: bool) -> String:
+	var nm := dname(id)
+	if DEFS[id].get("lair", false):
+		return _lair_prompt(p, id, act)
+	var key: String = DEFS[id]["key"]
+	var kname: String = DEFS[id]["key_name"]
+	var keys: int = Items.count(p, key)
+	var cost := int(V("key_cost", id))
+	if has_run(id):
+		var n := int(run_of(id).get("cleared", 0))
 		if act and not p.hud.confirm_panel.visible:
-			p.hud.choice(String(AD.V["dungeon.name"]),
-				"Ta progression est gardée : %d salle%s libérée%s sur %d.\nREPRENDRE : sans clé, là où tu t'étais arrêté.\nRECOMMENCER : tout depuis le début, contre une clé de ronce (tu en as %d)." % [n, "s" if n > 1 else "", "s" if n > 1 else "", ROOMS.size(), keys],
-				"REPRENDRE (SALLE %d)" % mini(n + 1, ROOMS.size()), "RECOMMENCER (1 CLÉ)",
-				func(): enter(p, true),
+			p.hud.choice(nm,
+				"Ta progression est gardée : %d salle%s libérée%s sur %d.\nREPRENDRE : sans clé, là où tu t'étais arrêté.\nRECOMMENCER : tout depuis le début, contre une %s (tu en as %d)." % [n, "s" if n > 1 else "", "s" if n > 1 else "", ROOMS.size(), kname.to_lower(), keys],
+				"REPRENDRE (SALLE %d)" % mini(n + 1, 6), "RECOMMENCER (1 CLÉ)",
+				func(): enter(p, true, id),
 				func():
 					if keys < maxi(1, cost):
-						p.hud.show_center("IL TE FAUT UNE CLÉ", "Recommencer demande une CLÉ DE RONCE (création à la sphère).", 3.0)
+						p.hud.show_center("IL TE FAUT UNE CLÉ", "Recommencer demande une %s (table de création, ou quête de la sphère)." % kname, 3.0)
 					else:
-						enter(p, false))
-		return "[E / X] %s : REPRENDRE ou RECOMMENCER" % String(AD.V["dungeon.name"])
+						enter(p, false, id))
+		return "[E / X] %s : REPRENDRE ou RECOMMENCER" % nm
 	if keys < maxi(1, cost):
 		if act:
-			p.hud.show_center("LE PASSAGE EST SCELLÉ", "Il faut une CLÉ DE RONCE (création à la sphère, ou quête de la sphère).", 3.0)
+			p.hud.show_center("LE PASSAGE EST SCELLÉ", "Il faut une %s (table de création, ou quête de la sphère)." % kname, 3.0)
 			Sfx.play("hit", -6.0, 0.6)
-		return "[E / X] %s   ·   clé de ronce requise" % String(AD.V["dungeon.name"])
+		return "[E / X] %s   ·   %s requise" % [nm, kname.to_lower()]
 	if act:
-		enter(p)
-	return "[E / X] ENTRER : %s   (clé de ronce : %d)" % [String(AD.V["dungeon.name"]), keys]
+		enter(p, false, id)
+	return "[E / X] ENTRER : %s   (%s : %d)" % [nm, kname.to_lower(), keys]
+
+
+## Antre du loup : entrée selon l'étape de la quête « Sauver les villageois ».
+func _lair_prompt(p, id: String, act: bool) -> String:
+	var nm := dname(id)
+	var ph := NQ.wolf_lair_phase(p)
+	if ph == 0:
+		if act:
+			p.hud.show_center(nm, NQ.wolf_lair_block(p), 3.5)
+		return "[E / X] %s" % nm
+	if act:
+		enter(p, false, id)
+	return "[E / X] ENTRER : %s" % nm
+
+
+## Progression gardée du donjon (ronce : Settings.dungeon_run ; autres : Settings.dungeon_runs[id]).
+func run_of(id := "") -> Dictionary:
+	if id == "":
+		id = did
+	if id == "ronce":
+		return Settings.dungeon_run
+	return Settings.dungeon_runs.get(id, {})
+
+
+func _set_run(d: Dictionary) -> void:
+	if did == "ronce":
+		Settings.dungeon_run = d
+	elif DEFS[did].get("lair", false):
+		pass   # antre : rien à reprendre
+	elif d.is_empty():
+		Settings.dungeon_runs.erase(did)
+	else:
+		Settings.dungeon_runs[did] = d
 
 
 ## Course en cours (progression sauvegardée) ?
-func has_run() -> bool:
-	return Settings.dungeon_run.has("cleared")
+func has_run(id := "") -> bool:
+	return run_of(id).has("cleared")
 
 
 ## resume : reprendre la course sauvegardée (sans clé) ; sinon nouvelle course (clé consommée).
-func enter(p, resume := false) -> void:
+func enter(p, resume := false, id := "") -> void:
 	if active:
 		return
+	if id != "":
+		did = id
+	var lair: bool = DEFS[did].get("lair", false)
+	plan = PLAN_LAIR if lair else PLAN
+	ROOMS = ["B"] if lair else ["1", "2", "3", "4", "5", "B"]
+	theme = THEMES[did]
+	phase = NQ.wolf_lair_phase(p) if lair else 2
+	enraged = false
+	_enrage_t = 0.0
 	if resume and has_run():
-		cleared = clampi(int(Settings.dungeon_run["cleared"]), 0, ROOMS.size() - 1)
+		cleared = clampi(int(run_of()["cleared"]), 0, ROOMS.size() - 1)
 	else:
-		var cost := int(AD.V["dungeon.key_cost"])
-		if cost > 0:
-			Items.add(p, "key_ronce", -cost)
+		var cost := int(V("key_cost"))
+		if cost > 0 and DEFS[did]["key"] != "":
+			Items.add(p, DEFS[did]["key"], -cost)
 		cleared = 0
-	Settings.dungeon_run = {"cleared": cleared}
+	_set_run({"cleared": cleared})
 	main.stream.dungeon = self   # avant la construction : les monstres se posent sur le sol du donjon
 	_build()
 	active = true
@@ -206,7 +338,10 @@ func enter(p, resume := false) -> void:
 	p.rotation.y = -PI * 0.5      # regard vers +X : le premier couloir
 	_set_mood(true)
 	Sfx.play("coin", -4.0, 0.5)
-	p.hud.flash_message(("Reprise : salle %d" % (cleared + 1)) if cleared > 0 else "Les ronces se referment derrière toi...")
+	var msg := "Reprise : salle %d" % (cleared + 1) if cleared > 0 else "Les portes se referment derrière toi..."
+	if lair:
+		msg = "Une odeur de fauve... quelque chose respire, au fond." if phase == 1 else "Cette fois, tes balles sont en argent."
+	p.hud.flash_message(msg)
 	if main.has_method("save_now"):
 		main.save_now()
 
@@ -224,7 +359,7 @@ func leave(p, to_stele := false) -> void:
 	p.velocity = Vector3.ZERO
 	var e := entrance()
 	p.rotation.y = atan2(spot.x - e.x, spot.z - e.z)
-	p.hud.show_center("LE GRAND ARBRE MORT", "Tu ressors du Domaine de la ronce.", 2.5)
+	p.hud.show_center(String(DEFS[did]["place"]), "Tu ressors : %s." % dname().to_lower(), 2.5)
 	if main.has_method("save_now"):
 		main.save_now()
 
@@ -232,6 +367,8 @@ func leave(p, to_stele := false) -> void:
 ## Referme le donjon (sortie, mort).
 func close() -> void:
 	active = false
+	if main and main.get("scripted_death") != null and not (main.players.size() > 0 and main.players[0].dead):
+		main.scripted_death = false
 	if main and main.stream:
 		main.stream.dungeon = null
 	if root:
@@ -243,6 +380,7 @@ func close() -> void:
 	closed_cells.clear()
 	mobs.clear()
 	fight = ""
+	_wolf_light = null
 	_set_mood(false)
 
 
@@ -260,9 +398,9 @@ func _build() -> void:
 	var body := StaticBody3D.new()
 	root.add_child(body)
 	var w := 0
-	for row in PLAN:
+	for row in plan:
 		w = maxi(w, String(row).length())
-	var size := Vector3(w * cell, 1.0, PLAN.size() * cell)
+	var size := Vector3(w * cell, 1.0, plan.size() * cell)
 	# sol : un seul plateau de collision ; dalles KayKit (salles) et terre battue (couloirs)
 	var floor_cs := CollisionShape3D.new()
 	var fb := BoxShape3D.new()
@@ -273,16 +411,16 @@ func _build() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
 	var k := cell / 4.0                     # pièces KayKit : 4 m -> une case
-	for cz in PLAN.size():
+	for cz in plan.size():
 		for cx in w:
 			if not _is_floor(cx, cz):
 				continue
 			var corridor := _ch(cx, cz) == "."
-			var tile := ("floor_dirt_large_rocky" if rng.randf() < 0.3 else "floor_dirt_large") if corridor \
+			var tile := ("floor_dirt_large_rocky" if rng.randf() < 0.3 else "floor_dirt_large") if corridor or not theme.get("tiles", false) \
 				else ("floor_tile_large_rocks" if rng.randf() < 0.22 else "floor_tile_large")
 			_put(tile, cell_center(cx, cz) + Vector3(0, -0.07, 0), rng.randi_range(0, 3) * PI * 0.5, k)
 	# murs de collision : cases de mur qui touchent le sol, regroupées par rangées
-	for cz in PLAN.size():
+	for cz in plan.size():
 		var cx := 0
 		while cx < w:
 			if _is_floor(cx, cz) or not _borders_floor(cx, cz):
@@ -301,8 +439,10 @@ func _build() -> void:
 	# murs de pierre (une pièce par bord sol / mur, face au sol), torches, bannières, ronces grimpantes
 	var vine_xf: Array = []
 	var thorn_xf: Array = []
+	var shroom_xf: Array = []     # champignonnière : [position, taille]
+	var bone_xf: Array = []       # antre du loup : os au pied des murs
 	var torch_i := 0
-	for cz in PLAN.size():
+	for cz in plan.size():
 		for cx in w:
 			if not _is_floor(cx, cz):
 				continue
@@ -330,20 +470,24 @@ func _build() -> void:
 					var tp := edge + Vector3(0, 2.7, 0)
 					_put("torch_mounted", tp, yaw, 1.15)
 					_torch_light(tp - dv * 0.75 + Vector3(0, 0.75, 0))
-				elif tag != "." and rng.randf() < 0.35:
+				elif tag != "." and theme.get("banners", false) and rng.randf() < 0.35:
 					_put(["banner_patternA_red", "banner_thin_red", "banner_triple_red"][rng.randi() % 3], wc, yaw, k * 0.95)
-				# ronces qui grimpent sur la pierre
-				if rng.randf() < 0.75:
+				elif tag != "." and theme.get("shrooms", false) and rng.randf() < 0.5:
+					shroom_xf.append([edge - dv * 0.8 + side * rng.randf_range(-0.35, 0.35) * cell, rng.randf_range(0.6, 1.6)])
+				elif tag != "." and theme.get("bones", false) and rng.randf() < 0.45:
+					bone_xf.append(edge - dv * rng.randf_range(0.8, 2.0) + side * rng.randf_range(-0.4, 0.4) * cell)
+				# ronces (racines, filaments de mycélium, racines sèches) qui grimpent sur la pierre
+				if rng.randf() < (0.75 if did == "ronce" else 0.45):
 					var vc := edge - dv * 0.12 + side * rng.randf_range(-0.3, 0.3) * cell + Vector3(0, rng.randf_range(0.8, WALL_H * 0.55), 0)
 					var ang := rng.randf_range(0.4, 1.1) * (1.0 if rng.randf() < 0.5 else -1.0)
 					var axis := (side * sin(ang) + Vector3.UP * cos(ang)).normalized()
 					vine_xf.append(_thorn_xform(vc - axis * cell * 0.65, axis, 1.0))
-					for t in 4:
+					for t in (4 if did in ["ronce", "boar"] else 0):
 						var tp2 := vc + axis * rng.randf_range(-2.0, 2.0) - dv * 0.2
 						var out := (-dv + Vector3(0, rng.randf_range(-0.3, 0.5), 0) + side * rng.randf_range(-0.4, 0.4)).normalized()
 						thorn_xf.append(_thorn_xform(tp2, out, rng.randf_range(0.35, 0.7)))
 	# piliers aux sommets de la grille qui séparent deux bords de mur
-	for vz in PLAN.size() + 1:
+	for vz in plan.size() + 1:
 		for vx in w + 1:
 			var fl := 0
 			var wl := 0
@@ -360,6 +504,7 @@ func _build() -> void:
 	_flush()
 	_thorns(thorn_xf)
 	_vines(vine_xf)
+	_theme_decor(rng, shroom_xf, bone_xf)
 	_lights()
 	_portals()
 	_doors()
@@ -425,7 +570,7 @@ func _torch_light(pos: Vector3) -> void:
 	fl.mesh = sm
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1.0, 0.62, 0.22)
+	m.albedo_color = theme["flame"]
 	fl.material_override = m
 	fl.position = pos + Vector3(0, -0.15, 0)
 	root.add_child(fl)
@@ -433,7 +578,7 @@ func _torch_light(pos: Vector3) -> void:
 		return
 	n_lights += 1
 	var li := OmniLight3D.new()
-	li.light_color = Color(1.0, 0.55, 0.25)
+	li.light_color = theme["torch"]
 	li.light_energy = 1.5
 	li.omni_range = 10.0
 	li.omni_attenuation = 1.4
@@ -448,7 +593,7 @@ func _torch_light(pos: Vector3) -> void:
 func _props(rng: RandomNumberGenerator, body: StaticBody3D, w: int) -> void:
 	var kinds := [["barrel_large", Vector3(1.6, 2.0, 1.6)], ["crates_stacked", Vector3(2.0, 2.1, 2.0)], ["keg", Vector3(1.4, 1.4, 1.4)],
 		["rubble_half", Vector3.ZERO], ["sword_shield_broken", Vector3.ZERO], ["rubble_large", Vector3.ZERO]]
-	for tag in ["E", "1", "2", "3", "4", "5", "B"]:
+	for tag in ["E"] + ROOMS:
 		var cs := room_cells(tag)
 		var edge_cells: Array[Vector2i] = []
 		for c in cs:
@@ -506,10 +651,10 @@ func _thorns(xs: Array) -> void:
 	cone.radial_segments = 5
 	cone.rings = 1
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.12, 0.04, 0.05)
+	m.albedo_color = theme["thorn"]
 	m.roughness = 0.6
-	m.emission_enabled = true
-	m.emission = Color(0.6, 0.06, 0.03)
+	m.emission_enabled = theme["glow"] != Color(0, 0, 0)
+	m.emission = theme["glow"]
 	m.emission_energy_multiplier = 0.5
 	cone.material = m
 	mm.mesh = cone
@@ -533,8 +678,15 @@ func _vines(xs: Array) -> void:
 	cyl.rings = 1
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load("res://assets/nature/PineTree_Bark.png")
-	m.albedo_color = Color(0.2, 0.08, 0.09)
+	m.albedo_color = theme["vine"]
 	m.roughness = 0.9
+	if theme.get("shrooms", false):   # filaments de mycélium : pâles, légèrement lumineux
+		m.albedo_texture = null
+		m.emission_enabled = true
+		m.emission = Color(0.25, 0.55, 0.6)
+		m.emission_energy_multiplier = 0.35
+		cyl.top_radius = 0.06
+		cyl.bottom_radius = 0.09
 	cyl.material = m
 	mm.mesh = cyl
 	mm.instance_count = xs.size()
@@ -546,11 +698,11 @@ func _vines(xs: Array) -> void:
 	root.add_child(mi)
 
 
-## Lumière d'appoint rouge au centre de chaque salle (plus forte chez le maître).
+## Lumière d'appoint au centre de chaque salle (couleur du thème ; plus forte chez le maître).
 func _lights() -> void:
-	for tag in ["E", "1", "2", "3", "4", "5", "B"]:
+	for tag in ["E"] + ROOMS:
 		var li := OmniLight3D.new()
-		li.light_color = Color(1.0, 0.25, 0.15) if not tag in ["E", "B"] else Color(1.0, 0.6, 0.4)
+		li.light_color = theme["room"] if not tag in ["E", "B"] else theme["hall"]
 		li.light_energy = 1.3 if tag == "B" else 0.8
 		li.omni_range = 26.0 if tag == "B" else 18.0
 		li.position = room_center(tag) + Vector3(0, 5.0, 0)
@@ -560,8 +712,8 @@ func _lights() -> void:
 ## Portails de sortie : salle d'entrée (renoncer) ; salle du maître (après sa défaite).
 func _portals() -> void:
 	var e := room_center("E") + Vector3(-6.0, 0, 0)
-	root.add_child(_portal(e, Color(1.0, 0.55, 0.3)))
-	exits.append([e, "QUITTER LE DOMAINE"])
+	root.add_child(_portal(e, theme["portal"]))
+	exits.append([e, "QUITTER : " + dname()])
 
 
 func _portal(pos: Vector3, col: Color) -> Node3D:
@@ -715,27 +867,73 @@ func _spawn_boss() -> void:
 	if cleared >= ROOMS.size():
 		return
 	var bc := room_center("B") + Vector3(cell * 2.5, 0, 0)
-	boss = main.stream._add_creature(root, BrambleScript, bc, {"alpha": true})
+	match String(DEFS[did]["mob"]):
+		"bramble":
+			boss = main.stream._add_creature(root, BrambleScript, bc, {"alpha": true})
+		"champi":
+			boss = main.stream._add_creature(root, ChampiScript, bc, {"level": int(V("boss_level")), "boss_scale": float(V("boss_scale")),
+				"boss_hp": float(V("boss_hp")), "boss_name": String(V("boss_name")), "group": {}})
+		_:
+			boss = main.stream._add_creature(root, BeastScript, bc, {"kind": String(DEFS[did]["mob"]), "level": int(V("boss_level")),
+				"boss_scale": float(V("boss_scale")), "boss_hp": float(V("boss_hp")), "boss_name": String(V("boss_name")),
+				"invulnerable": phase == 1})
 	boss.slain.connect(_on_boss_slain)
 	boss.yaw = PI * 0.5   # face à l'entrée de la salle (-X)
 
 
-## Un Ronceux apparaît dans la salle, à l'écart du joueur (gerbe d'épines).
-func _spawn_in(tag: String, lv: int, p) -> void:
+## Une créature du donjon apparaît dans la salle, à l'écart du joueur (gerbe d'épines / de terre / de spores).
+func _spawn_in(tag: String, lv: int, p, group := {}, near := Vector3.INF) -> void:
+	var pos := near
+	if near == Vector3.INF:
+		var cs := room_cells(tag)
+		cs.shuffle()
+		var pick := cs[0]
+		for c in cs:
+			var d := cell_center(c.x, c.y).distance_to(p.global_position)
+			if d > 8.0 and d < 20.0:
+				pick = c
+				break
+		pos = cell_center(pick.x, pick.y)
+	pos += Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
+	var m: Node3D
+	var col := Color(0.75, 0.12, 0.08)
+	match String(DEFS[did]["mob"]):
+		"bramble":
+			m = main.stream._add_creature(root, BrambleScript, pos, {"level": lv})
+		"champi":
+			m = main.stream._add_creature(root, ChampiScript, pos, {"level": lv, "group": group})
+			col = Color(0.5, 0.85, 1.0)
+		_:
+			m = main.stream._add_creature(root, BeastScript, pos, {"kind": String(DEFS[did]["mob"]), "level": lv})
+			col = Color(0.45, 0.32, 0.2) if did == "boar" else Color(0.6, 0.7, 0.9)
+	mobs.append(m)
+	if m.has_method("_alert"):
+		m.call_deferred("_alert", p)   # tout de suite en chasse (un champignard ne dort pas ici)
+	if main.has_method("spawn_impact"):
+		main.spawn_impact(pos + Vector3(0, 0.3, 0), Vector3.UP, col, 16, 1.4)
+	Sfx.play_3d("hit", pos, -2.0, 0.55)
+
+
+## Un groupe (champignards : group_min à group_max ensemble, alertés ensemble) ou un seul monstre.
+func _spawn_wave(tag: String, lv: int, p) -> int:
+	var gmin := maxi(1, int(V("group_min")))
+	var gmax := maxi(gmin, int(V("group_max")))
+	var n := mini(randi_range(gmin, gmax), to_spawn)
+	if n <= 1:
+		_spawn_in(tag, lv, p)
+		return 1
 	var cs := room_cells(tag)
 	cs.shuffle()
-	var pick := cs[0]
+	var at := cell_center(cs[0].x, cs[0].y)
 	for c in cs:
 		var d := cell_center(c.x, c.y).distance_to(p.global_position)
-		if d > 8.0 and d < 20.0:
-			pick = c
+		if d > 10.0 and d < 22.0:
+			at = cell_center(c.x, c.y)
 			break
-	var pos := cell_center(pick.x, pick.y) + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
-	var m: Node3D = main.stream._add_creature(root, BrambleScript, pos, {"level": lv})
-	mobs.append(m)
-	if main.has_method("spawn_impact"):
-		main.spawn_impact(pos + Vector3(0, 0.3, 0), Vector3.UP, Color(0.75, 0.12, 0.08), 16, 1.4)
-	Sfx.play_3d("hit", pos, -2.0, 0.55)
+	var grp := {}
+	for i in n:
+		_spawn_in(tag, lv, p, grp, at + Vector3(cos(i * TAU / n), 0, sin(i * TAU / n)) * 2.2)
+	return n
 
 
 func _alive_mobs() -> int:
@@ -746,7 +944,7 @@ func _alive_mobs() -> int:
 	return n
 
 
-## Ronceux restants dans la salle en cours (à venir + en vie).
+## Monstres restants dans la salle en cours (à venir + en vie).
 func monsters_left() -> int:
 	if fight == "" or fight == "B":
 		return 0
@@ -760,9 +958,9 @@ func status_text() -> String:
 	if boss_dead:
 		return "Maître vaincu : prends le portail de sortie"
 	if fight == "B":
-		return "Salle du maître : terrasse le Ronceux alpha"
+		return "Salle du maître : terrasse %s" % String(V("boss_name")).to_lower()
 	if fight != "":
-		return "Salle %d / %d · Ronceux restants : %d" % [_room_index(fight) + 1, ROOMS.size(), monsters_left()]
+		return "Salle %d / %d · %s restants : %d" % [_room_index(fight) + 1, ROOMS.size(), DEFS[did]["mobs"], monsters_left()]
 	return "Salles libérées : %d / %d · avance vers la salle suivante" % [cleared, ROOMS.size()]
 
 
@@ -772,22 +970,29 @@ func _start_fight(tag: String, p) -> void:
 	_update_doors()
 	if tag == "B":
 		boss_t = 0.0
-		next_add = float(AD.V["alpha.add_first"])
-		add_lv = 1
+		next_add = float(V("add_first"))
+		add_lv = maxi(1, int(V("add_lv")))
 		_boss_announced = true
-		p.hud.show_center(String(AD.V["alpha.name"]), "Le maître du Domaine de la ronce · les portes se referment", 2.5)
+		var sub := "Le maître : %s · les portes se referment" % dname().to_lower()
+		if did == "wolf" and phase == 1:
+			main.scripted_death = true   # 1re rencontre : toute mort ici est scénarisée (sans pénalité)
+		if did == "wolf":
+			sub = "La porte claque derrière toi..." + ("" if phase == 1 else "  Vise-le avec tes balles en argent !")
+		p.hud.show_center(String(V("boss_name")), sub, 2.5)
+		if is_instance_valid(boss) and boss.has_method("_alert"):
+			boss._alert(p)
 		return
 	var i := _room_index(tag)
-	fight_lv = int(round(lerpf(float(AD.V["dungeon.lv_first"]), float(AD.V["dungeon.lv_last"]), i / 4.0)))
-	to_spawn = int(AD.V["dungeon.per_room"])
-	spawn_t = float(AD.V["dungeon.first_spawn"])
-	p.hud.show_center("SALLE %d" % (i + 1), "Les portes se referment : vaincs les Ronceux (niveau %d) pour passer." % fight_lv, 2.5)
+	fight_lv = int(round(lerpf(float(V("lv_first")), float(V("lv_last")), i / maxf(1.0, ROOMS.size() - 2.0))))
+	to_spawn = int(V("per_room"))
+	spawn_t = float(V("first_spawn"))
+	p.hud.show_center("SALLE %d" % (i + 1), "Les portes se referment : vaincs les %s (niveau %d) pour passer." % [String(DEFS[did]["mobs"]), fight_lv], 2.5)
 
 
 func _room_cleared(p) -> void:
 	cleared += 1
 	fight = ""
-	Settings.dungeon_run = {"cleared": cleared}
+	_set_run({"cleared": cleared})
 	_update_doors()
 	p.hud.show_center("SALLE LIBÉRÉE", "La porte vers la salle suivante s'ouvre.", 2.5)
 	Sfx.play("coin", -3.0, 0.9)
@@ -799,23 +1004,28 @@ func _on_boss_slain() -> void:
 	boss_dead = true
 	fight = ""
 	cleared = ROOMS.size()
-	Settings.dungeon_run = {}   # course terminée : la prochaine demande une clé
-	for m in mobs:   # les renforts se fanent
+	_set_run({})   # course terminée : la prochaine demande une clé
+	for m in mobs:   # les renforts disparaissent
 		if is_instance_valid(m) and not m.dead:
 			if main.has_method("spawn_impact"):
 				main.spawn_impact(m.global_position + Vector3(0, 0.6, 0), Vector3.UP, Color(0.4, 0.1, 0.08), 10, 1.0)
 			m.queue_free()
 	mobs.clear()
 	_update_doors()
-	if Settings.side_quests.get(QUEST, {}).get("state", "") == "active":
-		Settings.side_quests[QUEST]["state"] = "done"
+	var q: String = DEFS[did]["quest"]
+	var extra := ""
+	if q != "" and Settings.side_quests.get(q, {}).get("state", "") == "active":
+		Settings.side_quests[q]["state"] = "done"
+		extra = "\nRetourne à la sphère pour valider la quête."
+	if did == "wolf" and NQ.wolf_boss_slain():
+		extra = "\nRetourne voir la villageoise au hameau des collines."
 	var pos := room_center("B")
 	if root:
-		root.add_child(_portal(pos, Color(1.0, 0.75, 0.35)))
-	exits.append([pos, "SORTIR DU DOMAINE"])
+		root.add_child(_portal(pos, theme["portal"]))
+	exits.append([pos, "SORTIR : " + dname()])
 	var p = main.players[0] if main and not main.players.is_empty() else null
 	if p and p.hud:
-		p.hud.show_center("LE MAÎTRE DU DOMAINE EST VAINCU", "Un portail de sortie s'ouvre au centre de la salle." + ("\nRetourne à la sphère pour valider la quête." if Settings.side_quests.get(QUEST, {}).get("state", "") == "done" else ""), 4.0)
+		p.hud.show_center("%s EST VAINCU" % String(V("boss_name")), "Un portail de sortie s'ouvre au centre de la salle." + extra, 4.0)
 	Sfx.play("coin", -2.0, 0.8)
 	if main.has_method("save_now"):
 		main.save_now()
@@ -843,23 +1053,165 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(boss) or boss.dead:
 			return
 		boss_t += delta
-		if boss_t >= next_add:
-			if _alive_mobs() < int(AD.V["alpha.adds_max"]):
+		if did == "wolf" and phase == 1:
+			_wolf_phase1(p, delta)
+			return
+		if boss_t >= next_add and int(V("adds_max")) > 0:
+			if _alive_mobs() < int(V("adds_max")):
 				_spawn_in("B", add_lv, p)
-				add_lv = mini(add_lv + 1, int(AD.V["alpha.add_lv_max"]))
-				next_add += float(AD.V["alpha.add_every"])
+				add_lv = mini(add_lv + 1, maxi(1, int(V("add_lv_max"))))
+				next_add += float(V("add_every"))
 		return
 	if to_spawn > 0:
 		spawn_t -= delta
 		if spawn_t <= 0.0:
-			_spawn_in(fight, fight_lv, p)
-			to_spawn -= 1
-			spawn_t = float(AD.V["dungeon.spawn_delay"])
+			to_spawn -= _spawn_wave(fight, fight_lv, p)
+			spawn_t = float(V("spawn_delay"))
 	elif _alive_mobs() == 0:
 		_room_cleared(p)
 
 
-# ------------------------------------------------------------------ ambiance (brouillard rouge)
+## Antre, 1re rencontre : les balles ne font rien ; après wq.immune_hits tirs (ou wq.enrage_time s), le loup
+## enrage (il grandit, la salle rougit, il hurle) puis bondit sur le joueur : mort scénarisée, sans pénalité.
+func _wolf_phase1(p, delta: float) -> void:
+	if not enraged:
+		if int(boss.get("immune_hits")) >= int(AD.V["wq.immune_hits"]) or boss_t >= float(AD.V["wq.enrage_time"]):
+			enraged = true
+			_enrage_t = float(AD.V["wq.enrage_windup"])
+			p.hud.show_center("LE GRAND MÉCHANT LOUP ENRAGE", "Tes balles ne lui font rien...", 2.0)
+			Sfx.play_3d("equip", boss.global_position, 6.0, 0.3)
+			boss.set("state", "idle")
+			var pv: Node3D = boss.get("pivot")
+			if pv:
+				pv.create_tween().tween_property(pv, "scale", pv.scale * 1.35, _enrage_t * 0.8).set_trans(Tween.TRANS_BACK)
+			_wolf_light = OmniLight3D.new()
+			_wolf_light.light_color = Color(1.0, 0.15, 0.1)
+			_wolf_light.light_energy = 0.0
+			_wolf_light.omni_range = 30.0
+			_wolf_light.position = room_center("B") + Vector3(0, 6.0, 0)
+			root.add_child(_wolf_light)
+			_wolf_light.create_tween().tween_property(_wolf_light, "light_energy", 4.0, _enrage_t)
+		return
+	_enrage_t -= delta
+	var to: Vector3 = p.global_position - boss.global_position
+	to.y = 0.0
+	boss.set("yaw", atan2(-to.x, -to.z))
+	if _enrage_t > 0.0:
+		return
+	# bond : il atterrit sur le joueur
+	var land: Vector3 = p.global_position - to.normalized() * 1.2
+	boss.create_tween().tween_property(boss, "global_position", Vector3(land.x, boss.global_position.y, land.z), 0.25)
+	Sfx.play_3d("hit", p.global_position, 4.0, 0.4)
+	if main.has_method("spawn_impact"):
+		main.spawn_impact(p.global_position + Vector3(0, 1.0, 0), Vector3.UP, Color(0.7, 0.05, 0.05), 30, 1.6)
+	main.scripted_death = true
+	p.scripted_kill()
+	phase = 0   # plus rien (le donjon se referme à la mort)
+
+
+# ------------------------------------------------------------------ décor des thèmes
+
+## Champignonnière : champignons lumineux au pied des murs (et quelques lumières cyan) ; antre : os ;
+## bauge : flaques de boue.
+func _theme_decor(rng: RandomNumberGenerator, shrooms: Array, bones: Array) -> void:
+	if theme.get("shrooms", false):
+		var stem := CylinderMesh.new()
+		stem.top_radius = 0.09
+		stem.bottom_radius = 0.13
+		stem.height = 0.7
+		stem.radial_segments = 6
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = Color(0.85, 0.82, 0.75)
+		stem.material = sm
+		var cap := SphereMesh.new()
+		cap.radius = 0.38
+		cap.height = 0.38
+		cap.is_hemisphere = true
+		cap.radial_segments = 10
+		cap.rings = 4
+		var cm := StandardMaterial3D.new()
+		cm.albedo_color = Color(0.45, 0.25, 0.7)
+		cm.emission_enabled = true
+		cm.emission = Color(0.35, 0.85, 1.0)
+		cm.emission_energy_multiplier = 1.2
+		cap.material = cm
+		var sx: Array = []
+		var cx: Array = []
+		var lit := 0
+		for e in shrooms:
+			for j in 3:   # touffe de 3
+				var k: float = float(e[1]) * rng.randf_range(0.5, 1.0)
+				var at: Vector3 = e[0] + Vector3(rng.randf_range(-0.7, 0.7), 0, rng.randf_range(-0.7, 0.7))
+				var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * k)
+				sx.append(Transform3D(b, at + Vector3(0, 0.35 * k, 0)))
+				cx.append(Transform3D(b, at + Vector3(0, 0.68 * k, 0)))
+			if lit < 16 and rng.randf() < 0.4:
+				lit += 1
+				var li := OmniLight3D.new()
+				li.light_color = Color(0.35, 0.85, 1.0)
+				li.light_energy = 1.0
+				li.omni_range = 6.0
+				li.position = e[0] + Vector3(0, 1.0, 0)
+				root.add_child(li)
+		_mm(stem, sx)
+		_mm(cap, cx)
+	if theme.get("bones", false):
+		var bone := CapsuleMesh.new()
+		bone.radius = 0.07
+		bone.height = 0.9
+		var bm := StandardMaterial3D.new()
+		bm.albedo_color = Color(0.86, 0.83, 0.74)
+		bone.material = bm
+		var skull := SphereMesh.new()
+		skull.radius = 0.2
+		skull.height = 0.34
+		skull.material = bm
+		var bx: Array = []
+		var kx: Array = []
+		for at in bones:
+			for j in 4:
+				var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, PI * 0.5)
+				bx.append(Transform3D(b, at + Vector3(rng.randf_range(-0.6, 0.6), 0.07, rng.randf_range(-0.6, 0.6))))
+			if rng.randf() < 0.5:
+				kx.append(Transform3D(Basis(), at + Vector3(0, 0.15, 0)))
+		_mm(bone, bx)
+		_mm(skull, kx)
+	if theme.get("mud", false):
+		var disc := CylinderMesh.new()
+		disc.top_radius = 1.0
+		disc.bottom_radius = 1.0
+		disc.height = 0.04
+		var mm := StandardMaterial3D.new()
+		mm.albedo_color = Color(0.16, 0.11, 0.06)
+		mm.roughness = 0.15
+		disc.material = mm
+		var dx: Array = []
+		for tag in ROOMS:
+			var cs := room_cells(tag)
+			for i in 3:
+				var c: Vector2i = cs[rng.randi() % cs.size()]
+				var k := rng.randf_range(1.2, 2.4)
+				dx.append(Transform3D(Basis.from_scale(Vector3(k, 1.0, k * rng.randf_range(0.6, 1.0))).rotated(Vector3.UP, rng.randf() * TAU),
+					cell_center(c.x, c.y) + Vector3(0, 0.01, 0)))
+		_mm(disc, dx)
+
+
+func _mm(mesh: Mesh, xs: Array) -> void:
+	if xs.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xs.size()
+	for i in xs.size():
+		mm.set_instance_transform(i, xs[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+
+
+# ------------------------------------------------------------------ ambiance (brouillard aux couleurs du thème)
 
 func _set_mood(on: bool) -> void:
 	if _env == null:
@@ -876,12 +1228,12 @@ func _set_mood(on: bool) -> void:
 			"fs": _env.fog_sky_affect, "as": _env.ambient_light_source, "a": _env.ambient_light_color, "ae": _env.ambient_light_energy,
 			"vf": _env.volumetric_fog_enabled, "sun": suns.map(func(l): return [l, l.light_energy])}
 		_env.background_mode = Environment.BG_COLOR
-		_env.background_color = Color(0.025, 0.01, 0.02)
-		_env.fog_light_color = Color(0.06, 0.035, 0.045)
+		_env.background_color = theme["bg"]
+		_env.fog_light_color = theme["fog"]
 		_env.fog_density = 0.014
 		_env.fog_sky_affect = 1.0
 		_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		_env.ambient_light_color = Color(0.42, 0.3, 0.36)
+		_env.ambient_light_color = theme["amb"]
 		_env.ambient_light_energy = 0.55
 		_env.volumetric_fog_enabled = false
 		for l in suns:
