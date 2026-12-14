@@ -1473,8 +1473,8 @@ ws = sheet("Réputation", "RÉPUTATION", "Affichée dans le menu de la sphère. 
 r = section(ws, 4, "Rangs de réputation (lus par le jeu)")
 table_mark(ws, r, "reputation")
 header(ws, r, ["Rang", "Réputation requise", "Ce que ça apporte"])
-REP = [("INCONNU", 0, "Départ. Niveau 1."), ("VOYAGEUR", 100, "Niveau 2 : niveau max 10, améliorations du pistolet niveau 1"), ("AMI DE LA FORÊT", 300, "Niveau 3 : à définir"),
-       ("PROTECTEUR", 700, "Niveau 4 : à définir"), ("GARDIEN DES SPHÈRES", 1500, "Niveau 5 : améliorations du pistolet niveau 2 (dont les balles en argent)"), ("HÉROS DES SPHÈRES", 3000, "Niveau 6 : à définir")]
+REP = [("INCONNU", 0, "Départ. Niveau 1."), ("VOYAGEUR", 100, "Niveau 2 : niveau max 10, améliorations du pistolet niveau 1"), ("AMI DE LA FORÊT", 300, "Niveau 3 : niveau max 15 (provisoire)"),
+       ("PROTECTEUR", 700, "Niveau 4 : niveau max 20 (provisoire)"), ("GARDIEN DES SPHÈRES", 1500, "Niveau 5 : niveau max 21, améliorations du pistolet niveau 2 (dont les balles en argent)"), ("HÉROS DES SPHÈRES", 3000, "Niveau 6 : à définir")]
 for i, (n, need, eff) in enumerate(REP):
     row = r + 1 + i
     put(ws, row, 1, n, BLUE)
@@ -1498,16 +1498,21 @@ r = section(ws, r, "Offrande à la sphère : passage de rang (lu par le jeu)")
 table_mark(ws, r, "rankups")
 header(ws, r, ["Rang atteint", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2", "Ingrédient 3", "Quantité 3",
                "Récompense : niveau max d'expérience", "Récompense : améliorations d'armes (palier)"])
+# Progression graduelle : chaque passage ne demande que ce qu'on obtient avant le plafond de niveau du rang
+# en cours (récolte : écorce niveau 1, minerai niveau 10, fleur niveau 20 ; voir onglet Métiers).
+#  - AMI DE LA FORÊT (joueur ≤ 10) : récolte niv. 1 + ronceux communs ;
+#  - PROTECTEUR (joueur ≤ 15) : minerai (récolte niv. 10) + variantes de ronceux / champignards ;
+#  - GARDIEN (joueur ≤ 20) : cœurs (rares, ronceux / champignards) + épine maîtresse (donjon de la ronce).
 RANKS_UP = [("VOYAGEUR", "FEUILLE DE CHAT MOUSSE", 10, "ÉCORCE LUNAIRE", 3, None, None, 10, 1),
-            ("AMI DE LA FORÊT", "FEUILLE DE CHAT MOUSSE", 20, "ÉCORCE LUNAIRE", 8, "MINERAI DE BRAISE", 3, None, None),
-            ("PROTECTEUR", "RONCE ÉPINEUSE", 15, "SPORES AZUR", 15, "QUARTZ LUNAIRE", 3, None, None),
-            ("GARDIEN DES SPHÈRES", "CŒUR DE RONCE", 3, "CŒUR DE MYCÉLIUM", 2, "ÉPINE MAÎTRESSE", 1, None, 2)]
+            ("AMI DE LA FORÊT", "FEUILLE DE CHAT MOUSSE", 20, "ÉCORCE LUNAIRE", 10, "RONCE ÉPINEUSE", 5, 15, None),
+            ("PROTECTEUR", "RONCE ÉPINEUSE", 15, "SPORES AZUR", 15, "MINERAI DE BRAISE", 5, 20, None),
+            ("GARDIEN DES SPHÈRES", "CŒUR DE RONCE", 3, "CŒUR DE MYCÉLIUM", 2, "ÉPINE MAÎTRESSE", 1, 21, 2)]
 for i, row_v in enumerate(RANKS_UP):
     for c, v in enumerate(row_v):
         put(ws, r + 1 + i, c + 1, v, BLUE, align=Alignment(horizontal="center") if isinstance(v, int) else None,
             fill=TODO_FILL if (i in (1, 2) and c in (7, 8)) or (i >= 1 and 1 <= c <= 6) else None)
 r += len(RANKS_UP) + 2
-ws.cell(row=r, column=1, value="Coûts des rangs 3 à 5 et récompenses des rangs 3 et 4 : provisoires (en jaune), à définir. Possible seulement quand la réputation est au maximum du rang. La réserve des défis est versée au passage. Les récompenses sont affichées dans la confirmation.").font = NOTE
+ws.cell(row=r, column=1, value="Coûts des rangs 3 à 5 et plafonds de niveau 15 / 20 / 21 : provisoires (en jaune), à ajuster. Règle : ne demander que des ressources obtenables sous le plafond du rang en cours (récolte : minerai niv. 10, fleur 20, résine 30...). Possible seulement quand la réputation est au maximum du rang. La réserve des défis est versée au passage. Les récompenses sont affichées dans la confirmation.").font = NOTE
 r += 2
 r = section(ws, r, "Gagner de la réputation")
 header(ws, r, ["Action", "Réputation", "Notes"])

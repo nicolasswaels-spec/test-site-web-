@@ -2729,13 +2729,13 @@ const RANKUPS := {
 	},
 	"AMI DE LA FORÊT": {
 		"moss_leaf": 20,
-		"bark": 8,
-		"ore": 3,
+		"bark": 10,
+		"bramble_thorn2": 5,
 	},
 	"PROTECTEUR": {
 		"bramble_thorn2": 15,
 		"spores2": 15,
-		"quartz": 3,
+		"ore": 5,
 	},
 	"GARDIEN DES SPHÈRES": {
 		"bramble_heart": 3,
@@ -3664,15 +3664,15 @@ const RANK_REWARDS := {
 		"upgrade_tier": 1,
 	},
 	"AMI DE LA FORÊT": {
-		"level_cap": 0,
+		"level_cap": 15,
 		"upgrade_tier": 0,
 	},
 	"PROTECTEUR": {
-		"level_cap": 0,
+		"level_cap": 20,
 		"upgrade_tier": 0,
 	},
 	"GARDIEN DES SPHÈRES": {
-		"level_cap": 0,
+		"level_cap": 21,
 		"upgrade_tier": 2,
 	},
 }

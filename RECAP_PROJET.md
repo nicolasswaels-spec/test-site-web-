@@ -893,3 +893,9 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
   SOUCHE (arbres 40→48, maître LE PREMIER ARBRE niv. 52) et LA FOURNAISE DES DIABLOTINS (diablotins 44→52 par 1-2,
   ARCHIDIABLOTIN niv. 56). Clés CLÉ DE LA SOUCHE (bricoleur 38) / CLÉ DU SOUFRE (42) ; quêtes de la sphère
   infiltrer_souche / infiltrer_fournaise. Pas de donjon pour le spectre (demande de l'utilisateur).
+
+## Menu TEST avec filtres + passages de rang graduels
+- Menu pause > TEST (scripts/test_panel.gd) : les 154 objets du catalogue (vérifié : aucun manquant) + EXPÉRIENCE, RÉPUTATION, RANG, ZONE 2, niveaux des 4 MÉTIERS (± n niveaux) et ANIMAUX (capturer / relâcher par espèce).
+  Filtres : TOUT, PROGRESSION, RÉCOLTE, BUTIN, ÉQUIPEMENTS, POTIONS, MUNITIONS & FILETS, QUÊTE & CLÉS, POSSÉDÉS ; tri par catégorie puis nom ; quantité possédée sur chaque bouton ; bouton « +10 de chaque objet du filtre ». 3 colonnes (noms entiers).
+- Offrandes de passage de rang (classeur, onglet Réputation) rendues graduelles : AMI DE LA FORÊT = feuille 20 + écorce 10 + ronce épineuse 5 ; PROTECTEUR = ronce épineuse 15 + spores azur 15 + minerai de braise 5 (récolte niv. 10) ; GARDIEN inchangé. L'ancien PROTECTEUR demandait du quartz (récolte niv. 60).
+- Plafonds de niveau provisoires : AMI 15, PROTECTEUR 20, GARDIEN 21 (avant : bloqué à 10 après VOYAGEUR, car les rangs suivants ne donnaient rien).
