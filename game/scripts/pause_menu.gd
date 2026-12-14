@@ -29,6 +29,7 @@ var d_title: Label
 var d_kind: Label
 var d_body: RichTextLabel
 var track_btn: Button
+var guide_btn: Button
 var resume_btn: Button
 var sel := "main"
 
@@ -130,7 +131,17 @@ func _ready() -> void:
 	track_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	track_btn.add_theme_font_size_override("font_size", 20)
 	track_btn.pressed.connect(_toggle_track)
-	det.add_child(track_btn)
+	var brow := HBoxContainer.new()
+	brow.alignment = BoxContainer.ALIGNMENT_END
+	brow.add_theme_constant_override("separation", 12)
+	det.add_child(brow)
+	guide_btn = Button.new()   # SUIVI + : chemin doré jusqu'à l'objectif (une seule quête à la fois)
+	guide_btn.custom_minimum_size = Vector2(300, 56)
+	guide_btn.add_theme_font_size_override("font_size", 20)
+	guide_btn.pressed.connect(_toggle_guide)
+	brow.add_child(guide_btn)
+	track_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	brow.add_child(track_btn)
 	# --- OPTIONS : les boutons d'avant
 	opt_page = VBoxContainer.new()
 	opt_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -218,7 +229,7 @@ func _section(t: String) -> void:
 func _entry(id: String, name: String, sub: String, archived: bool) -> void:
 	var b := Button.new()
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.text = "%s %s\n      %s" % ["◉" if (not archived and QL.tracked(id)) else ("✔" if archived else "○"), name, sub]
+	b.text = "%s %s\n      %s" % ["✦" if (not archived and Settings.quest_guide == id) else ("◉" if (not archived and QL.tracked(id)) else ("✔" if archived else "○")), name, sub + ("  ·  SUIVI +" if Settings.quest_guide == id and not archived else "")]
 	b.custom_minimum_size = Vector2(420, 66)
 	b.add_theme_font_size_override("font_size", 17)
 	b.modulate = Color(0.75, 0.75, 0.8) if archived else Color.WHITE
@@ -262,6 +273,21 @@ func _fill_detail() -> void:
 			String(d.get("desc", "")), QL.side_text(sel, p), " · ".join(rew), giver]
 		track_btn.visible = st != "claimed"
 	track_btn.text = "NE PLUS SUIVRE" if QL.tracked(sel) else "SUIVRE"
+	guide_btn.visible = sel != "main" and Prog.side_state(sel) in ["active", "done"]
+	guide_btn.text = "✦ ARRÊTER LE SUIVI +" if Settings.quest_guide == sel else "✦ SUIVI +  (chemin)"
+	guide_btn.tooltip_text = "Un chemin doré mène à l'objectif en cours de cette quête (une seule à la fois)."
+
+
+func _toggle_guide() -> void:
+	if Settings.quest_guide == sel:
+		Settings.quest_guide = ""
+	else:
+		Settings.quest_guide = sel
+		QL.set_tracked(sel, true)   # suivie à l'écran aussi
+	Sfx.play("equip", -4.0, 1.35)
+	_fill_list()
+	_fill_detail()
+	guide_btn.call_deferred("grab_focus")
 
 
 func _toggle_track() -> void:

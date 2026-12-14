@@ -11,19 +11,20 @@ const COL := Color(0.45, 0.85, 1.0)
 
 var main
 var p
+var col := COL          # couleur du chemin et de la balise (guide.gd : doré)
 var path_mm: MultiMeshInstance3D
 var beacon: Node3D
 var _t := 0.0
 
 
 ## Icône d'épingle (mini-carte et grande carte) : pointe en bas sur « at ».
-static func draw_icon(ci: CanvasItem, at: Vector2, k: float) -> void:
+static func draw_icon(ci: CanvasItem, at: Vector2, k: float, c: Color = COL) -> void:
 	var head := at + Vector2(0, -13.0 * k)
 	var tip := PackedVector2Array([at, head + Vector2(-5.5 * k, 2.5 * k), head + Vector2(5.5 * k, 2.5 * k)])
 	ci.draw_colored_polygon(tip, Color(0.05, 0.1, 0.18))
 	ci.draw_circle(head, 7.5 * k, Color(0.05, 0.1, 0.18))
-	ci.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -1.5 * k), head + Vector2(-4 * k, 2 * k), head + Vector2(4 * k, 2 * k)]), COL)
-	ci.draw_circle(head, 6.0 * k, COL)
+	ci.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -1.5 * k), head + Vector2(-4 * k, 2 * k), head + Vector2(4 * k, 2 * k)]), c)
+	ci.draw_circle(head, 6.0 * k, c)
 	ci.draw_circle(head, 2.4 * k, Color(1, 1, 1))
 
 
@@ -66,13 +67,13 @@ func _ready() -> void:
 	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	bm.albedo_color = Color(COL.r, COL.g, COL.b, 0.35)
+	bm.albedo_color = Color(col.r, col.g, col.b, 0.35)
 	beam.material_override = bm
 	beam.position.y = 30.0
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beacon.add_child(beam)
 	var li := OmniLight3D.new()
-	li.light_color = COL
+	li.light_color = col
 	li.light_energy = 1.5
 	li.omni_range = 6.0
 	li.position.y = 1.0
@@ -83,7 +84,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	var mm := path_mm.multimesh
-	var w = main.waypoint
+	var w = _target()
 	if w == null or p == null or not is_instance_valid(p):
 		mm.visible_instance_count = 0
 		beacon.visible = false
@@ -96,9 +97,8 @@ func _process(delta: float) -> void:
 	var flat := Vector2(tgt.x - a.x, tgt.z - a.z)
 	var dist := flat.length()
 	if dist < ARRIVE_R:
-		main.waypoint = null
-		if p.hud:
-			p.hud.flash_message("Repère atteint")
+		mm.visible_instance_count = 0
+		_arrived()
 		return
 	var n := mini(PATH_MAX, int(dist / PATH_STEP))
 	var dir := flat.normalized()
@@ -112,6 +112,17 @@ func _process(delta: float) -> void:
 		var y: float = main.stream.ground_y(x, z) + 0.22
 		mm.set_instance_transform(k, Transform3D(Basis(), Vector3(x, y, z)))
 		var wave := 0.5 + 0.5 * sin(i * 0.45 - _t * 6.0)
-		mm.set_instance_color(k, Color(COL.r, COL.g, COL.b + 0.0 * wave, 0.3 + 0.6 * wave))
+		mm.set_instance_color(k, Color(col.r, col.g, col.b, 0.3 + 0.6 * wave))
 		k += 1
 	mm.visible_instance_count = k
+
+
+## Cible du chemin (null : aucune). Repère : main.waypoint ; guide.gd : objectif de la quête en SUIVI +.
+func _target() -> Variant:
+	return main.waypoint
+
+
+func _arrived() -> void:
+	main.waypoint = null
+	if p.hud:
+		p.hud.flash_message("Repère atteint")

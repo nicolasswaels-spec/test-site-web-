@@ -203,6 +203,13 @@ class Minimap extends Control:
 			if pp.distance_to(c) > r - 9:
 				pp = c + (pp - c).normalized() * (r - 9)
 			WaypointIcon.draw_icon(self, pp, 1.0)
+		# SUIVI + : épingle dorée sur l'objectif de la quête guidée (épinglée au bord)
+		var gn = main.get("guide_node")
+		if main.get("world") and gn and gn.beacon and gn.beacon.visible:
+			var gp := _w2m(c, o, gn.beacon.global_position)
+			if gp.distance_to(c) > r - 9:
+				gp = c + (gp - c).normalized() * (r - 9)
+			WaypointIcon.draw_icon(self, gp, 1.0, Color(1.0, 0.8, 0.3))
 		# sphère défendue (épinglée au bord si hors de portée)
 		var op := _w2m(c, o, main.objective_pos())
 		if op.distance_to(c) > r - 7:

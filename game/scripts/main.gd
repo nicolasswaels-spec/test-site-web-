@@ -38,6 +38,7 @@ var discovered := {}             # lieux déjà annoncés
 var waypoint = null              # aventure : repère posé sur la carte (Vector3) ou null
 var harvested := {}              # aventure : élément récolté (harvest_node.gd key) -> heure de repousse (temps réel)
 var waypoint_node: Node = null
+var guide_node   # guide.gd (SUIVI + des quêtes)
 var petting := {}                # joueur -> {c : chat mousse, t : temps écoulé}
 const AD = preload("res://scripts/adventure_data.gd")   # classeur de l'aventure
 const PET_TIME: float = AD.V["player.pet_time"]            # durée d'une caresse (s)
@@ -708,6 +709,10 @@ func _start_world() -> void:
 	waypoint_node.main = self
 	waypoint_node.p = players[0]
 	add_child(waypoint_node)
+	guide_node = load("res://scripts/guide.gd").new()   # SUIVI + : chemin doré vers l'objectif de la quête choisie
+	guide_node.main = self
+	guide_node.p = players[0]
+	add_child(guide_node)
 	quest = QuestScript.new()
 	quest.main = self
 	dungeon_ctl = load("res://scripts/dungeon.gd").new()

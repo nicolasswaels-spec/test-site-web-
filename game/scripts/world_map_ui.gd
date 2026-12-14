@@ -35,6 +35,10 @@ class MapView extends Control:
 	const ZOOMS_L := [1.0, 2.0, 4.0]
 	const WORLD_L := 3600.0
 	const WS = preload("res://scripts/world_stream.gd")
+	const ADL = preload("res://scripts/adventure_data.gd")
+	const ZonesL = preload("res://scripts/zones.gd")
+	## Donjons : [identifiant (couleurs de l'arche), préfixe du classeur]
+	const DUNGEONS := [["ronce", "dungeon."], ["boar", "dg_boar."], ["champi", "dg_champi."], ["wolf", "dg_wolf."], ["sylvan", "dg_sylvan."], ["imp", "dg_imp."]]
 	var ui
 	var tex: Texture2D
 	var tex_z2: Texture2D   # zone 2 : carte générée d'après le terrain (tools/make_z2_map.py)
@@ -71,6 +75,8 @@ class MapView extends Control:
 		var ts := Vector2(t.get_width(), t.get_height())
 		draw_texture_rect_region(t, Rect2(Vector2.ZERO, size), Rect2(Vector2(u0, v0) * ts, ts / zoom))
 		var font := ThemeDB.fallback_font
+		if reg[2] == tex:
+			_draw_zones(center, span, font)
 		_draw_highlight(center, span, font)
 		# lieux remarquables
 		for poi in PoisL.LIST:
@@ -78,20 +84,22 @@ class MapView extends Control:
 			var at := w2v(c.x, c.z, center, span)
 			if not Rect2(Vector2.ZERO, size).has_point(at):
 				continue
-			if poi.get("silent", false):
+			if poi.get("silent", false) or poi.get("kind", "") == "dg_gate":
 				continue
 			var known: bool = ui.main != null and ui.main.discovered.has(poi["id"])
 			var col := Color(1.0, 0.82, 0.35) if known else Color(0.85, 0.85, 0.9, 0.75)
 			_diamond(at, 9.0, col)
 			var nm := String(poi["name"]).to_lower()
 			nm = nm.substr(0, 1).to_upper() + nm.substr(1)
-			_text(font, at + Vector2(0, -16), nm if known else "Lieu inconnu", col)
+			if known:   # lieu pas encore découvert : losange gris seul (la carte reste lisible)
+				_text(font, at + Vector2(0, -16), nm, col)
 		# stèle de départ
 		if ui.main and ui.main.orb:
 			var o: Vector3 = ui.main.orb.global_position
 			var at := w2v(o.x, o.z, center, span)
 			_diamond(at, 11.0, Color(0.3, 1.0, 0.9))
 			_text(font, at + Vector2(0, -18), "La sphère de la braise" if reg[2] == tex_z2 else "La stèle", Color(0.6, 1.0, 0.95))
+		_draw_dungeons(center, span, font)
 		_draw_npc_quests(center, span, font)
 		# cible de la quête
 		if ui.main and ui.main.quest and ui.main.quest.get("current_target") != null:
@@ -103,6 +111,13 @@ class MapView extends Control:
 		if ui.main and ui.main.get("waypoint") != null:
 			var wp: Vector3 = ui.main.waypoint
 			WaypointIcon.draw_icon(self, w2v(wp.x, wp.z, center, span), 1.6)
+		# SUIVI + : épingle dorée et nom de l'objectif
+		var gn = ui.main.get("guide_node") if ui.main else null
+		if gn and gn.beacon and gn.beacon.visible:
+			var ga := w2v(gn.beacon.global_position.x, gn.beacon.global_position.z, center, span)
+			WaypointIcon.draw_icon(self, ga, 1.6, Color(1.0, 0.8, 0.3))
+			if gn.label != "":
+				_banner(font, ga + Vector2(0, -34), "SUIVI + : " + gn.label, Color(1.0, 0.85, 0.4))
 		# curseur de la manette
 		if cursor.x >= 0.0:
 			draw_arc(cursor, 10.0, 0, TAU, 24, Color(1, 1, 1, 0.9), 2.0)
@@ -208,6 +223,68 @@ class MapView extends Control:
 		draw_rect(Rect2(at - Vector2(w * 0.5 + 12, 24), Vector2(w + 24, 34)), Color(0.05, 0.03, 0.1, 0.85))
 		draw_rect(Rect2(at - Vector2(w * 0.5 + 12, 24), Vector2(w + 24, 34)), Color(col.r, col.g, col.b, 0.9), false, 2.0)
 		draw_string(font, at + Vector2(-w * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.95, 1))
+	## Toutes les zones : contour discret + nom au centre (la surbrillance du bestiaire passe par-dessus).
+	func _draw_zones(center: Vector2, span: float, font: Font) -> void:
+		var here := ZonesL.zone_at(ui.p.global_position.x, ui.p.global_position.z)
+		for zd in ADL.ZONES:
+			var zid := String(zd["id"])
+			var pts := PackedVector2Array()
+			for q in ZonesL.poly(zid):
+				pts.append(w2v(q.x, q.y, center, span))
+			if pts.size() < 3:
+				continue
+			var mine := zid == here
+			var closed := pts.duplicate()
+			closed.append(pts[0])
+			draw_polyline(closed, Color(0, 0, 0, 0.45), 4.0, true)
+			draw_polyline(closed, Color(1.0, 0.95, 0.8, 0.85 if mine else 0.5), 2.5 if mine else 1.6, true)
+			# nom en haut de la zone (le centre est souvent pris par un donjon ou un lieu)
+			var top := pts[0]
+			for q in pts:
+				if q.y < top.y:
+					top = q
+			var c := Vector2(top.x, top.y + 22.0)
+			var r := Rect2(Vector2.ZERO, size)
+			if not r.has_point(c):
+				continue
+			var nm := String(ZonesL.zone_name(zid))
+			var w := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			c.x = clampf(c.x, w * 0.5 + 8.0, size.x - w * 0.5 - 8.0)
+			for o in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+				draw_string(font, c - Vector2(w * 0.5, 0) + o * 1.5, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.08, 0.05, 0.1, 0.9))
+			draw_string(font, c - Vector2(w * 0.5, 0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1.0, 0.95, 0.8, 1.0 if mine else 0.75))
+	## Entrées des donjons : logo d'arche aux couleurs du portail + nom.
+	func _draw_dungeons(center: Vector2, span: float, font: Font) -> void:
+		for d in DUNGEONS:
+			var pre: String = d[1]
+			if not ADL.V.has(pre + "entrance_x"):
+				continue
+			var at := w2v(float(ADL.V[pre + "entrance_x"]), float(ADL.V[pre + "entrance_z"]), center, span)
+			if not Rect2(Vector2.ZERO, size).has_point(at):
+				continue
+			var col: Color = PoisL.GATE_COLORS.get(d[0], [Color.RED, Color.RED])[1]
+			_gate_icon(at, 13.0, col)
+			var nm := String(ADL.V.get(pre + "name", "Donjon")).to_lower()
+			nm = nm.substr(0, 1).to_upper() + nm.substr(1)
+			_text(font, at + Vector2(0, 30), nm, col.lerp(Color.WHITE, 0.35))
+	## Logo de donjon : arche de pierre (pastille sombre) avec le portail coloré qui pulse.
+	func _gate_icon(at: Vector2, s: float, col: Color) -> void:
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
+		draw_circle(at, s + 4.0, Color(0.07, 0.05, 0.08, 0.9))
+		draw_arc(at, s + 4.0, 0, TAU, 32, col, 2.0, true)
+		# arche : deux piliers + voûte
+		var w := s * 0.62
+		var top := at.y - s * 0.15
+		var bot := at.y + s * 0.75
+		var arch := PackedVector2Array()
+		arch.append(Vector2(at.x - w, bot))
+		for i in 13:
+			var a := PI + PI * float(i) / 12.0
+			arch.append(Vector2(at.x + cos(a) * w, top + sin(a) * w))
+		arch.append(Vector2(at.x + w, bot))
+		draw_colored_polygon(arch, Color(col.r, col.g, col.b, 0.55 + 0.35 * pulse))
+		draw_polyline(arch, Color(0.78, 0.74, 0.68), 3.0, true)
+		draw_line(Vector2(at.x - w - 3, bot), Vector2(at.x + w + 3, bot), Color(0.78, 0.74, 0.68), 3.0)
 	func _diamond(at: Vector2, s: float, c: Color) -> void:
 		var d := PackedVector2Array([at + Vector2(0, -s), at + Vector2(s * 0.75, 0), at + Vector2(0, s), at + Vector2(-s * 0.75, 0)])
 		draw_colored_polygon(d, c)

@@ -908,3 +908,10 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - Équipements : les exemplaires s'empilent seulement s'ils sont au même stade (niveau + avancée du défi) ; l'exemplaire porté a sa pile ; une case par pile (personnage et inventaire), bouton PILE n/N.
 - Recettes : colonne « Équipement fourni (×1) » ; ermite ← faon, chasseur ← voyageur, sylve ← ronce, diable ← chasseur, brume ← myc (pièce du même emplacement). Consommé : l'exemplaire le moins avancé ; un équipement porté ne compte pas comme ingrédient.
 - Menu TEST : interrupteur PISTOLET RANIMÉ.
+
+## SUIVI + (chemin doré vers une quête) et carte enrichie
+- Menu pause, onglet QUÊTES : bouton « ✦ SUIVI + (chemin) » sur une quête secondaire / d'habitant en cours ou à valider (une seule à la fois, Settings.quest_guide, sauvegarde progression/guidage_quete). La quête est aussi suivie à l'écran.
+- scripts/guide.gd (hérite de waypoint.gd, couleur dorée) : chemin lumineux + colonne dorée vers l'objectif EN COURS, qui suit l'avancée :
+  donjons → entrée puis la sphère pour valider ; habitant « tuer » / « apporter » → zone du monstre (rien si on y est déjà) ; explorer / faille → le lieu ; objectif rempli → l'habitant ; sauvetage → antre / fragments ; Ronceux au cœur → Ronceux puis autel.
+  Le suivi + s'arrête seul quand la quête est rendue ou abandonnée. Épingle dorée sur la mini-carte (bord si hors champ) et sur la grande carte (« SUIVI + : lieu »).
+- Grande carte (forêt) : contours de toutes les zones avec leur nom (la zone où l'on est plus marquée) ; logo d'arche aux couleurs du portail + nom à l'entrée de chaque donjon (ronce, bauge, champignons, loup, souche, fournaise), affichés même avant découverte.

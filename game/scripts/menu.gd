@@ -293,6 +293,7 @@ func _build_ui() -> void:
 			Settings.side_quests = {}
 			Settings.zone2_unlocked = false
 			Settings.quest_track = {}
+			Settings.quest_guide = ""
 			Settings.dungeon_run = {}
 			Settings.dungeon_runs = {}
 			Settings.quick_slot = ""
@@ -329,6 +330,7 @@ func _build_ui() -> void:
 			Settings.side_quests = {}
 			Settings.zone2_unlocked = false
 			Settings.quest_track = {}
+			Settings.quest_guide = ""
 			Settings.dungeon_run = {}
 			Settings.dungeon_runs = {}
 			Settings.quick_slot = ""
