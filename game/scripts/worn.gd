@@ -31,6 +31,19 @@ static func apply(n: Node, tex: Texture2D = null) -> void:
 		apply(c, tex)
 
 
+## Annule apply() : matériaux d'origine du modèle, cristal-viseur rallumé (matériau « crystal » de l'arme).
+static func restore(n: Node, crystal: Material = null) -> void:
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		if mi.name.begins_with("sight_crystal"):
+			mi.material_override = crystal
+		elif mi.mesh:
+			for i in mi.mesh.get_surface_count():
+				mi.set_surface_override_material(i, null)
+	for c in n.get_children():
+		restore(c, crystal)
+
+
 ## Cristal-viseur éteint : pierre grise opaque, sans lumière.
 static func dull_crystal() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

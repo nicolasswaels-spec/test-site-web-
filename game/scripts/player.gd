@@ -884,11 +884,21 @@ func set_explore() -> void:
 	explore = true
 	hp = EXPLORE_START_HP
 	var gd: Dictionary = gun_data[W.PISTOL]
-	Worn.apply(gd["model"])
-	(gd["glow"] as OmniLight3D).light_color = Color.BLACK
+	if Settings.pistol_flame:   # FLAMME RANIMÉE (sphère, après « Rallumer la flamme ») : cristal bleuté rallumé
+		rekindle_pistol()
+	else:
+		Worn.apply(gd["model"])
+		(gd["glow"] as OmniLight3D).light_color = Color.BLACK
 	ammo_type = "base"
 	mag_type = "base"
 	refresh_explore_gun()
+
+
+## Pistolet ranimé : matériaux d'origine et cristal-viseur turquoise allumé, comme en défense de sphère.
+func rekindle_pistol() -> void:
+	var gd: Dictionary = gun_data[W.PISTOL]
+	Worn.restore(gd["model"], gd["crystal"])
+	(gd["glow"] as OmniLight3D).light_color = Color(0.2, 0.9, 0.8)
 
 
 ## Aventure : ARME 1 équipée (Settings.weapon1). Le fusil d'assaut seulement une fois créé
@@ -1087,7 +1097,7 @@ func gun_damage(w: int) -> float:
 		return (float(AD.V["weapon.rifle.damage"]) + Prog.upgrade_value("r_power")) * Prog.damage_mult()
 	if explore and w == W.PISTOL:
 		# pistolet usé + PUISSANCE MAGIQUE, × FORCE (points de caractéristiques)
-		return (float(AD.V["weapon.pistol.damage"]) + Prog.upgrade_value("power")) * Prog.damage_mult()
+		return (float(AD.V["weapon.pistol.damage"]) + Prog.upgrade_value("power") + Prog.upgrade_value("flame")) * Prog.damage_mult()
 	return GUNS[w]["damage"] * Upg.damage_mult(gun_lvl(w, "damage"), GUN_KEYS[w]) * god_mult(w)
 
 

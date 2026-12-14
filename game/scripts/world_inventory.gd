@@ -17,6 +17,7 @@ var slots: Array[PanelContainer] = []
 var items_l: Label
 var use_b: Button
 var selected := ""           # objet dont la fiche est ouverte ("" : grille)
+var sel_k := 0              # équipement : exemplaire de la pile ouverte (indice dans equipment.copies)
 var grid_box: Control
 var detail: Control
 var d_icon: TextureRect
@@ -313,19 +314,31 @@ func _refresh() -> void:
 		fb.text = "%s  %d" % [f[1], int(counts.get(f[0], 0))]
 		fb.button_pressed = f[0] == filter
 		fb.modulate = Color.WHITE if f[0] == filter else Color(0.75, 0.75, 0.85)
+	var EQ = load("res://scripts/equipment.gd")
+	var shown := []   # [id, quantité, exemplaire, niveau] : un équipement = une case par pile (même stade de défi)
 	for id in Items.LIST:
-		var it: Dictionary = Items.LIST[id]
-		var n := Items.count(p, id)
-		if n <= 0 or (filter != "all" and cat_of(id) != filter):
+		var n0 := Items.count(p, id)
+		if n0 <= 0 or (filter != "all" and cat_of(id) != filter):
 			continue
-		owned.append(id)
+		if Items.LIST[id].get("equip", false):
+			for g in EQ.groups(p, id):
+				shown.append([id, int(g["count"]), int(g["k"]), int(g["lv"])])
+		else:
+			shown.append([id, n0, 0, 0])
+	for e in shown:
+		var id: String = e[0]
+		var it: Dictionary = Items.LIST[id]
+		var n: int = e[1]
+		var ek: int = e[2]
+		if not owned.has(id):
+			owned.append(id)
 		slot_ids.append(id)
 		var sl := _new_slot()
 		var b := Button.new()
 		b.flat = true
 		b.focus_mode = Control.FOCUS_ALL
-		b.tooltip_text = "%s × %d" % [it["name"], n]
-		b.pressed.connect(func(): _select(id))
+		b.tooltip_text = "%s × %d" % [it["name"], n] + (" · niveau %d" % int(e[3]) if int(e[3]) > 0 else "")
+		b.pressed.connect(func(): _select(id, ek))
 		sl.add_child(b)
 		var ic := TextureRect.new()
 		ic.texture = load(it["icon"])
@@ -335,7 +348,7 @@ func _refresh() -> void:
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(ic)
 		var q := Label.new()
-		q.text = "×%d" % n
+		q.text = ("N%d " % int(e[3]) if int(e[3]) > 0 else "") + "×%d" % n
 		q.add_theme_font_size_override("font_size", 18)
 		q.add_theme_constant_override("outline_size", 6)
 		q.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
@@ -346,7 +359,7 @@ func _refresh() -> void:
 		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(q)
-		if id == selected:
+		if id == selected and ek == sel_k:
 			sl.modulate = Color(1.3, 1.25, 1.0)
 	# cases vides : la grille garde au moins ROWS lignes, et se termine sur une ligne complète
 	var total := maxi(COLS * ROWS, int(ceil(owned.size() / float(COLS))) * COLS)
@@ -436,21 +449,25 @@ func _refresh_use() -> void:
 		qty.visible = false
 		var E = load("res://scripts/equipment.gd")
 		var d: Dictionary = E.def(selected)
-		var lv: int = E.level(selected)
-		var v: Array = E.values(selected)
+		var cps: Array = E.copies(p, selected)
+		if sel_k >= cps.size():
+			sel_k = 0
+		var lv: int = int(cps[sel_k].get("lv", 1)) if not cps.is_empty() else 1
+		var worn_k: bool = E.is_equipped(selected) and sel_k == 0
+		var v: Array = E.values(selected, lv)
 		var sd: Dictionary = E.set_def(d["set"])
 		var lines: Array[String] = ["%s · %s · NIVEAU %d / %d" % ["Panoplie " + E.set_short(d["set"]), String(E.SLOT_NAMES.get(d["slot"], "")).capitalize(), lv, E.MAX_LEVEL]]
 		var st: String = E.fmt(d["stat1"], v[0])
 		if d["stat2"] != "" and v[1] > 0.0:
 			st += "  ·  " + E.fmt(d["stat2"], v[1])
 		lines.append(st)
-		var need: int = E.next_goal(selected)
+		var need: int = 0 if lv >= E.MAX_LEVEL else int(d["levels"][lv - 1]["next"])
 		if need > 0:
-			lines.append("Niveau suivant : %s %d / %d%s" % [String(sd["goal_name"]).to_lower(), E.progress(selected), need, "" if E.is_equipped(selected) else "  (ne progresse que porté)"])
+			lines.append("Niveau suivant : %s %d / %d%s" % [String(sd["goal_name"]).to_lower(), int(cps[sel_k].get("n", 0)) if not cps.is_empty() else 0, need, "" if worn_k else "  (ne progresse que porté)"])
 		else:
 			lines.append("Niveau maximum atteint.")
 		d_effect.text = "\n".join(lines)
-		use_b.text = "RETIRER" if E.is_equipped(selected) else "ÉQUIPER"
+		use_b.text = "RETIRER" if worn_k else "ÉQUIPER"
 		use_b.disabled = false
 		return
 	if selected == "potion_revive":
@@ -505,8 +522,9 @@ func slot_of(id: String) -> Control:
 	return slots[k] if k >= 0 else null
 
 
-func _select(id: String) -> void:
+func _select(id: String, k := 0) -> void:
 	selected = id
+	sel_k = k
 	_refresh()
 	(use_b if Items.LIST[id]["use"] and not use_b.disabled else back_b).call_deferred("grab_focus")
 
@@ -514,7 +532,11 @@ func _select(id: String) -> void:
 func _use() -> void:
 	if Items.LIST.get(selected, {}).get("equip", false):
 		var E = load("res://scripts/equipment.gd")
-		if E.is_equipped(selected):
+		if sel_k > 0:   # autre pile : son exemplaire devient l'actif, et il est porté
+			E.select_copy(p, selected, sel_k)
+			sel_k = 0
+			E.equip(selected)
+		elif E.is_equipped(selected):
 			E.unequip(E.def(selected)["slot"])
 		else:
 			E.equip(selected)

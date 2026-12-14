@@ -232,6 +232,49 @@ static func _store(id: String, cps: Array) -> void:
 		Settings.equip_spares.erase(id)
 
 
+## Piles d'exemplaires : les exemplaires au même stade (même niveau, même avancée du défi) s'empilent ; un
+## exemplaire plus avancé forme sa propre pile. L'exemplaire porté forme toujours sa pile à lui.
+## Renvoie [{lv, n, count, k (premier indice dans copies), worn}], l'exemplaire actif d'abord.
+static func groups(p, id: String) -> Array:
+	var cps := copies(p, id)
+	var out := []
+	var worn := is_equipped(id)
+	for k in cps.size():
+		var lv := int(cps[k].get("lv", 1))
+		var n := int(cps[k].get("n", 0))
+		var found := false
+		if not (k == 0 and worn):
+			for g in out:
+				if not g["worn"] and int(g["lv"]) == lv and int(g["n"]) == n:
+					g["count"] = int(g["count"]) + 1
+					found = true
+					break
+		if not found:
+			out.append({"lv": lv, "n": n, "count": 1, "k": k, "worn": k == 0 and worn})
+	return out
+
+
+## Consomme n exemplaires (ingrédient de recette) : les moins avancés d'abord, l'exemplaire porté en dernier.
+static func consume(p, id: String, n: int) -> void:
+	var cps := copies(p, id)
+	for _i in mini(n, cps.size()):
+		var best := -1
+		for k in cps.size():
+			if k == 0 and is_equipped(id) and cps.size() > 1:
+				continue
+			if best < 0 or _rank_copy(cps[k]) < _rank_copy(cps[best]):
+				best = k
+		if best == 0 and is_equipped(id):
+			unequip(String(def(id)["slot"]))
+		cps.remove_at(best)
+	_store(id, cps)
+	p.loot[id] = cps.size()
+
+
+static func _rank_copy(c: Dictionary) -> int:
+	return int(c.get("lv", 1)) * 100000 + int(c.get("n", 0))
+
+
 ## Choisit l'exemplaire k comme exemplaire actif (porté si l'objet est porté).
 static func select_copy(p, id: String, k: int) -> void:
 	var cps := copies(p, id)

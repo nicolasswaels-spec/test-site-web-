@@ -772,11 +772,11 @@ func _build_equip_box(parent: Control) -> void:
 	d_copy = _btn(icol, "EXEMPLAIRE 1/1")
 	d_copy.custom_minimum_size = Vector2(108, 34)
 	d_copy.add_theme_font_size_override("font_size", 12)
-	d_copy.tooltip_text = "Tu as plusieurs exemplaires de cet objet : choisis lequel voir, porter ou supprimer."
+	d_copy.tooltip_text = "Exemplaires à des stades de défi différents : choisis la pile à voir, porter ou supprimer."
 	d_copy.pressed.connect(func():
-		var n := Equip.copies(p, sel).size()
-		if n > 1:
-			sel_copy = (sel_copy + 1) % n
+		var gs := Equip.groups(p, sel)
+		if gs.size() > 1:
+			sel_copy = int(gs[(int(_cur_group()[0]) + 1) % gs.size()]["k"])
 			_show_detail())
 	d_del = _btn(icol, "SUPPRIMER")
 	d_del.custom_minimum_size = Vector2(108, 34)
@@ -1060,7 +1060,10 @@ func _fill_grid() -> void:
 		var have := Items.count(p, iid) > 0
 		if have:
 			owned += 1
-		eq_grid.add_child(_eq_button(iid, have, lvl, Equip.def(iid)["set"]))
+			for g in Equip.groups(p, iid):   # une case par pile (exemplaires au même stade de défi)
+				eq_grid.add_child(_eq_button(iid, have, lvl, Equip.def(iid)["set"], g))
+		else:
+			eq_grid.add_child(_eq_button(iid, have, lvl, Equip.def(iid)["set"]))
 	for k in f_btns:
 		(f_btns[k] as Button).modulate = Color.WHITE if k == eq_filter else Color(0.68, 0.68, 0.78)
 	filter_l.text = "%s · %d possédé%s sur %d · survole ou choisis un objet pour voir ses bonus" % [
@@ -1070,7 +1073,8 @@ func _fill_grid() -> void:
 	_show_detail()
 
 
-func _eq_button(iid: String, have: bool, lvl: int, sid: String) -> Button:
+func _eq_button(iid: String, have: bool, lvl: int, sid: String, g: Dictionary = {}) -> Button:
+	var gk := int(g.get("k", 0))
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(66, 66)
 	b.focus_mode = Control.FOCUS_ALL
@@ -1106,7 +1110,18 @@ func _eq_button(iid: String, have: bool, lvl: int, sid: String) -> Button:
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tl.position = Vector2(5, 2)
 	if have:
-		tl.text = "N%d" % Equip.level(iid)
+		tl.text = "N%d" % int(g.get("lv", Equip.level(iid)))
+		if int(g.get("count", 1)) > 1:   # pile : nombre d'exemplaires au même stade
+			var cl := Label.new()
+			cl.text = "×%d" % int(g["count"])
+			cl.add_theme_font_size_override("font_size", 14)
+			cl.add_theme_constant_override("outline_size", 5)
+			cl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.05))
+			cl.position = Vector2(4, 44)
+			cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(cl)
+		if int(g.get("n", 0)) > 0 and int(g.get("lv", 1)) < Equip.MAX_LEVEL:
+			b.tooltip_text += "\nDéfi en cours : %d" % int(g["n"])
 		tl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.5))
 	b.add_child(tl)
 	var rl := Label.new()
@@ -1118,7 +1133,7 @@ func _eq_button(iid: String, have: bool, lvl: int, sid: String) -> Button:
 	rl.position = Vector2(26, 47)
 	rl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(rl)
-	if have and Equip.is_equipped(iid):
+	if have and Equip.is_equipped(iid) and (g.is_empty() or g.get("worn", false)):
 		var ck := Label.new()
 		ck.text = "✓"
 		ck.add_theme_font_size_override("font_size", 22)
@@ -1128,22 +1143,31 @@ func _eq_button(iid: String, have: bool, lvl: int, sid: String) -> Button:
 		ck.position = Vector2(44, -4)
 		ck.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(ck)
-	b.focus_entered.connect(func(): _select(iid))
-	b.mouse_entered.connect(func(): _select(iid))
+	b.focus_entered.connect(func(): _select(iid, gk))
+	b.mouse_entered.connect(func(): _select(iid, gk))
 	b.pressed.connect(func():
-		_select(iid)
+		_select(iid, gk)
 		if not d_act.disabled:
 			d_act.grab_focus())
-	eq_btns[iid] = b
+	eq_btns[iid if gk == 0 or not eq_btns.has(iid) else "%s#%d" % [iid, gk]] = b
 	return b
 
 
-func _select(iid: String) -> void:
-	if sel == iid:
+func _select(iid: String, k := 0) -> void:
+	if sel == iid and sel_copy == k:
 		return
 	sel = iid
-	sel_copy = 0
+	sel_copy = k
 	_show_detail()
+
+
+## Pile de l'exemplaire affiché (sel_copy) : indice dans Equip.groups, et la pile.
+func _cur_group() -> Array:
+	var gs := Equip.groups(p, sel)
+	for i in gs.size():
+		if int(gs[i]["k"]) == sel_copy:
+			return [i, gs[i], gs.size()]
+	return [0, gs[0] if not gs.is_empty() else {}, gs.size()]
 
 
 ## Valeurs d'un objet à un niveau : « +3 dommages fixes, +1 renvoi de dommages ».
@@ -1200,7 +1224,9 @@ func _show_detail() -> void:
 	var prg := int(cps[sel_copy].get("n", 0)) if have else 0
 	d_icon.texture = load(Items.LIST[sel]["icon"])
 	d_icon.modulate = Color.WHITE if have else Color(0.45, 0.45, 0.5)
-	d_name.text = String(d["name"]) + ("   ✓ PORTÉ" if worn else "") + ("   ×%d" % cps.size() if cps.size() > 1 else "")
+	var cg := _cur_group() if have else [0, {}, 0]
+	var gcount := int((cg[1] as Dictionary).get("count", 1))
+	d_name.text = String(d["name"]) + ("   ✓ PORTÉ" if worn else "") + ("   ×%d" % gcount if gcount > 1 else "")
 	d_info.text = "%s · %s · Niveau requis : %d%s" % [Equip.set_short(d["set"]), Equip.SLOT_NAMES.get(d["slot"], d["slot"]).to_lower().capitalize(),
 		Equip.req(sel), "" if ok else "  (tu es niveau %d)" % lvl]
 	d_info.add_theme_color_override("font_color", Color(0.8, 0.85, 0.95) if ok else Color(1.0, 0.5, 0.45))
@@ -1273,8 +1299,8 @@ func _show_detail() -> void:
 	d_act.text = "RETIRER" if worn else ("PORTER CELUI-CI" if worn_id else "ÉQUIPER")
 	d_act.disabled = not worn and not ok
 	d_act.tooltip_text = "" if ok or worn else "Niveau %d requis" % Equip.req(sel)
-	d_copy.visible = cps.size() > 1
-	d_copy.text = "EXEMPLAIRE %d/%d ▸" % [sel_copy + 1, cps.size()]
+	d_copy.visible = int(cg[2]) > 1
+	d_copy.text = "PILE %d/%d ▸" % [int(cg[0]) + 1, int(cg[2])]
 	d_del.visible = have
 	d_del.tooltip_text = "Supprimer cet exemplaire (niv. %d) : rend %d %% des ressources de sa recette." % [cur, int(round(Equip.recycle_pct(cur)))] if have else ""
 

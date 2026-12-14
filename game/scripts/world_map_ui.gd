@@ -23,6 +23,7 @@ var highlight := {}     # {zone: id ou "" (partout), label, color} : surbrillanc
 class MapView extends Control:
 	const PoisL = preload("res://scripts/pois.gd")
 	const NQ = preload("res://scripts/npc_quests.gd")
+	const Prog = preload("res://scripts/progression.gd")
 	const RQ = preload("res://scripts/ronceux_quest.gd")
 	const WaypointIcon = preload("res://scripts/waypoint.gd")
 	var last_center := Vector2.ZERO
@@ -133,7 +134,7 @@ class MapView extends Control:
 			var mk := NQ.marker(d, ui.p)
 			if mk != "":
 				var col := Color(0.62, 0.62, 0.68) if mk == "!rank" else Color(1.0, 0.82, 0.25)
-				marks.append([NQ.npc_pos(d), "?" if mk == "?" else "!", col, NQ._cap(String(d["npc"])) + ("  (rang %s)" % String(d["rank"]).to_lower() if mk == "!rank" else "")])
+				marks.append([NQ.npc_pos(d), "?" if mk == "?" else "!", col, NQ._cap(String(d["npc"])) + (("  (rang %s)" % String(d["rank"]).to_lower() if Prog.rank() < NQ.rank_index(d) else "  (quêtes à terminer avant)") if mk == "!rank" else "")])
 		# Ronceux au cœur (ronceux_quest.gd)
 		var st := RQ.step()
 		var has_heart: bool = ui.p != null and load("res://scripts/items.gd").count(ui.p, RQ.HEART) > 0

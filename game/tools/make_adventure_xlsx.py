@@ -337,7 +337,8 @@ r = params(ws, r, [
 ])
 table_mark(ws, r, "xp_levels")
 header(ws, r, ["Niveau", "Expérience pour passer au suivant", "", "Total depuis le niveau 1"])
-XP_NEEDS = [40, 80, 120, 250, 700, 1350, 1750, 2200, 2700, 3250, 3850, 4500, 5200, 5950, 6750, 7600, 8500, 9450, 10450, 11500]
+XP_NEEDS = [40, 80, 120, 250, 700, 1350, 1750, 2200, 2700, 3250, 3850, 4500, 5200, 5950, 6750, 7600, 8500, 9450, 10450, 11500,
+            12600, 13750, 14950, 16200, 17500, 18850, 20250, 21700, 23200, 24750, 26350, 28000, 29700, 31450]   # niveaux 21 à 35 (rangs 4 à 6)
 for i, need in enumerate(XP_NEEDS):
     row = r + 1 + i
     put(ws, row, 1, i + 1, BLUE, align=Alignment(horizontal="center"))
@@ -395,15 +396,25 @@ for i, row_v in enumerate([
         ("mag", "CHARGEUR", 1, 2, "balles en plus", "VOYAGEUR", "", "RONCE", 15, "FEUILLE DE CHAT MOUSSE", 20),
         ("handling", "MANIABILITÉ", 1, 0.15, "rechargement plus rapide (%)", "VOYAGEUR", "", "MINERAI DE BRAISE", 5, "ÉCORCE LUNAIRE", 15),
         ("power", "PUISSANCE MAGIQUE", 1, 5, "dégâts en plus", "VOYAGEUR", "INFILTRER LE DOMAINE DES RONCES", "CŒUR DE RONCE", 1, "", None),
-        ("mag", "CHARGEUR", 2, 3, "balles en plus", "GARDIEN DES SPHÈRES", "", "RONCE ÉCARLATE", 20, "CROC D'ÉCORCE", 10),
-        ("handling", "MANIABILITÉ", 2, 0.15, "rechargement plus rapide (%)", "GARDIEN DES SPHÈRES", "", "MINERAI DE BRAISE", 20, "RÉSINE D'AMBRE", 10),
-        ("power", "PUISSANCE MAGIQUE", 2, 8, "dégâts en plus", "GARDIEN DES SPHÈRES", "", "CŒUR DE RONCE", 3, "ÉPINE MAÎTRESSE", 1)]):
+        ("mag", "CHARGEUR", 2, 3, "balles en plus", "AMI DE LA FORÊT", "", "RONCE ÉCARLATE", 15, "CROC D'ÉCORCE", 6),
+        ("handling", "MANIABILITÉ", 2, 0.15, "rechargement plus rapide (%)", "AMI DE LA FORÊT", "", "MINERAI DE BRAISE", 10, "ÉCORCE LUNAIRE", 30),
+        ("power", "PUISSANCE MAGIQUE", 2, 8, "dégâts en plus", "AMI DE LA FORÊT", "", "CŒUR DE RONCE", 3, "ÉPINE MAÎTRESSE", 1),
+        ("mag", "CHARGEUR", 3, 4, "balles en plus", "GARDIEN DES SPHÈRES", "", "RACINE NOUEUSE", 15, "DÉFENSE ANCESTRALE", 2),
+        ("handling", "MANIABILITÉ", 3, 0.15, "rechargement plus rapide (%)", "GARDIEN DES SPHÈRES", "", "MINERAI DE BRAISE", 25, "FLEUR D'AURORE", 10),
+        ("power", "PUISSANCE MAGIQUE", 3, 10, "dégâts en plus", "GARDIEN DES SPHÈRES", "", "CŒUR DE MYCÉLIUM", 3, "CŒUR DE RONCE", 5),
+        ("mag", "CHARGEUR", 4, 5, "balles en plus", "HÉROS DES SPHÈRES", "", "ÉCORCE ANCIENNE", 15, "CORNE VERTE", 10),
+        ("handling", "MANIABILITÉ", 4, 0.15, "rechargement plus rapide (%)", "HÉROS DES SPHÈRES", "", "RÉSINE D'AMBRE", 15, "CORNE ÉCARLATE", 8),
+        ("power", "PUISSANCE MAGIQUE", 4, 12, "dégâts en plus", "HÉROS DES SPHÈRES", "", "GRAINE DU PREMIER ARBRE", 1, "CŒUR DE DIABLOTIN", 1),
+        ("flame", "FLAMME RANIMÉE", 1, 15, "dégâts en plus", "LÉGENDE DES SPHÈRES", "nq_flamme4", "LARME DE BRUME", 3, "CŒUR DE DIABLOTIN", 2)]):
     for c, v in enumerate(row_v):
         f_ = GREY if c == 0 else BLUE
         put(ws, r + 1 + i, c + 1, v, f_, "0%" if (c == 3 and isinstance(v, float)) else None,
             align=Alignment(horizontal="center") if isinstance(v, (int, float)) else None)
-r += 9
-ws.cell(row=r, column=1, value="Un niveau par ligne. Rang requis : rang de réputation à atteindre (GARDIEN DES SPHÈRES = niveau 5 ; il débloque aussi le palier 2). Quête requise : nom d'une quête secondaire (à VALIDER à la sphère). Une munition dont la colonne « Débloquée par » vaut le nom d'une branche est verrouillée tant que cette branche n'est pas achetée (vide : utilisable dès qu'on en possède).").font = NOTE
+r += 16
+r = params(ws, r, [
+    ("FLAMME RANIMÉE : niveau minimum du chat mousse", 20, "niv.", "Un chat mousse capturé (enclos ou compagnon) de ce niveau au moins : il rejoint la flamme (retiré de la collection).", "flame.pet_lv"),
+])
+ws.cell(row=r, column=1, value="Un niveau par ligne. Rang requis : rang de réputation à atteindre (palier du rang : VOYAGEUR 1, AMI DE LA FORÊT 2, GARDIEN 3, HÉROS 4 ; colonne « palier » de l'onglet Réputation). FLAMME RANIMÉE : quête « Rallumer la flamme » (4 habitants, nq_flamme1 à 4) + chat mousse ; elle rallume le cristal bleuté du pistolet. Quête requise : nom d'une quête secondaire (à VALIDER à la sphère). Une munition dont la colonne « Débloquée par » vaut le nom d'une branche est verrouillée tant que cette branche n'est pas achetée (vide : utilisable dès qu'on en possède).").font = NOTE
 r += 2
 # fusil d'assaut : sphère de la braise (zone 2) — création puis améliorations (identifiants r_*)
 r = section(ws, r, "Fusil d'assaut (sphère de la braise, zone 2 : CRÉATION puis AMÉLIORATIONS)")
@@ -1473,8 +1484,13 @@ ws = sheet("Réputation", "RÉPUTATION", "Affichée dans le menu de la sphère. 
 r = section(ws, 4, "Rangs de réputation (lus par le jeu)")
 table_mark(ws, r, "reputation")
 header(ws, r, ["Rang", "Réputation requise", "Ce que ça apporte"])
-REP = [("INCONNU", 0, "Départ. Niveau 1."), ("VOYAGEUR", 100, "Niveau 2 : niveau max 10, améliorations du pistolet niveau 1"), ("AMI DE LA FORÊT", 300, "Niveau 3 : niveau max 15 (provisoire)"),
-       ("PROTECTEUR", 700, "Niveau 4 : niveau max 20 (provisoire)"), ("GARDIEN DES SPHÈRES", 1500, "Niveau 5 : niveau max 21, améliorations du pistolet niveau 2 (dont les balles en argent)"), ("HÉROS DES SPHÈRES", 3000, "Niveau 6 : à définir")]
+REP = [("INCONNU", 0, "Départ. Niveau 1."),
+       ("VOYAGEUR", 100, "Rang 1 : niveau max 10, améliorations du pistolet palier 1"),
+       ("AMI DE LA FORÊT", 300, "Rang 2 : niveau max 15, améliorations du pistolet palier 2"),
+       ("PROTECTEUR", 700, "Rang 3 : niveau max 20"),
+       ("GARDIEN DES SPHÈRES", 1500, "Rang 4 : niveau max 25, améliorations du pistolet palier 3 (et fusil d'assaut)"),
+       ("HÉROS DES SPHÈRES", 3000, "Rang 5 : niveau max 30, améliorations du pistolet palier 4 (maximum)"),
+       ("LÉGENDE DES SPHÈRES", 6000, "Rang 6 : niveau max 35, quête « Rallumer la flamme » (Balthazar l'armurier) puis FLAMME RANIMÉE")]
 for i, (n, need, eff) in enumerate(REP):
     row = r + 1 + i
     put(ws, row, 1, n, BLUE)
@@ -1483,7 +1499,7 @@ for i, (n, need, eff) in enumerate(REP):
 r += len(REP) + 3
 r = section(ws, r, "Limite actuelle (lue par le jeu)")
 r = params(ws, r, [
-    ("Rang maximum pour l'instant", 5, "rang", "5 = GARDIEN DES SPHÈRES (niveau 5). 2 = VOYAGEUR. Pour passer au rang suivant : réputation au maximum PUIS offrande de passage (ci-dessous).", "rep.rank_cap"),
+    ("Rang maximum pour l'instant", 7, "rang", "7 = LÉGENDE DES SPHÈRES (rang 6 de la sphère). 5 = GARDIEN DES SPHÈRES. 2 = VOYAGEUR. Pour passer au rang suivant : réputation au maximum PUIS offrande de passage (ci-dessous).", "rep.rank_cap"),
     ("Perte à la mort", 0.2, "%", "Part de la réputation TOTALE du rang en cours (INCONNU : 20 % de 100 = 20), même si l'on en a moins ; jamais sous 0.", "rep.death_loss"),
 ])
 r = section(ws, r, "Offrande à la sphère : dons (lus par le jeu)")
@@ -1502,17 +1518,22 @@ header(ws, r, ["Rang atteint", "Ingrédient 1", "Quantité 1", "Ingrédient 2", 
 # en cours (récolte : écorce niveau 1, minerai niveau 10, fleur niveau 20 ; voir onglet Métiers).
 #  - AMI DE LA FORÊT (joueur ≤ 10) : récolte niv. 1 + ronceux communs ;
 #  - PROTECTEUR (joueur ≤ 15) : minerai (récolte niv. 10) + variantes de ronceux / champignards ;
-#  - GARDIEN (joueur ≤ 20) : cœurs (rares, ronceux / champignards) + épine maîtresse (donjon de la ronce).
+#  - GARDIEN (joueur ≤ 20) : cœurs (rares, ronceux / champignards) + épine maîtresse (donjon de la ronce) ;
+#  - HÉROS (joueur ≤ 25) : cœurs de mycélium, défenses (donjon du sanglier), fleur (récolte niv. 20) ;
+#  - LÉGENDE (joueur ≤ 30) : arbres anciens et diablotins (bords, niv. 30+), résine (récolte niv. 30).
+# Plafond de niveau : 10 au rang 1, puis +5 par rang. Paliers du pistolet : rangs 1, 2, 4 et 5.
 RANKS_UP = [("VOYAGEUR", "FEUILLE DE CHAT MOUSSE", 10, "ÉCORCE LUNAIRE", 3, None, None, 10, 1),
-            ("AMI DE LA FORÊT", "FEUILLE DE CHAT MOUSSE", 20, "ÉCORCE LUNAIRE", 10, "RONCE ÉPINEUSE", 5, 15, None),
+            ("AMI DE LA FORÊT", "FEUILLE DE CHAT MOUSSE", 20, "ÉCORCE LUNAIRE", 10, "RONCE ÉPINEUSE", 5, 15, 2),
             ("PROTECTEUR", "RONCE ÉPINEUSE", 15, "SPORES AZUR", 15, "MINERAI DE BRAISE", 5, 20, None),
-            ("GARDIEN DES SPHÈRES", "CŒUR DE RONCE", 3, "CŒUR DE MYCÉLIUM", 2, "ÉPINE MAÎTRESSE", 1, 21, 2)]
+            ("GARDIEN DES SPHÈRES", "CŒUR DE RONCE", 3, "CŒUR DE MYCÉLIUM", 2, "ÉPINE MAÎTRESSE", 1, 25, 3),
+            ("HÉROS DES SPHÈRES", "CŒUR DE MYCÉLIUM", 4, "DÉFENSE ANCESTRALE", 2, "FLEUR D'AURORE", 8, 30, 4),
+            ("LÉGENDE DES SPHÈRES", "ÉCORCE ANCIENNE", 15, "CORNE VERTE", 15, "RÉSINE D'AMBRE", 10, 35, None)]
 for i, row_v in enumerate(RANKS_UP):
     for c, v in enumerate(row_v):
         put(ws, r + 1 + i, c + 1, v, BLUE, align=Alignment(horizontal="center") if isinstance(v, int) else None,
             fill=TODO_FILL if (i in (1, 2) and c in (7, 8)) or (i >= 1 and 1 <= c <= 6) else None)
 r += len(RANKS_UP) + 2
-ws.cell(row=r, column=1, value="Coûts des rangs 3 à 5 et plafonds de niveau 15 / 20 / 21 : provisoires (en jaune), à ajuster. Règle : ne demander que des ressources obtenables sous le plafond du rang en cours (récolte : minerai niv. 10, fleur 20, résine 30...). Possible seulement quand la réputation est au maximum du rang. La réserve des défis est versée au passage. Les récompenses sont affichées dans la confirmation.").font = NOTE
+ws.cell(row=r, column=1, value="Plafonds : 10 au rang 1 (VOYAGEUR), puis +5 par rang jusqu'à 35. Paliers d'améliorations du pistolet aux rangs 1, 2, 4, 5. Coûts provisoires (en jaune), à ajuster. Règle : ne demander que des ressources obtenables sous le plafond du rang en cours (récolte : minerai niv. 10, fleur 20, résine 30...). Possible seulement quand la réputation est au maximum du rang. La réserve des défis est versée au passage. Les récompenses sont affichées dans la confirmation.").font = NOTE
 r += 2
 r = section(ws, r, "Gagner de la réputation")
 header(ws, r, ["Action", "Réputation", "Notes"])
@@ -1692,7 +1713,10 @@ r += 2
 r = section(ws, r, "Recettes (lues par le jeu) : à la table de création (métiers bricoleur et herboriste) ou à la sphère (sans métier : munitions du pistolet)")
 table_mark(ws, r, "recipes")
 header(ws, r, ["Objet créé", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2", "Quantité produite", "Débloquée par",
-               "Métier", "Niveau du métier", "XP du métier"])
+               "Métier", "Niveau du métier", "XP du métier", "Équipement fourni (×1)"])
+# Équipements améliorés : la recette demande en plus la pièce du même emplacement d'une panoplie plus basse
+# (consommée : l'exemplaire le moins avancé ; on peut en refabriquer un). Panoplie -> panoplie fournie.
+EQ_FROM = {"ermite": "faon", "chasseur": "voyageur", "sylve": "ronce", "diable": "chasseur", "brume": "myc"}
 for i, (res, i1, q1, n_out) in enumerate([("POTION DE SOIN", "FEUILLE DE CHAT MOUSSE", 5, 1), ("BALLES EN BOIS", "ÉCORCE LUNAIRE", 1, 10)]):
     put(ws, r + 1 + i, 7, "quête : préparation au combat" if i == 1 else "", BLUE)
     put(ws, r + 1 + i, 1, res, BLUE)
@@ -1715,6 +1739,8 @@ for j, (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in enumerate(EQUIP):
     put(ws, rr, 7, "", BLUE)
     for c_, v in enumerate(["bricoleur", EQ_REQ[pn] + SLOT_ORDER.index(sl), 5]):   # niveau de bricoleur = niveau requis de l'objet
         put(ws, rr, 8 + c_, v, BLUE, align=Alignment(horizontal="center"))
+    if pn in EQ_FROM:
+        put(ws, rr, 11, [e[1] for e in EQUIP if e[2] == EQ_FROM[pn] and e[3] == sl][0], BLUE)
 rr = r + 3 + len(EQUIP)
 for c_, v in enumerate(["CLÉ DE RONCE", "RONCE", 3, "ÉCORCE LUNAIRE", 2, 1, "", "bricoleur", 5, 3]):
     put(ws, rr, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)

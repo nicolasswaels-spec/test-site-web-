@@ -11,7 +11,7 @@ const Prog = preload("res://scripts/progression.gd")
 const Jobs = preload("res://scripts/jobs.gd")
 const Pets = preload("res://scripts/pets.gd")
 const AD = preload("res://scripts/adventure_data.gd")
-const SPECIAL := {"xp": ["EXPÉRIENCE"], "rep": ["RÉPUTATION"], "rank": ["RANG DE RÉPUTATION"], "zone2": ["ZONE 2"]}
+const SPECIAL := {"xp": ["EXPÉRIENCE"], "rep": ["RÉPUTATION"], "rank": ["RANG DE RÉPUTATION"], "zone2": ["ZONE 2"], "flame": ["PISTOLET RANIMÉ"]}
 ## Filtres : [id, texte]. « prog » = expérience, réputation, métiers, animaux ; « own » = objets possédés.
 const FILTERS := [["all", "TOUT"], ["prog", "PROGRESSION"], ["harvest", "RÉCOLTE"], ["loot", "BUTIN"],
 	["equip", "ÉQUIPEMENTS"], ["potion", "POTIONS"], ["tool", "MUNITIONS & FILETS"], ["quest", "QUÊTE & CLÉS"], ["own", "POSSÉDÉS"]]
@@ -90,6 +90,7 @@ func _ready() -> void:
 	_entry("rep", "◆ RÉPUTATION", null, "prog")
 	_entry("rank", "◆ RANG (± n rangs)", null, "prog")
 	_entry("zone2", "✦ ZONE 2 (ajouter : débloquer)", null, "prog")
+	_entry("flame", "✦ PISTOLET RANIMÉ (ajouter : cristal bleuté)", null, "prog")
 	for j in Jobs.JOBS:
 		_entry("job:" + j["id"], "MÉTIER " + j["name"] + " (± n niveaux)", load(j["icon"]), "prog")
 	for sp in AD.PETS:
@@ -263,6 +264,8 @@ func _state(id: String) -> String:
 			return "Rang %d / %d : %s" % [Prog.rank() + 1, Prog.AD.REPUTATION.size(), Prog.AD.REPUTATION[Prog.rank()][0]]
 		"zone2":
 			return "Zone 2 : %s (bouton VOYAGER de la sphère)" % ("débloquée" if Settings.zone2_unlocked else "verrouillée")
+		"flame":
+			return "Pistolet : %s" % ("ranimé (cristal bleuté)" if Settings.pistol_flame else "usé (cristal éteint)")
 	if id.begins_with("job:"):
 		var j := id.substr(4)
 		return "Niveau %d / %d · %d XP" % [Jobs.level(j), Jobs.max_level(j), Jobs.xp(j)]
@@ -295,6 +298,10 @@ func _add(dir: int) -> void:
 			n = Prog.rank() - before_r
 		"zone2":
 			Settings.zone2_unlocked = dir > 0
+		"flame":
+			Settings.pistol_flame = dir > 0
+			if p.explore:
+				p.set_explore()   # remet le pistolet usé ou ranimé (et les PV d'exploration)
 		_ when current.begins_with("job:"):
 			var j := current.substr(4)
 			var lv0 := Jobs.level(j)

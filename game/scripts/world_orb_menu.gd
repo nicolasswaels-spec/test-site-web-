@@ -21,6 +21,7 @@ const RUNE_DIM := Color(0.25, 0.92, 0.86, 0.35)
 const AD = preload("res://scripts/adventure_data.gd")
 const LEVELS: Array = AD.REPUTATION   # classeur de l'aventure, onglet Réputation
 const Prog = preload("res://scripts/progression.gd")
+const Pets = preload("res://scripts/pets.gd")
 const Chal = preload("res://scripts/challenges.gd")
 
 var p
@@ -71,6 +72,7 @@ var side_btns := {}             # boutons ACCEPTER / VALIDER des quêtes seconda
 var chal_btns := {}            # défi -> bouton VALIDER
 var chal_msg := ""
 var upgrade_view: VBoxContainer
+var upg_title: Label
 var chal_view: VBoxContainer   # interface DÉFIS (permanents / hebdomadaires)
 var quest_view: VBoxContainer  # interface QUÊTES (quêtes de la sphère : accepter, suivre, valider)
 var quest_grid: GridContainer
@@ -470,8 +472,9 @@ func _rank_up() -> void:
 ## effet, coût, condition, AMÉLIORER avec confirmation). Données : AD.WEAPON_UPGRADES (onglet Armes).
 const UPG_LAYOUT := {   # branche -> [position de la fiche, point visé sur l'image du pistolet (640 × 412)]
 	"power": [Vector2(0, 0), Vector2(145, 190)],
-	"mag": [Vector2(0, 262), Vector2(92, 388)],
+	"mag": [Vector2(0, 292), Vector2(92, 388)],
 	"handling": [Vector2(960, 0), Vector2(430, 42)],
+	"flame": [Vector2(665, 262), Vector2(330, 120)],   # sous le canon, à droite de la crosse   # FLAMME RANIMÉE (rang 6, quête « Rallumer la flamme »)
 }
 const PISTOL_POS := Vector2(300, 60)
 
@@ -499,10 +502,11 @@ func _build_upgrades(col: VBoxContainer) -> void:
 	upgrade_view.visible = false
 	upgrade_view.add_theme_constant_override("separation", 10)
 	col.add_child(upgrade_view)
-	upgrade_view.add_child(_label("AMÉLIORATIONS · PISTOLET USÉ", 34, Color(1.0, 0.85, 0.5), true))
+	upg_title = _label("AMÉLIORATIONS · PISTOLET USÉ", 34, Color(1.0, 0.85, 0.5), true)
+	upgrade_view.add_child(upg_title)
 	var canvas := UpgradeCanvas.new()
 	canvas.menu = self
-	canvas.custom_minimum_size = Vector2(1240, 520)
+	canvas.custom_minimum_size = Vector2(1240, 560)
 	upgrade_view.add_child(canvas)
 	var pic := TextureRect.new()
 	pic.texture = load("res://assets/ui/pistol_worn_big.png")
@@ -718,6 +722,10 @@ func _upg_effect(u: Dictionary, b: String) -> String:
 		"power":
 			var d: float = p.gun_damage(p.W.PISTOL)
 			return "+%d dégâts par balle (%d → %d)" % [int(v), int(d), int(d + v * Prog.damage_mult())]
+		"flame":
+			var d: float = p.gun_damage(p.W.PISTOL)
+			return "Cristal bleuté rallumé, +%d dégâts (%d → %d). + 1 chat mousse niv. %d+" % [
+				int(v), int(d), int(d + v * Prog.damage_mult()), int(AD.V["flame.pet_lv"])]
 		"r_mag":
 			var m: int = p.gun_mag(p.W.RIFLE)
 			return "+%d balles dans le chargeur (%d → %d)" % [int(v), m, m + int(v)]
@@ -743,6 +751,7 @@ func _upg_effect(u: Dictionary, b: String) -> String:
 
 
 func _refresh_upgrades() -> void:
+	upg_title.text = "AMÉLIORATIONS · " + ("PISTOLET RANIMÉ" if Settings.pistol_flame else "PISTOLET USÉ")
 	_refresh_cards(upg_cards)
 
 
@@ -781,6 +790,10 @@ func _ask_upgrade(b: String) -> void:
 	var parts: Array[String] = []
 	for k in u["cost"]:
 		parts.append("%d × %s" % [int(u["cost"][k]), String(Items.LIST[k]["name"]).to_lower()])
+	if b == "flame":
+		var pt := Pets.get_pet(Prog.flame_pet())
+		if not pt.is_empty():
+			parts.append("%s (chat mousse niv. %d, il quitte ta collection)" % [Pets.display_name(pt), int(pt["lv"])])
 	p.hud.confirm("AMÉLIORATION", "Améliorer %s au niveau %d ?\n%s\n\nCoût : %s" % [u["name"], int(u["level"]), _upg_effect(u, b), ", ".join(parts)],
 		func():
 			if Prog.buy_upgrade(p, u):
@@ -790,6 +803,11 @@ func _ask_upgrade(b: String) -> void:
 					p.ammo = mini(p.ammo + int(u["value"]), p.gun_mag(p.W.PISTOL))
 				elif b == "r_mag" and p.weapon == p.W.RIFLE:
 					p.ammo = mini(p.ammo + int(u["value"]), p.gun_mag(p.W.RIFLE))
+				if b == "flame":
+					upg_msg.text = "La flamme est ranimée : le cristal du pistolet brille de nouveau !"
+					p.hud.show_center("FLAMME RANIMÉE", "Le cristal du pistolet brille de nouveau", 3.5)
+					if p.get("main") and p.main.has_method("save_now"):
+						p.main.save_now()
 				if rifle_msg:
 					rifle_msg.text = upg_msg.text
 			_refresh_upgrades()

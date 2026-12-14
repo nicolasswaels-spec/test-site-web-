@@ -14,7 +14,7 @@ var worn := true              # aspect usé (pistolet) ; false : arme neuve
 
 func _init(view_size := Vector2(600, 400), path := PISTOL, is_worn := true) -> void:
 	model_path = path
-	worn = is_worn
+	worn = is_worn and not (path == PISTOL and Settings.pistol_flame)   # pistolet ranimé : plus d'aspect usé
 	stretch = true
 	custom_minimum_size = view_size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

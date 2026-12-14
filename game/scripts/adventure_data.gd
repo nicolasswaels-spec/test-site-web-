@@ -26,6 +26,7 @@ const V := {
 	"weapon.pistol.mag": 10.0,
 	"weapon.pistol.reload": 1.2,
 	"weapon.pistol.head": 2.0,
+	"flame.pet_lv": 20.0,
 	"weapon.rifle.name": "FUSIL D'ASSAUT",
 	"weapon.rifle.damage": 16.0,
 	"weapon.rifle.interval": 0.12,
@@ -592,7 +593,7 @@ const V := {
 	"chest.chance": 0.05,
 	"chest.respawn": 3600.0,
 	"chest.reach": 2.6,
-	"rep.rank_cap": 5.0,
+	"rep.rank_cap": 7.0,
 	"rep.death_loss": 0.2,
 	"items.potion_heal.heal": 10.0,
 	"items.potion_big.heal": 30.0,
@@ -745,6 +746,20 @@ const XP_LEVELS := [
 	9450,
 	10450,
 	11500,
+	12600,
+	13750,
+	14950,
+	16200,
+	17500,
+	18850,
+	20250,
+	21700,
+	23200,
+	24750,
+	26350,
+	28000,
+	29700,
+	31450,
 ]
 
 ## Rangs de réputation : [nom, réputation requise].
@@ -772,6 +787,10 @@ const REPUTATION := [
 	[
 		"HÉROS DES SPHÈRES",
 		3000,
+	],
+	[
+		"LÉGENDE DES SPHÈRES",
+		6000,
 	],
 ]
 
@@ -1854,6 +1873,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_meuniere",
@@ -1895,6 +1915,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_guetteur",
@@ -1936,6 +1957,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_chasseuse",
@@ -1977,6 +1999,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_herboriste",
@@ -2018,6 +2041,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_lila",
@@ -2059,6 +2083,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_pelerin",
@@ -2100,6 +2125,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_mineur",
@@ -2141,6 +2167,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_champi",
@@ -2182,6 +2209,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_odile",
@@ -2223,6 +2251,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_maraicher",
@@ -2264,6 +2293,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_tisserande",
@@ -2305,6 +2335,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_eclaireur",
@@ -2346,6 +2377,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_apiculteur",
@@ -2387,6 +2419,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_bergere",
@@ -2428,6 +2461,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_cartographe",
@@ -2469,6 +2503,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_zone2",
@@ -2506,6 +2541,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_loup",
@@ -2551,6 +2587,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_sylvain",
@@ -2592,6 +2629,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_alchimiste",
@@ -2633,6 +2671,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_fossoyeur",
@@ -2674,6 +2713,7 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
 	},
 	{
 		"id": "nq_confins",
@@ -2719,6 +2759,178 @@ const NPC_QUESTS := [
 		"item": "",
 		"item_n": 0,
 		"giver": "npc",
+		"prereq": [],
+	},
+	{
+		"id": "nq_flamme1",
+		"name": "RALLUMER LA FLAMME : L'ENCLUME FROIDE",
+		"npc": "BALTHAZAR L'ARMURIER",
+		"model": "voyageur",
+		"color": "#E0A060",
+		"x": -60.0,
+		"z": 95.0,
+		"place": "LA FORGE ÉTEINTE",
+		"rank": "LÉGENDE DES SPHÈRES",
+		"type": "explore",
+		"target": "",
+		"variant": 0,
+		"qty": 1,
+		"spot_x": -700.0,
+		"spot_z": -350.0,
+		"spot_name": "L'ENCLUME FROIDE",
+		"rep": 300,
+		"xp": 4000,
+		"rewards": [
+			[
+				"potion_big",
+				2,
+			],
+		],
+		"desc": "Balthazar a forgé ton pistolet, il y a longtemps. Il sait comment rallumer son cristal... mais tout commence à l'enclume où il est né.",
+		"goal": "Trouver l'Enclume froide, à l'ouest, puis revenir voir Balthazar",
+		"say_intro": "Ce pistolet... Fais voir. Oui. C'est moi qui l'ai forgé, il y a bien des hivers.|Son cristal est éteint, pas mort. Une flamme dort encore dedans. Pour la rallumer, il faut refaire le chemin de sa forge.|Va d'abord à L'ENCLUME FROIDE, à l'ouest. Regarde ce qui y est gravé et reviens me le dire.",
+		"say_accept": "Tu as nettoyé les trois domaines de la forêt : la flamme te reconnaîtra. File à l'enclume.",
+		"say_wait": "L'enclume est à l'ouest, au milieu des fougères. Tu ne peux pas la rater : elle est froide comme la lune.",
+		"say_ready": "Trois flammes gravées : le bois, le soufre et la brume. C'est bien ce que je craignais...",
+		"say_done": "Le bois, le soufre, la brume. Va voir Irmine la charbonnière, au nord : elle connaît le bois qui brûle.",
+		"spot_text": "Sous les fougères, une vieille enclume couverte de givre. Trois flammes y sont gravées : une de bois, une de soufre, une de brume.",
+		"item": "",
+		"item_n": 0,
+		"giver": "npc",
+		"prereq": [
+			"infiltrer_ronce",
+			"infiltrer_bauge",
+			"infiltrer_champi",
+		],
+	},
+	{
+		"id": "nq_flamme2",
+		"name": "RALLUMER LA FLAMME : LE BOIS QUI BRÛLE",
+		"npc": "IRMINE LA CHARBONNIÈRE",
+		"model": "voyageur",
+		"color": "#A08060",
+		"x": 330.0,
+		"z": -1230.0,
+		"place": "LA MEULE D'IRMINE",
+		"rank": "LÉGENDE DES SPHÈRES",
+		"type": "collect",
+		"target": "first_seed",
+		"variant": 0,
+		"qty": 1,
+		"spot_x": 0.0,
+		"spot_z": 0.0,
+		"spot_name": "",
+		"rep": 350,
+		"xp": 4500,
+		"rewards": [
+			[
+				"ancient_bark",
+				10,
+			],
+		],
+		"desc": "Irmine sait faire du charbon qui ne s'éteint jamais. Il lui faut le cœur battant du Premier Arbre.",
+		"goal": "Rapporter une graine du Premier Arbre à Irmine (Cœur de la souche, ou arbres anciens)",
+		"say_intro": "Balthazar t'envoie ? Alors c'est que la vieille flamme se réveille.|Pour la première braise, il faut un bois qui brûle sans se consumer. Un seul bois fait ça : la GRAINE DU PREMIER ARBRE.|Tu as déjà abattu le Premier Arbre, sous la Lisière. Rapporte-m'en une graine, et je t'en ferai une braise éternelle.",
+		"say_accept": "Les arbres anciens en laissent tomber parfois, eux aussi. Mais c'est rare.",
+		"say_wait": "Pas de graine ? Sans elle, ma meule ne fera que de la fumée.",
+		"say_ready": "Elle bat encore... Donne-la-moi, je la mets sous la meule.",
+		"say_done": "La braise est prête. Le soufre, maintenant : va voir Frère Ansgar, près des Crêtes.",
+		"spot_text": "",
+		"item": "",
+		"item_n": 0,
+		"giver": "npc",
+		"prereq": [
+			"nq_flamme1",
+			"infiltrer_souche",
+		],
+	},
+	{
+		"id": "nq_flamme3",
+		"name": "RALLUMER LA FLAMME : LE SOUFFLE DU SOUFRE",
+		"npc": "FRÈRE ANSGAR",
+		"model": "voyageur",
+		"color": "#D06040",
+		"x": 1460.0,
+		"z": -250.0,
+		"place": "L'ERMITAGE DU SOUFRE",
+		"rank": "LÉGENDE DES SPHÈRES",
+		"type": "kill",
+		"target": "imp",
+		"variant": 0,
+		"qty": 20,
+		"spot_x": 0.0,
+		"spot_z": 0.0,
+		"spot_name": "",
+		"rep": 400,
+		"xp": 5000,
+		"rewards": [
+			[
+				"scarlet_horn",
+				10,
+			],
+			[
+				"imp_heart",
+				1,
+			],
+		],
+		"desc": "Pour souffler sur la braise, il faut l'haleine des diablotins. Frère Ansgar sait comment la recueillir.",
+		"goal": "Vaincre des diablotins (Crêtes du soufre ou Confins maudits)",
+		"say_intro": "Une braise éternelle ? Ha ! Il te faut un soufflet digne d'elle.|Quand un diablotin meurt, son dernier souffle reste dans l'air, chaud et vert. Je sais le recueillir dans cette fiole.|Abats-en VINGT. Mon ami Rogatien l'alchimiste t'a déjà appris à les chasser, je crois.",
+		"say_accept": "Vingt souffles. Pas un de moins, ou la flamme toussera.",
+		"say_wait": "La fiole n'est pas pleine. Encore des diablotins !",
+		"say_ready": "La fiole est brûlante. Vingt souffles ! Tu as la main sûre.",
+		"say_done": "Il ne manque que la brume, pour que la flamme ne te brûle pas. Va voir la Veilleuse, au sud-est.",
+		"spot_text": "",
+		"item": "",
+		"item_n": 0,
+		"giver": "npc",
+		"prereq": [
+			"nq_flamme2",
+			"infiltrer_fournaise",
+			"nq_alchimiste",
+		],
+	},
+	{
+		"id": "nq_flamme4",
+		"name": "RALLUMER LA FLAMME : LA BRUME QUI SE SOUVIENT",
+		"npc": "LA VEILLEUSE DES BRUMES",
+		"model": "voyageur",
+		"color": "#B0C8FF",
+		"x": 1300.0,
+		"z": 1500.0,
+		"place": "LA LANTERNE DE LA VEILLEUSE",
+		"rank": "LÉGENDE DES SPHÈRES",
+		"type": "explore",
+		"target": "",
+		"variant": 0,
+		"qty": 1,
+		"spot_x": 1660.0,
+		"spot_z": 1320.0,
+		"spot_name": "LE CRISTAL ENDORMI",
+		"rep": 500,
+		"xp": 6000,
+		"rewards": [
+			[
+				"mist_tear",
+				2,
+			],
+		],
+		"desc": "La Veilleuse garde la mémoire des cristaux. Le premier d'entre eux dort au fond des Confins maudits.",
+		"goal": "Toucher le Cristal endormi (Confins maudits), puis revenir voir la Veilleuse",
+		"say_intro": "Tu portes une braise et un souffle... Il ne te manque que la mémoire.|Au fond des CONFINS MAUDITS dort le premier cristal, celui d'où viennent tous les autres. Pose la main dessus : il se souviendra de ta flamme.|Les spectres le gardent. Anselin t'a appris à les chasser, n'est-ce pas ?",
+		"say_accept": "Va. Et ne regarde pas les crânes dans les yeux.",
+		"say_wait": "Le cristal ne t'a pas encore vu. Il est au fond des Confins, tout au sud-est.",
+		"say_ready": "Tes mains sont bleues de givre... Il s'est souvenu.",
+		"say_done": "La braise, le souffle, la mémoire : tout est réuni. Retourne à la sphère, elle saura ranimer ton pistolet (AMÉLIORATIONS : FLAMME RANIMÉE).",
+		"spot_text": "Un cristal haut comme deux hommes, terne et froid. Sous ta main, une lueur bleue s'allume au fond, puis s'éteint doucement.",
+		"item": "",
+		"item_n": 0,
+		"giver": "npc",
+		"prereq": [
+			"nq_flamme3",
+			"nq_fossoyeur",
+			"nq_confins",
+		],
 	},
 ]
 
@@ -2741,6 +2953,16 @@ const RANKUPS := {
 		"bramble_heart": 3,
 		"mycelium_heart": 2,
 		"alpha_thorn": 1,
+	},
+	"HÉROS DES SPHÈRES": {
+		"mycelium_heart": 4,
+		"ancestral_tusk": 2,
+		"flower": 8,
+	},
+	"LÉGENDE DES SPHÈRES": {
+		"ancient_bark": 15,
+		"green_horn": 15,
+		"resin": 10,
 	},
 }
 
@@ -3665,15 +3887,23 @@ const RANK_REWARDS := {
 	},
 	"AMI DE LA FORÊT": {
 		"level_cap": 15,
-		"upgrade_tier": 0,
+		"upgrade_tier": 2,
 	},
 	"PROTECTEUR": {
 		"level_cap": 20,
 		"upgrade_tier": 0,
 	},
 	"GARDIEN DES SPHÈRES": {
-		"level_cap": 21,
-		"upgrade_tier": 2,
+		"level_cap": 25,
+		"upgrade_tier": 3,
+	},
+	"HÉROS DES SPHÈRES": {
+		"level_cap": 30,
+		"upgrade_tier": 4,
+	},
+	"LÉGENDE DES SPHÈRES": {
+		"level_cap": 35,
+		"upgrade_tier": 0,
 	},
 }
 
@@ -3805,11 +4035,11 @@ const WEAPON_UPGRADES := [
 		"level": 2,
 		"value": 3.0,
 		"unit": "balles en plus",
-		"rank": "GARDIEN DES SPHÈRES",
+		"rank": "AMI DE LA FORÊT",
 		"quest": "",
 		"cost": {
-			"bramble_thorn3": 20,
-			"bark_fang": 10,
+			"bramble_thorn3": 15,
+			"bark_fang": 6,
 		},
 	},
 	{
@@ -3818,11 +4048,11 @@ const WEAPON_UPGRADES := [
 		"level": 2,
 		"value": 0.15,
 		"unit": "rechargement plus rapide (%)",
-		"rank": "GARDIEN DES SPHÈRES",
+		"rank": "AMI DE LA FORÊT",
 		"quest": "",
 		"cost": {
-			"ore": 20,
-			"resin": 10,
+			"ore": 10,
+			"bark": 30,
 		},
 	},
 	{
@@ -3831,11 +4061,102 @@ const WEAPON_UPGRADES := [
 		"level": 2,
 		"value": 8.0,
 		"unit": "dégâts en plus",
-		"rank": "GARDIEN DES SPHÈRES",
+		"rank": "AMI DE LA FORÊT",
 		"quest": "",
 		"cost": {
 			"bramble_heart": 3,
 			"alpha_thorn": 1,
+		},
+	},
+	{
+		"id": "mag",
+		"name": "CHARGEUR",
+		"level": 3,
+		"value": 4.0,
+		"unit": "balles en plus",
+		"rank": "GARDIEN DES SPHÈRES",
+		"quest": "",
+		"cost": {
+			"knotted_root": 15,
+			"ancestral_tusk": 2,
+		},
+	},
+	{
+		"id": "handling",
+		"name": "MANIABILITÉ",
+		"level": 3,
+		"value": 0.15,
+		"unit": "rechargement plus rapide (%)",
+		"rank": "GARDIEN DES SPHÈRES",
+		"quest": "",
+		"cost": {
+			"ore": 25,
+			"flower": 10,
+		},
+	},
+	{
+		"id": "power",
+		"name": "PUISSANCE MAGIQUE",
+		"level": 3,
+		"value": 10.0,
+		"unit": "dégâts en plus",
+		"rank": "GARDIEN DES SPHÈRES",
+		"quest": "",
+		"cost": {
+			"mycelium_heart": 3,
+			"bramble_heart": 5,
+		},
+	},
+	{
+		"id": "mag",
+		"name": "CHARGEUR",
+		"level": 4,
+		"value": 5.0,
+		"unit": "balles en plus",
+		"rank": "HÉROS DES SPHÈRES",
+		"quest": "",
+		"cost": {
+			"ancient_bark": 15,
+			"green_horn": 10,
+		},
+	},
+	{
+		"id": "handling",
+		"name": "MANIABILITÉ",
+		"level": 4,
+		"value": 0.15,
+		"unit": "rechargement plus rapide (%)",
+		"rank": "HÉROS DES SPHÈRES",
+		"quest": "",
+		"cost": {
+			"resin": 15,
+			"scarlet_horn": 8,
+		},
+	},
+	{
+		"id": "power",
+		"name": "PUISSANCE MAGIQUE",
+		"level": 4,
+		"value": 12.0,
+		"unit": "dégâts en plus",
+		"rank": "HÉROS DES SPHÈRES",
+		"quest": "",
+		"cost": {
+			"first_seed": 1,
+			"imp_heart": 1,
+		},
+	},
+	{
+		"id": "flame",
+		"name": "FLAMME RANIMÉE",
+		"level": 1,
+		"value": 15.0,
+		"unit": "dégâts en plus",
+		"rank": "LÉGENDE DES SPHÈRES",
+		"quest": "nq_flamme4",
+		"cost": {
+			"mist_tear": 3,
+			"imp_heart": 2,
 		},
 	},
 	{
@@ -11788,6 +12109,7 @@ const RECIPES := [
 		"cost": {
 			"flower": 4,
 			"quartz": 1,
+			"eq_faon_amulet": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -11799,6 +12121,7 @@ const RECIPES := [
 		"cost": {
 			"flower": 3,
 			"bark": 6,
+			"eq_faon_ring": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -11810,6 +12133,7 @@ const RECIPES := [
 		"cost": {
 			"moss_leaf": 12,
 			"berry": 3,
+			"eq_faon_belt": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -11821,6 +12145,7 @@ const RECIPES := [
 		"cost": {
 			"resin": 3,
 			"bark": 8,
+			"eq_faon_boots": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -11832,6 +12157,7 @@ const RECIPES := [
 		"cost": {
 			"mushroom": 3,
 			"flower": 4,
+			"eq_faon_cape": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -11843,6 +12169,7 @@ const RECIPES := [
 		"cost": {
 			"bark_fang": 10,
 			"amber_eye": 1,
+			"eq_voy_amulet": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -11854,6 +12181,7 @@ const RECIPES := [
 		"cost": {
 			"amber_eye": 1,
 			"ore": 8,
+			"eq_voy_ring": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -11865,6 +12193,7 @@ const RECIPES := [
 		"cost": {
 			"ancestral_tusk": 1,
 			"knotted_root": 10,
+			"eq_voy_belt": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -11876,6 +12205,7 @@ const RECIPES := [
 		"cost": {
 			"bark_fang": 8,
 			"moss_leaf": 10,
+			"eq_voy_boots": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -11887,6 +12217,7 @@ const RECIPES := [
 		"cost": {
 			"ancestral_tusk": 2,
 			"amber_eye": 2,
+			"eq_voy_cape": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -11953,6 +12284,7 @@ const RECIPES := [
 		"cost": {
 			"ancient_bark": 14,
 			"first_seed": 1,
+			"eq_ronce_amulet": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -11964,6 +12296,7 @@ const RECIPES := [
 		"cost": {
 			"ancient_bark": 12,
 			"knotted_root": 10,
+			"eq_ronce_ring": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -11974,6 +12307,7 @@ const RECIPES := [
 		"id": "eq_sylve_belt",
 		"cost": {
 			"ash_branch": 16,
+			"eq_ronce_belt": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -11985,6 +12319,7 @@ const RECIPES := [
 		"cost": {
 			"ash_branch": 12,
 			"ancient_bark": 8,
+			"eq_ronce_boots": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -11996,6 +12331,7 @@ const RECIPES := [
 		"cost": {
 			"ash_branch": 14,
 			"first_seed": 2,
+			"eq_ronce_cape": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -12007,6 +12343,7 @@ const RECIPES := [
 		"cost": {
 			"green_horn": 14,
 			"imp_heart": 1,
+			"eq_cha_amulet": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -12018,6 +12355,7 @@ const RECIPES := [
 		"cost": {
 			"green_horn": 12,
 			"ore": 10,
+			"eq_cha_ring": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -12028,6 +12366,7 @@ const RECIPES := [
 		"id": "eq_diable_belt",
 		"cost": {
 			"scarlet_horn": 16,
+			"eq_cha_belt": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -12039,6 +12378,7 @@ const RECIPES := [
 		"cost": {
 			"scarlet_horn": 12,
 			"green_horn": 8,
+			"eq_cha_boots": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -12050,6 +12390,7 @@ const RECIPES := [
 		"cost": {
 			"scarlet_horn": 14,
 			"imp_heart": 2,
+			"eq_cha_cape": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -12061,6 +12402,7 @@ const RECIPES := [
 		"cost": {
 			"spectral_veil": 14,
 			"mist_tear": 1,
+			"eq_myc_amulet": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -12072,6 +12414,7 @@ const RECIPES := [
 		"cost": {
 			"bone_shard": 12,
 			"spectral_veil": 6,
+			"eq_myc_ring": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -12082,6 +12425,7 @@ const RECIPES := [
 		"id": "eq_brume_belt",
 		"cost": {
 			"bone_shard": 16,
+			"eq_myc_belt": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -12093,6 +12437,7 @@ const RECIPES := [
 		"cost": {
 			"spectral_veil": 12,
 			"bone_shard": 8,
+			"eq_myc_boots": 1,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -12104,6 +12449,7 @@ const RECIPES := [
 		"cost": {
 			"spectral_veil": 14,
 			"mist_tear": 2,
+			"eq_myc_cape": 1,
 		},
 		"qty": 1,
 		"job": "craft",

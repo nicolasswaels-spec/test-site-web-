@@ -91,6 +91,8 @@ for r in need("recipes"):
     for c in (1, 3):
         if r[c] not in (None, ""):
             cost[item_id(r[c], f"Recette {r[0]}")] = int(num(r[c + 1], f"Recette {r[0]} quantité"))
+    if len(r) > 10 and r[10] not in (None, ""):   # équipement fourni (×1), consommé à la fabrication
+        cost[item_id(r[10], f"Recette {r[0]} équipement")] = 1
     out_n = int(num(r[5], f"Recette {r[0]} quantité produite")) if r[5] not in (None, "") else 1
     rec = {"id": res, "cost": cost, "qty": out_n}
     if r[6] not in (None, ""):
@@ -161,7 +163,14 @@ for r in tables.get("npc_quests", []):
                        "say_intro": str(r[21] or "").strip(), "say_accept": str(r[22] or "").strip(),
                        "say_wait": str(r[23] or "").strip(), "say_ready": str(r[24] or "").strip(),
                        "say_done": str(r[25] or "").strip(), "spot_text": str(r[26] or "").strip(),
-                       "item": "", "item_n": 0, "giver": "npc"})
+                       "item": "", "item_n": 0, "giver": "npc",
+                       "prereq": [x.strip() for x in str(r[27] or "").split(",") if x.strip()] if len(r) > 27 else []})
+
+_qids = {q["id"] for q in npc_quests} | {str(r[0]).strip() for r in need("side_quests")}
+for q in npc_quests:
+    for x in q["prereq"]:
+        if x not in _qids:
+            raise SystemExit(f"Quête {q['id']} : prérequis « {x} » inconnu")
 
 donations = {}
 for r in need("donations"):

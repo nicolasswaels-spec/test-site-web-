@@ -131,7 +131,7 @@ Pièges connus (déjà rencontrés) :
 - Bords de la zone 1 (arbre ancien, diablotin, spectre ; niveaux 30-60, 2 donjons) : jamais joués. À valider : style
   « mignon » des modèles Quaternius, difficulté (PV ~2 000 au niv. 30 à ~6 700 au niv. 60), forme des zones (bandes étroites à l'est, L au sud-est).
 
-- Passages de rang : offrandes graduelles et plafonds de niveau 15/20/21 PROVISOIRES (onglet Réputation) ; à valider en jeu. Les zones des bords (niv. 30-60) restent hors de portée avec un plafond à 21 : à revoir.
+- Rangs : plafond 10 puis +5 par rang (max 35 au rang 6 LÉGENDE) ; paliers pistolet aux rangs 1/2/4/5 ; quête « Rallumer la flamme » (4 PNJ avec prérequis) puis FLAMME RANIMÉE (chat mousse niv. 20). Coûts provisoires, non testés en vraie partie. Monstres des bords jusqu'au niv. 60 > plafond 35 : à trancher.
 
 ## Ma demande
 

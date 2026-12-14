@@ -299,6 +299,7 @@ func _build_ui() -> void:
 			Settings.jobs = {}
 			Settings.pets = []
 			Settings.pet_next = 1
+			Settings.pistol_flame = false
 			Settings.companion = -1
 			Settings.pen = []
 			Settings.pen_chest = {}
@@ -334,6 +335,7 @@ func _build_ui() -> void:
 			Settings.jobs = {}
 			Settings.pets = []
 			Settings.pet_next = 1
+			Settings.pistol_flame = false
 			Settings.companion = -1
 			Settings.pen = []
 			Settings.pen_chest = {}

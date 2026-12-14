@@ -13,6 +13,7 @@ const AD = preload("res://scripts/adventure_data.gd")
 const RQ = preload("res://scripts/ronceux_quest.gd")
 const Items = preload("res://scripts/items.gd")
 const NQ = preload("res://scripts/npc_quests.gd")
+const Prog = preload("res://scripts/progression.gd")
 
 signal close_requested
 
@@ -142,6 +143,9 @@ func _start_nq() -> void:
 		return
 	match NQ.state(qid):
 		"":
+			if Prog.rank() >= NQ.rank_index(d) and not NQ.missing_prereqs(d).is_empty():
+				_say(["Pas si vite. Avant cela, tu dois avoir mené à bien :\n[b]• %s[/b]" % "\n• ".join(NQ.missing_prereqs(d))], [["AU REVOIR", _close]])
+				return
 			if not NQ.rank_ok(d):
 				_say(["Hmm... On ne te connaît pas encore assez, par ici. Reviens me voir quand tu seras [b]%s[/b] (réputation de la sphère)." % String(d["rank"])], [["AU REVOIR", _close]])
 				return

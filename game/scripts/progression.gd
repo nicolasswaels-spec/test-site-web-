@@ -115,6 +115,14 @@ static func rank_rewards_text(name: String) -> String:
 		parts.append("• Niveau d'expérience maximum : %d" % int(rw["level_cap"]))
 	if int(rw.get("upgrade_tier", 0)) > upgrade_tier():
 		parts.append("• Améliorations d'armes de niveau %d débloquées" % int(rw["upgrade_tier"]))
+	var nq: Array[String] = []
+	for d in AD.NPC_QUESTS:   # quêtes d'habitants ouvertes par ce rang (ex. « Rallumer la flamme » : Balthazar l'armurier)
+		var pre: Array = d.get("prereq", [])
+		if String(d.get("rank", "")).to_upper() == name.to_upper() and pre.filter(func(q): return String(q).begins_with("nq_")).is_empty():
+			var l := String(d["name"]).to_lower()
+			nq.append("%s (%s)" % [l.substr(0, 1).to_upper() + l.substr(1), String(d["npc"]).to_lower()])
+	if not nq.is_empty():
+		parts.append("• Nouvelles quêtes : " + ", ".join(nq.slice(0, 3)) + (" et %d autres" % (nq.size() - 3) if nq.size() > 3 else ""))
 	return "\n".join(parts)
 
 
@@ -399,13 +407,32 @@ static func upgrade_lock(u: Dictionary) -> String:
 	var q := String(u["quest"])
 	if q != "" and not quest_ok(q):
 		var l := q.to_lower()
+		var qn := q
+		for d in AD.NPC_QUESTS:
+			if d["id"] == q:
+				qn = String(d["name"])
+		l = qn.to_lower()
 		return "Valider la quête « %s »" % (l.substr(0, 1).to_upper() + l.substr(1))
+	if u["id"] == "flame" and flame_pet() < 0:
+		return "Un chat mousse capturé de niveau %d minimum (il rejoint la flamme)" % int(AD.V["flame.pet_lv"])
 	return ""
 
 
-## Quête requise remplie : quête secondaire (id ou nom) validée à la sphère, sinon quête nommée terminée.
+## FLAMME RANIMÉE : chat mousse capturé d'au moins flame.pet_lv niveaux (le moins avancé qui convient), -1 sinon.
+static func flame_pet() -> int:
+	var best := -1
+	var best_lv := 99999
+	for pt in Settings.pets:
+		var lv := int(pt.get("lv", 1))
+		if pt["sp"] == "moss" and lv >= int(AD.V["flame.pet_lv"]) and lv < best_lv:
+			best = int(pt["id"])
+			best_lv = lv
+	return best
+
+
+## Quête requise remplie : quête secondaire ou quête d'habitant (id ou nom) validée, sinon quête nommée terminée.
 static func quest_ok(q: String) -> bool:
-	for d in AD.SIDE_QUESTS:
+	for d in AD.SIDE_QUESTS + AD.NPC_QUESTS:
 		if d["id"] == q or String(d["name"]).to_upper() == q.to_upper():
 			return side_state(d["id"]) == "claimed"
 	return Settings.quests_done.has(q)
@@ -450,6 +477,11 @@ static func buy_upgrade(p, u: Dictionary) -> bool:
 	for k in u["cost"]:
 		Items.add(p, k, -int(u["cost"][k]))
 	Settings.weapon_upg[u["id"]] = int(u["level"])
+	if u["id"] == "flame":   # le chat mousse rejoint la flamme ; le pistolet retrouve son cristal bleuté
+		load("res://scripts/pets.gd").release(flame_pet())
+		Settings.pistol_flame = true
+		if p != null and p.has_method("rekindle_pistol"):
+			p.rekindle_pistol()
 	for a in AD.AMMO:   # munition débloquée par cette branche (balles en argent) : recette de la sphère
 		if String(a.get("upgrade", "")) == u["id"] and a["item"] != "":
 			Settings.unlocks[a["item"]] = true

@@ -16,7 +16,7 @@ static func make(cost: Dictionary, p, mult := 1, size := 64) -> HFlowContainer:
 	row.add_theme_constant_override("h_separation", 10)
 	row.add_theme_constant_override("v_separation", 8)
 	for k in cost:
-		row.add_child(tile(String(k), int(cost[k]) * mult, Items.count(p, String(k)), size))
+		row.add_child(tile(String(k), int(cost[k]) * mult, Items.spare(p, String(k)), size))
 	return row
 
 

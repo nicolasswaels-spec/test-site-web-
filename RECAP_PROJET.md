@@ -899,3 +899,12 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
   Filtres : TOUT, PROGRESSION, RÉCOLTE, BUTIN, ÉQUIPEMENTS, POTIONS, MUNITIONS & FILETS, QUÊTE & CLÉS, POSSÉDÉS ; tri par catégorie puis nom ; quantité possédée sur chaque bouton ; bouton « +10 de chaque objet du filtre ». 3 colonnes (noms entiers).
 - Offrandes de passage de rang (classeur, onglet Réputation) rendues graduelles : AMI DE LA FORÊT = feuille 20 + écorce 10 + ronce épineuse 5 ; PROTECTEUR = ronce épineuse 15 + spores azur 15 + minerai de braise 5 (récolte niv. 10) ; GARDIEN inchangé. L'ancien PROTECTEUR demandait du quartz (récolte niv. 60).
 - Plafonds de niveau provisoires : AMI 15, PROTECTEUR 20, GARDIEN 21 (avant : bloqué à 10 après VOYAGEUR, car les rangs suivants ne donnaient rien).
+
+## Rangs 1→6, paliers du pistolet, « Rallumer la flamme », piles d'équipements
+- Plafond de niveau : 10 au rang 1 (VOYAGEUR), puis +5 par rang : 15, 20, 25, 30, 35 (table d'expérience étendue jusqu'au niveau 35). Nouveau rang 6 : LÉGENDE DES SPHÈRES (6000 réputation ; rep.rank_cap = 7). Offrandes HÉROS et LÉGENDE ajoutées (provisoires).
+- Pistolet : 4 paliers (CHARGEUR, MANIABILITÉ, PUISSANCE MAGIQUE niveaux 1 à 4) débloqués aux rangs 1, 2, 4 et 5 (colonne palier de l'onglet Réputation).
+- Rang 6 : chaîne de 4 quêtes d'habitants « RALLUMER LA FLAMME » (nq_flamme1 Balthazar l'armurier près de la stèle → nq_flamme2 Irmine la charbonnière → nq_flamme3 Frère Ansgar → nq_flamme4 la Veilleuse des brumes), avec PRÉREQUIS (nouvelle colonne du tableau npc_quests : quêtes à valider avant ; ex. les 5 donjons, Rogatien, Anselin, l'éclaireuse).
+  Puis amélioration FLAMME RANIMÉE à la sphère (+15 dégâts, larmes de brume + cœurs de diablotin + un chat mousse capturé niv. 20+, flame.pet_lv, retiré de la collection) : le pistolet retrouve le cristal bleuté de la défense de sphère (Settings.pistol_flame, sauvegarde progression/pistolet_ranime ; worn.gd restore).
+- Équipements : les exemplaires s'empilent seulement s'ils sont au même stade (niveau + avancée du défi) ; l'exemplaire porté a sa pile ; une case par pile (personnage et inventaire), bouton PILE n/N.
+- Recettes : colonne « Équipement fourni (×1) » ; ermite ← faon, chasseur ← voyageur, sylve ← ronce, diable ← chasseur, brume ← myc (pièce du même emplacement). Consommé : l'exemplaire le moins avancé ; un équipement porté ne compte pas comme ingrédient.
+- Menu TEST : interrupteur PISTOLET RANIMÉ.

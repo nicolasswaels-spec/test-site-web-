@@ -86,8 +86,19 @@ static func count(p, id: String) -> int:
 	return int(p.loot.get(id, 0)) if prop == "" else int(p.get(prop))
 
 
+## Quantité utilisable comme ingrédient : un équipement porté ne compte pas (il faut d'abord le retirer).
+static func spare(p, id: String) -> int:
+	var n := count(p, id)
+	if n > 0 and LIST.get(id, {}).get("equip", false) and load("res://scripts/equipment.gd").is_equipped(id):
+		n -= 1
+	return n
+
+
 static func add(p, id: String, n: int) -> void:
 	var prop: String = LIST[id]["prop"]
+	if n < 0 and LIST[id].get("equip", false):   # équipement consommé (recette, test) : les exemplaires les moins avancés
+		load("res://scripts/equipment.gd").consume(p, id, -n)
+		return
 	if prop == "":
 		p.loot[id] = maxi(0, int(p.loot.get(id, 0)) + n)
 		return
@@ -101,7 +112,7 @@ static func max_craft(p, recipe: Dictionary) -> int:
 		return 0
 	var c := cost(recipe)
 	for k in c:
-		m = mini(m, count(p, k) / int(c[k]))
+		m = mini(m, spare(p, k) / int(c[k]))
 	return m
 
 
