@@ -915,3 +915,10 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
   donjons → entrée puis la sphère pour valider ; habitant « tuer » / « apporter » → zone du monstre (rien si on y est déjà) ; explorer / faille → le lieu ; objectif rempli → l'habitant ; sauvetage → antre / fragments ; Ronceux au cœur → Ronceux puis autel.
   Le suivi + s'arrête seul quand la quête est rendue ou abandonnée. Épingle dorée sur la mini-carte (bord si hors champ) et sur la grande carte (« SUIVI + : lieu »).
 - Grande carte (forêt) : contours de toutes les zones avec leur nom (la zone où l'on est plus marquée) ; logo d'arche aux couleurs du portail + nom à l'entrée de chaque donjon (ronce, bauge, champignons, loup, souche, fournaise), affichés même avant découverte.
+
+## Grande carte : icônes peintes, filtres, noms de zones en filigrane, cadres réutilisables
+- Icônes OpenArt (assets/ui/map, 128 px) : sphere, dungeon (arche + portail), lair (antre du loup), place (lieu découvert), unknown (lieu inconnu), quest « ! », turnin « ? », npc (habitant ; grisé = rang / quêtes manquantes), objective (objectif de quête, pulse), pin (SUIVI +). scripts/map_icons.gd : MI.tex(type), MI.FILTERS, MI.zone_font().
+- Filtres (colonne « AFFICHER » à droite de la carte) : sphère, donjons, quêtes à prendre / rendre, objectifs, habitants, lieux découverts, lieux inconnus, noms des zones. Clic, ou à la manette croix ◀ ▶ (▼) puis Y. Settings.map_filters (type -> faux si masqué), sauvegarde progression/carte_filtres.
+- Noms des lieux / habitants : au survol (souris ou curseur manette) dans un bandeau, pour garder la carte lisible ; sphère toujours nommée, donjons nommés dès le zoom ×2.
+- Noms des zones : grandes lettres espacées (police des titres) transparentes au centre de chaque zone, couchées le long des zones étroites des bords ; contours en pointillés (plus marqués pour la zone où l'on est).
+- Cadres peints (assets/ui/map/frame_wood.png bois et lianes, frame_gold.png or runique), 9 tranches : UI.add_frame(control, "wood"|"gold", épaisseur, teinte) pose le cadre par-dessus n'importe quel Control (il suit sa taille). Carte : bois ; colonne des filtres : or ×0,5.

@@ -247,6 +247,36 @@ static func icon(name: String) -> Texture2D:
 	return tex
 
 
+## Cadres peints réutilisables (assets/ui/map/frame_<type>.png, 384 px, centre transparent) :
+## "wood" = bois sculpté et lianes, coins dorés ; "gold" = bande d'or runique, médaillons turquoise.
+## margin : coins préservés (9 tranches) ; band : épaisseur de la bande.
+const FRAMES := {"wood": {"margin": 52, "band": 36}, "gold": {"margin": 66, "band": 50}}
+
+
+## Pose un cadre peint PAR-DESSUS un Control (il suit sa taille) : la bande chevauche le bord du contenu
+## de moitié. k : épaisseur (×), tint : le décliner en couleur (ex. Color(0.7, 0.9, 1.0) plus froid).
+static func add_frame(c: Control, kind := "wood", k := 1.0, tint := Color.WHITE) -> NinePatchRect:
+	var d: Dictionary = FRAMES[kind]
+	var np := NinePatchRect.new()
+	np.texture = texture("res://assets/ui/map/frame_%s.png" % kind)
+	var m: int = d["margin"]
+	np.patch_margin_left = m
+	np.patch_margin_top = m
+	np.patch_margin_right = m
+	np.patch_margin_bottom = m
+	np.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	np.modulate = tint
+	np.scale = Vector2.ONE * k
+	var o: float = float(d["band"]) * k * 0.5
+	var fit := func():
+		np.position = Vector2(-o, -o)
+		np.size = (c.size + Vector2(o, o) * 2.0) / k
+	c.resized.connect(fit)
+	fit.call()
+	c.add_child(np)
+	return np
+
+
 ## Image quelconque du jeu (jpg / png), chargée brute si pas encore importée.
 static func texture(path: String) -> Texture2D:
 	if _icons.has(path):

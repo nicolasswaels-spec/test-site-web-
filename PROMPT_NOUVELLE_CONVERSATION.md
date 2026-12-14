@@ -133,6 +133,7 @@ Pièges connus (déjà rencontrés) :
 
 - Rangs : plafond 10 puis +5 par rang (max 35 au rang 6 LÉGENDE) ; paliers pistolet aux rangs 1/2/4/5 ; quête « Rallumer la flamme » (4 PNJ avec prérequis) puis FLAMME RANIMÉE (chat mousse niv. 20). Coûts provisoires, non testés en vraie partie. Monstres des bords jusqu'au niv. 60 > plafond 35 : à trancher.
 - SUIVI + (menu pause > QUÊTES) : chemin doré vers l'objectif en cours d'une quête (scripts/guide.gd, Settings.quest_guide, sauvegarde progression/guidage_quete). Grande carte : contours + noms des zones, logo des entrées de donjons.
+- Grande carte : icônes peintes (assets/ui/map, scripts/map_icons.gd), filtres par type (Settings.map_filters, sauvegarde progression/carte_filtres), noms de zones en filigrane, cadres réutilisables UI.add_frame(control, "wood"|"gold", k, teinte).
 
 ## Ma demande
 
