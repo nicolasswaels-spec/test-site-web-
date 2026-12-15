@@ -51,6 +51,8 @@ static func target(id: String, p, main) -> Array:
 	var st := Prog.side_state(id)
 	if id == RQ.ID:
 		return [RQ.roncier_pos(), "autel du Grand Roncier"] if st == "done" or RQ.step() == 2 else [RQ.npc_pos(), "Ronceux au cœur"]
+	if id == "echos_spheres":
+		return load("res://scripts/echo_quest.gd").target(main)
 	if DG_PREFIX.has(id):
 		if st == "done":
 			return [main.orb.global_position if main and main.get("orb") else Vector3.ZERO, "la sphère"]

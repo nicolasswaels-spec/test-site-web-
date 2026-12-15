@@ -182,6 +182,7 @@ static func active_spots() -> Array:
 						out.append({"id": "%s#%d" % [d["id"], i], "pos": part_pos(i), "name": String(AD.V["wq.part%d_name" % i]), "type": "part"})
 			elif s in [1, 4]:
 				out.append({"id": d["id"] + "#lair", "pos": spot_pos(d), "name": String(d["spot_name"]), "type": "lair"})
+	out.append_array(load("res://scripts/echo_quest.gd").spots())   # Le chant des sphères
 	return out
 
 

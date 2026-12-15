@@ -452,6 +452,47 @@ for i, row_v in enumerate([
 r += 10
 ws.cell(row=r, column=1, value="Mêmes règles que le pistolet. Les branches commencent par r_ (fusil). Les effets s'ajoutent niveau par niveau ; CADENCE : intervalle entre deux tirs réduit de ce pourcentage.").font = NOTE
 r += 2
+# onde de choc : sphère des échos (quête « Le chant des sphères ») — création puis améliorations (identifiants s_*)
+r = section(ws, r, "Onde de choc (sphère des échos : CRÉATION puis AMÉLIORATIONS)")
+r = params(ws, r, [
+    ("Nom affiché", "ONDE DE CHOC", "", "Arme 1 au choix (inventaire, PERSONNAGE). Une onde en éventail devant soi touche tous les monstres dedans.", "weapon.shock.name"),
+    ("Dégâts par monstre touché", 60.0, "PV", "× FORCE, comme le pistolet.", "weapon.shock.damage"),
+    ("Temps de rechargement entre deux ondes", 2.0, "s", "", "weapon.shock.cooldown"),
+    ("Portée de l'onde", 7.0, "m", "", "weapon.shock.range"),
+    ("Demi-angle de l'éventail", 60.0, "°", "60° = éventail de 120° devant soi.", "weapon.shock.angle"),
+    ("Chance de coup critique de base", 0.35, "", "Propre à l'onde (le pistolet : stats.crit_base). Les bonus de CHANCE CRITIQUE des équipements s'y ajoutent.", "weapon.shock.crit"),
+])
+r = section(ws, r, "Création de l'onde de choc (sphère des échos)")
+table_mark(ws, r, "shock_craft")
+header(ws, r, ["Ingrédient", "Quantité"])
+SHOCK_CRAFT = [("RACINE NOUEUSE", 15), ("RACINE MOUSSUE", 8), ("RACINE CENDRÉE", 5), ("TRUFFE NOIRE", 6), ("DÉFENSE ANCESTRALE", 1)]
+for i, (n_, q_) in enumerate(SHOCK_CRAFT):
+    put(ws, r + 1 + i, 1, n_, BLUE)
+    put(ws, r + 1 + i, 2, q_, BLUE, align=Alignment(horizontal="center"))
+r += len(SHOCK_CRAFT) + 2
+r = section(ws, r, "Améliorations de l'onde de choc (sphère des échos)")
+table_mark(ws, r, "shock_upgrades")
+header(ws, r, ["Branche", "Nom", "Niveau", "Effet", "Unité", "Rang requis", "Quête requise", "Ingrédient 1", "Quantité 1", "Ingrédient 2", "Quantité 2"])
+for i, row_v in enumerate([
+        ("s_range", "PORTÉE", 1, 1.5, "mètres en plus", "PROTECTEUR", "", "RACINE NOUEUSE", 12, "TRUFFE NOIRE", 4),
+        ("s_reload", "RECHARGEMENT", 1, 0.12, "rechargement plus rapide (%)", "PROTECTEUR", "", "RACINE MOUSSUE", 10, "ÉCORCE LUNAIRE", 20),
+        ("s_power", "PUISSANCE", 1, 10, "dégâts en plus", "PROTECTEUR", "", "DÉFENSE ANCESTRALE", 1, "CŒUR DE RONCE", 2),
+        ("s_range", "PORTÉE", 2, 1.5, "mètres en plus", "GARDIEN DES SPHÈRES", "", "RACINE CENDRÉE", 12, "HERBE DE LUNE", 6),
+        ("s_reload", "RECHARGEMENT", 2, 0.12, "rechargement plus rapide (%)", "GARDIEN DES SPHÈRES", "", "CŒUR DE MYCÉLIUM", 2, "RACINE MOUSSUE", 15),
+        ("s_power", "PUISSANCE", 2, 15, "dégâts en plus", "GARDIEN DES SPHÈRES", "", "DÉFENSE ANCESTRALE", 2, "CROC D'ÉCORCE", 8),
+        ("s_range", "PORTÉE", 3, 2.0, "mètres en plus", "HÉROS DES SPHÈRES", "", "ÉCORCE ANCIENNE", 12, "BOIS NOUEUX", 10),
+        ("s_reload", "RECHARGEMENT", 3, 0.12, "rechargement plus rapide (%)", "HÉROS DES SPHÈRES", "", "RÉSINE D'AMBRE", 15, "CORNE VERTE", 8),
+        ("s_power", "PUISSANCE", 3, 20, "dégâts en plus", "HÉROS DES SPHÈRES", "", "GRAINE DU PREMIER ARBRE", 1, "DÉFENSE ANCESTRALE", 3),
+        ("s_range", "PORTÉE", 4, 2.0, "mètres en plus", "LÉGENDE DES SPHÈRES", "", "LARME DE BRUME", 2, "CORNE ÉCARLATE", 8),
+        ("s_reload", "RECHARGEMENT", 4, 0.12, "rechargement plus rapide (%)", "LÉGENDE DES SPHÈRES", "", "CŒUR DE DIABLOTIN", 1, "RÉSINE D'AMBRE", 20),
+        ("s_power", "PUISSANCE", 4, 25, "dégâts en plus", "LÉGENDE DES SPHÈRES", "", "CŒUR DE DIABLOTIN", 2, "LARME DE BRUME", 2)]):
+    for c, v in enumerate(row_v):
+        f_ = GREY if c == 0 else BLUE
+        put(ws, r + 1 + i, c + 1, v, f_, "0%" if (c == 3 and isinstance(v, float) and v < 1) else None,
+            align=Alignment(horizontal="center") if isinstance(v, (int, float)) else None)
+r += 14
+ws.cell(row=r, column=1, value="Branches s_ (onde de choc). Rangs : deux rangs au-dessus du pistolet pour les niveaux 1 et 2 (pistolet VOYAGEUR / AMI DE LA FORÊT -> onde PROTECTEUR / GARDIEN), puis un rang par niveau jusqu'au dernier rang. Pas de palier d'amélioration (colonne « palier » du pistolet) : seul le rang compte.").font = NOTE
+r += 2
 r = section(ws, r, "Armes à venir (à définir)")
 header(ws, r, ["Arme", "Dégâts", "Intervalle (s)", "Chargeur", "Comment l'obtenir"])
 for i in range(4):
@@ -1071,7 +1112,7 @@ r = params(ws, r, [
 ])
 r = section(ws, r, "Quêtes secondaires (onglet QUÊTES de la sphère, lues par le jeu)")
 table_mark(ws, r, "side_quests")
-header(ws, r, ["Identifiant", "Nom", "Description", "Objectif (suivi)", "Réputation", "Expérience", "Objet donné", "Quantité", "Objets en récompense", "Donnée par"])
+header(ws, r, ["Identifiant", "Nom", "Description", "Objectif (suivi)", "Réputation", "Expérience", "Objet donné", "Quantité", "Objets en récompense", "Donnée par", "Niveau min."])
 SIDE = [("infiltrer_ronce", "INFILTRER LE DOMAINE DES RONCES",
          "La sphère sent une ronce maîtresse grandir sous le Grand Arbre Mort. Prends cette clé de ronce, entre dans le Domaine de la ronce et terrasse son maître.",
          "Va au Domaine de la ronce (Grand Arbre Mort) et vaincs le maître du donjon", 150, 260, "key_ronce", 1,
@@ -1095,14 +1136,37 @@ SIDE = [("infiltrer_ronce", "INFILTRER LE DOMAINE DES RONCES",
         ("ronceux_coeur", "UN RONCEUX QUI A DU CŒUR",
          "Un Ronceux pacifique, non loin de la stèle, voudrait apaiser le cœur d'un de ses frères corrompus.",
          "Rapporte un cœur de ronce au Ronceux au cœur, puis pose le cœur apaisé sur l'autel du Grand Roncier", 0, 400, "", "",
-         "MÛRE ×1, POTION DE SOIN ×2, GLANDOR ×60", "ronceux")]
+         "MÛRE ×1, POTION DE SOIN ×2, GLANDOR ×60", "ronceux"),
+        ("echos_spheres", "LE CHANT DES SPHÈRES",
+         "La sphère vibre d'un chant que tu n'avais jamais entendu : elle n'est pas seule. Jadis, d'autres sphères veillaient sur la forêt, reliées par des pierres gravées. Suis leur écho jusqu'à la sphère qui dort encore.",
+         "Suis l'écho des sphères (Cercle de pierres, Ruines du guet), éveille la Sphère des échos et forges-y l'ONDE DE CHOC", 250, 900, "", "",
+         "POTION DE SOIN ×3, GRANDE POTION DE SOIN ×1, RACINE NOUEUSE ×6, GLANDOR ×200", "sphère", 10)]
 for i, row_v in enumerate(SIDE):
     for c_, v in enumerate(row_v):
         put(ws, r + 1 + i, c_ + 1, v, GREY if c_ in (0, 6) else BLUE, align=Alignment(horizontal="center") if c_ in (4, 5, 7) else (WRAP if c_ in (2, 3, 8) else None))
 r += len(SIDE) + 2
+ws.cell(row=r, column=1, value="Niveau min. : niveau d'expérience du personnage à partir duquel la quête apparaît à la sphère (avant : invisible et impossible à accepter ; vide = toujours).").font = NOTE
+r += 1
 ws.cell(row=r, column=1, value="Objets en récompense : noms du tableau des ressources, « NOM ×quantité » séparés par des virgules. Accepter : l'objet est donné. Objectif rempli : revenir à la sphère, onglet QUÊTES, VALIDER (réputation : au-delà du max, gardée en réserve, comme les défis).").font = NOTE
 r += 2
 ws.cell(row=r, column=1, value="Donnée par : « sphère » (onglet QUÊTES de la sphère) ou « ronceux » (le Ronceux au cœur, dialogue ; récompenses versées à l'autel du Grand Roncier).").font = NOTE
+r += 2
+r = section(ws, r, "Le chant des sphères (quête de la sphère, niveau 10 : étapes, lieux, textes)")
+r = params(ws, r, [
+    ("Étape 1 : lieu à examiner (x)", -370, "m", "Le Cercle de pierres (la rune turquoise au centre).", "echo.stone_x"),
+    ("Étape 1 : lieu à examiner (z)", -674, "m", "", "echo.stone_z"),
+    ("Étape 1 : nom du lieu", "LE CERCLE DE PIERRES", "", "", "echo.stone_name"),
+    ("Étape 1 : ce qu'on découvre", "La rune du cercle s'illumine au contact de ta main. Une voix lointaine résonne : « Nous étions plusieurs, reliées par la pierre... Au Guet, les gardiens ont gravé notre histoire. »", "", "", "echo.t1"),
+    ("Étape 2 : lieu à examiner (x)", -434, "m", "Les Ruines du guet (devant l'autel runique).", "echo.ruin_x"),
+    ("Étape 2 : lieu à examiner (z)", 280, "m", "", "echo.ruin_z"),
+    ("Étape 2 : nom du lieu", "LES RUINES DU GUET", "", "", "echo.ruin_name"),
+    ("Étape 2 : ce qu'on découvre", "Une fresque à demi effacée : des gardiens lèvent la main vers une sphère dorée, et l'air devant eux se plie en une vague qui renverse les bêtes. Dessous : « La Sphère des échos dort au sud-est, au-delà du camp, sur la route du bourbier. »", "", "", "echo.t2"),
+    ("Sphère des échos (x)", 360, "m", "Deuxième sphère de la forêt (assez loin de la première, vers la Bauge des sangliers).", "echo.orb_x"),
+    ("Sphère des échos (z)", 600, "m", "", "echo.orb_z"),
+    ("Sphère des échos : nom", "LA SPHÈRE DES ÉCHOS", "", "", "echo.orb_name"),
+    ("Étape 3 : éveil de la sphère", "Tu poses la main sur la sphère éteinte. Le chant de la sphère de la forêt la traverse... elle s'éveille dans une lueur dorée ! Elle partage tout avec sa sœur (réputation, création, défis), mais c'est ici que se forge l'ONDE DE CHOC.", "", "", "echo.t3"),
+])
+ws.cell(row=r, column=1, value="Étapes : 1 examiner le Cercle de pierres, 2 examiner les Ruines du guet, 3 éveiller la Sphère des échos (E / X), 4 y forger l'ONDE DE CHOC (bouton ONDE DE CHOC) ; puis VALIDER à une sphère. Une fois éveillée, VOYAGER relie les sphères.").font = NOTE
 r += 2
 r = section(ws, r, "Quêtes des habitants (PNJ, « ! » sur la carte ; lues par le jeu)")
 r = params(ws, r, [

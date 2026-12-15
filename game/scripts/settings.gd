@@ -37,7 +37,9 @@ var pen := []                # ids des animaux dans l'enclos
 var pen_chest := {}          # coffre de l'enclos : objet -> quantité
 var captures := {}           # monde ouvert : animaux capturés depuis le début (espèce -> nombre ; quête)
 var rifle_owned := false   # monde ouvert : fusil d'assaut créé (sphère de la braise, zone 2)
-var weapon1 := "pistol"     # monde ouvert : ARME 1 équipée ("pistol" : pistolet usé, "rifle" : fusil d'assaut)
+var shock_owned := false   # monde ouvert : onde de choc créée (sphère des échos, quête « Le chant des sphères »)
+var echo_awake := false    # monde ouvert : Sphère des échos éveillée (quête « Le chant des sphères », étape 3)
+var weapon1 := "pistol"     # monde ouvert : ARME 1 équipée ("pistol" : pistolet usé, "rifle" : fusil d'assaut, "shock" : onde de choc)
 var weapon2 := ""            # monde ouvert : filet équipé en ARME 2 (net_basic, net_fine) ; "" : rien
 var dungeon_runs := {}       # autres donjons (dungeon.gd DEFS) : {id: {cleared}}
 var dungeon_run := {}        # monde ouvert : course du donjon en cours ({cleared: salles libérées}) ; {} = aucune

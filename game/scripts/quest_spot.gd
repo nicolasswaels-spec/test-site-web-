@@ -20,7 +20,7 @@ func setup(id: String, k: String) -> void:
 
 func _ready() -> void:
 	add_to_group("npc_talk")
-	var col := Color(1.0, 0.85, 0.35) if kind in ["explore", "part"] else Color(1.0, 0.45, 0.12)
+	var col := Color(0.35, 0.95, 0.88) if kind == "echo" else (Color(1.0, 0.85, 0.35) if kind in ["explore", "part"] else Color(1.0, 0.45, 0.12))
 	beam = MeshInstance3D.new()
 	var cy := CylinderMesh.new()
 	cy.top_radius = 0.5
@@ -69,10 +69,23 @@ func reach() -> float:
 
 
 func verb(_p) -> String:
-	return "EXAMINER" if kind in ["explore", "part"] else "FRANCHIR LA FAILLE"
+	return "EXAMINER" if kind in ["explore", "part", "echo"] else "FRANCHIR LA FAILLE"
 
 
 func interact(p) -> void:
+	if kind == "echo":   # Le chant des sphères (echo_quest.gd) : pierre gravée, fresque
+		var EQ = load("res://scripts/echo_quest.gd")
+		var txt: String = EQ.examine(quest_id)
+		if txt != "" and p:
+			Sfx.play("orb_hit", -6.0, 0.7)
+			Sfx.play("coin", -4.0, 1.1)
+			var nxt: Array = EQ.target(p.get("main"))
+			if p.hud:
+				p.hud.show_center(String(EQ.def()["name"]), txt + ("\n\nProchaine étape : %s." % String(nxt[1]) if not nxt.is_empty() else ""), 8.0)
+			if p.get("main") and p.main.has_method("save_now"):
+				p.main.save_now()
+			queue_free()
+		return
 	if kind == "part":   # fragment de recette (Sauver les villageois)
 		var msg := NQ.examine_part(quest_id, p)
 		if msg != "" and p:

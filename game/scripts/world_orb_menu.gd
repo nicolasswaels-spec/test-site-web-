@@ -11,6 +11,7 @@ const Items = preload("res://scripts/items.gd")
 signal close_requested
 signal launch_requested
 signal travel_requested         # VOYAGER : passer d'une zone à l'autre (zone 2 débloquée)
+signal travel_echo_requested    # VOYAGER : Sphère des échos <-> sphère de la forêt (Le chant des sphères)
 
 const STONE := Color(0.11, 0.12, 0.17)
 const STONE_LIGHT := Color(0.19, 0.21, 0.28)
@@ -105,6 +106,18 @@ var rifle_stats: Label
 var view_rifle                   # fusil d'assaut 3D (menu principal, zone 2)
 var left_name: Label
 var left_note: Label
+var shock_view: VBoxContainer   # sphère des échos : ONDE DE CHOC (création puis améliorations)
+var shock_craft_box: VBoxContainer
+var shock_craft_cost: VBoxContainer
+var shock_craft_btn: Button
+var shock_upg_box: GridContainer
+var shock_cards := {}           # branche s_* -> {panel, level, effect, cost, lock, buy}
+var shock_msg: Label
+var shock_back_btn: Button
+var shock_stats: Label
+var view_shock                   # onde de choc 3D (menu principal, sphère des échos)
+var travel_echo_b: Button
+const EQ = preload("res://scripts/echo_quest.gd")
 
 
 ## Panneau de pierre avec un liseré de runes turquoise qui pulse.
@@ -175,6 +188,7 @@ func _ready() -> void:
 	_build_craft(col)
 	_build_upgrades(col)
 	_build_rifle(col)
+	_build_shock(col)
 	_build_challenges(col)
 	_build_quests(col)
 
@@ -194,6 +208,10 @@ func _ready() -> void:
 	view_rifle.fit = 0.42
 	view_rifle.visible = false
 	pv_stack.add_child(view_rifle)
+	view_shock = PistolView.new(Vector2(520, 420), "res://assets/weapons/shock.glb", false)
+	view_shock.fit = 0.42
+	view_shock.visible = false
+	pv_stack.add_child(view_shock)
 	left_name = _label("PISTOLET USÉ", 26, Color(0.85, 0.87, 0.92), true)
 	left.add_child(left_name)
 	left_note = _label("Cristal éteint · la sphère pourrait peut-être le rallumer", 17, Color(0.6, 0.65, 0.75), true)
@@ -286,13 +304,23 @@ func _ready() -> void:
 	acts.add_child(craft_b)
 	upg_btn = _button("AMÉLIORATIONS", 20)
 	upg_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	upg_btn.pressed.connect(func(): _show_view(rifle_view if _in_z2() else upgrade_view))
+	upg_btn.pressed.connect(func(): _show_view(rifle_view if _in_z2() else (shock_view if _at_echo() else upgrade_view)))
 	acts.add_child(upg_btn)
-	travel_b = _button("✦  VOYAGER", 24, true)
-	travel_b.custom_minimum_size = Vector2(0, 60)
+	var trow := HBoxContainer.new()
+	trow.add_theme_constant_override("separation", 8)
+	right.add_child(trow)
+	travel_b = _button("✦  VOYAGER", 20, true)
+	travel_b.custom_minimum_size = Vector2(0, 56)
+	travel_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	travel_b.pressed.connect(func(): travel_requested.emit())
 	travel_b.visible = false
-	right.add_child(travel_b)
+	trow.add_child(travel_b)
+	travel_echo_b = _button("✦  VOYAGER", 20, true)
+	travel_echo_b.custom_minimum_size = Vector2(0, 56)
+	travel_echo_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	travel_echo_b.pressed.connect(func(): travel_echo_requested.emit())
+	travel_echo_b.visible = false
+	trow.add_child(travel_echo_b)
 	launch_b = _button("⚔  LANCER LA DÉFENSE", 28, true)
 	launch_b.custom_minimum_size = Vector2(0, 74)
 	launch_b.pressed.connect(func():   # confirmation avant de lancer le mini-jeu
@@ -560,12 +588,12 @@ func _build_upgrades(col: VBoxContainer) -> void:
 ## confirmation) ; ensuite ses AMÉLIORATIONS (branches r_* de AD.WEAPON_UPGRADES, mêmes règles que le pistolet).
 const RIFLE_BRANCHES := ["r_power", "r_mag", "r_handling", "r_rate"]
 
-func _card(cards: Dictionary, b: String, parent: Control) -> void:
+func _card(cards: Dictionary, b: String, parent: Control, border := Color(0.85, 0.42, 0.18), bg := Color(0.11, 0.06, 0.04, 0.95)) -> void:
 	var pc := PanelContainer.new()
 	pc.custom_minimum_size = Vector2(300, 0)
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.11, 0.06, 0.04, 0.95)
-	st.border_color = Color(0.85, 0.42, 0.18)
+	st.bg_color = bg
+	st.border_color = border
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(6)
 	st.set_content_margin_all(10)
@@ -709,6 +737,128 @@ func craft_rifle() -> bool:
 	return true
 
 
+## ONDE DE CHOC (sphère des échos, quête « Le chant des sphères ») : tant qu'elle n'existe pas, sa CRÉATION
+## (AD.SHOCK_CRAFT, confirmation) ; ensuite ses AMÉLIORATIONS (branches s_* : portée, rechargement, puissance ;
+## verrouillées par le rang de réputation, commun aux sphères).
+const SHOCK_BRANCHES := ["s_range", "s_reload", "s_power"]
+const SHOCK_COL := Color(1.0, 0.78, 0.38)
+
+func _build_shock(col: VBoxContainer) -> void:
+	shock_view = VBoxContainer.new()
+	shock_view.visible = false
+	shock_view.add_theme_constant_override("separation", 10)
+	col.add_child(shock_view)
+	shock_view.add_child(_label(String(AD.V["weapon.shock.name"]), 34, SHOCK_COL, true))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	shock_view.add_child(row)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 8)
+	row.add_child(left)
+	var fr := PanelContainer.new()
+	fr.add_theme_stylebox_override("panel", _inset())
+	left.add_child(fr)
+	var sv = PistolView.new(Vector2(460, 360), "res://assets/weapons/shock.glb", false)
+	sv.fit = 0.42
+	fr.add_child(sv)
+	shock_stats = _label("", 16, Color(0.9, 0.85, 0.75), false)
+	shock_stats.custom_minimum_size = Vector2(460, 0)
+	left.add_child(shock_stats)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 10)
+	right.custom_minimum_size = Vector2(640, 0)
+	row.add_child(right)
+	shock_craft_box = VBoxContainer.new()
+	shock_craft_box.add_theme_constant_override("separation", 10)
+	right.add_child(shock_craft_box)
+	shock_craft_box.add_child(_label("CRÉATION", 26, Color(1.0, 0.85, 0.5), false))
+	var intro := _label("La Sphère des échos peut forger l'onde de choc des anciens gardiens : une vague en éventail devant toi "
+		+ "frappe tous les monstres qu'elle touche, avec %d %% de chance de coup critique. Elle se choisit ensuite en ARME 1 (inventaire, PERSONNAGE)."
+		% int(round(float(AD.V["weapon.shock.crit"]) * 100.0)), 17, Color(0.78, 0.82, 0.9), false)
+	intro.custom_minimum_size = Vector2(620, 0)
+	shock_craft_box.add_child(intro)
+	var cp := PanelContainer.new()
+	cp.add_theme_stylebox_override("panel", _inset())
+	shock_craft_box.add_child(cp)
+	shock_craft_cost = VBoxContainer.new()
+	shock_craft_cost.add_theme_constant_override("separation", 6)
+	cp.add_child(shock_craft_cost)
+	shock_craft_btn = _button("⚒  FORGER L'ONDE DE CHOC", 24, true)
+	shock_craft_btn.custom_minimum_size = Vector2(0, 64)
+	shock_craft_btn.pressed.connect(_ask_shock_craft)
+	shock_craft_box.add_child(shock_craft_btn)
+	shock_upg_box = GridContainer.new()
+	shock_upg_box.columns = 2
+	shock_upg_box.add_theme_constant_override("h_separation", 14)
+	shock_upg_box.add_theme_constant_override("v_separation", 14)
+	right.add_child(shock_upg_box)
+	for b in SHOCK_BRANCHES:
+		_card(shock_cards, b, shock_upg_box, Color(0.95, 0.72, 0.3), Color(0.10, 0.08, 0.04, 0.95))
+	shock_msg = _label("", 17, Color(0.6, 1.0, 0.7), true)
+	shock_view.add_child(shock_msg)
+	shock_back_btn = _button("RETOUR", 20)
+	shock_back_btn.pressed.connect(func(): _show_view(main_view))
+	shock_view.add_child(shock_back_btn)
+
+
+func shock_affordable() -> bool:
+	for k in AD.SHOCK_CRAFT:
+		if Items.count(p, k) < int(AD.SHOCK_CRAFT[k]):
+			return false
+	return true
+
+
+func _refresh_shock() -> void:
+	var owned: bool = Settings.shock_owned
+	shock_craft_box.visible = not owned
+	shock_upg_box.visible = owned
+	var dmg := (float(AD.V["weapon.shock.damage"]) + Prog.upgrade_value("s_power")) * Prog.damage_mult()
+	var cd := float(AD.V["weapon.shock.cooldown"]) * (1.0 - Prog.upgrade_value("s_reload"))
+	var rg := float(AD.V["weapon.shock.range"]) + Prog.upgrade_value("s_range")
+	shock_stats.text = "%s%s\nDégâts par monstre touché : %d  ·  Portée : %.1f m\nRechargement : %.2f s  ·  Coup critique : %d %%" % [
+		String(AD.V["weapon.shock.name"]), ("  ·  ÉQUIPÉE (ARME 1)" if owned and Settings.weapon1 == "shock" else ("  ·  dans l'inventaire" if owned else "  ·  pas encore forgée")),
+		int(dmg), rg, cd, int(round(float(AD.V["weapon.shock.crit"]) * 100.0))]
+	if owned:
+		_refresh_cards(shock_cards)
+		return
+	for k in shock_craft_cost.get_children():
+		k.queue_free()
+	shock_craft_cost.add_child(CostTiles.make(AD.SHOCK_CRAFT, p, 1, 60))
+	shock_craft_btn.disabled = not shock_affordable()
+
+
+func _ask_shock_craft() -> void:
+	if Settings.shock_owned or not shock_affordable():
+		return
+	var parts: Array[String] = []
+	for k in AD.SHOCK_CRAFT:
+		parts.append("%d × %s" % [int(AD.SHOCK_CRAFT[k]), String(Items.LIST[k]["name"]).to_lower()])
+	p.hud.confirm("FORGER L'ONDE DE CHOC", "Forger l'onde de choc ?\nElle sera équipée en ARME 1 (tes autres armes restent dans l'inventaire).\n\nCoût : %s" % ", ".join(parts),
+		func(): craft_shock())
+
+
+## Forge l'onde de choc (ingrédients retirés), l'équipe en ARME 1 et remplit l'objectif de la quête.
+func craft_shock() -> bool:
+	if Settings.shock_owned or not shock_affordable():
+		return false
+	for k in AD.SHOCK_CRAFT:
+		Items.add(p, k, -int(AD.SHOCK_CRAFT[k]))
+	Settings.shock_owned = true
+	Settings.weapon1 = "shock"
+	EQ.on_shock_crafted()
+	p.refresh_explore_gun()
+	Sfx.play("coin", 0.0, 0.8)
+	Sfx.play("orb_hit", -4.0, 0.6)
+	shock_msg.text = "Onde de choc forgée et équipée en ARME 1 !" + ("  Quête remplie : VALIDE-la à une sphère (QUÊTES)." if EQ.state() == "done" else "")
+	if p.hud:
+		p.hud.show_center(String(AD.V["weapon.shock.name"]), "Forgée par la Sphère des échos · équipée en ARME 1", 3.5)
+	if p.get("main") and p.main.has_method("save_now"):
+		p.main.save_now()
+	_refresh_shock()
+	shock_back_btn.call_deferred("grab_focus")
+	return true
+
+
 func _upg_effect(u: Dictionary, b: String) -> String:
 	var v := float(u["value"])
 	match b:
@@ -736,6 +886,16 @@ func _upg_effect(u: Dictionary, b: String) -> String:
 		"r_power":
 			var d: float = p.gun_damage(p.W.RIFLE)
 			return "+%d dégâts par balle (%d → %d)" % [int(v), int(d), int(d + v * Prog.damage_mult())]
+		"s_range":
+			var now := float(AD.V["weapon.shock.range"]) + Prog.upgrade_value("s_range")
+			return "Onde plus longue : +%.1f m (%.1f m → %.1f m)" % [v, now, now + v]
+		"s_reload":
+			var base := float(AD.V["weapon.shock.cooldown"])
+			var now := base * (1.0 - Prog.upgrade_value("s_reload"))
+			return "Rechargement %d %% plus rapide (%.2f s → %.2f s)" % [int(round(v * 100)), now, now - base * v]
+		"s_power":
+			var d := (float(AD.V["weapon.shock.damage"]) + Prog.upgrade_value("s_power")) * Prog.damage_mult()
+			return "+%d dégâts par monstre touché (%d → %d)" % [int(v), int(d), int(d + v * Prog.damage_mult())]
 		"r_rate":
 			var base := float(AD.V["weapon.rifle.interval"])
 			var now := base * (1.0 - Prog.upgrade_value("r_rate"))
@@ -810,8 +970,11 @@ func _ask_upgrade(b: String) -> void:
 						p.main.save_now()
 				if rifle_msg:
 					rifle_msg.text = upg_msg.text
+				if shock_msg:
+					shock_msg.text = upg_msg.text
 			_refresh_upgrades()
-			_refresh_rifle())
+			_refresh_rifle()
+			_refresh_shock())
 
 
 ## CRÉATION : liste des objets à gauche ; clic : grande fiche à droite (description, coût,
@@ -897,7 +1060,7 @@ func _build_craft(col: VBoxContainer) -> void:
 
 
 func _show_view(v: Control) -> void:
-	for x in [main_view, offer_view, craft_view, upgrade_view, chal_view, rifle_view, quest_view]:
+	for x in [main_view, offer_view, craft_view, upgrade_view, chal_view, rifle_view, shock_view, quest_view]:
 		x.visible = x == v
 	if v == main_view:
 		launch_b.call_deferred("grab_focus")
@@ -925,6 +1088,10 @@ func _show_view(v: Control) -> void:
 		upg_msg.text = ""
 		_refresh_upgrades()
 		upg_back_btn.call_deferred("grab_focus")
+	elif v == shock_view:
+		shock_msg.text = ""
+		_refresh_shock()
+		(shock_craft_btn if not Settings.shock_owned and not shock_craft_btn.disabled else shock_back_btn).call_deferred("grab_focus")
 	elif v == rifle_view:
 		rifle_msg.text = ""
 		_refresh_rifle()
@@ -1045,25 +1212,39 @@ func _in_z2() -> bool:
 	return p != null and p.get("main") != null and p.main.has_method("in_zone2") and p.main.in_zone2(p.global_position)
 
 
+## Menu ouvert à la Sphère des échos (sphère courante de main.gd).
+func _at_echo() -> bool:
+	return p != null and p.get("main") != null and p.main.get("orb_echo") != null and p.main.orb == p.main.orb_echo
+
+
 static func level_of(_rep: int) -> int:
 	return Prog.rank()   # rang explicite (passage par offrande)
 
 
 func _refresh() -> void:
 	# zone 2 débloquée : bouton VOYAGER ; dans la zone 2, pas de défense (mini-jeu de la forêt)
+	# Sphère des échos (Le chant des sphères) : tout est commun avec la sphère de la forêt sauf l'arme
+	# (ONDE DE CHOC au lieu du pistolet) ; pas de défense non plus.
 	var z2 := _in_z2()
+	var ec := _at_echo()
 	travel_b.visible = Settings.zone2_unlocked
-	travel_b.text = "✦  VOYAGER : RETOUR À LA FORÊT" if z2 else "✦  VOYAGER : LES TERRES DE BRAISE (ZONE 2)"
-	title_lbl.text = "◆  SPHÈRE DE LA BRAISE  ◆" if z2 else "◆  SPHÈRE DE LA FORÊT  ◆"
-	launch_b.visible = not z2
-	launch_note.visible = not z2
-	upg_btn.text = "FUSIL D'ASSAUT" if z2 else "AMÉLIORATIONS"
-	view.visible = not z2
+	travel_b.text = "✦  VOYAGER : RETOUR À LA FORÊT" if z2 else "✦  VOYAGER : TERRES DE BRAISE"
+	travel_echo_b.visible = Settings.echo_awake
+	travel_echo_b.text = "✦  VOYAGER : SPHÈRE DE LA FORÊT" if ec else "✦  VOYAGER : SPHÈRE DES ÉCHOS"
+	title_lbl.text = "◆  SPHÈRE DE LA BRAISE  ◆" if z2 else ("◆  SPHÈRE DES ÉCHOS  ◆" if ec else "◆  SPHÈRE DE LA FORÊT  ◆")
+	launch_b.visible = not z2 and not ec
+	launch_note.visible = not z2 and not ec
+	upg_btn.text = "FUSIL D'ASSAUT" if z2 else (String(AD.V["weapon.shock.name"]) if ec else "AMÉLIORATIONS")
+	view.visible = not z2 and not ec
 	view_rifle.visible = z2
-	left_name.text = (String(AD.V["weapon.rifle.name"]) if z2 else "PISTOLET USÉ")
+	view_shock.visible = ec
+	left_name.text = String(AD.V["weapon.rifle.name"]) if z2 else (String(AD.V["weapon.shock.name"]) if ec else "PISTOLET USÉ")
 	if z2:
 		left_note.text = "Forgé dans la braise · AMÉLIORATIONS : bouton FUSIL D'ASSAUT" if Settings.rifle_owned \
 			else "La sphère de la braise peut le forger (bouton FUSIL D'ASSAUT)"
+	elif ec:
+		left_note.text = ("Forgée par l'écho · AMÉLIORATIONS : bouton %s" if Settings.shock_owned
+			else "La Sphère des échos peut la forger (bouton %s)") % String(AD.V["weapon.shock.name"])
 	else:
 		left_note.text = "Cristal éteint · la sphère pourrait peut-être le rallumer"
 	var rep: int = Settings.reputation
@@ -1314,8 +1495,10 @@ func _chal_card(d: Dictionary) -> Control:
 # ------------------------------------------------------------------ interface QUÊTES
 
 ## Quêtes données par la sphère (les autres viennent d'un PNJ).
+## Quêtes de la sphère ; celles d'un niveau minimum (Le chant des sphères : niveau 10) n'apparaissent pas avant.
 func _sphere_quests() -> Array:
-	return AD.SIDE_QUESTS.filter(func(d): return String(d.get("giver", "sphère")) == "sphère")
+	return AD.SIDE_QUESTS.filter(func(d): return String(d.get("giver", "sphère")) == "sphère" \
+		and (Prog.side_state(d["id"]) != "" or Prog.level() >= int(d.get("min_lv", 0))))
 
 
 func _build_quests(col: VBoxContainer) -> void:
@@ -1382,7 +1565,7 @@ func _refresh_quests(focus := false) -> void:
 ## Onglet QUÊTES débloqué par la quête principale (étape 8) ou dès qu'une quête secondaire existe.
 func quests_unlocked() -> bool:
 	var q = p.main.quest if p and p.get("main") else null
-	return not Settings.side_quests.is_empty() or (q != null and int(q.step) >= 9)   # étape 9 : quête du donjon
+	return not Settings.side_quests.is_empty() or (q != null and int(q.step) >= 9) or (EQ.min_level() > 0 and Prog.level() >= EQ.min_level())   # étape 9 : quête du donjon ; niveau 10 : Le chant des sphères
 
 
 func _side_card(d: Dictionary) -> Control:
@@ -1495,6 +1678,7 @@ func open(player) -> void:
 	visible = true
 	view.reset_pose()
 	view_rifle.reset_pose()
+	view_shock.reset_pose()
 	_show_view(main_view)
 	launch_b.call_deferred("grab_focus")
 

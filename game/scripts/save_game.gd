@@ -70,6 +70,8 @@ static func save(main) -> void:
 	cf.set_value("progression", "arme2", Settings.weapon2)
 	cf.set_value("progression", "fusil_assaut", Settings.rifle_owned)
 	cf.set_value("progression", "arme1", Settings.weapon1)
+	cf.set_value("progression", "onde_de_choc", Settings.shock_owned)
+	cf.set_value("progression", "sphere_echos", Settings.echo_awake)
 	cf.set_value("progression", "captures", Settings.captures)
 	cf.set_value("progression", "chats_mousse_tues", Settings.moss_kills)
 	cf.set_value("progression", "repere", main.waypoint)
@@ -149,6 +151,8 @@ static func apply(main) -> bool:
 	Settings.weapon2 = d.get("progression/arme2", "")
 	Settings.rifle_owned = d.get("progression/fusil_assaut", false)
 	Settings.weapon1 = d.get("progression/arme1", "pistol")
+	Settings.shock_owned = d.get("progression/onde_de_choc", false)
+	Settings.echo_awake = d.get("progression/sphere_echos", false)
 	var keep_ammo: int = p.ammo
 	p.refresh_explore_gun()          # ARME 1 de la sauvegarde (pistolet usé ou fusil d'assaut)
 	p.ammo = mini(keep_ammo, p.gun_mag(p.weapon))

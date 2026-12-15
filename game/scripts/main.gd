@@ -300,6 +300,8 @@ var zone2_unlocked := false
 var orb1
 var orb2
 var orb_z2: Node3D              # monde ouvert : sphère de la zone 2 (terres de braise)
+var orb_echo: Node3D            # monde ouvert : Sphère des échos (forêt, Le chant des sphères ; endormie avant l'éveil)
+const EchoQ = preload("res://scripts/echo_quest.gd")
 var orb2_beacon: Node3D   # colonne de lumière vers l'objectif suivant
 var orb3
 var zone3_unlocked := false
@@ -511,7 +513,7 @@ func _update_quest_spots(delta: float) -> void:
 	var NQ = load("res://scripts/npc_quests.gd")
 	var want := {}
 	for s in NQ.active_spots():
-		if s["type"] != "lair":   # l'antre a déjà sa porte (dungeon.gd) : repère seulement sur la carte
+		if s["type"] != "lair" and s["type"] != "echo_orb":   # l'antre a sa porte, la Sphère des échos est là : repère seulement sur la carte
 			want[s["id"]] = s
 	for id in _quest_spots.keys():
 		if not want.has(id) or not is_instance_valid(_quest_spots[id]):
@@ -537,12 +539,29 @@ func in_zone2(pos: Vector3) -> bool:
 	return world and stream != null and WorldStream.in_zone2(pos.x)
 
 
+## E / X sur la Sphère des échos endormie : message, ou éveil (étape 3 du Chant des sphères).
+func _touch_echo_orb(p) -> void:
+	var txt := EchoQ.touch_dormant_orb()
+	if Settings.echo_awake:
+		orb_echo.dormant = false
+		orb = orb_echo
+		Sfx.play("orb_hit", -2.0, 0.6)
+		Sfx.play("coin", -2.0, 0.9)
+		spawn_impact(orb_echo.global_position + Vector3.UP * 1.8, Vector3.UP, Color(1.0, 0.8, 0.35), 40, 2.5)
+		p.hud.show_center(EchoQ.orb_name(), txt + "\n\nProchaine étape : forger l'ONDE DE CHOC (E / X sur la sphère).", 9.0)
+		SaveGame.save(self)
+	else:
+		p.hud.show_center(EchoQ.orb_name(), txt, 5.0)
+
+
 ## Voyage d'une zone à l'autre (bouton VOYAGER de la sphère, ou la FAILLE DE BRAISE de la quête).
 ## Tous les joueurs suivent ; la sphère « courante » (réapparition, menu) devient celle de la zone d'arrivée.
 func travel_zone(z: int, p, via_quest := false) -> void:
 	if not world or (z == 2 and not via_quest and not Settings.zone2_unlocked):
 		return
-	var o: Node3D = orb_z2 if z == 2 else orb1
+	if z == 3 and (orb_echo == null or not Settings.echo_awake):
+		return
+	var o: Node3D = orb_z2 if z == 2 else (orb_echo if z == 3 else orb1)
 	stream.preload_around(o.global_position)
 	for i in players.size():
 		var pl = players[i]
@@ -557,6 +576,8 @@ func travel_zone(z: int, p, via_quest := false) -> void:
 		hud.show_center("LES TERRES DE BRAISE", "Quête terminée : L'APPEL DE LA BRAISE\nLa sphère peut désormais te faire voyager entre la forêt et la zone 2 (VOYAGER).", 7.0)
 	elif z == 2:
 		hud.show_center("LES TERRES DE BRAISE", "Zone 2 · monstres de niveau %d à %d" % [int(AD.V["z2.lv_min"]), int(AD.V["z2.lv_max"])], 4.0)
+	elif z == 3:
+		hud.show_center(EchoQ.orb_name(), "Tu arrives à la Sphère des échos", 3.0)
 	else:
 		hud.show_center("LA FORÊT", "Retour à la sphère de la forêt", 3.0)
 	Music.play_region("game", "volcano" if z == 2 else "")
@@ -571,6 +592,10 @@ func _update_zone2(delta: float) -> void:
 		return
 	var z2 := in_zone2(player.global_position)
 	var want: Node3D = orb_z2 if z2 else orb1
+	if orb_echo:   # forêt : la sphère courante est la plus proche (Sphère des échos une fois éveillée)
+		orb_echo.dormant = not Settings.echo_awake
+		if not z2 and Settings.echo_awake and player.global_position.distance_to(orb_echo.global_position) < player.global_position.distance_to(orb1.global_position):
+			want = orb_echo
 	if orb != want:
 		orb = want
 	if z2 != _z2_now:
@@ -818,6 +843,14 @@ func _start_world() -> void:
 	orb_z2 = OrbScript.new()
 	add_child(orb_z2)
 	orb_z2.global_position = Vector3(WorldStream.Z2_ORB.x, stream.height_at(WorldStream.Z2_ORB.x, WorldStream.Z2_ORB.z), WorldStream.Z2_ORB.z)
+	orb_echo = OrbScript.new()   # Sphère des échos : dorée, endormie tant que la quête ne l'a pas éveillée
+	orb_echo.hue = 0.11
+	orb_echo.tint = Color(1.0, 0.78, 0.42)
+	orb_echo.glow = Color(0.65, 0.42, 0.08)
+	orb_echo.dormant = not Settings.echo_awake
+	add_child(orb_echo)
+	var ep := EchoQ.orb_pos()
+	orb_echo.global_position = Vector3(ep.x, stream.height_at(ep.x, ep.z) + 0.12, ep.z)
 	companion_follow = load("res://scripts/companion_follow.gd").new()
 	companion_follow.main = self
 	add_child(companion_follow)
@@ -1624,6 +1657,7 @@ func _process(delta: float) -> void:
 	var near_table := false
 	var near_pen := false
 	var near_merchant := false
+	var near_echo := false   # Sphère des échos endormie (Le chant des sphères)
 	var near_npc: Node3D = null   # PNJ / autel (groupe npc_talk : reach(), verb(p), interact(p))
 	for p in players:
 		p.near_interact = false
@@ -1652,6 +1686,11 @@ func _process(delta: float) -> void:
 			p.near_interact = true
 			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
 				p.hud.open_pen(p)
+		elif orb_echo and not Settings.echo_awake and p.global_position.distance_to(orb_echo.global_position) < 5.5:
+			near_echo = true
+			p.near_interact = true
+			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
+				_touch_echo_orb(p)
 		elif world and _npc_near(p) != null:
 			var npc := _npc_near(p)
 			near_npc = npc
@@ -1754,6 +1793,8 @@ func _process(delta: float) -> void:
 				act = "ENCLOS"
 			elif near_merchant:
 				act = "MARCHAND"
+			elif near_echo:
+				act = "ÉVEILLER LA SPHÈRE" if EchoQ.state() == "active" and EchoQ.step() == 3 else "EXAMINER LA SPHÈRE"
 			elif near_npc:
 				act = String(near_npc.verb(players[0]))
 			elif petting_now:

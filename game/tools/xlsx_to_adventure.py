@@ -141,7 +141,8 @@ for r in need("side_quests"):
                         "item": (item_id(r[6], f"Quête {r[0]}") if r[6] not in (None, "") and str(r[6]).strip() not in items else (str(r[6]).strip() if r[6] else "")),
                         "item_n": int(num(r[7], f"Quête {r[0]} quantité")) if r[7] not in (None, "") else 0,
                         "rewards": _rewards(r[8] if len(r) > 8 else None, r[0]),
-                        "giver": (str(r[9]).strip() if len(r) > 9 and r[9] not in (None, "") else "sphère")})
+                        "giver": (str(r[9]).strip() if len(r) > 9 and r[9] not in (None, "") else "sphère"),
+                        "min_lv": (int(num(r[10], f"Quête {r[0]} niveau min.")) if len(r) > 10 and r[10] not in (None, "") else 0)})
 
 NQ_TYPES = {"tuer": "kill", "apporter": "collect", "explorer": "explore", "zone2": "zone2", "sauvetage": "wolf"}
 NQ_MONSTERS = ("bramble", "champignard", "wolf", "boar", "sylvan", "imp", "wraith")
@@ -211,6 +212,16 @@ for r in need("rifle_upgrades"):   # fusil d'assaut (sphère de la braise) : mê
             cost[item_id(r[c], f"Amélioration fusil {r[1]}")] = int(num(r[c + 1], f"Amélioration fusil {r[1]} quantité"))
     upgrades.append({"id": str(r[0]).strip(), "name": str(r[1]).strip(), "level": int(num(r[2], "niveau")), "value": num(r[3], "effet"),
                      "unit": str(r[4] or ""), "rank": str(r[5] or "").strip(), "quest": str(r[6] or "").strip(), "cost": cost, "weapon": "rifle"})
+for r in need("shock_upgrades"):   # onde de choc (sphère des échos) : branches s_*, seul le rang compte
+    cost = {}
+    for c in (7, 9):
+        if r[c] not in (None, ""):
+            cost[item_id(r[c], f"Amélioration onde {r[1]}")] = int(num(r[c + 1], f"Amélioration onde {r[1]} quantité"))
+    upgrades.append({"id": str(r[0]).strip(), "name": str(r[1]).strip(), "level": int(num(r[2], "niveau")), "value": num(r[3], "effet"),
+                     "unit": str(r[4] or ""), "rank": str(r[5] or "").strip(), "quest": str(r[6] or "").strip(), "cost": cost, "weapon": "shock"})
+shock_craft = {}
+for r in need("shock_craft"):
+    shock_craft[item_id(r[0], "Création de l'onde de choc")] = int(num(r[1], "Création de l'onde quantité"))
 rifle_craft = {}
 for r in need("rifle_craft"):
     rifle_craft[item_id(r[0], "Création du fusil")] = int(num(r[1], "Création du fusil quantité"))
@@ -372,6 +383,7 @@ txt = ["extends RefCounted",
        "",
        "## Création du fusil d'assaut (sphère de la braise, zone 2) : objet -> quantité.",
        "const RIFLE_CRAFT := " + gd(rifle_craft),
+       "const SHOCK_CRAFT := " + gd(shock_craft),
        "",
        "## Récolte : éléments de la forêt (chance par zone, taux d'obtention, repousse).",
        "const HARVEST := " + gd(harvest),

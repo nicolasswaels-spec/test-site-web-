@@ -585,6 +585,8 @@ func _ready() -> void:
 	center_title = _label(center_box, "", 72, UI.YELLOW)
 	UI.style_title(center_title, 80)
 	center_sub = _label(center_box, "", 24)
+	center_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # longs textes (quêtes) : retour à la ligne
+	center_sub.custom_minimum_size = Vector2(1000, 0)
 	center_box.modulate.a = 0.0
 
 	prompt_label = _label(root, "", 26)
@@ -1000,9 +1002,13 @@ func update_player(p) -> void:
 		5:
 			var ready: bool = p.shock_cd <= 0.0
 			ammo_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.6) if ready else Color(0.7, 0.7, 0.75))
-			var os_txt := "∞" if p.test_mode else str(p.bones)
-			ammo_label.text = ("PRÊT" if ready else "%.1f s" % p.shock_cd) + "  ·  OS %s" % os_txt
-			info_label.text = "Onde de choc : 1 os par tir · cône large devant toi (%d m) · %d dégâts" % [int(p.shock_range()), int(p.shock_damage())]
+			if p.explore:   # aventure : pas d'os, seulement le rechargement
+				ammo_label.text = "PRÊT" if ready else "%.1f s" % p.shock_cd
+				info_label.text = "Onde de choc : éventail devant toi (%.1f m) · %d dégâts par monstre · critique %d %%" % [p.shock_range(), int(p.shock_damage()), int(round(p.shock_crit_chance() * 100.0))]
+			else:
+				var os_txt := "∞" if p.test_mode else str(p.bones)
+				ammo_label.text = ("PRÊT" if ready else "%.1f s" % p.shock_cd) + "  ·  OS %s" % os_txt
+				info_label.text = "Onde de choc : 1 os par tir · cône large devant toi (%d m) · %d dégâts" % [int(p.shock_range()), int(p.shock_damage())]
 			mode = 0
 			crosshair.visible = true
 		2:
@@ -1267,6 +1273,7 @@ func flash_message(text: String) -> void:
 
 func show_center(title: String, sub: String, duration := 2.5) -> void:
 	center_title.text = title
+	center_title.add_theme_font_size_override("font_size", 80 if title.length() <= 16 else (64 if title.length() <= 22 else 50))   # titres longs : plus petits
 	center_sub.text = sub
 	if center_tween:
 		center_tween.kill()
@@ -1672,6 +1679,7 @@ func _build_inventory() -> void:
 		world_orb_panel.close_requested.connect(close_extra)
 		world_orb_panel.launch_requested.connect(_world_launch)
 		world_orb_panel.travel_requested.connect(_world_travel)
+		world_orb_panel.travel_echo_requested.connect(_world_travel_echo)
 		map_panel = WorldMapUI.new()
 		root.add_child(map_panel)
 		craft_table_panel = CraftTable.new()
@@ -1839,6 +1847,14 @@ func _world_travel() -> void:
 	close_extra()
 	if main and p:
 		main.travel_zone(1 if main.in_zone2(p.global_position) else 2, p, false)
+
+
+## VOYAGER entre la Sphère des échos et la sphère de la forêt (Le chant des sphères).
+func _world_travel_echo() -> void:
+	var p = menu_player
+	close_extra()
+	if main and p and Settings.echo_awake:
+		main.travel_zone(1 if main.orb == main.get("orb_echo") else 3, p, false)
 
 
 func _world_launch() -> void:

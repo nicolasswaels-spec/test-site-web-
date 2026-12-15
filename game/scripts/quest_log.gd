@@ -39,6 +39,8 @@ static func side_list(archived: bool) -> Array:
 static func side_text(id: String, p) -> String:
 	if id == RQ.ID:
 		return RQ.track_text(p)
+	if id == "echos_spheres":
+		return load("res://scripts/echo_quest.gd").track_text(p)
 	if NQ.is_npc_quest(id):
 		return NQ.track_text(id, p)
 	var d := Prog.side_def(id)

@@ -111,7 +111,14 @@ class MapView extends Control:
 			var o: Vector3 = ui.main.orb.global_position
 			var at := w2v(o.x, o.z, center, span)
 			draw_circle(at, 20.0 * k + 3.0 * pulse, Color(0.3, 1.0, 0.95, 0.18))
-			_icon("sphere", at, 40.0 * k, "La sphère de la braise" if reg[2] == tex_z2 else "La sphère", Color(0.6, 1.0, 0.95), Color.WHITE, true)
+			_icon("sphere", at, 40.0 * k, "La sphère de la braise" if reg[2] == tex_z2 else ("La Sphère des échos" if ui.main.orb == ui.main.get("orb_echo") else "La sphère"), Color(0.6, 1.0, 0.95), Color.WHITE, true)
+		# autres sphères de la forêt : la sphère de la forêt et la Sphère des échos (une fois éveillée) toujours marquées
+		if ui.main and ui.main.get("orb_echo") and Settings.echo_awake and reg[2] != tex_z2 and on("sphere"):
+			for o2 in [ui.main.orb1, ui.main.orb_echo]:
+				if o2 == ui.main.orb:
+					continue
+				var p2: Vector3 = o2.global_position
+				_icon("sphere", w2v(p2.x, p2.z, center, span), 32.0 * k, "La Sphère des échos" if o2 == ui.main.orb_echo else "La sphère de la forêt", Color(1.0, 0.85, 0.5), Color.WHITE, true)
 		if on("dungeon"):
 			_draw_dungeons(center, span, k)
 		_draw_npc_quests(center, span, k, pulse)

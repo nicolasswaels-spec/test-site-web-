@@ -307,6 +307,8 @@ func _build_ui() -> void:
 			Settings.pen_chest = {}
 			Settings.weapon2 = ""
 			Settings.rifle_owned = false
+			Settings.shock_owned = false
+			Settings.echo_awake = false
 			Settings.weapon1 = "pistol"
 			Settings.captures = {}
 			_on_start())
@@ -345,6 +347,8 @@ func _build_ui() -> void:
 			Settings.pen_chest = {}
 			Settings.weapon2 = ""
 			Settings.rifle_owned = false
+			Settings.shock_owned = false
+			Settings.echo_awake = false
 			Settings.weapon1 = "pistol"
 			Settings.captures = {}
 			_on_start())

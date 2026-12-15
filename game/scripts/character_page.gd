@@ -348,6 +348,8 @@ func _choices(id: String) -> Array:
 		var w1: Array = [["pistol", "PISTOLET USÉ", "res://assets/ui/w_pistol_worn.png"]]
 		if Settings.rifle_owned:
 			w1.append(["rifle", String(AD.V["weapon.rifle.name"]), "res://assets/ui/w_rifle.png"])
+		if Settings.shock_owned:   # onde de choc (sphère des échos)
+			w1.append(["shock", String(AD.V["weapon.shock.name"]), "res://assets/ui/w_shock.png"])
 		return w1
 	var out: Array = []
 	if id == "weapon2":   # filets de capture
@@ -448,7 +450,8 @@ func _special_slot(id: String, sname: String) -> void:
 		c.queue_free()
 	var ch := _choices(id)
 	if id == "weapon1":
-		slot_info.text = "ARME 1 : choisis l'arme en main." + ("" if Settings.rifle_owned else "  (Fusil d'assaut : à forger à la sphère de la braise, zone 2.)")
+		slot_info.text = "ARME 1 : choisis l'arme en main." + ("" if Settings.rifle_owned else "  (Fusil d'assaut : à forger à la sphère de la braise, zone 2.)") \
+			+ ("" if Settings.shock_owned else "  (Onde de choc : quête « Le chant des sphères », niveau 10.)")
 	elif ch.is_empty():
 		slot_info.text = ("ARME 2 : aucun filet. Fabrique-en à la table de création (BRICOLEUR), près de la sphère." if id == "weapon2"
 			else "COMPAGNON : aucun animal disponible. Capture-en au filet (ARME 2) ; ceux de l'enclos n'y sont pas proposés.")
@@ -567,7 +570,12 @@ func _refresh_equipment() -> void:
 				(slot_lv[sid] as Label).text = ""
 			continue
 		if sid == "weapon1":   # pistolet usé ou fusil d'assaut (Settings.weapon1)
-			(slot_icons[sid] as TextureRect).texture = load("res://assets/ui/w_rifle.png" if Settings.weapon1 == "rifle" and Settings.rifle_owned else "res://assets/ui/w_pistol_worn.png")
+			var w1i := "res://assets/ui/w_pistol_worn.png"
+			if Settings.weapon1 == "rifle" and Settings.rifle_owned:
+				w1i = "res://assets/ui/w_rifle.png"
+			elif Settings.weapon1 == "shock" and Settings.shock_owned:
+				w1i = "res://assets/ui/w_shock.png"
+			(slot_icons[sid] as TextureRect).texture = load(w1i)
 			continue
 		var ic: TextureRect = slot_icons[sid]
 		var iid := Equip.equipped(sid)
@@ -948,28 +956,32 @@ func _fill_totals() -> void:
 		[["base", _n(hp_base)], ["niveau", "+" + _n(hp_lv)], ["VITALITÉ", "+" + _n(hp_pts)], ["objets", "+" + _n(hp_eq[0])], ["panoplies", "+" + _n(hp_eq[1])], ["compagnon", "+" + _n(hp_pet)]])
 	# --- attaque
 	var rf: bool = Settings.weapon1 == "rifle" and Settings.rifle_owned   # ARME 1 : fusil d'assaut ou pistolet usé
+	var sk: bool = Settings.weapon1 == "shock" and Settings.shock_owned  # ARME 1 : onde de choc (sphère des échos)
 	var wk := "rifle" if rf else "pistol"
 	var pre := "r_" if rf else ""
-	_tot_head("ATTAQUE (%s)" % ("fusil d'assaut" if rf else "pistolet usé"))
-	var dbase := float(AD.V["weapon.%s.damage" % wk])
-	var dpow := Prog.upgrade_value(pre + "power")
-	var force := _tiers("earth") * float(Prog.stat_def("earth")["value"])
-	var fd := _eq_split("flat_dmg")
-	var ammo: float = p.ammo_bonus() if p.has_method("ammo_bonus") else 0.0
-	var per_shot: float = (dbase + dpow) * (1.0 + force) + ammo + fd[0] + fd[1]
-	_tot_line("DÉGÂTS PAR BALLE", stat_color("flat_dmg"), _n(per_shot, 1),
-		[["fusil" if rf else "pistolet", _n(dbase)], ["PUISSANCE", "+" + _n(dpow)], ["FORCE", "+%s %%" % _n(force * 100.0)], ["munition", "+" + _n(ammo)],
-			["dommages fixes (objets)", "+" + _n(fd[0])], ["dommages fixes (panoplies)", "+" + _n(fd[1])]])
-	var cr := _eq_split("crit")
-	var crit: float = float(AD.V["stats.crit_base"]) + (cr[0] + cr[1]) / 100.0
-	_tot_line("COUP CRITIQUE", Color(1.0, 0.75, 0.4), "%s %%" % _n(crit * 100.0, 1),
-		[["base", "%s %%" % _n(float(AD.V["stats.crit_base"]) * 100.0, 1)], ["objets", "+%s %%" % _n(cr[0], 1)], ["panoplies", "+%s %%" % _n(cr[1], 1)]])
-	var cd := _eq_split("crit_dmg")
-	var air_cd := _tiers("air") * float(Prog.stat_def("air")["value"]) * 100.0
-	_tot_line("DÉGÂTS CRITIQUES", Color(1.0, 0.6, 0.35), "%s %%" % _n(float(AD.V["stats.crit_mult"]) * 100.0 + air_cd + cd[0] + cd[1], 1),
-		[["base", "%s %%" % _n(float(AD.V["stats.crit_mult"]) * 100.0)], ["PRÉCISION", "+%s %%" % _n(air_cd, 1)], ["objets", "+%s %%" % _n(cd[0], 1)], ["panoplies", "+%s %%" % _n(cd[1], 1)]])
-	var ps := _eq_split("poison")
-	_tot_line("EMPOISONNEMENT", stat_color("poison"), "%s %%" % _n(ps[0] + ps[1], 1), [["objets", "+%s %%" % _n(ps[0], 1)], ["panoplies", "+%s %%" % _n(ps[1], 1)]])
+	if sk:
+		_shock_totals()
+	else:
+		_tot_head("ATTAQUE (%s)" % ("fusil d'assaut" if rf else "pistolet usé"))
+		var dbase := float(AD.V["weapon.%s.damage" % wk])
+		var dpow := Prog.upgrade_value(pre + "power")
+		var force := _tiers("earth") * float(Prog.stat_def("earth")["value"])
+		var fd := _eq_split("flat_dmg")
+		var ammo: float = p.ammo_bonus() if p.has_method("ammo_bonus") else 0.0
+		var per_shot: float = (dbase + dpow) * (1.0 + force) + ammo + fd[0] + fd[1]
+		_tot_line("DÉGÂTS PAR BALLE", stat_color("flat_dmg"), _n(per_shot, 1),
+			[["fusil" if rf else "pistolet", _n(dbase)], ["PUISSANCE", "+" + _n(dpow)], ["FORCE", "+%s %%" % _n(force * 100.0)], ["munition", "+" + _n(ammo)],
+				["dommages fixes (objets)", "+" + _n(fd[0])], ["dommages fixes (panoplies)", "+" + _n(fd[1])]])
+		var cr := _eq_split("crit")
+		var crit: float = float(AD.V["stats.crit_base"]) + (cr[0] + cr[1]) / 100.0
+		_tot_line("COUP CRITIQUE", Color(1.0, 0.75, 0.4), "%s %%" % _n(crit * 100.0, 1),
+			[["base", "%s %%" % _n(float(AD.V["stats.crit_base"]) * 100.0, 1)], ["objets", "+%s %%" % _n(cr[0], 1)], ["panoplies", "+%s %%" % _n(cr[1], 1)]])
+		var cd := _eq_split("crit_dmg")
+		var air_cd := _tiers("air") * float(Prog.stat_def("air")["value"]) * 100.0
+		_tot_line("DÉGÂTS CRITIQUES", Color(1.0, 0.6, 0.35), "%s %%" % _n(float(AD.V["stats.crit_mult"]) * 100.0 + air_cd + cd[0] + cd[1], 1),
+			[["base", "%s %%" % _n(float(AD.V["stats.crit_mult"]) * 100.0)], ["PRÉCISION", "+%s %%" % _n(air_cd, 1)], ["objets", "+%s %%" % _n(cd[0], 1)], ["panoplies", "+%s %%" % _n(cd[1], 1)]])
+		var ps := _eq_split("poison")
+		_tot_line("EMPOISONNEMENT", stat_color("poison"), "%s %%" % _n(ps[0] + ps[1], 1), [["objets", "+%s %%" % _n(ps[0], 1)], ["panoplies", "+%s %%" % _n(ps[1], 1)]])
 	# --- défense
 	_tot_head("DÉFENSE")
 	var pr := _eq_split("pct_res")
@@ -987,6 +999,9 @@ func _fill_totals() -> void:
 	var lpet := Pets.loot_bonus()
 	_tot_line("CHANCE DE BUTIN", stat_color("loot"), "+%s %%" % _n(ch + lt[0] + lt[1] + lpet, 1),
 		[["CHANCE", "+%s %%" % _n(ch, 1)], ["objets", "+%s %%" % _n(lt[0], 1)], ["panoplies", "+%s %%" % _n(lt[1], 1)], ["compagnon", "+%s %%" % _n(lpet, 1)]])
+	if sk:
+		_shock_onde()
+		return
 	# --- pistolet
 	_tot_head("FUSIL D'ASSAUT" if rf else "PISTOLET")
 	var rl := float(AD.V["weapon.%s.reload" % wk]) * (1.0 - Prog.upgrade_value(pre + "handling"))
@@ -995,6 +1010,36 @@ func _fill_totals() -> void:
 	if rf:
 		var iv := float(AD.V["weapon.rifle.interval"]) * (1.0 - Prog.upgrade_value("r_rate"))
 		_tot_line("CADENCE", Color(0.8, 0.85, 1.0), "%s tirs / s" % _n(1.0 / iv, 1), [["CADENCE", "−%s %% d'intervalle" % _n(Prog.upgrade_value("r_rate") * 100.0)]])
+
+
+## CARACTÉRISTIQUES quand l'ARME 1 est l'onde de choc : attaque de l'onde (dégâts par monstre, critique 35 % de
+## base, portée, rechargement) ; le reste (défense, butin) comme pour les autres armes.
+func _shock_totals() -> void:
+	_tot_head("ATTAQUE (onde de choc)")
+	var dbase := float(AD.V["weapon.shock.damage"])
+	var dpow := Prog.upgrade_value("s_power")
+	var force := _tiers("earth") * float(Prog.stat_def("earth")["value"])
+	var fd := _eq_split("flat_dmg")
+	_tot_line("DÉGÂTS PAR MONSTRE", stat_color("flat_dmg"), _n((dbase + dpow) * (1.0 + force) + fd[0] + fd[1], 1),
+		[["onde", _n(dbase)], ["PUISSANCE", "+" + _n(dpow)], ["FORCE", "+%s %%" % _n(force * 100.0)],
+			["dommages fixes (objets)", "+" + _n(fd[0])], ["dommages fixes (panoplies)", "+" + _n(fd[1])]])
+	var cr := _eq_split("crit")
+	var cb := float(AD.V["weapon.shock.crit"])
+	_tot_line("COUP CRITIQUE", Color(1.0, 0.75, 0.4), "%s %%" % _n((cb + (cr[0] + cr[1]) / 100.0) * 100.0, 1),
+		[["onde de choc", "%s %%" % _n(cb * 100.0, 1)], ["objets", "+%s %%" % _n(cr[0], 1)], ["panoplies", "+%s %%" % _n(cr[1], 1)]])
+	var cd := _eq_split("crit_dmg")
+	var air_cd := _tiers("air") * float(Prog.stat_def("air")["value"]) * 100.0
+	_tot_line("DÉGÂTS CRITIQUES", Color(1.0, 0.6, 0.35), "%s %%" % _n(float(AD.V["stats.crit_mult"]) * 100.0 + air_cd + cd[0] + cd[1], 1),
+		[["base", "%s %%" % _n(float(AD.V["stats.crit_mult"]) * 100.0)], ["PRÉCISION", "+%s %%" % _n(air_cd, 1)], ["objets", "+%s %%" % _n(cd[0], 1)], ["panoplies", "+%s %%" % _n(cd[1], 1)]])
+	var ps := _eq_split("poison")
+	_tot_line("EMPOISONNEMENT", stat_color("poison"), "%s %%" % _n(ps[0] + ps[1], 1), [["objets", "+%s %%" % _n(ps[0], 1)], ["panoplies", "+%s %%" % _n(ps[1], 1)]])
+
+
+func _shock_onde() -> void:
+	_tot_head("ONDE DE CHOC")
+	_tot_line("PORTÉE", Color(0.8, 0.85, 1.0), "%s m" % _n(float(AD.V["weapon.shock.range"]) + Prog.upgrade_value("s_range"), 1), [["PORTÉE", "+%s m" % _n(Prog.upgrade_value("s_range"), 1)]])
+	_tot_line("RECHARGEMENT", Color(0.8, 0.85, 1.0), "%s s" % _n(float(AD.V["weapon.shock.cooldown"]) * (1.0 - Prog.upgrade_value("s_reload")), 2), [["RECHARGEMENT", "−%s %%" % _n(Prog.upgrade_value("s_reload") * 100.0)]])
+	_tot_line("ÉVENTAIL", Color(0.8, 0.85, 1.0), "%s°" % _n(float(AD.V["weapon.shock.angle"]) * 2.0), [])
 
 
 ## Couleur d'une caractéristique d'équipement (bonus mis en évidence).

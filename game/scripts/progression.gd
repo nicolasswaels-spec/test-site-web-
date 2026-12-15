@@ -136,7 +136,9 @@ static func xp_max() -> int:
 
 static func add_xp(n: int) -> int:
 	var before: int = Settings.xp
+	var lv_before := level()
 	Settings.xp = clampi(before + n, 0, xp_max())
+	_announce_level_quests(lv_before, level())
 	if n > 0 and Settings.companion >= 0:   # le compagnon gagne autant d'expérience (pets.gd), même au plafond de rang
 		var hud = null
 		var sc = (Engine.get_main_loop() as SceneTree).current_scene
@@ -144,6 +146,18 @@ static func add_xp(n: int) -> int:
 			hud = sc.players[0].get("hud")
 		load("res://scripts/pets.gd").on_player_xp(n, hud)
 	return Settings.xp - before
+
+
+## Une quête de la sphère à niveau minimum (Le chant des sphères, niveau 10) devient disponible : annonce.
+static func _announce_level_quests(lv_before: int, lv_now: int) -> void:
+	if lv_now <= lv_before:
+		return
+	for d in AD.SIDE_QUESTS:
+		var m := int(d.get("min_lv", 0))
+		if m > lv_before and m <= lv_now and side_state(d["id"]) == "":
+			var sc = (Engine.get_main_loop() as SceneTree).current_scene
+			if sc and sc.get("players") and not sc.players.is_empty() and sc.players[0].get("hud"):
+				sc.players[0].hud.show_center("LA SPHÈRE T'APPELLE", "Niveau %d : nouvelle quête à la sphère (onglet QUÊTES)\n« %s »" % [m, String(d["name"])], 5.0)
 
 
 ## Niveau actuel du personnage.
@@ -251,7 +265,7 @@ static func side_state(id: String) -> String:
 ## Accepter : la quête devient active et son objet est donné (ex. une clé de ronce).
 static func accept_side(id: String, p) -> bool:
 	var d := side_def(id)
-	if d.is_empty() or side_state(id) != "":
+	if d.is_empty() or side_state(id) != "" or level() < int(d.get("min_lv", 0)):   # niveau minimum (Le chant des sphères)
 		return false
 	Settings.side_quests[id] = {"state": "active"}
 	if String(d.get("item", "")) != "" and int(d.get("item_n", 0)) > 0 and p != null:
@@ -402,7 +416,7 @@ static func upgrade_lock(u: Dictionary) -> String:
 	for i in AD.REPUTATION.size():
 		if AD.REPUTATION[i][0] == u["rank"]:
 			need = i
-	if rank() < need or upgrade_tier() < int(u["level"]):
+	if rank() < need or (String(u.get("weapon", "")) != "shock" and upgrade_tier() < int(u["level"])):   # onde de choc : seul le rang compte
 		return "réputation niveau %d (%s)" % [need + 1, String(u["rank"]).to_lower()]
 	var q := String(u["quest"])
 	if q != "" and not quest_ok(q):

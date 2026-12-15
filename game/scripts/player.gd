@@ -908,6 +908,8 @@ func rekindle_pistol() -> void:
 ## Aventure : ARME 1 équipée (Settings.weapon1). Le fusil d'assaut seulement une fois créé
 ## (sphère de la braise, zone 2 : Settings.rifle_owned).
 func explore_gun() -> int:
+	if Settings.weapon1 == "shock" and Settings.shock_owned:   # onde de choc (sphère des échos)
+		return W.SHOCK
 	return W.RIFLE if Settings.weapon1 == "rifle" and Settings.rifle_owned else W.PISTOL
 
 
@@ -919,6 +921,7 @@ func refresh_explore_gun() -> void:
 	if net_held:
 		hold_net(false)
 	has_rifle = Settings.rifle_owned
+	has_shock = Settings.shock_owned
 	var w := explore_gun()
 	loadout = [w, -1]
 	mags[w] = gun_mag(w)
@@ -1381,8 +1384,16 @@ func _update_weapons(delta: float) -> void:
 					_shoot_sniper()
 			trigger_held = firing
 		W.SHOCK:
+			if net_held:   # filet de capture en main (ARME 2) : le tir le lance
+				net_cd -= delta
+				if firing and not trigger_held and net_cd <= 0.0:
+					throw_net()
+				trigger_held = firing
+				return
 			if firing and not trigger_held and shock_cd <= 0.0:
-				if bones < 1 and not test_mode:
+				if explore:
+					_shoot_shock()
+				elif bones < 1 and not test_mode:
 					if hud:
 						hud.flash_message("Il faut 1 OS par tir (les squelettes en laissent tomber)")
 				else:
@@ -1629,7 +1640,7 @@ func select_ammo(id: String) -> void:
 
 ## R / X : pression courte = recharger ; maintenue = roue des munitions (relâcher pour choisir).
 func _ammo_input(delta: float) -> void:
-	if not explore or not _is_gun(weapon) or hud == null or dead or net_held:
+	if not explore or not _is_gun(weapon) or weapon == W.SHOCK or hud == null or dead or net_held:
 		return
 	var held := Input.is_action_pressed(a("reload"))
 	if hud.ammo_wheel_open():
@@ -1752,21 +1763,37 @@ func _shoot_cryo() -> void:
 
 # ------------------------------------------------------------------ onde de choc
 
+## Aventure : onde de choc de la sphère des échos (classeur, onglet Armes ; améliorations s_power, s_reload,
+## s_range). Mini-jeu : arbre d'améliorations de la défense.
 func shock_damage() -> float:
+	if explore:
+		return (float(AD.V["weapon.shock.damage"]) + Prog.upgrade_value("s_power")) * Prog.damage_mult()
 	return Upg.shock_damage(upgrades["shock"]["damage"]) * god_mult(W.SHOCK)
 
 
 func shock_cooldown() -> float:
+	if explore:
+		return float(AD.V["weapon.shock.cooldown"]) * (1.0 - Prog.upgrade_value("s_reload"))
 	return Upg.shock_cooldown(upgrades["shock"]["cooldown"]) / god_mult(W.SHOCK)
 
 
 func shock_range() -> float:
+	if explore:
+		return float(AD.V["weapon.shock.range"]) + Prog.upgrade_value("s_range")
 	return Upg.shock_range(upgrades["shock"]["range"]) + (2.0 if has_skill("A6") else 0.0)
+
+
+## Aventure : chance de coup critique de l'onde (35 % de base, + CHANCE CRITIQUE des équipements).
+func shock_crit_chance() -> float:
+	return float(AD.V["weapon.shock.crit"]) + Equip.stat("crit") / 100.0
 
 
 ## Onde de choc : coûte 1 os ; tous les squelettes dans un large cône devant soi
 ## (120°, portée 6 m de base) prennent les dégâts instantanément.
 func _shoot_shock() -> void:
+	if explore:
+		_shoot_shock_world()
+		return
 	shock_cd = shock_cooldown()
 	if not test_mode:
 		bones -= 1
@@ -1800,13 +1827,62 @@ func _shoot_shock() -> void:
 	_spawn_shock_fx(origin + Vector3.UP * 0.9, fwd, rng)
 
 
+## Aventure : l'onde frappe tous les monstres (créatures hostiles) dans l'éventail devant soi ; chacun peut
+## prendre un coup critique (shock_crit_chance) ; dommages fixes et poison des équipements comme le pistolet.
+func _shoot_shock_world() -> void:
+	shock_cd = shock_cooldown()
+	last_shot_ms = Time.get_ticks_msec()
+	var fwd := -global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var origin := global_position
+	var rng := shock_range()
+	var cos_lim := cos(deg_to_rad(float(AD.V["weapon.shock.angle"])))
+	var hits := 0
+	var kills := 0
+	var any_crit := false
+	for c in get_tree().get_nodes_in_group("creature_hostile"):
+		if c.get("dead") == true or not (c is Node3D) or not c.has_method("shot"):
+			continue
+		var d: Vector3 = (c as Node3D).global_position - origin
+		if absf(d.y) > 4.0:
+			continue
+		d.y = 0.0
+		var reach := rng + float(c.get("radius") if c.get("radius") != null else 0.6)
+		if d.length() > reach:
+			continue
+		if d.length() > 1.0 and d.normalized().dot(fwd) < cos_lim:
+			continue
+		var dmg := shock_damage() + Equip.stat("flat_dmg")
+		var crit := randf() < shock_crit_chance()
+		if crit:
+			dmg *= Prog.crit_mult()
+			any_crit = true
+		c.shot(self, dmg)
+		var psn := Equip.stat("poison")
+		if psn > 0.0 and c.get("dead") != true and c.get("hostile") == true:
+			Poison.apply(c, self, dmg * psn / 100.0, float(AD.V["equip.poison_time"]))
+		if c.get("dead") == true:
+			kills += 1
+		hits += 1
+		if hud:
+			hud.damage_number((c as Node3D).global_position + Vector3.UP * 1.4, dmg, "crit" if crit else "normal")
+	if hud and hits > 0:
+		hud.hitmarker(any_crit, kills > 0)
+	recoil = 1.0
+	_shake(0.04)
+	Sfx.play("break", -2.0, 1.6)
+	Sfx.play("orb_hit", -4.0, 0.6)
+	_spawn_shock_fx(origin + Vector3.UP * 0.9, fwd, rng, float(AD.V["weapon.shock.angle"]))
+
+
 ## Effet visible : éventail translucide qui s'élargit jusqu'à la portée puis s'efface.
-func _spawn_shock_fx(pos: Vector3, fwd: Vector3, rng: float) -> void:
+func _spawn_shock_fx(pos: Vector3, fwd: Vector3, rng: float, half_deg := Upg.SHOCK_HALF_ANGLE) -> void:
 	if main == null:
 		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var half := deg_to_rad(Upg.SHOCK_HALF_ANGLE)
+	var half := deg_to_rad(half_deg)
 	var segs := 20
 	for i in segs:
 		var a0 := -half + 2.0 * half * i / segs

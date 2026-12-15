@@ -41,6 +41,8 @@ const BASE := [
 	{"id": "dg_sylvan", "kind": "dg_gate", "dungeon": "sylvan", "name": String(AD.V["dg_sylvan.name"]), "sub": "Une arche de racines noueuses ; une lueur dorée bat tout au fond.", "pos": Vector3(AD.V["dg_sylvan.entrance_x"], 0, AD.V["dg_sylvan.entrance_z"]), "r": 14.0, "bare": 8.0},
 	{"id": "dg_imp", "kind": "dg_gate", "dungeon": "imp", "name": String(AD.V["dg_imp.name"]), "sub": "Une arche noircie qui sent le soufre. Des ricanements montent des profondeurs.", "pos": Vector3(AD.V["dg_imp.entrance_x"], 0, AD.V["dg_imp.entrance_z"]), "r": 14.0, "bare": 8.0},
 	{"id": "lac_o", "kind": "lac", "lake": Vector3(-1350, 0, -300), "name": "LE LAC DE L'OUEST", "sub": "Un ponton oublié au bord d'un lac sombre.", "pos": Vector3(-1258, 0, -300), "r": 26.0},
+	# Sphère des échos (Le chant des sphères) : la sphère elle-même est posée par main.gd (orb_echo)
+	{"id": "sphere_echos", "kind": "echo_orb", "name": String(AD.V["echo.orb_name"]), "sub": "Une autre sphère, éteinte, sur un parvis de pierre envahi de mousse.", "pos": Vector3(AD.V["echo.orb_x"], 0, AD.V["echo.orb_z"]), "r": 16.0, "bare": 10.0},
 ]
 
 
@@ -140,6 +142,8 @@ static func build(poi: Dictionary, stream) -> Node3D:
 			root.add_child(npc)
 		"faille":
 			_faille(root, body, gy)
+		"echo_orb":
+			_echo_plaza(root, body, gy)
 		"dg_gate":
 			_bramble_gate(root, body, gy, Vector3.ZERO, atan2(2.0 - c.x, 2.0 - c.z) - yaw, String(poi["dungeon"]))
 		"arbre":
@@ -338,6 +342,29 @@ static func _ruins(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
 	Mats.box(root, Vector3(2.4, 1.0, 1.4), stone, Vector3(0, gy.call(0.0, 0.0) + 0.5, 0))
 	Mats.box(root, Vector3(0.4, 0.4, 0.05), _rune_mat(), Vector3(0, gy.call(0.0, 0.0) + 0.6, 0.72), Vector3(0, 0, 45))
 	_solid(body, Vector3(0, gy.call(0.0, 0.0) + 0.5, 0), Vector3(2.4, 1.0, 1.4))
+
+
+## Parvis de la Sphère des échos : dalle ronde gravée (la sphère au centre, main.gd), six piliers brisés autour,
+## deux colonnes tombées.
+static func _echo_plaza(root: Node3D, body: StaticBody3D, gy: Callable) -> void:
+	var stone := _stone_mat(Color(0.36, 0.34, 0.30))
+	var cy: float = gy.call(0.0, 0.0)
+	Mats.cylinder(root, 5.2, 5.6, 0.3, stone, Vector3(0, cy - 0.15, 0), Vector3.ZERO, 24)
+	Mats.cylinder(root, 3.0, 3.1, 0.06, _rune_mat(), Vector3(0, cy + 0.02, 0), Vector3.ZERO, 24)
+	Mats.cylinder(root, 2.7, 2.8, 0.08, stone, Vector3(0, cy + 0.04, 0), Vector3.ZERO, 24)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 313
+	for i in 6:
+		var a := TAU * i / 6.0 + 0.3
+		var p := Vector3(cos(a) * 9.0, 0, sin(a) * 9.0)
+		p.y = gy.call(p.x, p.z)
+		if i == 1 or i == 4:
+			var col := _prop(root, "column", p + Vector3(0, 0.75, 0), rad_to_deg(a) + 90.0, 0.85, Vector3(0, 0, 88))
+			_mesh_solid(body, root, col)
+			continue
+		var k := rng.randf_range(0.55, 0.9)   # piliers brisés (plus courts)
+		_prop(root, "column", p - Vector3(0, 0.1, 0), rng.randf_range(0, 360), k)
+		_solid(body, p + Vector3(0, 2.0 * k, 0), Vector3(1.4 * k, 4.0 * k, 1.4 * k))
 
 
 ## Tour de guet : quatre poteaux, une plateforme, un toit, une échelle.

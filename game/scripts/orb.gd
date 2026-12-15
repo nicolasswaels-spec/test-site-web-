@@ -16,6 +16,10 @@ var particles: CPUParticles3D
 var particle_mat: StandardMaterial3D
 var t := 0.0
 var flash := 0.0
+var hue := 0.47           # teinte de la lueur (0,47 turquoise ; Sphère des échos : dorée)
+var tint := Color.WHITE   # teinte de la boule (multiplie sa texture)
+var glow := Color(0.1, 0.6, 0.55)   # émission de la boule
+var dormant := false      # endormie (Sphère des échos avant son éveil) : éteinte, immobile
 const CORE_Y := 1.78   # au-dessus du socle sculpté (modèle Meshy d'après l'image du menu)
 const ALTAR := "res://assets/orb/orb_altar.glb"
 
@@ -79,6 +83,7 @@ func _ready() -> void:
 		ball_mat.emission_texture = null
 		ball_mat.emission = Color(0.1, 0.6, 0.55)
 		ball_mat.emission_energy_multiplier = 0.35
+		ball_mat.albedo_color = tint
 		ball.material_override = ball_mat
 	else:
 		ball_mat = Mats.col(Color(0.2, 0.8, 0.75), 0.4, 0.6)
@@ -112,13 +117,23 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	t += delta
+	if dormant:   # éteinte : pas de lueur, pas de particules, la boule repose sur le socle
+		light.light_energy = 0.0
+		particles.emitting = false
+		ball_mat.emission_energy_multiplier = 0.02
+		ball_mat.albedo_color = tint.darkened(0.55)
+		core.position.y = CORE_Y - 0.05
+		return
+	if not particles.emitting:
+		particles.emitting = true
+		ball_mat.albedo_color = tint
 	# turquoise comme sur l'illustration du menu, qui ondule légèrement
-	var c := Color.from_hsv(0.47 + 0.035 * sin(t * 0.6), 0.72, 1.0)
+	var c := Color.from_hsv(hue + 0.035 * sin(t * 0.6), 0.72, 1.0)
 	light.light_color = c
 	particle_mat.albedo_color = c.lightened(0.3)
 	flash = maxf(flash - delta * 4.0, 0.0)
 	# coup reçu : la boule rougeoie un instant
-	ball_mat.emission = Color(0.1, 0.6, 0.55).lerp(Color(1.0, 0.15, 0.1), flash)
+	ball_mat.emission = glow.lerp(Color(1.0, 0.15, 0.1), flash)
 	ball_mat.emission_energy_multiplier = 0.35 + flash * 2.0
 	if dead:
 		return
