@@ -22,6 +22,12 @@ var map_holder: Control
 var filter_btns: Array = []   # boutons des filtres (même ordre que MI.FILTERS)
 var pad_used := false         # bordure du filtre choisi : seulement si on joue à la manette
 var filter_sel := 0           # filtre choisi à la manette (croix ◀ ▶, Y : montrer / masquer)
+var hover_zone := ""         # zone sous le pointeur (MapView) -> fiche de zone
+var shown_zone := "-"
+var zone_card: Control
+var zc_title: TextureRect
+var zc_name: Label
+var zc_body: RichTextLabel
 var highlight := {}     # {zone: id ou "" (partout), label, color} : surbrillance (bestiaire / ressources)
 
 
@@ -232,11 +238,20 @@ class MapView extends Control:
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_MOUSE_EXIT:
 			hover = Vector2(-1, -1)
-	## Noms des zones en filigrane : grandes lettres stylisées, transparentes, au centre de la zone
-	## (couchées le long des zones étroites des bords) ; contour en pointillés discret.
+	## Zones : bordure stylisée (ruban sombre + trait coloré + filet clair, losanges aux sommets) qui
+	## s'illumine sous le pointeur (souris / curseur manette) ou quand on y est ; intérieur légèrement éclairé
+	## au survol. Titre peint de la zone (assets/ui/zones/<id>.png, celui qui s'affiche en y entrant) en
+	## transparence au centre : il rétrécit quand on zoome pour rester dans le cadre.
 	func _draw_zones(center: Vector2, span: float) -> void:
 		var here := ZonesL.zone_at(ui.p.global_position.x, ui.p.global_position.z)
-		var show_names := on("zones")
+		var ptr := cursor if cursor.x >= 0.0 else hover
+		var hz := ""
+		if ptr.x >= 0.0:
+			var w := v2w(ptr)
+			hz = ZonesL.zone_at(w.x, w.y)
+		ui.hover_zone = hz
+		var zoom: float = ZOOMS_L[ui.zoom_i]
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
 		for zd in ADL.ZONES:
 			var zid := String(zd["id"])
 			var pts := PackedVector2Array()
@@ -244,42 +259,59 @@ class MapView extends Control:
 				pts.append(w2v(q.x, q.y, center, span))
 			if pts.size() < 3:
 				continue
+			var lit := zid == hz
 			var mine := zid == here
-			var lc := Color(1.0, 0.95, 0.8, 0.55 if mine else 0.28)
+			var zc: Color = MI.zone_color(zid)
+			var closed := pts.duplicate()
+			closed.append(pts[0])
+			if lit:   # intérieur éclairé
+				var tris := Geometry2D.triangulate_polygon(pts)
+				if not tris.is_empty():
+					var cols := PackedColorArray()
+					cols.resize(pts.size())
+					cols.fill(Color(zc.r, zc.g, zc.b, 0.16 + 0.05 * pulse))
+					RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), tris, pts, cols)
+			var glow := 1.0 if lit else (0.7 if mine else 0.45)
+			if lit:
+				draw_polyline(closed, Color(zc.r, zc.g, zc.b, 0.25 + 0.15 * pulse), 14.0, true)
+			draw_polyline(closed, Color(0.05, 0.03, 0.06, 0.45 * glow + 0.1), 6.0, true)
+			draw_polyline(closed, Color(zc.r, zc.g, zc.b, 0.85 * glow), 3.2 if lit else 2.4, true)
+			draw_polyline(closed, Color(1.0, 0.97, 0.88, 0.55 * glow), 1.0, true)
+			# losanges dorés sur les angles marqués du contour
 			for i in pts.size():
-				draw_dashed_line(pts[i], pts[(i + 1) % pts.size()], lc, 2.0 if mine else 1.5, 9.0)
-			if not show_names:
+				var a := pts[i - 1]
+				var b := pts[i]
+				var c := pts[(i + 1) % pts.size()]
+				if (b - a).normalized().dot((c - b).normalized()) < 0.6:
+					var r := 4.0 if lit else 3.0
+					var dm := PackedVector2Array([b + Vector2(0, -r), b + Vector2(r, 0), b + Vector2(0, r), b + Vector2(-r, 0)])
+					draw_colored_polygon(dm, Color(1.0, 0.85, 0.4, 0.9 * glow))
+			if not on("zones"):
 				continue
-			# centre de gravité (surface) + boîte englobante
-			var a := 0.0
-			var c := Vector2.ZERO
+			# titre peint au centre de gravité
+			var ar := 0.0
+			var g := Vector2.ZERO
 			var bb := Rect2(pts[0], Vector2.ZERO)
 			for i in pts.size():
 				var p0 := pts[i]
 				var p1 := pts[(i + 1) % pts.size()]
 				var cr := p0.cross(p1)
-				a += cr
-				c += (p0 + p1) * cr
+				ar += cr
+				g += (p0 + p1) * cr
 				bb = bb.expand(p0)
-			if absf(a) < 1.0:
+			if absf(ar) < 1.0:
 				continue
-			c /= 3.0 * a
-			if not Rect2(Vector2.ZERO, size).grow(60.0).has_point(c):
+			g /= 3.0 * ar
+			var tall := bb.size.y > bb.size.x * 2.2   # zone étroite des bords : titre couché
+			var room := (bb.size.y if tall else bb.size.x) / zoom   # largeur de la zone au zoom ×1
+			var tw := clampf(room * 0.8, 110.0, 250.0) / sqrt(zoom)
+			var t := MI.zone_title(zid)
+			if t == null:
 				continue
-			var nm := String(ZonesL.zone_name(zid)).to_upper()
-			var tall := bb.size.y > bb.size.x * 2.2   # zone étroite : texte couché
-			var room := (bb.size.y if tall else bb.size.x) * 0.86
-			var f := MI.zone_font()
-			var fs := int(clampf(room / maxf(1.0, nm.length()) * 1.55, 14.0, 46.0))
-			var w := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			if w > room:
-				fs = maxi(12, int(fs * room / w))
-				w = f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			var alpha := 0.62 if mine else 0.42
-			draw_set_transform(c, -PI * 0.5 if tall else 0.0, Vector2.ONE)
-			var o := Vector2(-w * 0.5, fs * 0.35)
-			draw_string_outline(f, o, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(4, fs / 5), Color(0.12, 0.07, 0.03, alpha * 0.7))
-			draw_string(f, o, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.94, 0.78, alpha))
+			var th := tw * float(t.get_height()) / float(t.get_width())
+			var alpha := 0.8 if lit else (0.6 if mine else 0.42)
+			draw_set_transform(g, -PI * 0.5 if tall else 0.0, Vector2.ONE)
+			draw_texture_rect(t, Rect2(-Vector2(tw, th) * 0.5, Vector2(tw, th)), false, Color(1, 1, 1, alpha))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	## Entrées des donjons : icône d'arche (l'antre du loup : crâne), halo aux couleurs du portail, nom.
 	func _draw_dungeons(center: Vector2, span: float, k: float) -> void:
@@ -371,7 +403,12 @@ func _ready() -> void:
 	map_holder.add_child(mv)
 	UI.add_frame(map_holder, "wood", 1.0)
 	view = mv
-	row.add_child(_build_filters())
+	var side := VBoxContainer.new()
+	side.add_theme_constant_override("separation", 26)
+	side.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(side)
+	side.add_child(_build_filters())
+	side.add_child(_build_zone_card())
 	zoom_l = Label.new()
 	zoom_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	zoom_l.add_theme_font_size_override("font_size", 16)
@@ -383,7 +420,7 @@ func _ready() -> void:
 func _build_filters() -> Control:
 	var w := 280.0
 	var hold := Control.new()
-	hold.custom_minimum_size = Vector2(w, 74.0 + MI.FILTERS.size() * 50.0)
+	hold.custom_minimum_size = Vector2(w, 70.0 + MI.FILTERS.size() * 43.0)
 	hold.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var bg := Panel.new()
 	var sb := StyleBoxFlat.new()
@@ -396,7 +433,7 @@ func _build_filters() -> Control:
 	var vb := VBoxContainer.new()
 	vb.position = Vector2(22, 18)
 	vb.size = Vector2(w - 44, hold.custom_minimum_size.y - 36)
-	vb.add_theme_constant_override("separation", 6)
+	vb.add_theme_constant_override("separation", 5)
 	hold.add_child(vb)
 	var t := Label.new()
 	t.text = "AFFICHER"
@@ -409,7 +446,7 @@ func _build_filters() -> Control:
 		b.text = fd[1]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 44)
+		b.custom_minimum_size = Vector2(0, 38)
 		b.add_theme_font_size_override("font_size", 16)
 		for fc in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 			b.add_theme_color_override(fc, Color(1.0, 0.93, 0.8))
@@ -424,6 +461,75 @@ func _build_filters() -> Control:
 		filter_btns.append(b)
 	UI.add_frame(hold, "gold", 0.5)
 	return hold
+
+
+## Fiche de zone (sous les filtres) : la zone survolée, sinon celle où l'on est. Titre peint, niveau
+## recommandé (vert : à ta portée, orange : de justesse, rouge : trop fort), monstres, donjons.
+func _build_zone_card() -> Control:
+	var w := 280.0
+	zone_card = Control.new()
+	zone_card.custom_minimum_size = Vector2(w, 236)
+	var bg := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.07, 0.05, 0.1, 0.88)
+	sb.set_corner_radius_all(8)
+	bg.add_theme_stylebox_override("panel", sb)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	zone_card.add_child(bg)
+	var vb := VBoxContainer.new()
+	vb.position = Vector2(18, 14)
+	vb.size = Vector2(w - 36, 236 - 28)
+	vb.add_theme_constant_override("separation", 4)
+	zone_card.add_child(vb)
+	zc_title = TextureRect.new()
+	zc_title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	zc_title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	zc_title.custom_minimum_size = Vector2(0, 64)
+	vb.add_child(zc_title)
+	zc_name = Label.new()
+	zc_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UI.style_title(zc_name, 20)
+	vb.add_child(zc_name)
+	zc_body = RichTextLabel.new()
+	zc_body.bbcode_enabled = true
+	zc_body.fit_content = true
+	zc_body.scroll_active = false
+	zc_body.add_theme_font_size_override("normal_font_size", 14)
+	zc_body.add_theme_color_override("default_color", Color(0.9, 0.9, 1.0))
+	vb.add_child(zc_body)
+	UI.add_frame(zone_card, "gold", 0.5)
+	return zone_card
+
+
+func _refresh_zone_card() -> void:
+	var here := ""
+	if p:
+		here = load("res://scripts/zones.gd").zone_at(p.global_position.x, p.global_position.z)
+	var z := hover_zone if hover_zone != "" else here
+	if z == shown_zone:
+		return
+	shown_zone = z
+	var Z = load("res://scripts/zones.gd")
+	if z == "":
+		zc_title.texture = null
+		zc_name.text = "HORS DES ZONES"
+		zc_body.text = "[center][color=#b0b0c8]Survole une zone de la carte pour voir sa fiche.[/color][/center]"
+		return
+	zc_title.texture = MI.zone_title(z)
+	zc_name.text = "" if zc_title.texture else String(Z.zone_name(z))
+	var inf := MI.zone_info(z)
+	var lv: int = load("res://scripts/progression.gd").level()
+	var col := "#8dff8a" if lv >= int(inf["lo"]) + (int(inf["hi"]) - int(inf["lo"])) / 3 else ("#ffc260" if lv >= int(inf["lo"]) else "#ff7a6a")
+	var rng := str(int(inf["lo"])) if int(inf["lo"]) >= int(inf["hi"]) else "%d – %d" % [int(inf["lo"]), int(inf["hi"])]
+	var t := "[center][color=#ffd98a]Niveau recommandé :[/color] [color=%s][b]%s[/b][/color]" % [col, rng]
+	t += "\n[color=#a0a0c0]Ton niveau : %d[/color]" % lv
+	if z == here:
+		t += "  [color=#7ff0ff]✦ tu es ici[/color]"
+	t += "[/center]\n[color=#ffd98a]Monstres :[/color] " + ", ".join(inf["monsters"])
+	if not inf["dungeons"].is_empty():
+		t += "\n[color=#ffd98a]Donjon :[/color] " + ", ".join(inf["dungeons"])
+	zc_body.text = t
 
 
 func _toggle_filter(i: int) -> void:
@@ -460,6 +566,7 @@ func open(player) -> void:
 	# la carte tient dans la hauteur de l'écran
 	var h := get_viewport_rect().size.y - 200.0
 	map_holder.custom_minimum_size = Vector2.ONE * clampf(h, 400.0, 900.0)
+	shown_zone = "-"
 	_refresh_filters()
 	_update_zoom()
 
@@ -505,6 +612,7 @@ func clear_waypoint() -> void:
 func _process(delta: float) -> void:
 	if not visible or view == null:
 		return
+	_refresh_zone_card()
 	# curseur au stick gauche
 	var st := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
 	if st.length() > 0.2:

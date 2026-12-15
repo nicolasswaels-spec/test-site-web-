@@ -13,8 +13,8 @@ const Prog = preload("res://scripts/progression.gd")
 const QL = preload("res://scripts/quest_log.gd")
 const Items = preload("res://scripts/items.gd")
 
-const TABS := ["QUÊTES", "OPTIONS"]
-const TAB_IMG := ["quests", "options"]
+const TABS := ["QUÊTES", "COMMANDES", "OPTIONS"]
+const TAB_IMG := ["quests", "controls", "options"]
 const GOLD := Color(1.0, 0.85, 0.5)
 const SIDE_C := Color(0.7, 1.0, 0.75)
 
@@ -24,6 +24,7 @@ var page := 0
 var tab_btns: Array[Button] = []
 var quest_page: Control
 var opt_page: Control
+var ctl_page: Control
 var list_box: VBoxContainer
 var d_title: Label
 var d_kind: Label
@@ -142,6 +143,9 @@ func _ready() -> void:
 	brow.add_child(guide_btn)
 	track_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	brow.add_child(track_btn)
+	# --- COMMANDES : manette et clavier / souris
+	ctl_page = _build_controls()
+	holder.add_child(ctl_page)
 	# --- OPTIONS : les boutons d'avant
 	opt_page = VBoxContainer.new()
 	opt_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -192,13 +196,152 @@ func _show_page(k: int) -> void:
 		tab_btns[i].pivot_offset = tab_btns[i].custom_minimum_size * 0.5
 		tab_btns[i].scale = Vector2.ONE * (1.06 if i == k else 0.96)
 	quest_page.visible = k == 0
-	opt_page.visible = k == 1
+	ctl_page.visible = k == 1
+	opt_page.visible = k == 2
 	if k == 0:
 		_fill_list()
 		_fill_detail()
+	elif k == 1:
+		resume_btn.call_deferred("grab_focus")
 	else:
 		var first: Button = opt_page.get_child(0)
 		first.call_deferred("grab_focus")
+
+
+# ------------------------------------------------------------------ COMMANDES
+
+## [action, manette, clavier / souris] ; une ligne « # TITRE » ouvre une section. Dans les touches,
+## « · » sépare deux touches possibles (une pastille chacune).
+const CONTROLS := [
+	["# EXPLORATION"],
+	["Se déplacer", "Stick gauche", "Z Q S D · Flèches"],
+	["Regarder", "Stick droit", "Souris"],
+	["Sauter", "A", "Espace"],
+	["Courir", "Clic stick gauche", "Maj"],
+	["Tirer / lancer le filet", "RT", "Clic gauche"],
+	["Viser", "LT", "Clic droit"],
+	["Recharger (maintenir : munitions)", "X", "R"],
+	["Interagir : parler, récolter, ouvrir", "X", "E"],
+	["Pistolet ↔ filet", "Y · LB · RB", "1 · 2"],
+	["Potion rapide", "Croix ▶", "H"],
+	["Carte", "Croix ▲", "M"],
+	["Inventaire", "Vue", "I · Tab"],
+	["Pause", "Menu", "Échap"],
+	["# MENUS"],
+	["Naviguer", "Croix · Stick gauche", "Flèches · Souris"],
+	["Valider / retour", "A · B", "Entrée · Échap"],
+	["Onglet précédent / suivant", "LB · RB", "Clic sur l'onglet"],
+	["# CARTE"],
+	["Poser / enlever un repère", "A", "Clic gauche"],
+	["Enlever le repère", "X", "Clic droit"],
+	["Déplacer le curseur", "Stick gauche", "Souris"],
+	["Zoom", "LB · RB", "Molette"],
+	["Filtre : choisir / afficher", "Croix ◀ ▶ · Y", "Clic"],
+	["# DÉFENSE DE LA SPHÈRE"],
+	["Mode construction", "B", "4"],
+	["Poser mur / sol / rampe", "RT · LT · RB", "F1 · F2 · F3"],
+	["Changer de pièce", "Croix ◀", "F"],
+	["Réparer", "Croix ▼", "G"],
+	["Améliorer", "Croix ▲", "T"],
+	["Éditer une pièce", "Croix ▶", "X"],
+	["Barbelés", "Clic stick droit", "B"],
+	["Changer de matériau", "—", "V"],
+	["Compétence (boule de feu)", "Croix ◀", "C"],
+]
+## Boutons de face de la manette (couleurs Xbox).
+const PAD_COLORS := {"A": Color(0.35, 0.75, 0.25), "B": Color(0.85, 0.25, 0.2), "X": Color(0.2, 0.45, 0.9), "Y": Color(0.95, 0.75, 0.15)}
+
+
+func _build_controls() -> Control:
+	# deux tableaux côte à côte (tout tient sans défiler, même à la manette)
+	var hb := HBoxContainer.new()
+	hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hb.add_theme_constant_override("separation", 30)
+	var cut := 0
+	for i in CONTROLS.size():
+		if String(CONTROLS[i][0]) == "# CARTE":
+			cut = i
+	hb.add_child(_ctl_table(CONTROLS.slice(0, cut)))
+	hb.add_child(VSeparator.new())
+	hb.add_child(_ctl_table(CONTROLS.slice(cut)))
+	return hb
+
+
+func _ctl_table(rows: Array) -> Control:
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 2)
+	grid.add_child(Control.new())
+	grid.add_child(_ctl_head("ctl_pad", "MANETTE"))
+	grid.add_child(_ctl_head("ctl_kbm", "CLAVIER / SOURIS"))
+	for row in rows:
+		if String(row[0]).begins_with("# "):
+			var t := _tl(17, SIDE_C, String(row[0]).substr(2))
+			t.custom_minimum_size = Vector2(0, 26)
+			t.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			grid.add_child(t)
+			grid.add_child(Control.new())
+			grid.add_child(Control.new())
+			continue
+		var a := _tl(15, Color(0.92, 0.92, 1.0), String(row[0]))
+		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(a)
+		grid.add_child(_caps(String(row[1]), true))
+		grid.add_child(_caps(String(row[2]), false))
+	return grid
+
+
+func _ctl_head(icon: String, t: String) -> Control:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	var tr := TextureRect.new()
+	tr.texture = UI.texture("res://assets/ui/inv/%s.png" % icon)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.custom_minimum_size = Vector2(36, 36)
+	hb.add_child(tr)
+	var l := _tl(14, GOLD, t)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hb.add_child(l)
+	return hb
+
+
+## Une pastille par touche : boutons A B X Y ronds et colorés, les autres en touche de clavier.
+func _caps(keys: String, pad: bool) -> Control:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 6)
+	for k in keys.split(" · "):
+		var l := Label.new()
+		l.text = k
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 13)
+		var sb := StyleBoxFlat.new()
+		var face: bool = pad and PAD_COLORS.has(k)
+		if face:
+			sb.bg_color = PAD_COLORS[k]
+			sb.set_corner_radius_all(11)
+			l.custom_minimum_size = Vector2(22, 22)
+			l.add_theme_color_override("font_color", Color.WHITE)
+		elif k == "—":
+			l.add_theme_color_override("font_color", Color(0.6, 0.6, 0.7))
+			hb.add_child(l)
+			continue
+		else:
+			sb.bg_color = Color(0.16, 0.12, 0.2) if pad else Color(0.22, 0.17, 0.12)
+			sb.border_color = Color(0.45, 0.85, 0.85, 0.7) if pad else Color(0.85, 0.68, 0.38, 0.8)
+			sb.set_border_width_all(1)
+			sb.border_width_bottom = 3
+			sb.set_corner_radius_all(10 if pad else 5)
+			sb.content_margin_left = 7
+			sb.content_margin_right = 7
+			l.custom_minimum_size = Vector2(22, 22)
+			l.add_theme_color_override("font_color", Color(1.0, 0.95, 0.85))
+		l.add_theme_stylebox_override("normal", sb)
+		hb.add_child(l)
+	return hb
 
 
 # ------------------------------------------------------------------ QUÊTES
@@ -298,6 +441,14 @@ func _toggle_track() -> void:
 	var q = hud.main.get("quest") if hud and hud.main else null
 	if q and q.has_method("_refresh_text"):
 		q._refresh_text()
+
+
+func _tl(size: int, c: Color, t: String) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", c)
+	return l
 
 
 func _label(parent: Control, size: int, c: Color) -> Label:

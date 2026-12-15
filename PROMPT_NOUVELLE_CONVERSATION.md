@@ -132,8 +132,9 @@ Pièges connus (déjà rencontrés) :
   « mignon » des modèles Quaternius, difficulté (PV ~2 000 au niv. 30 à ~6 700 au niv. 60), forme des zones (bandes étroites à l'est, L au sud-est).
 
 - Rangs : plafond 10 puis +5 par rang (max 35 au rang 6 LÉGENDE) ; paliers pistolet aux rangs 1/2/4/5 ; quête « Rallumer la flamme » (4 PNJ avec prérequis) puis FLAMME RANIMÉE (chat mousse niv. 20). Coûts provisoires, non testés en vraie partie. Monstres des bords jusqu'au niv. 60 > plafond 35 : à trancher.
+- Menu pause : onglets QUÊTES / COMMANDES (tableau manette + clavier, pause_menu.gd CONTROLS) / OPTIONS.
 - SUIVI + (menu pause > QUÊTES) : chemin doré vers l'objectif en cours d'une quête (scripts/guide.gd, Settings.quest_guide, sauvegarde progression/guidage_quete). Grande carte : contours + noms des zones, logo des entrées de donjons.
-- Grande carte : icônes peintes (assets/ui/map, scripts/map_icons.gd), filtres par type (Settings.map_filters, sauvegarde progression/carte_filtres), noms de zones en filigrane, cadres réutilisables UI.add_frame(control, "wood"|"gold", k, teinte).
+- Grande carte : icônes peintes (assets/ui/map, scripts/map_icons.gd), filtres par type (Settings.map_filters, sauvegarde progression/carte_filtres), titres peints des zones en transparence (rétrécissent au zoom), bordures de zone qui s'illuminent au survol + fiche de zone (niveau recommandé, monstres, donjon), cadres réutilisables UI.add_frame(control, "wood"|"gold", k, teinte).
 
 ## Ma demande
 
