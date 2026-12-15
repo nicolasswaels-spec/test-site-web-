@@ -201,7 +201,7 @@ static func on_event(goal: String, hud = null) -> void:
 		Settings.equip_prog[id] = pr
 
 
-# ------------------------------------------------------------------ exemplaires multiples, recyclage
+# ------------------------------------------------------------------ exemplaires multiples
 ## Un même équipement peut être fabriqué plusieurs fois ; chaque exemplaire a son niveau :
 ##  - Settings.equip_prog[id] : l'exemplaire « actif » (celui qu'on porte ou qu'on vient de choisir) ;
 ##  - Settings.equip_spares[id] : les autres [{lv, n}] ; un exemplaire fabriqué en plus arrive niveau 1.
@@ -286,39 +286,3 @@ static func select_copy(p, id: String, k: int) -> void:
 	_store(id, cps)
 
 
-## Part des ressources rendue en supprimant un exemplaire de ce niveau (classeur : 70 % au niveau 1 → 150 % au niveau 5).
-static func recycle_pct(lv: int) -> float:
-	var a := float(AD.V["equip.recycle_lv1"])
-	var b := float(AD.V["equip.recycle_max"])
-	return a + (b - a) * float(clampi(lv, 1, MAX_LEVEL) - 1) / float(MAX_LEVEL - 1)
-
-
-## Ressources rendues pour un exemplaire de ce niveau : {ressource: quantité}.
-static func recycle_gain(id: String, lv: int) -> Dictionary:
-	var out := {}
-	var pct := recycle_pct(lv) / 100.0
-	for r in AD.RECIPES:
-		if r["id"] == id:
-			for k in r["cost"]:
-				var q := int(floor(float(r["cost"][k]) * pct + 0.0001))
-				if q > 0:
-					out[k] = q
-			break
-	return out
-
-
-## Supprime l'exemplaire k (0 : l'actif) et rend ses ressources. Renvoie {ressource: quantité}.
-static func recycle(p, id: String, k: int) -> Dictionary:
-	var cps := copies(p, id)
-	if k < 0 or k >= cps.size():
-		return {}
-	var gain := recycle_gain(id, int(cps[k].get("lv", 1)))
-	cps.remove_at(k)
-	if k == 0 and is_equipped(id):
-		unequip(String(def(id)["slot"]))   # l'exemplaire porté disparaît
-	_store(id, cps)
-	p.loot[id] = maxi(0, int(p.loot.get(id, 0)) - 1)
-	var Items = load("res://scripts/items.gd")
-	for r in gain:
-		Items.add(p, r, int(gain[r]))
-	return gain

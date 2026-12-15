@@ -9,12 +9,14 @@ const Pets = preload("res://scripts/pets.gd")
 const Mats = preload("res://scripts/mats.gd")
 const TABLE_OFF := Vector3(-6.5, 0, 5.0)
 const PEN_OFF := Vector3(-11.0, 0, -6.0)
+const MERCHANT_OFF := Vector3(8.0, 0, 3.5)   # étal du marchand (merchant_menu.gd)
 const PEN_HALF := Vector2(5.0, 4.0)       # demi-largeur (x), demi-profondeur (z) de l'enclos
 
 var main
 var table: Node3D
 var pen: Node3D
 var chest_glow: OmniLight3D
+var merchant: Node3D
 var animals := {}          # id d'animal -> {node, target, t}
 var _sync_t := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -111,7 +113,72 @@ func setup(m, orb_pos: Vector3) -> void:
 	chest_glow.light_energy = 0.0
 	chest_glow.position = Vector3(cpos.x, _ly(cpos) + 1.0, cpos.z)
 	pen.add_child(chest_glow)
+	_build_merchant(orb_pos, wood, dark)
 	_sync_animals()
+
+
+## Étal du MARCHAND : comptoir, auvent rayé, caisses, sacs de glandors, le marchand (voyageur doré) derrière.
+func _build_merchant(orb_pos: Vector3, wood: StandardMaterial3D, dark: StandardMaterial3D) -> void:
+	merchant = Node3D.new()
+	merchant.position = _ground(orb_pos + MERCHANT_OFF)
+	merchant.rotation.y = atan2(-MERCHANT_OFF.x, -MERCHANT_OFF.z)   # face (+Z local) tournée vers la sphère
+	add_child(merchant)
+	_box(merchant, Vector3(2.6, 0.95, 0.9), Vector3(0, 0.475, 0), wood, true)          # comptoir
+	_box(merchant, Vector3(2.8, 0.08, 1.05), Vector3(0, 0.99, 0), dark, false)         # plateau
+	for x in [-1.3, 1.3]:                                                                # poteaux de l'auvent
+		for z in [-0.4, 1.4]:
+			_box(merchant, Vector3(0.12, 2.6 if z > 0 else 2.3, 0.12), Vector3(x, (2.6 if z > 0 else 2.3) * 0.5, -z), dark, false)
+	var stripes := [Color(0.85, 0.3, 0.2), Color(0.95, 0.85, 0.6)]
+	for i in 6:                                                                          # auvent rayé, en pente
+		var seg := _box(merchant, Vector3(0.48, 0.06, 2.1), Vector3(-1.2 + i * 0.48, 2.45, -0.5), stripes[i % 2], false)
+		seg.rotation.x = 0.16
+	for c in [[Vector3(-1.7, 0.3, 0.3), 0.6], [Vector3(1.75, 0.25, 0.4), 0.5], [Vector3(1.6, 0.75, 0.4), 0.4]]:   # caisses
+		_box(merchant, Vector3.ONE * float(c[1]), c[0], dark, false)
+	var gold := StandardMaterial3D.new()                                                 # sacs et piles de glandors
+	gold.albedo_color = Color(1.0, 0.78, 0.25)
+	gold.metallic = 0.8
+	gold.roughness = 0.3
+	gold.emission_enabled = true
+	gold.emission = Color(0.9, 0.6, 0.1)
+	gold.emission_energy_multiplier = 0.3
+	for i in 5:
+		var mi := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.07
+		sm.height = 0.16
+		sm.material = gold
+		mi.mesh = sm
+		mi.position = Vector3(0.5 + (i % 3) * 0.13, 1.1 + (i / 3) * 0.1, 0.1 + (i % 2) * 0.1)
+		merchant.add_child(mi)
+	_box(merchant, Vector3(0.35, 0.3, 0.3), Vector3(-0.6, 1.18, 0.05), Color(0.6, 0.45, 0.25), false)   # sac
+	var path := "res://assets/characters/traveler.glb"
+	if ResourceLoader.exists(path):
+		var m := (load(path) as PackedScene).instantiate() as Node3D
+		Mats.fix_glb_textures(m, path)
+		m.position = Vector3(0, 0, -0.85)   # derrière le comptoir, regarde vers +Z (le client)
+		for mi in m.find_children("*", "MeshInstance3D", true, false):
+			mi.visible = mi.get_parent() is Skeleton3D or mi.name.ends_with("_Cape") or mi.name.ends_with("_Hat")
+		load("res://scripts/variants.gd").tint(m, Color(1.0, 0.82, 0.45))
+		merchant.add_child(m)
+		var aps := m.find_children("*", "AnimationPlayer", true, false)
+		if aps.size() > 0 and (aps[0] as AnimationPlayer).has_animation("Idle"):
+			(aps[0] as AnimationPlayer).get_animation("Idle").loop_mode = Animation.LOOP_LINEAR
+			(aps[0] as AnimationPlayer).play("Idle", 0.0, 0.8)
+	var l := Label3D.new()
+	l.text = "MARCHAND"
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.font_size = 40
+	l.pixel_size = 0.003
+	l.outline_size = 10
+	l.modulate = Color(1.0, 0.85, 0.45)
+	l.position = Vector3(0, 3.0, -0.5)
+	merchant.add_child(l)
+	var ml := OmniLight3D.new()
+	ml.light_color = Color(1.0, 0.8, 0.5)
+	ml.light_energy = 0.9
+	ml.omni_range = 4.0
+	ml.position = Vector3(0, 2.0, 0.3)
+	merchant.add_child(ml)
 
 
 func _ground(p: Vector3) -> Vector3:
@@ -168,6 +235,14 @@ func near_pen(p: Node3D) -> bool:
 
 func table_pos() -> Vector3:
 	return table.global_position if table else Vector3.ZERO
+
+
+func near_merchant(p: Node3D) -> bool:
+	return merchant != null and p.global_position.distance_to(merchant.global_position) < 3.0
+
+
+func merchant_pos() -> Vector3:
+	return merchant.global_position if merchant else Vector3.ZERO
 
 
 func pen_pos() -> Vector3:

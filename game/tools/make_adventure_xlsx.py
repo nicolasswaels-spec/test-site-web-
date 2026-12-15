@@ -1074,28 +1074,28 @@ table_mark(ws, r, "side_quests")
 header(ws, r, ["Identifiant", "Nom", "Description", "Objectif (suivi)", "Réputation", "Expérience", "Objet donné", "Quantité", "Objets en récompense", "Donnée par"])
 SIDE = [("infiltrer_ronce", "INFILTRER LE DOMAINE DES RONCES",
          "La sphère sent une ronce maîtresse grandir sous le Grand Arbre Mort. Prends cette clé de ronce, entre dans le Domaine de la ronce et terrasse son maître.",
-         "Va au Domaine de la ronce (Grand Arbre Mort) et vaincs le maître du donjon", 150, 200, "key_ronce", 1,
-         "RONCE ×5, CŒUR DE RONCE ×1, ÉPINE MAÎTRESSE ×1", "sphère"),
+         "Va au Domaine de la ronce (Grand Arbre Mort) et vaincs le maître du donjon", 150, 260, "key_ronce", 1,
+         "RONCE ×5, CŒUR DE RONCE ×1, ÉPINE MAÎTRESSE ×1, POTION DE SOIN ×2, GLANDOR ×80", "sphère"),
         ("infiltrer_bauge", "INFILTRER LA BAUGE",
          "Les sangliers deviennent fous au Bourbier : un Grand Sanglier s'est terré dans une bauge souterraine. Prends cette clé et va le déloger.",
-         "Va à la Bauge du Grand Sanglier (Bourbier des sangliers) et vaincs le maître du donjon", 200, 400, "key_boar", 1,
-         "RACINE NOUEUSE ×6, DÉFENSE ANCESTRALE ×2, GRANDE POTION DE SOIN ×1", "sphère"),
+         "Va à la Bauge du Grand Sanglier (Bourbier des sangliers) et vaincs le maître du donjon", 200, 520, "key_boar", 1,
+         "RACINE NOUEUSE ×6, DÉFENSE ANCESTRALE ×2, GRANDE POTION DE SOIN ×1, GLANDOR ×150", "sphère"),
         ("infiltrer_champi", "INFILTRER LA CHAMPIGNONNIÈRE",
          "Sous la zone aux champignons pulse un mycélium géant. Son cœur, un Champignard ancestral, réveille tous les autres. Prends cette clé et descends l'abattre.",
-         "Va à la Champignonnière profonde (zone aux champignons) et vaincs le Champignard ancestral", 300, 900, "key_champi", 1,
-         "SPORES DE CHAMPIGNARD ×10, CŒUR DE MYCÉLIUM ×3, POTION DE RÉSURRECTION ×1", "sphère"),
+         "Va à la Champignonnière profonde (zone aux champignons) et vaincs le Champignard ancestral", 300, 1200, "key_champi", 1,
+         "SPORES DE CHAMPIGNARD ×10, CŒUR DE MYCÉLIUM ×3, POTION DE RÉSURRECTION ×1, GLANDOR ×250", "sphère"),
         ("infiltrer_souche", "INFILTRER LE CŒUR DE LA SOUCHE",
          "Tout au nord, sous la Lisière des Anciens, le Premier Arbre s'est réveillé : c'est lui qui fait se lever les vieilles souches. Prends cette clé et va l'abattre.",
-         "Va au Cœur de la souche (Lisière des Anciens, bord nord) et vaincs le Premier Arbre", 600, 3000, "key_sylvan", 1,
-         "ÉCORCE ANCIENNE ×12, GRAINE DU PREMIER ARBRE ×2, GRANDE POTION DE SOIN ×2", "sphère"),
+         "Va au Cœur de la souche (Lisière des Anciens, bord nord) et vaincs le Premier Arbre", 600, 3900, "key_sylvan", 1,
+         "ÉCORCE ANCIENNE ×12, GRAINE DU PREMIER ARBRE ×2, GRANDE POTION DE SOIN ×2, GLANDOR ×600", "sphère"),
         ("infiltrer_fournaise", "INFILTRER LA FOURNAISE",
          "Aux Crêtes du soufre, un Archidiablotin attise une fournaise sous la roche : chaque nuit, de nouveaux diablotins en sortent. Prends cette clé et éteins-la.",
-         "Va à la Fournaise des diablotins (Crêtes du soufre, bord est) et vaincs l'Archidiablotin", 700, 3600, "key_imp", 1,
-         "CORNE VERTE ×8, CORNE ÉCARLATE ×8, CŒUR DE DIABLOTIN ×2", "sphère"),
+         "Va à la Fournaise des diablotins (Crêtes du soufre, bord est) et vaincs l'Archidiablotin", 700, 4700, "key_imp", 1,
+         "CORNE VERTE ×8, CORNE ÉCARLATE ×8, CŒUR DE DIABLOTIN ×2, GRANDE POTION DE SOIN ×2, GLANDOR ×700", "sphère"),
         ("ronceux_coeur", "UN RONCEUX QUI A DU CŒUR",
          "Un Ronceux pacifique, non loin de la stèle, voudrait apaiser le cœur d'un de ses frères corrompus.",
-         "Rapporte un cœur de ronce au Ronceux au cœur, puis pose le cœur apaisé sur l'autel du Grand Roncier", 0, 300, "", "",
-         "MÛRE ×1", "ronceux")]
+         "Rapporte un cœur de ronce au Ronceux au cœur, puis pose le cœur apaisé sur l'autel du Grand Roncier", 0, 400, "", "",
+         "MÛRE ×1, POTION DE SOIN ×2, GLANDOR ×60", "ronceux")]
 for i, row_v in enumerate(SIDE):
     for c_, v in enumerate(row_v):
         put(ws, r + 1 + i, c_ + 1, v, GREY if c_ in (0, 6) else BLUE, align=Alignment(horizontal="center") if c_ in (4, 5, 7) else (WRAP if c_ in (2, 3, 8) else None))
@@ -1110,6 +1110,41 @@ r = params(ws, r, [
     ("Clairière autour d'un habitant", 14, "m", "Ni monstre, ni arbre (lieu du PNJ, annoncé à l'écran la première fois).", "nq.clear_r"),
     ("Distance pour examiner un lieu de quête", 4.0, "m", "Quêtes « explorer » et « zone2 » : un repère lumineux marque l'endroit tant que la quête est en cours.", "nq.spot_r"),
 ])
+# Récompenses des quêtes des habitants (remplacent XP et objets de npc_quests_defs.py) : ressources de monstre
+# (communes ; rares sur les quêtes plus dures), potions et GLANDORS (monnaie, marchand).
+QREW = {
+    "nq_bucheron": (200, "POTION DE SOIN ×2, RONCE ×4, GLANDOR ×40"),
+    "nq_meuniere": (260, "GRANDE POTION DE SOIN ×1, ÉCORCE LUNAIRE ×4, RONCE ×3, GLANDOR ×50"),
+    "nq_guetteur": (240, "ÉCORCE LUNAIRE ×5, POTION DE SOIN ×2, RONCE ×3, GLANDOR ×40"),
+    "nq_chasseuse": (460, "BALLES EN ARGENT ×30, POTION DE RÉSURRECTION ×1, CROC D'ÉCORCE ×4, ŒIL D'AMBRE ×1, GLANDOR ×90"),
+    "nq_herboriste": (320, "POTION DE SOIN ×3, FEUILLE DE CHAT MOUSSE ×10, RACINE NOUEUSE ×3, GLANDOR ×60"),
+    "nq_lila": (160, "FEUILLE DE CHAT MOUSSE ×10, PERLE DE MOUSSE ×1, POTION DE SOIN ×1, GLANDOR ×30"),
+    "nq_pelerin": (460, "CŒUR DE RONCE ×1, RONCE ÉCARLATE ×4, POTION DE SOIN ×2, GLANDOR ×80"),
+    "nq_mineur": (320, "QUARTZ LUNAIRE ×2, BALLES EN BOIS ×40, POTION DE SOIN ×2, GLANDOR ×60"),
+    "nq_champi": (400, "CŒUR DE MYCÉLIUM ×1, SPORES ROUILLE ×5, POTION DE SOIN ×2, GLANDOR ×80"),
+    "nq_odile": (290, "POTION DE RÉSURRECTION ×1, GRANDE POTION DE SOIN ×1, RONCE ×4, GLANDOR ×50"),
+    "nq_maraicher": (260, "POTION DE SOIN ×3, ÉCORCE LUNAIRE ×6, RACINE NOUEUSE ×4, GLANDOR ×50"),
+    "nq_tisserande": (290, "FILET LUNAIRE ×1, POTION DE SOIN ×2, SPORES DE CHAMPIGNARD ×3, GLANDOR ×50"),
+    "nq_eclaireur": (400, "POTION DE SPHÈRE ×2, GRANDE POTION DE SOIN ×1, CROC D'ÉCORCE ×3, GLANDOR ×80"),
+    "nq_apiculteur": (400, "POTION DE RÉINITIALISATION I ×1, POTION DE SOIN ×3, RACINE NOUEUSE ×4, GLANDOR ×80"),
+    "nq_bergere": (340, "CŒUR DE RONCE ×1, RONCE ÉPINEUSE ×5, ÉCORCE LUNAIRE ×5, POTION DE SOIN ×1, GLANDOR ×60"),
+    "nq_cartographe": (210, "POTION DE SPHÈRE ×1, POTION DE SOIN ×2, RONCE ×3, GLANDOR ×40"),
+    "nq_zone2": (800, "POTION DE SOIN ×5, GRANDE POTION DE SOIN ×1, PIERRE PONCE ×4, GLANDOR ×150"),
+    "nq_loup": (2000, "GRANDE POTION DE SOIN ×3, POTION DE RÉSURRECTION ×1, BALLES EN ARGENT ×40, CROC D'ÉCORCE ×8, ŒIL D'AMBRE ×2, GLANDOR ×300"),
+    "nq_sylvain": (3300, "GRAINE DU PREMIER ARBRE ×1, ÉCORCE ANCIENNE ×6, GRANDE POTION DE SOIN ×2, GLANDOR ×400"),
+    "nq_alchimiste": (3700, "CŒUR DE DIABLOTIN ×1, CORNE VERTE ×6, POTION DE RÉSURRECTION ×1, GRANDE POTION DE SOIN ×1, GLANDOR ×450"),
+    "nq_fossoyeur": (4200, "LARME DE BRUME ×1, VOILE SPECTRAL ×6, GRANDE POTION DE SOIN ×3, GLANDOR ×500"),
+    "nq_confins": (6500, "GRAINE DU PREMIER ARBRE ×1, CŒUR DE DIABLOTIN ×1, LARME DE BRUME ×1, GRANDE POTION DE SOIN ×2, GLANDOR ×800"),
+    "nq_flamme1": (5200, "ÉCORCE ANCIENNE ×5, GRANDE POTION DE SOIN ×2, GLANDOR ×500"),
+    "nq_flamme2": (5800, "ÉCORCE ANCIENNE ×10, GRANDE POTION DE SOIN ×2, GLANDOR ×600"),
+    "nq_flamme3": (6500, "CORNE ÉCARLATE ×10, CŒUR DE DIABLOTIN ×1, GRANDE POTION DE SOIN ×2, GLANDOR ×700"),
+    "nq_flamme4": (7800, "LARME DE BRUME ×2, VOILE SPECTRAL ×8, GRANDE POTION DE SOIN ×3, GLANDOR ×900"),
+}
+for i_, row_v in enumerate(NQ.QUESTS):
+    if row_v[0] in QREW:
+        row_v = list(row_v)
+        row_v[17], row_v[18] = QREW[row_v[0]]
+        NQ.QUESTS[i_] = tuple(row_v)
 header(ws, r, NQ.COLS)
 ws.cell(row=r, column=40, value="table:npc_quests").font = GREY   # tableau large : repère en colonne 40
 for i, row_v in enumerate(NQ.QUESTS):
@@ -1347,8 +1382,6 @@ r = section(ws, 4, "Réglages")
 r = params(ws, r, [
     ("Résistance (%) : plafond", 60, "%", "La résistance en pourcentage ne dépasse jamais cette valeur.", "equip.pct_res_cap"),
     ("Empoisonnement : durée", 3, "s", "Les dégâts du poison sont répartis sur cette durée (un tic toutes les 0,5 s).", "equip.poison_time"),
-    ("Suppression : ressources rendues (objet niveau 1)", 70, "% du coût", "Supprimer un exemplaire (fiche de l'objet, bouton SUPPRIMER) rend cette part des ressources de sa recette (arrondi en dessous).", "equip.recycle_lv1"),
-    ("Suppression : ressources rendues (objet niveau 5)", 150, "% du coût", "Entre les deux : progression régulière (70, 90, 110, 130, 150). Au-delà de 100 % : on récupère plus que le coût.", "equip.recycle_max"),
 ])
 r = section(ws, r, "Caractéristiques des équipements (lues par le jeu)")
 table_mark(ws, r, "equip_stats")
@@ -1719,6 +1752,8 @@ ITEMS += [(n, d, h, "non", i) for (n, d, h, i) in [
     ("PLAQUE DE BASALTE", "Une plaque de basalte poli tombée du dos d'un dragonnet.", "Dragonnet d'obsidienne (commun).", "basalt_plate"),
     ("CROC DE LAVE", "Un croc de dragonnet, brûlant de l'intérieur. Rare.", "Dragonnet de magma (rare).", "lava_fang")]]
 # objets de quête (icône assets/ui/quest/<id>.png)
+ITEMS += [("GLANDOR", "La monnaie de la forêt : un gland d'or frappé de la rune de la stèle. Les marchands ne jurent que par lui.",
+           "Quêtes, vente au marchand (près de la sphère).", "non", "glandor")]
 ITEMS += [("CŒUR DE RONCEUX APAISÉ", "Un cœur de ronce rendu au calme : sa lueur rouge est devenue d'un vert tendre, et il bat doucement.",
            "Quête « Un ronceux qui a du cœur » : le Ronceux au cœur, contre un cœur de ronce.", "non", "bramble_heart_calm"),
           ("MÛRE", "Une grosse mûre noire et luisante, la première du Grand Roncier depuis bien longtemps. Sert à créer la cape de ronces noires.",
@@ -1756,6 +1791,10 @@ header(ws, r, ["Objet créé", "Ingrédient 1", "Quantité 1", "Ingrédient 2", 
                "Métier", "Niveau du métier", "XP du métier", "Équipement fourni (×1)"])
 # Équipements améliorés : la recette demande en plus la pièce du même emplacement d'une panoplie plus basse
 # (consommée : l'exemplaire le moins avancé ; on peut en refabriquer un). Panoplie -> panoplie fournie.
+def craft_xp(lv):   # bricoleur : plus l'objet est haut niveau, plus il rapporte (niveau 1 : 3 XP, 20 : 18, 60 : 50)
+    return int(round(2 + 0.8 * lv))
+
+
 EQ_FROM = {"ermite": "faon", "chasseur": "voyageur", "sylve": "ronce", "diable": "chasseur", "brume": "myc"}
 for i, (res, i1, q1, n_out) in enumerate([("POTION DE SOIN", "FEUILLE DE CHAT MOUSSE", 5, 1), ("BALLES EN BOIS", "ÉCORCE LUNAIRE", 1, 10)]):
     put(ws, r + 1 + i, 7, "quête : préparation au combat" if i == 1 else "", BLUE)
@@ -1777,32 +1816,32 @@ for j, (i_, n_, pn, sl, c1, v1, c2, v2, d_, rec) in enumerate(EQUIP):
     put(ws, rr, 5, rec[3], BLUE, align=Alignment(horizontal="center"))
     put(ws, rr, 6, 1, BLUE, align=Alignment(horizontal="center"))
     put(ws, rr, 7, "", BLUE)
-    for c_, v in enumerate(["bricoleur", EQ_REQ[pn] + SLOT_ORDER.index(sl), 5]):   # niveau de bricoleur = niveau requis de l'objet
+    for c_, v in enumerate(["bricoleur", EQ_REQ[pn] + SLOT_ORDER.index(sl), craft_xp(EQ_REQ[pn] + SLOT_ORDER.index(sl))]):   # niveau de bricoleur = niveau requis de l'objet
         put(ws, rr, 8 + c_, v, BLUE, align=Alignment(horizontal="center"))
     if pn in EQ_FROM:
         put(ws, rr, 11, [e[1] for e in EQUIP if e[2] == EQ_FROM[pn] and e[3] == sl][0], BLUE)
 rr = r + 3 + len(EQUIP)
-for c_, v in enumerate(["CLÉ DE RONCE", "RONCE", 3, "ÉCORCE LUNAIRE", 2, 1, "", "bricoleur", 5, 3]):
+for c_, v in enumerate(["CLÉ DE RONCE", "RONCE", 3, "ÉCORCE LUNAIRE", 2, 1, "", "bricoleur", 5, craft_xp(5)]):
     put(ws, rr, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
 for c_, v in enumerate(["BALLES EN ARGENT", "MINERAI DE BRAISE", 2, "FLEUR D'AURORE", 1, 10, "quête : sauver les villageois"]):
     put(ws, rr + 1, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5) else None)
 for c_, v in enumerate(["GRANDE POTION DE SOIN", "FEUILLE DE CHAT MOUSSE", 4, "FLEUR D'AURORE", 2, 1, "", "herboriste", 20, 3]):
     put(ws, rr + 2, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
-for c_, v in enumerate(["FILET DE CHANVRE", "ÉCORCE LUNAIRE", 2, "FEUILLE DE CHAT MOUSSE", 3, 1, "", "bricoleur", 1, 1]):
+for c_, v in enumerate(["FILET DE CHANVRE", "ÉCORCE LUNAIRE", 2, "FEUILLE DE CHAT MOUSSE", 3, 1, "", "bricoleur", 1, craft_xp(1)]):
     put(ws, rr + 3, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
-for c_, v in enumerate(["FILET LUNAIRE", "VELOURS LUNAIRE", 2, "ÉCORCE LUNAIRE", 3, 1, "", "bricoleur", 5, 2]):
+for c_, v in enumerate(["FILET LUNAIRE", "VELOURS LUNAIRE", 2, "ÉCORCE LUNAIRE", 3, 1, "", "bricoleur", 5, craft_xp(5)]):
     put(ws, rr + 4, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
-for c_, v in enumerate(["CLÉ DE LA BAUGE", "RACINE NOUEUSE", 4, "DÉFENSE ANCESTRALE", 1, 1, "", "bricoleur", 12, 3]):
+for c_, v in enumerate(["CLÉ DE LA BAUGE", "RACINE NOUEUSE", 4, "DÉFENSE ANCESTRALE", 1, 1, "", "bricoleur", 12, craft_xp(12)]):
     put(ws, rr + 5, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
-for c_, v in enumerate(["CLÉ MYCÉLIENNE", "SPORES DE CHAMPIGNARD", 6, "CŒUR DE MYCÉLIUM", 1, 1, "", "bricoleur", 20, 3]):
+for c_, v in enumerate(["CLÉ MYCÉLIENNE", "SPORES DE CHAMPIGNARD", 6, "CŒUR DE MYCÉLIUM", 1, 1, "", "bricoleur", 20, craft_xp(20)]):
     put(ws, rr + 6, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
 for c_, v in enumerate(["POTION DE SPHÈRE", "FEUILLE DE CHAT MOUSSE", 6, "ÉCORCE LUNAIRE", 2, 1, "", "herboriste", 5, 2]):
     put(ws, rr + 7, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
 for c_, v in enumerate(["POTION DE RÉINITIALISATION I", "CŒUR DE RONCE", 1, "FEUILLE DE CHAT MOUSSE", 8, 1, "", "herboriste", 10, 4]):
     put(ws, rr + 8, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
-for c_, v in enumerate(["CLÉ DE LA SOUCHE", "ÉCORCE ANCIENNE", 10, "GRAINE DU PREMIER ARBRE", 1, 1, "", "bricoleur", 38, 6]):
+for c_, v in enumerate(["CLÉ DE LA SOUCHE", "ÉCORCE ANCIENNE", 10, "GRAINE DU PREMIER ARBRE", 1, 1, "", "bricoleur", 38, craft_xp(38)]):
     put(ws, rr + 9, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
-for c_, v in enumerate(["CLÉ DU SOUFRE", "CORNE ÉCARLATE", 10, "CŒUR DE DIABLOTIN", 1, 1, "", "bricoleur", 42, 6]):
+for c_, v in enumerate(["CLÉ DU SOUFRE", "CORNE ÉCARLATE", 10, "CŒUR DE DIABLOTIN", 1, 1, "", "bricoleur", 42, craft_xp(42)]):
     put(ws, rr + 10, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
 r += 15 + len(EQUIP)
 ws.cell(row=r, column=1, value="Métier « herboriste » (potions) ou « bricoleur » (filets, équipements, clé) : recette fabriquée à la TABLE DE CRÉATION, rangée par métier ; « Niveau du métier » : niveau requis ; « XP du métier » : expérience par exemplaire fabriqué. Sans métier : à la sphère (munitions du pistolet).").font = NOTE
@@ -1980,6 +2019,45 @@ for t in ["Capture : possible quel que soit le niveau du métier ; mise en ENCLO
           "Chance rare = chance + chance en plus × (niveau − 1) ; à chaque production, en plus de la ressource commune.",
           "La production ne compte que pendant que l'on joue. Champignard : la ressource produite est tirée parmi ses 3 variantes (comme les ronces du Ronceux).",
           "Les ressources s'accumulent dans le COFFRE de l'enclos (à récupérer dans son interface)."]:
+    ws.cell(row=r, column=1, value=t).font = NOTE
+    r += 1
+
+# ================================================================== Marchand
+ws = sheet("Marchand", "MARCHAND ET GLANDORS", "Le marchand (étal près de la sphère) rachète tout contre des GLANDORS et vend les ressources du jeu, débloquées avec ton niveau.",
+           [40, 14, 14, 70, 26, 4, 4, 4, 4, 4, 4, 22])
+r = section(ws, 4, "Prix")
+r = params(ws, r, [
+    ("Prix d'achat au marchand", 3.0, "× valeur", "Acheter une ressource coûte sa valeur × ce nombre (le marchand fait son bénéfice).", "shop.buy_mult"),
+    ("Équipement : valeur de base", 20, "glandors", "Valeur d'un équipement = base + par niveau × niveau requis de l'objet.", "shop.equip_base"),
+    ("Équipement : valeur par niveau requis", 8, "glandors", "Anneau de niveau 10 : 20 + 80 = 100 glandors à la vente.", "shop.equip_lv"),
+    ("Objets fabriqués : part de la valeur des ingrédients", 0.8, "%", "Potions, filets, clés, balles : valeur = somme des valeurs des ingrédients × ce nombre ÷ quantité produite.", "shop.craft_ratio"),
+    ("Valeur des autres objets", 10, "glandors", "Objets sans recette ni ligne dans le tableau (ex. potion de résurrection).", "shop.default"),
+])
+ws.cell(row=r, column=1, value="Vente : tout ce que tu possèdes (ressources, équipements en double ou non portés, potions, filets, clés...), sauf les objets de quête. Achat : seulement les ressources du tableau.").font = NOTE
+r += 2
+r = section(ws, r, "Ressources : valeur (prix de vente) et niveau du personnage pour pouvoir l'acheter")
+table_mark(ws, r, "shop")
+header(ws, r, ["Ressource", "Valeur (glandors)", "Achat dès le niveau"])
+SHOP = [("FEUILLE DE CHAT MOUSSE", 2, 1), ("RONCE", 3, 2), ("CŒUR DE RONCE", 25, 3), ("ÉCORCE LUNAIRE", 3, 4), ("RONCE ÉPINEUSE", 4, 4),
+        ("RONCE ÉCARLATE", 5, 5), ("FLEUR D'AURORE", 4, 5), ("PERLE DE MOUSSE", 40, 6), ("MINERAI DE BRAISE", 5, 6),
+        ("BAIES DE CRÉPUSCULE", 4, 7), ("DUVET DE LUCIOLE", 5, 7), ("SPORES DE CHAMPIGNARD", 5, 8), ("RÉSINE D'AMBRE", 5, 8),
+        ("PLUME CRÉPUSCULE", 6, 9), ("SPORES AZUR", 6, 9), ("SPORES ROUILLE", 7, 10), ("CHAMPIGNON LUMINESCENT", 6, 10),
+        ("LUEUR DE LUCIOLE", 40, 11), ("CŒUR DE MYCÉLIUM", 35, 11), ("VELOURS LUNAIRE", 8, 12), ("RACINE NOUEUSE", 7, 12),
+        ("QUARTZ LUNAIRE", 8, 13), ("PLUME D'ÉTOILE", 45, 13), ("RACINE MOUSSUE", 8, 13), ("RACINE CENDRÉE", 9, 14),
+        ("TRUFFE NOIRE", 9, 14), ("DÉFENSE ANCESTRALE", 45, 15), ("BOIS DE LUNE", 50, 16), ("CROC D'ÉCORCE", 10, 16),
+        ("HERBE DE LUNE", 10, 17), ("BOIS NOUEUX", 11, 18), ("ŒIL D'AMBRE", 55, 18), ("ÉPINE MAÎTRESSE", 80, 20),
+        ("PIERRE PONCE", 12, 20), ("CHARBON", 12, 21), ("ÉCLAT D'OBSIDIENNE", 14, 22), ("CENDRE TIÈDE", 13, 22),
+        ("RONCE CALCINÉE", 14, 23), ("ÉPINE ARDENTE", 15, 24), ("ÉCAILLE DE MAGMA", 16, 25), ("PLAQUE DE BASALTE", 17, 25),
+        ("CŒUR DE CRATÈRE", 70, 26), ("DIAMANT BRUT", 75, 27), ("ÉCORCE ANCIENNE", 20, 28), ("CŒUR DE BRAISE", 80, 28),
+        ("BRANCHE CENDRÉE", 22, 29), ("CROC DE LAVE", 85, 29), ("CORNE VERTE", 22, 30), ("CORNE ÉCARLATE", 24, 31),
+        ("VOILE SPECTRAL", 24, 31), ("ÉCLAT D'OS", 26, 32), ("GRAINE DU PREMIER ARBRE", 120, 33), ("CŒUR DE DIABLOTIN", 130, 34),
+        ("LARME DE BRUME", 140, 35)]
+for i_, row_v in enumerate(SHOP):
+    for c_, v in enumerate(row_v):
+        put(ws, r + 1 + i_, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ else None)
+r += len(SHOP) + 2
+for t in ["Ordre de déblocage : du plus commun (feuille de chat mousse, niveau 1) au plus rare (larme de brume, niveau 35).",
+          "Une ressource absente du tableau ne s'achète pas ; elle se vend à « Valeur des autres objets »."]:
     ws.cell(row=r, column=1, value=t).font = NOTE
     r += 1
 

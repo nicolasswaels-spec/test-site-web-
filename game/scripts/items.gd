@@ -31,6 +31,8 @@ const BASE := {
 		"desc": AD.ITEMS["net_fine"]["desc"], "how": AD.ITEMS["net_fine"]["how"], "use": false, "net": true},
 	"moss_pearl": {"prop": "", "name": AD.ITEMS["moss_pearl"]["name"], "icon": "res://assets/ui/moss_pearl.png",
 		"desc": AD.ITEMS["moss_pearl"]["desc"], "how": AD.ITEMS["moss_pearl"]["how"], "use": false, "rare": true},
+	"glandor": {"prop": "glandors", "name": AD.ITEMS["glandor"]["name"], "icon": "res://assets/ui/glandor.png",
+		"desc": AD.ITEMS["glandor"]["desc"], "how": AD.ITEMS["glandor"]["how"], "use": false, "money": true},
 	"potion_heal": {"prop": "potions", "name": AD.ITEMS["potion_heal"]["name"], "icon": "res://assets/ui/potion_heal.png",
 		"desc": AD.ITEMS["potion_heal"]["desc"], "how": AD.ITEMS["potion_heal"]["how"], "use": true},
 }

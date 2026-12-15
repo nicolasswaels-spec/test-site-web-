@@ -66,7 +66,6 @@ var d_levels: GridContainer
 var d_set: Label
 var d_act: Button
 var d_copy: Button          # exemplaire affiché (plusieurs exemplaires du même objet)
-var d_del: Button           # SUPPRIMER (rend des ressources)
 var sel_copy := 0           # exemplaire affiché : 0 = actif (porté)
 var cur_tab := 0             # 0 : ÉQUIPEMENTS, 1 : CARACTÉRISTIQUES
 var eq_left: Control
@@ -772,17 +771,12 @@ func _build_equip_box(parent: Control) -> void:
 	d_copy = _btn(icol, "EXEMPLAIRE 1/1")
 	d_copy.custom_minimum_size = Vector2(108, 34)
 	d_copy.add_theme_font_size_override("font_size", 12)
-	d_copy.tooltip_text = "Exemplaires à des stades de défi différents : choisis la pile à voir, porter ou supprimer."
+	d_copy.tooltip_text = "Exemplaires à des stades de défi différents : choisis la pile à voir ou à porter (les doublons se vendent au marchand)."
 	d_copy.pressed.connect(func():
 		var gs := Equip.groups(p, sel)
 		if gs.size() > 1:
 			sel_copy = int(gs[(int(_cur_group()[0]) + 1) % gs.size()]["k"])
 			_show_detail())
-	d_del = _btn(icol, "SUPPRIMER")
-	d_del.custom_minimum_size = Vector2(108, 34)
-	d_del.add_theme_font_size_override("font_size", 13)
-	d_del.add_theme_color_override("font_color", Color(1.0, 0.6, 0.55))
-	d_del.pressed.connect(_delete_sel)
 	d_desc = _lbl(equip_box, 12, Color(0.55, 0.58, 0.68))   # description : discrète
 	d_goal = _lbl(equip_box, 13, Color(0.6, 1.0, 0.75))
 	d_bar = ProgressBar.new()
@@ -1207,7 +1201,6 @@ func _show_detail() -> void:
 		d_bar.visible = false
 		d_act.visible = false
 		d_copy.visible = false
-		d_del.visible = false
 		d_icon.texture = null
 		return
 	var d := Equip.def(sel)
@@ -1301,8 +1294,6 @@ func _show_detail() -> void:
 	d_act.tooltip_text = "" if ok or worn else "Niveau %d requis" % Equip.req(sel)
 	d_copy.visible = int(cg[2]) > 1
 	d_copy.text = "PILE %d/%d ▸" % [int(cg[0]) + 1, int(cg[2])]
-	d_del.visible = have
-	d_del.tooltip_text = "Supprimer cet exemplaire (niv. %d) : rend %d %% des ressources de sa recette." % [cur, int(round(Equip.recycle_pct(cur)))] if have else ""
 
 
 func _toggle_sel() -> void:
@@ -1353,32 +1344,3 @@ static func _num(key: String, v: float) -> String:
 func _focus_safe(c: Control) -> void:
 	if is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
 		c.grab_focus()
-
-
-## SUPPRIMER : confirmation, puis l'exemplaire affiché disparaît et rend une part de ses ressources.
-func _delete_sel() -> void:
-	var cps := Equip.copies(p, sel)
-	if sel == "" or cps.is_empty():
-		return
-	var k := clampi(sel_copy, 0, cps.size() - 1)
-	var lv := int(cps[k].get("lv", 1))
-	var gain := Equip.recycle_gain(sel, lv)
-	var parts: Array[String] = []
-	for r in gain:
-		parts.append("%d × %s" % [int(gain[r]), String(Items.LIST[r]["name"]).to_lower()])
-	var worn := Equip.is_equipped(sel) and k == 0
-	var keep := sel
-	p.hud.confirm("SUPPRIMER L'ÉQUIPEMENT", "Supprimer %s (niveau %d)%s ?\nTu récupères %d %% des ressources : %s." % [
-		String(Equip.def(sel)["name"]), lv, " (porté : il sera retiré)" if worn else "", int(round(Equip.recycle_pct(lv))),
-		", ".join(parts) if not parts.is_empty() else "rien"], func():
-		Equip.recycle(p, keep, k)
-		Sfx.play("coin", -3.0, 0.9)
-		refresh()
-		_fill_grid()
-		sel = ""
-		_select(keep)
-		if is_instance_valid(d_name):
-			d_desc.text = "Supprimé : +" + ", +".join(parts) if not parts.is_empty() else "Supprimé."
-		var f: Control = d_act if d_act.visible else (eq_btns.get(keep) if eq_btns.has(keep) else null)
-		if f:
-			f.call_deferred("grab_focus"))

@@ -1623,6 +1623,7 @@ func _process(delta: float) -> void:
 	var near_harvest: Node3D = null
 	var near_table := false
 	var near_pen := false
+	var near_merchant := false
 	var near_npc: Node3D = null   # PNJ / autel (groupe npc_talk : reach(), verb(p), interact(p))
 	for p in players:
 		p.near_interact = false
@@ -1641,6 +1642,11 @@ func _process(delta: float) -> void:
 			p.near_interact = true
 			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
 				p.hud.open_craft_table(p)
+		elif homestead and homestead.near_merchant(p):
+			near_merchant = true
+			p.near_interact = true
+			if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
+				p.hud.open_merchant(p)
 		elif homestead and homestead.near_pen(p) and d_orb >= 5.5:
 			near_pen = true
 			p.near_interact = true
@@ -1746,6 +1752,8 @@ func _process(delta: float) -> void:
 				act = "TABLE DE CRÉATION"
 			elif near_pen:
 				act = "ENCLOS"
+			elif near_merchant:
+				act = "MARCHAND"
 			elif near_npc:
 				act = String(near_npc.verb(players[0]))
 			elif petting_now:

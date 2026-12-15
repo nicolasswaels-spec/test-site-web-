@@ -115,6 +115,10 @@ for r in need("pets"):
                  "pen_lv": int(num(r[8], w)), "xp_res": int(num(r[9], w)), "xp_cap": int(num(r[10], w)),
                  "ref_lv": int(num(r[11], w)), "stat": str(r[12] or "").strip(), "per_lv": num(r[13] or 0, w)}
 
+shop = {}
+for r in need("shop"):
+    shop[item_id(r[0], "Marchand")] = {"value": int(num(r[1], f"Marchand, {r[0]}")), "lv": int(num(r[2], f"Marchand, {r[0]}"))}
+
 job_harvest = [{"item": item_id(r[0], "Métiers, récolte"), "lv": int(num(r[1], f"Métiers, récolte {r[0]}"))} for r in need("job_harvest")]
 job_pet = [{"name": str(r[0]).strip(), "id": str(r[1]).strip(), "from": int(num(r[2], f"Métiers, {r[0]}"))} for r in need("job_pet")]
 
@@ -404,6 +408,7 @@ txt = ["extends RefCounted",
        "const JOB_HARVEST := " + gd(job_harvest),
        "const JOB_PET := " + gd(job_pet),
        "const PETS := " + gd(pets),
+       "const SHOP := " + gd(shop),
        "",
        "## Recettes de la sphère (qty : exemplaires produits par fabrication).",
        "const RECIPES := " + gd(recipes),

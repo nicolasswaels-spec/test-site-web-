@@ -142,4 +142,6 @@ Pièges connus (déjà rencontrés) :
 ## Ma demande
 
 [À COMPLÉTER]
-- Non testé en jeu par l'utilisateur : équipements multiples + SUPPRIMER (recyclage), nouvelle table de création, 6 nouvelles quêtes d'habitants, Ronceux capturables (enclos, compagnon). Lapin-luciole et hibou-boule (+ panoplie du crépuscule) ajoutés aussi. Meshy : 9 crédits restants. Animaux gentils validés restants (planche « Créatures retenues ») : chat mousse givré, escargot-champignon, grenouille-nénuphar, loutre-feuille (+ ceux du volcan) — toujours vérifier la planche avant de lancer un modèle.
+- Non testé en jeu par l'utilisateur : équipements multiples (le recyclage a été retiré : doublons vendus au marchand), nouvelle table de création, 6 nouvelles quêtes d'habitants, Ronceux capturables (enclos, compagnon). Lapin-luciole et hibou-boule (+ panoplie du crépuscule) ajoutés aussi. Meshy : 9 crédits restants. Animaux gentils validés restants (planche « Créatures retenues ») : chat mousse givré, escargot-champignon, grenouille-nénuphar, loutre-feuille (+ ceux du volcan) — toujours vérifier la planche avant de lancer un modèle.
+
+- Dernier ajout (non testé par l'utilisateur) : monnaie GLANDOR (player.glandors), récompenses de quêtes relevées (ressources de monstre, potions, glandors), MARCHAND près de la sphère (shop.gd, merchant_menu.gd ; vend tout, achète seulement les ressources du tableau « shop » avec verrou de niveau), XP du bricoleur selon le niveau de l'objet. Réglages : onglet Marchand du classeur.

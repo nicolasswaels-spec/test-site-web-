@@ -601,8 +601,6 @@ const V := {
 	"chal.xp_warn": 0.5,
 	"equip.pct_res_cap": 60.0,
 	"equip.poison_time": 3.0,
-	"equip.recycle_lv1": 70.0,
-	"equip.recycle_max": 150.0,
 	"mood.fade_out": 120.0,
 	"mood.depth_in": 160.0,
 	"mood.wolf_den.night": 1.0,
@@ -702,6 +700,11 @@ const V := {
 	"pets.owl.model_scale": 0.8,
 	"pets.monster_scale": 0.6,
 	"pen.slots": 3.0,
+	"shop.buy_mult": 3.0,
+	"shop.equip_base": 20.0,
+	"shop.equip_lv": 8.0,
+	"shop.craft_ratio": 0.8,
+	"shop.default": 10.0,
 }
 
 ## Ronceux : un élément par niveau (1 à N).
@@ -1474,6 +1477,11 @@ const ITEMS := {
 		"loot": true,
 		"rare": false,
 	},
+	"glandor": {
+		"name": "GLANDOR",
+		"desc": "La monnaie de la forêt : un gland d'or frappé de la rune de la stèle. Les marchands ne jurent que par lui.",
+		"how": "Quêtes, vente au marchand (près de la sphère).",
+	},
 	"bramble_heart_calm": {
 		"name": "CŒUR DE RONCEUX APAISÉ",
 		"desc": "Un cœur de ronce rendu au calme : sa lueur rouge est devenue d'un vert tendre, et il bat doucement.",
@@ -1914,11 +1922,19 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 40,
-		"xp": 150,
+		"xp": 200,
 		"rewards": [
 			[
 				"potion_heal",
 				2,
+			],
+			[
+				"bramble_thorn",
+				4,
+			],
+			[
+				"glandor",
+				40,
 			],
 		],
 		"desc": "Aldric n'ose plus couper de bois : des Ronceux rôdent autour de sa cabane.",
@@ -1952,7 +1968,7 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 50,
-		"xp": 200,
+		"xp": 260,
 		"rewards": [
 			[
 				"potion_big",
@@ -1961,6 +1977,14 @@ const NPC_QUESTS := [
 			[
 				"bark",
 				4,
+			],
+			[
+				"bramble_thorn",
+				3,
+			],
+			[
+				"glandor",
+				50,
 			],
 		],
 		"desc": "Rose voudrait faire repartir son moulin avec une recette de grand-mère... à base de spores azur.",
@@ -1994,7 +2018,7 @@ const NPC_QUESTS := [
 		"spot_z": 75.0,
 		"spot_name": "LA TOUR DE L'EST",
 		"rep": 40,
-		"xp": 180,
+		"xp": 240,
 		"rewards": [
 			[
 				"bark",
@@ -2002,7 +2026,15 @@ const NPC_QUESTS := [
 			],
 			[
 				"potion_heal",
-				1,
+				2,
+			],
+			[
+				"bramble_thorn",
+				3,
+			],
+			[
+				"glandor",
+				40,
 			],
 		],
 		"desc": "Gaspard a oublié sa longue-vue au sommet de la Tour de l'est, il y a bien longtemps.",
@@ -2036,7 +2068,7 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 70,
-		"xp": 350,
+		"xp": 460,
 		"rewards": [
 			[
 				"silver_bullet",
@@ -2045,6 +2077,18 @@ const NPC_QUESTS := [
 			[
 				"potion_revive",
 				1,
+			],
+			[
+				"bark_fang",
+				4,
+			],
+			[
+				"amber_eye",
+				1,
+			],
+			[
+				"glandor",
+				90,
 			],
 		],
 		"desc": "Les loups-garous menacent les pionniers du fort. Maëlle cherche un tireur.",
@@ -2078,7 +2122,7 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 50,
-		"xp": 250,
+		"xp": 320,
 		"rewards": [
 			[
 				"potion_heal",
@@ -2087,6 +2131,14 @@ const NPC_QUESTS := [
 			[
 				"moss_leaf",
 				10,
+			],
+			[
+				"knotted_root",
+				3,
+			],
+			[
+				"glandor",
+				60,
 			],
 		],
 		"desc": "Ombeline prépare un remède contre la corruption des ronces : il lui faut des racines moussues.",
@@ -2120,7 +2172,7 @@ const NPC_QUESTS := [
 		"spot_z": 300.0,
 		"spot_name": "LES RUINES DU GUET",
 		"rep": 30,
-		"xp": 120,
+		"xp": 160,
 		"rewards": [
 			[
 				"moss_leaf",
@@ -2129,6 +2181,14 @@ const NPC_QUESTS := [
 			[
 				"moss_pearl",
 				1,
+			],
+			[
+				"potion_heal",
+				1,
+			],
+			[
+				"glandor",
+				30,
 			],
 		],
 		"desc": "Le chat mousse de Lila, Pompon, s'est enfui vers les Ruines du guet.",
@@ -2162,15 +2222,23 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 70,
-		"xp": 350,
+		"xp": 460,
 		"rewards": [
 			[
 				"bramble_heart",
 				1,
 			],
 			[
+				"bramble_thorn3",
+				4,
+			],
+			[
 				"potion_heal",
 				2,
+			],
+			[
+				"glandor",
+				80,
 			],
 		],
 		"desc": "Frère Anselme veille sur le Sanctuaire de la sphère rouge. Les Ronceux écarlates le profanent.",
@@ -2204,7 +2272,7 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 50,
-		"xp": 250,
+		"xp": 320,
 		"rewards": [
 			[
 				"quartz",
@@ -2213,6 +2281,14 @@ const NPC_QUESTS := [
 			[
 				"wood_bullet",
 				40,
+			],
+			[
+				"potion_heal",
+				2,
+			],
+			[
+				"glandor",
+				60,
 			],
 		],
 		"desc": "Bastien veut étayer la galerie effondrée avec des poutres renforcées au minerai de braise.",
@@ -2246,15 +2322,23 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 60,
-		"xp": 300,
+		"xp": 400,
 		"rewards": [
 			[
 				"mycelium_heart",
 				1,
 			],
 			[
+				"spores3",
+				5,
+			],
+			[
 				"potion_heal",
 				2,
+			],
+			[
+				"glandor",
+				80,
 			],
 		],
 		"desc": "Un champignard pacifique s'inquiète : la rouille gagne ses frères et les rend fous.",
@@ -2288,7 +2372,7 @@ const NPC_QUESTS := [
 		"spot_z": 1585.0,
 		"spot_name": "LE CERCLE DU SUD",
 		"rep": 40,
-		"xp": 220,
+		"xp": 290,
 		"rewards": [
 			[
 				"potion_revive",
@@ -2297,6 +2381,14 @@ const NPC_QUESTS := [
 			[
 				"potion_big",
 				1,
+			],
+			[
+				"bramble_thorn",
+				4,
+			],
+			[
+				"glandor",
+				50,
 			],
 		],
 		"desc": "Mère Odile veut déposer une lettre pour son fils au Cercle du sud, là où les pionniers se donnaient rendez-vous.",
@@ -2330,7 +2422,7 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 45,
-		"xp": 200,
+		"xp": 260,
 		"rewards": [
 			[
 				"potion_heal",
@@ -2339,6 +2431,14 @@ const NPC_QUESTS := [
 			[
 				"bark",
 				6,
+			],
+			[
+				"knotted_root",
+				4,
+			],
+			[
+				"glandor",
+				50,
 			],
 		],
 		"desc": "Des sangliers retournent le potager de Germain chaque nuit. Il ne lui reste presque plus rien.",
@@ -2372,7 +2472,7 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 50,
-		"xp": 220,
+		"xp": 290,
 		"rewards": [
 			[
 				"net_fine",
@@ -2381,6 +2481,14 @@ const NPC_QUESTS := [
 			[
 				"potion_heal",
 				2,
+			],
+			[
+				"spores",
+				3,
+			],
+			[
+				"glandor",
+				50,
 			],
 		],
 		"desc": "Agathe tisse des capes qui protègent du froid de la nuit. Il lui manque du velours lunaire.",
@@ -2414,7 +2522,7 @@ const NPC_QUESTS := [
 		"spot_z": 968.0,
 		"spot_name": "LE MOULIN DE L'ÉTANG",
 		"rep": 60,
-		"xp": 300,
+		"xp": 400,
 		"rewards": [
 			[
 				"potion_orb",
@@ -2423,6 +2531,14 @@ const NPC_QUESTS := [
 			[
 				"potion_big",
 				1,
+			],
+			[
+				"bark_fang",
+				3,
+			],
+			[
+				"glandor",
+				80,
 			],
 		],
 		"desc": "Le capitaine Roland a envoyé un éclaireur vers le moulin. Il n'est jamais revenu.",
@@ -2456,7 +2572,7 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 60,
-		"xp": 300,
+		"xp": 400,
 		"rewards": [
 			[
 				"potion_reset1",
@@ -2465,6 +2581,14 @@ const NPC_QUESTS := [
 			[
 				"potion_heal",
 				3,
+			],
+			[
+				"knotted_root",
+				4,
+			],
+			[
+				"glandor",
+				80,
 			],
 		],
 		"desc": "Les abeilles de Barnabé dépérissent : la corruption a fané toutes les fleurs autour de la tour.",
@@ -2498,15 +2622,27 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 55,
-		"xp": 260,
+		"xp": 340,
 		"rewards": [
 			[
 				"bramble_heart",
 				1,
 			],
 			[
+				"bramble_thorn2",
+				5,
+			],
+			[
 				"bark",
 				5,
+			],
+			[
+				"potion_heal",
+				1,
+			],
+			[
+				"glandor",
+				60,
 			],
 		],
 		"desc": "Les moutons de Solène se blessent sur les épines des Ronceux épineux qui envahissent son pâturage.",
@@ -2540,7 +2676,7 @@ const NPC_QUESTS := [
 		"spot_z": -330.0,
 		"spot_name": "LE LAC DE L'OUEST",
 		"rep": 35,
-		"xp": 160,
+		"xp": 210,
 		"rewards": [
 			[
 				"potion_orb",
@@ -2549,6 +2685,14 @@ const NPC_QUESTS := [
 			[
 				"potion_heal",
 				2,
+			],
+			[
+				"bramble_thorn",
+				3,
+			],
+			[
+				"glandor",
+				40,
 			],
 		],
 		"desc": "Émile dessine la carte de la forêt. Il lui manque le lac de l'ouest, mais il a peur de s'y aventurer seul.",
@@ -2582,11 +2726,23 @@ const NPC_QUESTS := [
 		"spot_z": -1000.0,
 		"spot_name": "LA FAILLE DE BRAISE",
 		"rep": 100,
-		"xp": 600,
+		"xp": 800,
 		"rewards": [
 			[
 				"potion_heal",
 				5,
+			],
+			[
+				"potion_big",
+				1,
+			],
+			[
+				"pumice",
+				4,
+			],
+			[
+				"glandor",
+				150,
 			],
 		],
 		"desc": "La Gardienne des sphères a senti une deuxième sphère s'éveiller, très loin, dans une terre de feu.",
@@ -2620,7 +2776,7 @@ const NPC_QUESTS := [
 		"spot_z": 1118.0,
 		"spot_name": "L'ANTRE DU GRAND MÉCHANT LOUP",
 		"rep": 150,
-		"xp": 1500,
+		"xp": 2000,
 		"rewards": [
 			[
 				"potion_big",
@@ -2633,6 +2789,18 @@ const NPC_QUESTS := [
 			[
 				"silver_bullet",
 				40,
+			],
+			[
+				"bark_fang",
+				8,
+			],
+			[
+				"amber_eye",
+				2,
+			],
+			[
+				"glandor",
+				300,
 			],
 		],
 		"desc": "Un loup énorme terrorise le hameau des collines. Bertille cherche quelqu'un d'assez fou pour l'affronter.",
@@ -2666,15 +2834,23 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 150,
-		"xp": 2500,
+		"xp": 3300,
 		"rewards": [
 			[
 				"first_seed",
 				1,
 			],
 			[
+				"ancient_bark",
+				6,
+			],
+			[
 				"potion_big",
 				2,
+			],
+			[
+				"glandor",
+				400,
 			],
 		],
 		"desc": "Au nord, les vieilles souches se sont mises à marcher. Le vieux forestier voudrait qu'on les rendorme.",
@@ -2708,15 +2884,27 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 160,
-		"xp": 2800,
+		"xp": 3700,
 		"rewards": [
 			[
 				"imp_heart",
 				1,
 			],
 			[
+				"green_horn",
+				6,
+			],
+			[
 				"potion_revive",
 				1,
+			],
+			[
+				"potion_big",
+				1,
+			],
+			[
+				"glandor",
+				450,
 			],
 		],
 		"desc": "Rogatien distille le soufre des crêtes. Il lui manque un ingrédient de choix : des cornes de diablotin écarlate.",
@@ -2750,15 +2938,23 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 170,
-		"xp": 3200,
+		"xp": 4200,
 		"rewards": [
 			[
 				"mist_tear",
 				1,
 			],
 			[
+				"spectral_veil",
+				6,
+			],
+			[
 				"potion_big",
 				3,
+			],
+			[
+				"glandor",
+				500,
 			],
 		],
 		"desc": "Anselin garde le Val des brumes depuis toujours. Mais cette année, les spectres ne restent plus dans le brouillard.",
@@ -2792,7 +2988,7 @@ const NPC_QUESTS := [
 		"spot_z": 1715.0,
 		"spot_name": "LA PIERRE DES CONFINS",
 		"rep": 250,
-		"xp": 5000,
+		"xp": 6500,
 		"rewards": [
 			[
 				"first_seed",
@@ -2805,6 +3001,14 @@ const NPC_QUESTS := [
 			[
 				"mist_tear",
 				1,
+			],
+			[
+				"potion_big",
+				2,
+			],
+			[
+				"glandor",
+				800,
 			],
 		],
 		"desc": "Tout au bout du monde, dans les Confins maudits, se dresse une pierre que personne n'a jamais touchée.",
@@ -2838,11 +3042,19 @@ const NPC_QUESTS := [
 		"spot_z": -350.0,
 		"spot_name": "L'ENCLUME FROIDE",
 		"rep": 300,
-		"xp": 4000,
+		"xp": 5200,
 		"rewards": [
+			[
+				"ancient_bark",
+				5,
+			],
 			[
 				"potion_big",
 				2,
+			],
+			[
+				"glandor",
+				500,
 			],
 		],
 		"desc": "Balthazar a forgé ton pistolet, il y a longtemps. Il sait comment rallumer son cristal... mais tout commence à l'enclume où il est né.",
@@ -2880,11 +3092,19 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 350,
-		"xp": 4500,
+		"xp": 5800,
 		"rewards": [
 			[
 				"ancient_bark",
 				10,
+			],
+			[
+				"potion_big",
+				2,
+			],
+			[
+				"glandor",
+				600,
 			],
 		],
 		"desc": "Irmine sait faire du charbon qui ne s'éteint jamais. Il lui faut le cœur battant du Premier Arbre.",
@@ -2921,7 +3141,7 @@ const NPC_QUESTS := [
 		"spot_z": 0.0,
 		"spot_name": "",
 		"rep": 400,
-		"xp": 5000,
+		"xp": 6500,
 		"rewards": [
 			[
 				"scarlet_horn",
@@ -2930,6 +3150,14 @@ const NPC_QUESTS := [
 			[
 				"imp_heart",
 				1,
+			],
+			[
+				"potion_big",
+				2,
+			],
+			[
+				"glandor",
+				700,
 			],
 		],
 		"desc": "Pour souffler sur la braise, il faut l'haleine des diablotins. Frère Ansgar sait comment la recueillir.",
@@ -2967,11 +3195,23 @@ const NPC_QUESTS := [
 		"spot_z": 1320.0,
 		"spot_name": "LE CRISTAL ENDORMI",
 		"rep": 500,
-		"xp": 6000,
+		"xp": 7800,
 		"rewards": [
 			[
 				"mist_tear",
 				2,
+			],
+			[
+				"spectral_veil",
+				8,
+			],
+			[
+				"potion_big",
+				3,
+			],
+			[
+				"glandor",
+				900,
 			],
 		],
 		"desc": "La Veilleuse garde la mémoire des cristaux. Le premier d'entre eux dort au fond des Confins maudits.",
@@ -11215,7 +11455,7 @@ const SIDE_QUESTS := [
 		"desc": "La sphère sent une ronce maîtresse grandir sous le Grand Arbre Mort. Prends cette clé de ronce, entre dans le Domaine de la ronce et terrasse son maître.",
 		"goal": "Va au Domaine de la ronce (Grand Arbre Mort) et vaincs le maître du donjon",
 		"rep": 150,
-		"xp": 200,
+		"xp": 260,
 		"item": "key_ronce",
 		"item_n": 1,
 		"rewards": [
@@ -11231,6 +11471,14 @@ const SIDE_QUESTS := [
 				"alpha_thorn",
 				1,
 			],
+			[
+				"potion_heal",
+				2,
+			],
+			[
+				"glandor",
+				80,
+			],
 		],
 		"giver": "sphère",
 	},
@@ -11240,7 +11488,7 @@ const SIDE_QUESTS := [
 		"desc": "Les sangliers deviennent fous au Bourbier : un Grand Sanglier s'est terré dans une bauge souterraine. Prends cette clé et va le déloger.",
 		"goal": "Va à la Bauge du Grand Sanglier (Bourbier des sangliers) et vaincs le maître du donjon",
 		"rep": 200,
-		"xp": 400,
+		"xp": 520,
 		"item": "key_boar",
 		"item_n": 1,
 		"rewards": [
@@ -11256,6 +11504,10 @@ const SIDE_QUESTS := [
 				"potion_big",
 				1,
 			],
+			[
+				"glandor",
+				150,
+			],
 		],
 		"giver": "sphère",
 	},
@@ -11265,7 +11517,7 @@ const SIDE_QUESTS := [
 		"desc": "Sous la zone aux champignons pulse un mycélium géant. Son cœur, un Champignard ancestral, réveille tous les autres. Prends cette clé et descends l'abattre.",
 		"goal": "Va à la Champignonnière profonde (zone aux champignons) et vaincs le Champignard ancestral",
 		"rep": 300,
-		"xp": 900,
+		"xp": 1200,
 		"item": "key_champi",
 		"item_n": 1,
 		"rewards": [
@@ -11281,6 +11533,10 @@ const SIDE_QUESTS := [
 				"potion_revive",
 				1,
 			],
+			[
+				"glandor",
+				250,
+			],
 		],
 		"giver": "sphère",
 	},
@@ -11290,7 +11546,7 @@ const SIDE_QUESTS := [
 		"desc": "Tout au nord, sous la Lisière des Anciens, le Premier Arbre s'est réveillé : c'est lui qui fait se lever les vieilles souches. Prends cette clé et va l'abattre.",
 		"goal": "Va au Cœur de la souche (Lisière des Anciens, bord nord) et vaincs le Premier Arbre",
 		"rep": 600,
-		"xp": 3000,
+		"xp": 3900,
 		"item": "key_sylvan",
 		"item_n": 1,
 		"rewards": [
@@ -11306,6 +11562,10 @@ const SIDE_QUESTS := [
 				"potion_big",
 				2,
 			],
+			[
+				"glandor",
+				600,
+			],
 		],
 		"giver": "sphère",
 	},
@@ -11315,7 +11575,7 @@ const SIDE_QUESTS := [
 		"desc": "Aux Crêtes du soufre, un Archidiablotin attise une fournaise sous la roche : chaque nuit, de nouveaux diablotins en sortent. Prends cette clé et éteins-la.",
 		"goal": "Va à la Fournaise des diablotins (Crêtes du soufre, bord est) et vaincs l'Archidiablotin",
 		"rep": 700,
-		"xp": 3600,
+		"xp": 4700,
 		"item": "key_imp",
 		"item_n": 1,
 		"rewards": [
@@ -11331,6 +11591,14 @@ const SIDE_QUESTS := [
 				"imp_heart",
 				2,
 			],
+			[
+				"potion_big",
+				2,
+			],
+			[
+				"glandor",
+				700,
+			],
 		],
 		"giver": "sphère",
 	},
@@ -11340,13 +11608,21 @@ const SIDE_QUESTS := [
 		"desc": "Un Ronceux pacifique, non loin de la stèle, voudrait apaiser le cœur d'un de ses frères corrompus.",
 		"goal": "Rapporte un cœur de ronce au Ronceux au cœur, puis pose le cœur apaisé sur l'autel du Grand Roncier",
 		"rep": 0,
-		"xp": 300,
+		"xp": 400,
 		"item": "",
 		"item_n": 0,
 		"rewards": [
 			[
 				"blackberry",
 				1,
+			],
+			[
+				"potion_heal",
+				2,
+			],
+			[
+				"glandor",
+				60,
 			],
 		],
 		"giver": "ronceux",
@@ -12153,6 +12429,224 @@ const PETS := {
 		"per_lv": 0.1,
 	},
 }
+const SHOP := {
+	"moss_leaf": {
+		"value": 2,
+		"lv": 1,
+	},
+	"bramble_thorn": {
+		"value": 3,
+		"lv": 2,
+	},
+	"bramble_heart": {
+		"value": 25,
+		"lv": 3,
+	},
+	"bark": {
+		"value": 3,
+		"lv": 4,
+	},
+	"bramble_thorn2": {
+		"value": 4,
+		"lv": 4,
+	},
+	"bramble_thorn3": {
+		"value": 5,
+		"lv": 5,
+	},
+	"flower": {
+		"value": 4,
+		"lv": 5,
+	},
+	"moss_pearl": {
+		"value": 40,
+		"lv": 6,
+	},
+	"ore": {
+		"value": 5,
+		"lv": 6,
+	},
+	"berry": {
+		"value": 4,
+		"lv": 7,
+	},
+	"firefly_fluff": {
+		"value": 5,
+		"lv": 7,
+	},
+	"spores": {
+		"value": 5,
+		"lv": 8,
+	},
+	"resin": {
+		"value": 5,
+		"lv": 8,
+	},
+	"dusk_feather": {
+		"value": 6,
+		"lv": 9,
+	},
+	"spores2": {
+		"value": 6,
+		"lv": 9,
+	},
+	"spores3": {
+		"value": 7,
+		"lv": 10,
+	},
+	"mushroom": {
+		"value": 6,
+		"lv": 10,
+	},
+	"firefly_glow": {
+		"value": 40,
+		"lv": 11,
+	},
+	"mycelium_heart": {
+		"value": 35,
+		"lv": 11,
+	},
+	"moon_velvet": {
+		"value": 8,
+		"lv": 12,
+	},
+	"knotted_root": {
+		"value": 7,
+		"lv": 12,
+	},
+	"quartz": {
+		"value": 8,
+		"lv": 13,
+	},
+	"star_feather": {
+		"value": 45,
+		"lv": 13,
+	},
+	"root2": {
+		"value": 8,
+		"lv": 13,
+	},
+	"root3": {
+		"value": 9,
+		"lv": 14,
+	},
+	"truffle": {
+		"value": 9,
+		"lv": 14,
+	},
+	"ancestral_tusk": {
+		"value": 45,
+		"lv": 15,
+	},
+	"moon_antler": {
+		"value": 50,
+		"lv": 16,
+	},
+	"bark_fang": {
+		"value": 10,
+		"lv": 16,
+	},
+	"moongrass": {
+		"value": 10,
+		"lv": 17,
+	},
+	"knotwood": {
+		"value": 11,
+		"lv": 18,
+	},
+	"amber_eye": {
+		"value": 55,
+		"lv": 18,
+	},
+	"alpha_thorn": {
+		"value": 80,
+		"lv": 20,
+	},
+	"pumice": {
+		"value": 12,
+		"lv": 20,
+	},
+	"coal": {
+		"value": 12,
+		"lv": 21,
+	},
+	"obsidian_shard": {
+		"value": 14,
+		"lv": 22,
+	},
+	"warm_ash": {
+		"value": 13,
+		"lv": 22,
+	},
+	"charred_thorn": {
+		"value": 14,
+		"lv": 23,
+	},
+	"burning_thorn": {
+		"value": 15,
+		"lv": 24,
+	},
+	"magma_scale": {
+		"value": 16,
+		"lv": 25,
+	},
+	"basalt_plate": {
+		"value": 17,
+		"lv": 25,
+	},
+	"crater_heart": {
+		"value": 70,
+		"lv": 26,
+	},
+	"rough_diamond": {
+		"value": 75,
+		"lv": 27,
+	},
+	"ancient_bark": {
+		"value": 20,
+		"lv": 28,
+	},
+	"ember_heart": {
+		"value": 80,
+		"lv": 28,
+	},
+	"ash_branch": {
+		"value": 22,
+		"lv": 29,
+	},
+	"lava_fang": {
+		"value": 85,
+		"lv": 29,
+	},
+	"green_horn": {
+		"value": 22,
+		"lv": 30,
+	},
+	"scarlet_horn": {
+		"value": 24,
+		"lv": 31,
+	},
+	"spectral_veil": {
+		"value": 24,
+		"lv": 31,
+	},
+	"bone_shard": {
+		"value": 26,
+		"lv": 32,
+	},
+	"first_seed": {
+		"value": 120,
+		"lv": 33,
+	},
+	"imp_heart": {
+		"value": 130,
+		"lv": 34,
+	},
+	"mist_tear": {
+		"value": 140,
+		"lv": 35,
+	},
+}
 
 ## Recettes de la sphère (qty : exemplaires produits par fabrication).
 const RECIPES := [
@@ -12183,7 +12677,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 1,
-		"job_xp": 5,
+		"job_xp": 3,
 	},
 	{
 		"id": "eq_ronce_ring",
@@ -12194,7 +12688,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 2,
-		"job_xp": 5,
+		"job_xp": 4,
 	},
 	{
 		"id": "eq_ronce_belt",
@@ -12204,7 +12698,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 3,
-		"job_xp": 5,
+		"job_xp": 4,
 	},
 	{
 		"id": "eq_ronce_boots",
@@ -12226,7 +12720,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 5,
-		"job_xp": 5,
+		"job_xp": 6,
 	},
 	{
 		"id": "eq_myc_amulet",
@@ -12237,7 +12731,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 6,
-		"job_xp": 5,
+		"job_xp": 7,
 	},
 	{
 		"id": "eq_myc_ring",
@@ -12248,7 +12742,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 7,
-		"job_xp": 5,
+		"job_xp": 8,
 	},
 	{
 		"id": "eq_myc_belt",
@@ -12258,7 +12752,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 8,
-		"job_xp": 5,
+		"job_xp": 8,
 	},
 	{
 		"id": "eq_myc_boots",
@@ -12269,7 +12763,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 9,
-		"job_xp": 5,
+		"job_xp": 9,
 	},
 	{
 		"id": "eq_myc_cape",
@@ -12280,7 +12774,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 10,
-		"job_xp": 5,
+		"job_xp": 10,
 	},
 	{
 		"id": "eq_faon_amulet",
@@ -12291,7 +12785,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 3,
-		"job_xp": 5,
+		"job_xp": 4,
 	},
 	{
 		"id": "eq_faon_ring",
@@ -12311,7 +12805,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 5,
-		"job_xp": 5,
+		"job_xp": 6,
 	},
 	{
 		"id": "eq_faon_boots",
@@ -12321,7 +12815,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 6,
-		"job_xp": 5,
+		"job_xp": 7,
 	},
 	{
 		"id": "eq_faon_cape",
@@ -12331,7 +12825,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 7,
-		"job_xp": 5,
+		"job_xp": 8,
 	},
 	{
 		"id": "eq_voy_amulet",
@@ -12342,7 +12836,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 8,
-		"job_xp": 5,
+		"job_xp": 8,
 	},
 	{
 		"id": "eq_voy_ring",
@@ -12353,7 +12847,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 9,
-		"job_xp": 5,
+		"job_xp": 9,
 	},
 	{
 		"id": "eq_voy_belt",
@@ -12364,7 +12858,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 10,
-		"job_xp": 5,
+		"job_xp": 10,
 	},
 	{
 		"id": "eq_voy_boots",
@@ -12375,7 +12869,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 11,
-		"job_xp": 5,
+		"job_xp": 11,
 	},
 	{
 		"id": "eq_voy_cape",
@@ -12386,7 +12880,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 12,
-		"job_xp": 5,
+		"job_xp": 12,
 	},
 	{
 		"id": "eq_erm_amulet",
@@ -12398,7 +12892,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 10,
-		"job_xp": 5,
+		"job_xp": 10,
 	},
 	{
 		"id": "eq_erm_ring",
@@ -12410,7 +12904,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 11,
-		"job_xp": 5,
+		"job_xp": 11,
 	},
 	{
 		"id": "eq_erm_belt",
@@ -12422,7 +12916,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 12,
-		"job_xp": 5,
+		"job_xp": 12,
 	},
 	{
 		"id": "eq_erm_boots",
@@ -12434,7 +12928,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 13,
-		"job_xp": 5,
+		"job_xp": 12,
 	},
 	{
 		"id": "eq_erm_cape",
@@ -12446,7 +12940,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 14,
-		"job_xp": 5,
+		"job_xp": 13,
 	},
 	{
 		"id": "eq_cha_amulet",
@@ -12458,7 +12952,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 12,
-		"job_xp": 5,
+		"job_xp": 12,
 	},
 	{
 		"id": "eq_cha_ring",
@@ -12470,7 +12964,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 13,
-		"job_xp": 5,
+		"job_xp": 12,
 	},
 	{
 		"id": "eq_cha_belt",
@@ -12482,7 +12976,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 14,
-		"job_xp": 5,
+		"job_xp": 13,
 	},
 	{
 		"id": "eq_cha_boots",
@@ -12494,7 +12988,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 15,
-		"job_xp": 5,
+		"job_xp": 14,
 	},
 	{
 		"id": "eq_cha_cape",
@@ -12506,7 +13000,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 16,
-		"job_xp": 5,
+		"job_xp": 15,
 	},
 	{
 		"id": "eq_crepu_amulet",
@@ -12517,7 +13011,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 5,
-		"job_xp": 5,
+		"job_xp": 6,
 	},
 	{
 		"id": "eq_crepu_ring",
@@ -12528,7 +13022,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 6,
-		"job_xp": 5,
+		"job_xp": 7,
 	},
 	{
 		"id": "eq_crepu_belt",
@@ -12539,7 +13033,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 7,
-		"job_xp": 5,
+		"job_xp": 8,
 	},
 	{
 		"id": "eq_crepu_boots",
@@ -12550,7 +13044,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 8,
-		"job_xp": 5,
+		"job_xp": 8,
 	},
 	{
 		"id": "eq_crepu_cape",
@@ -12561,7 +13055,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 9,
-		"job_xp": 5,
+		"job_xp": 9,
 	},
 	{
 		"id": "eq_sylve_amulet",
@@ -12573,7 +13067,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 30,
-		"job_xp": 5,
+		"job_xp": 26,
 	},
 	{
 		"id": "eq_sylve_ring",
@@ -12585,7 +13079,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 31,
-		"job_xp": 5,
+		"job_xp": 27,
 	},
 	{
 		"id": "eq_sylve_belt",
@@ -12596,7 +13090,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 32,
-		"job_xp": 5,
+		"job_xp": 28,
 	},
 	{
 		"id": "eq_sylve_boots",
@@ -12608,7 +13102,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 33,
-		"job_xp": 5,
+		"job_xp": 28,
 	},
 	{
 		"id": "eq_sylve_cape",
@@ -12620,7 +13114,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 34,
-		"job_xp": 5,
+		"job_xp": 29,
 	},
 	{
 		"id": "eq_diable_amulet",
@@ -12632,7 +13126,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 35,
-		"job_xp": 5,
+		"job_xp": 30,
 	},
 	{
 		"id": "eq_diable_ring",
@@ -12644,7 +13138,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 36,
-		"job_xp": 5,
+		"job_xp": 31,
 	},
 	{
 		"id": "eq_diable_belt",
@@ -12655,7 +13149,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 37,
-		"job_xp": 5,
+		"job_xp": 32,
 	},
 	{
 		"id": "eq_diable_boots",
@@ -12667,7 +13161,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 38,
-		"job_xp": 5,
+		"job_xp": 32,
 	},
 	{
 		"id": "eq_diable_cape",
@@ -12679,7 +13173,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 39,
-		"job_xp": 5,
+		"job_xp": 33,
 	},
 	{
 		"id": "eq_brume_amulet",
@@ -12691,7 +13185,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 40,
-		"job_xp": 5,
+		"job_xp": 34,
 	},
 	{
 		"id": "eq_brume_ring",
@@ -12703,7 +13197,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 41,
-		"job_xp": 5,
+		"job_xp": 35,
 	},
 	{
 		"id": "eq_brume_belt",
@@ -12714,7 +13208,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 42,
-		"job_xp": 5,
+		"job_xp": 36,
 	},
 	{
 		"id": "eq_brume_boots",
@@ -12726,7 +13220,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 43,
-		"job_xp": 5,
+		"job_xp": 36,
 	},
 	{
 		"id": "eq_brume_cape",
@@ -12738,7 +13232,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 44,
-		"job_xp": 5,
+		"job_xp": 37,
 	},
 	{
 		"id": "key_ronce",
@@ -12749,7 +13243,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 5,
-		"job_xp": 3,
+		"job_xp": 6,
 	},
 	{
 		"id": "silver_bullet",
@@ -12780,7 +13274,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 1,
-		"job_xp": 1,
+		"job_xp": 3,
 	},
 	{
 		"id": "net_fine",
@@ -12791,7 +13285,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 5,
-		"job_xp": 2,
+		"job_xp": 6,
 	},
 	{
 		"id": "key_boar",
@@ -12802,7 +13296,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 12,
-		"job_xp": 3,
+		"job_xp": 12,
 	},
 	{
 		"id": "key_champi",
@@ -12813,7 +13307,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 20,
-		"job_xp": 3,
+		"job_xp": 18,
 	},
 	{
 		"id": "potion_orb",
@@ -12846,7 +13340,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 38,
-		"job_xp": 6,
+		"job_xp": 32,
 	},
 	{
 		"id": "key_imp",
@@ -12857,6 +13351,6 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 42,
-		"job_xp": 6,
+		"job_xp": 36,
 	},
 ]

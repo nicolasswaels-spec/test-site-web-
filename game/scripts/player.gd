@@ -141,6 +141,7 @@ var _last_pos := Vector3.INF
 var wood: int = int(PB["start_wood"])
 var stone: int = int(PB["start_stone"])
 var coins := 0
+var glandors := 0   # monnaie de l'aventure (marchand, quêtes ; items.gd « glandor », sauvegardée avec les ressources)
 var magic_wood := 0
 var magic_stone := 0
 const MAGIC_MAX := 99
