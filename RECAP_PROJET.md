@@ -984,3 +984,8 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - HUD : la case de la barre montre ce qui est en main (arme ou filet). Quête du chat mousse : n'importe quelle case avec un filet compte.
 - PERSONNAGE (character_page.gd) : les choix (armes, filets, animaux, potions) sont dans une grille de 3 colonnes à largeur fixe (PICK_W) qui défile verticalement (follow_focus), au lieu d'une rangée qui élargissait tout le menu avec beaucoup d'animaux ; le focus manette reste sur le bouton choisi après un clic.
 
+- Barre d'armes (hud.gd) en aventure : les DEUX emplacements sont affichés en bas à droite (icône de l'arme ou du filet, « 2 ×3 » pour un filet), celui en main est encadré. Filet en main : l'affichage FILET ×N l'emporte sur celui de l'arme gardée dessous.
+
+## PERSONNAGE : grille des équipements
+- Clic sur une case du héros (BOTTES, ANNEAU…) : la grille ne montre que les objets POSSÉDÉS de cet emplacement (owned_only) ; les filtres du haut (TOUT, BOTTES…) montrent toujours tout, possédé ou non.
+- A / clic sur un objet le CHOISIT (sel_locked, cadre doré) : passer sur d'autres objets en allant vers ÉQUIPER ne change plus l'aperçu ; A sur un autre objet change le choix. Le verrou tombe au rafraîchissement de la grille (équiper, changer de filtre ou de case).

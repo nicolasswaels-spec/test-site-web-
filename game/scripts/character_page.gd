@@ -55,6 +55,8 @@ var equip_box: VBoxContainer
 var eq_grid: GridContainer    # grille des équipements
 var eq_btns := {}            # objet -> Button
 var eq_filter := ""          # emplacement filtré ("" : tous)
+var owned_only := false      # grille : seulement les objets possédés (ouverte depuis une case du héros)
+var sel_locked := false      # objet choisi (A / clic) : survoler les autres ne change plus l'aperçu
 var filter_l: Label
 var filter_b: Button
 var sel := ""                # objet sélectionné (fiche)
@@ -391,6 +393,7 @@ func _slot(id: String, sname: String) -> void:
 		return
 	if id != "weapon1" and id != "weapon2":
 		eq_filter = id
+		owned_only = true
 		var worn := Equip.equipped(id)
 		_set_tab(0)
 		_fill_grid()
@@ -743,6 +746,7 @@ func _build_equip_box(parent: Control) -> void:
 		var fid: String = f[0]
 		fb.pressed.connect(func():
 			eq_filter = fid
+			owned_only = false
 			_fill_grid()
 			_focus_safe.call_deferred(f_btns[fid]))
 		f_btns[f[0]] = fb
@@ -1095,6 +1099,7 @@ func _fill_grid() -> void:
 		eq_grid.remove_child(c)
 		c.queue_free()
 	eq_btns.clear()
+	sel_locked = false
 	var owned := 0
 	var total := 0
 	var lvl: int = Prog.level_info()[0]
@@ -1111,11 +1116,13 @@ func _fill_grid() -> void:
 			ordered.append(iid)
 	for iid in lst:
 		if Items.count(p, iid) <= 0:
-			ordered.append(iid)
+			total += 1
+			if not owned_only:
+				ordered.append(iid)
 	for iid in ordered:
-		total += 1
 		var have := Items.count(p, iid) > 0
 		if have:
+			total += 1
 			owned += 1
 			for g in Equip.groups(p, iid):   # une case par pile (exemplaires au même stade de défi)
 				eq_grid.add_child(_eq_button(iid, have, lvl, Equip.def(iid)["set"], g))
@@ -1123,8 +1130,10 @@ func _fill_grid() -> void:
 			eq_grid.add_child(_eq_button(iid, have, lvl, Equip.def(iid)["set"]))
 	for k in f_btns:
 		(f_btns[k] as Button).modulate = Color.WHITE if k == eq_filter else Color(0.68, 0.68, 0.78)
-	filter_l.text = "%s · %d possédé%s sur %d · survole ou choisis un objet pour voir ses bonus" % [
-		"Tous les équipements" if eq_filter == "" else String(Equip.SLOT_NAMES.get(eq_filter, eq_filter)).capitalize(), owned, "s" if owned > 1 else "", total]
+	filter_l.text = "%s · %d possédé%s sur %d · %s" % [
+		"Tous les équipements" if eq_filter == "" else String(Equip.SLOT_NAMES.get(eq_filter, eq_filter)).capitalize(), owned, "s" if owned > 1 else "", total,
+		("seulement ceux que tu possèdes (filtre en haut : tous)" if owned > 0 else "aucun possédé : ils se fabriquent à la table de création (BRICOLEUR)") if owned_only
+		else "survole un objet pour l'aperçu ; A / clic le choisit (puis ÉQUIPER)"]
 	if sel == "" or not eq_btns.has(sel):
 		sel = ordered[0] if not ordered.is_empty() else ""
 	_show_detail()
@@ -1200,14 +1209,40 @@ func _eq_button(iid: String, have: bool, lvl: int, sid: String, g: Dictionary = 
 		ck.position = Vector2(44, -4)
 		ck.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(ck)
-	b.focus_entered.connect(func(): _select(iid, gk))
-	b.mouse_entered.connect(func(): _select(iid, gk))
+	b.focus_entered.connect(func(): _preview(iid, gk))
+	b.mouse_entered.connect(func(): _preview(iid, gk))
 	b.pressed.connect(func():
+		sel_locked = false
 		_select(iid, gk)
+		sel_locked = true   # choisi : passer sur d'autres objets en allant vers ÉQUIPER ne change plus l'aperçu
+		_mark_locked()
 		if not d_act.disabled:
 			d_act.grab_focus())
 	eq_btns[iid if gk == 0 or not eq_btns.has(iid) else "%s#%d" % [iid, gk]] = b
 	return b
+
+
+## Survol / focus : aperçu, sauf si un objet a été choisi (A / clic).
+func _preview(iid: String, k := 0) -> void:
+	if not sel_locked:
+		_select(iid, k)
+
+
+## Case de l'objet choisi : cadre doré persistant ; les autres reprennent leur aspect.
+func _mark_locked() -> void:
+	for key in eq_btns:
+		var b: Button = eq_btns[key]
+		var me: bool = sel_locked and (key == sel if sel_copy == 0 else key == "%s#%d" % [sel, sel_copy])
+		if not b.has_meta("st_normal"):
+			b.set_meta("st_normal", b.get_theme_stylebox("normal"))
+		if me:
+			var sb: StyleBoxFlat = (b.get_meta("st_normal") as StyleBoxFlat).duplicate()
+			sb.border_color = Color(1.0, 0.85, 0.3)
+			sb.set_border_width_all(5)
+			sb.bg_color = Color(0.3, 0.24, 0.08, 0.95)
+			b.add_theme_stylebox_override("normal", sb)
+		else:
+			b.add_theme_stylebox_override("normal", b.get_meta("st_normal"))
 
 
 func _select(iid: String, k := 0) -> void:

@@ -944,29 +944,38 @@ func update_player(p) -> void:
 		build_prompt.text = "\n".join(parts)
 	else:
 		build_prompt.text = ""
-	var si: int = p.slot_index()
+	var si: int = (p.hand_slot - 1) if p.explore else p.slot_index()
 	for i in slots.size():
 		slots[i].add_theme_stylebox_override("panel", slot_on if i == si else slot_off)
 		if i < 2:
-			var w: int = p.loadout[i]
 			var path: String = ""
-			if p.explore and i == 0:   # aventure : ce qui est en main (arme ou filet), numéro de l'emplacement
-				w = p.weapon
-				(slots[i].get_child(1) as Label).text = str(p.hand_slot)
-				if p.net_held and ItemsQ.LIST.has(p.held_net):
-					path = ItemsQ.LIST[p.held_net]["icon"]
-			if path != "":
-				pass
-			elif w >= 0:
-				path = WORN_ICON if (p.explore and w == 0 and ResourceLoader.exists(WORN_ICON)) else W_ICONS.get(w, "")
+			var used := false
+			if p.explore:   # aventure : contenu des emplacements ARME 1 / ARME 2 (arme ou filet ×N)
+				var key: String = p.slot_key(i + 1)
+				var g: int = p.gun_for(key)
+				var cnt_t := ""
+				if g >= 0:
+					path = WORN_ICON if (g == 0 and ResourceLoader.exists(WORN_ICON)) else W_ICONS.get(g, "")
+					used = true
+				elif p.is_net_key(key):
+					path = ItemsQ.LIST[key]["icon"]
+					var n: int = ItemsQ.count(p, key)
+					cnt_t = " ×%d" % n
+					used = n > 0
+				(slots[i].get_child(1) as Label).text = str(i + 1) + cnt_t
+			else:
+				var w: int = p.loadout[i]
+				if w >= 0:
+					path = W_ICONS.get(w, "")
+					used = true
 			if _slot_tex.get(i, "?") != path:
 				_slot_tex[i] = path
 				(slots[i].get_child(0) as TextureRect).texture = load(path) if path != "" else null
-			slots[i].modulate.a = 1.0 if w >= 0 else 0.35
-		slots[i].visible = i == 0 or not p.explore   # exploration : seulement le pistolet
+			slots[i].modulate.a = 1.0 if used else 0.35
+		slots[i].visible = i < 2 or not p.explore   # exploration : les deux emplacements d'arme
 	xp_bar.visible = p.explore
 	var mode := 0
-	match p.weapon:
+	match (0 if p.get("net_held") else p.weapon):   # filet en main : affichage du filet, quelle que soit l'arme gardée
 		0, 1, 4:
 			ammo_label.add_theme_color_override("font_color", Color.WHITE if p.weapon != 4 else Color(0.6, 0.95, 1.0))
 			if p.weapon == 4:
