@@ -307,7 +307,7 @@ r = params(ws, r, [
 ])
 r = section(ws, r, "Interactions")
 r = params(ws, r, [
-    ("Durée d'une caresse", 2, "s", "Joueur et chat mousse immobiles pendant la caresse (barre de progression).", "player.pet_time"),
+    ("Durée d'une caresse", 1, "s", "Joueur et animal immobiles pendant la caresse (barre de progression). Appuyer sur TIR l'annule (sans tirer) : tu es libre aussitôt.", "player.pet_time"),
     ("Aide à la visée (manette) : ralentissement", 0.8, "×", "Vitesse du stick quand le viseur passe sur un monstre (1 = aucun effet).", "aim.slow"),
     ("Aide à la visée : angle du ralentissement", 4, "°", "Autour du centre du monstre (agrandi pour les gros monstres proches).", "aim.slow_angle"),
     ("Aide à la visée : attraction", 0.12, "rad/s", "Le viseur glisse doucement vers le monstre quand on bouge le stick (0 = aucune). Coupée dès que le viseur est sur sa silhouette : on vise librement la tête.", "aim.pull"),
@@ -607,7 +607,7 @@ r = params(ws, r, [
 ])
 r = section(ws, r, "Apparition du Ronceux")
 r = params(ws, r, [
-    ("Chance par zone de 128 m", 0.85, "%", "Seulement en forêt dense, loin de l'eau, des chemins et des lieux.", "bramble.spawn_chance"),
+    ("Chance par zone de 128 m", 0.6, "%", "Seulement en forêt dense, loin de l'eau, des chemins et des lieux.", "bramble.spawn_chance"),
     ("Nombre par zone : minimum", 1, "", "Tiré au hasard entre le minimum et le maximum.", "bramble.count_min"),
     ("Nombre par zone : maximum", 3, "", "", "bramble.count_max"),
     ("Jamais à moins de (de la stèle)", 280, "m", "Zone sûre autour de la stèle.", "bramble.safe_r"),
@@ -760,6 +760,23 @@ r += i + 2
 ws.cell(row=r, column=1, value="Équipements : 0,5 % chacun sur leur monstre, seulement si on ne l'a pas déjà (un seul exemplaire). Identifiant « monstre.vN » : seulement la variante N. Ressource commune : une par variante ; ressource rare : une par famille (toutes variantes).").font = NOTE
 r += 1
 ws.cell(row=r, column=1, value="Chaque ligne est tirée indépendamment (on peut avoir la commune ET la rare). Seul le Ronceux est en jeu ; les autres créatures (y compris les gentilles) sont prêtes pour plus tard.").font = NOTE
+r += 2
+r = section(ws, r, "Monstres passifs ou agressifs (aggro.gd)")
+r = params(ws, r, [
+    ("Écart de niveau pour être passif", 5, "niv.", "Mode « selon le niveau » : un groupe de niveau ≤ (ton niveau − ce nombre) ne t'attaque pas (les champignards restent enterrés). Plus haut niveau que toi : agressif comme avant.", "aggro.gap"),
+    ("Provocation : tir à moins de", 8, "m", "Tirer sur un membre du groupe, OU tirer (n'importe où) en étant à moins de cette distance du groupe : tout le groupe attaque. Revenu chez lui, il redevient passif.", "aggro.provoke_r"),
+    ("Champignard", 1, "mode", "2 = toujours agressif · 1 = selon le niveau · 0 = jamais (passif forcé, quel que soit son niveau, tant qu'on ne le provoque pas).", "aggro.champi"),
+    ("Loup-garou", 2, "mode", "Toujours agressif.", "aggro.wolf"),
+    ("Sanglier-racine", 1, "mode", "", "aggro.boar"),
+    ("Arbre ancien", 0, "mode", "Passif forcé : n'attaque que si on lui tire dessus ou qu'on tire près de lui.", "aggro.sylvan"),
+    ("Diablotin", 1, "mode", "", "aggro.imp"),
+    ("Spectre des brumes", 1, "mode", "", "aggro.wraith"),
+    ("Slime de lave (zone 2)", 1, "mode", "", "aggro.lavaslime"),
+    ("Limule de braise (zone 2)", 1, "mode", "", "aggro.limule"),
+    ("Ronceux calciné (zone 2)", 1, "mode", "", "aggro.charred"),
+    ("Dragonnet de magma (zone 2)", 1, "mode", "", "aggro.magmadrake"),
+])
+ws.cell(row=r, column=1, value="Les Ronceux sont toujours agressifs. Les monstres de donjon et les boss aussi. Un monstre passif chasse toujours ses proies (chats mousse...).").font = NOTE
 r += 2
 r = section(ws, r, "CHAMPIGNARD (zone aux champignons) : toujours en groupe")
 r = params(ws, r, [
@@ -974,7 +991,8 @@ r = section(ws, 4, "Chat mousse — petite boule de mousse curieuse, partout, su
 r = params(ws, r, [
     ("Nom affiché", "CHAT MOUSSE", "", "", "moss.name"),
     ("PV", 15, "PV", "Une balle de pistolet suffit.", "moss.hp"),
-    ("Feuilles données par une caresse", 1, "feuille", "Une seule caresse par chat mousse (de nouveaux apparaissent quand on change de zone).", "moss.leaves_pet"),
+    ("Feuilles données par une caresse", 1, "feuille", "Taux comme une récolte : × (1 + bonus du métier RÉCOLTE) × CHANCE (110 % = 1 sûre + 10 % d'une 2e). Sans plafond.", "moss.leaves_pet"),
+    ("Caressable de nouveau après", 120, "s", "Comme un élément récoltable qui repousse (le bouleau lunaire : 600 s, mais les chats sont moins nombreux à la fois).", "moss.pet_again"),
     ("Feuilles laissées s'il meurt", 3, "feuilles", "À ramasser au sol.", "moss.leaves_death"),
     ("Vitesse (sautillements)", 1.7, "m/s", "", "moss.speed"),
     ("Rayon de promenade autour du nid", 14, "m", "", "moss.wander_r"),
@@ -1429,12 +1447,12 @@ for i_, t_ in enumerate(["Contour : tracé sur la carte (concepts/carte_reperes.
 r += 9
 r = section(ws, r, "Qui apparaît où (lu par le jeu) : niveau = min + (max − min) × avancement vers le sommet, ± 1")
 table_mark(ws, r, "zone_spawns")
-header(ws, r, ["Zone", "Monstre", "Chance d'un groupe par zone de 128 m", "Groupe : min", "Groupe : max", "Niveau min", "Niveau max"])
-ZSP = [("mushroom_zone", "champignard", 0.6, 3, 5, 1, 20), ("twisted_wood", "champignard", 0.35, 3, 5, 15, 40),
-       ("twisted_wood", "wolf", 0.3, 1, 1, 15, 40), ("twisted_wood", "boar", 0.3, 1, 2, 15, 40),
-       ("wolf_den", "wolf", 0.45, 1, 1, 12, 30), ("boar_wallow", "boar", 0.5, 1, 2, 8, 20),
-       ("edge_north", "sylvan", 0.55, 1, 1, 30, 45), ("edge_east", "imp", 0.55, 1, 2, 32, 47), ("edge_south", "wraith", 0.55, 1, 2, 35, 50),
-       ("edge_se", "sylvan", 0.3, 1, 1, 45, 60), ("edge_se", "imp", 0.3, 1, 2, 45, 60), ("edge_se", "wraith", 0.3, 1, 2, 45, 60)]
+header(ws, r, ["Zone", "Monstre", "Groupes par zone de 128 m (180 % = 1 sûr + 80 % d'un 2e)", "Groupe : min", "Groupe : max", "Niveau min", "Niveau max"])
+ZSP = [("mushroom_zone", "champignard", 1.8, 3, 5, 1, 20), ("twisted_wood", "champignard", 0.5, 3, 5, 15, 40),
+       ("twisted_wood", "wolf", 0.45, 1, 1, 15, 40), ("twisted_wood", "boar", 0.45, 1, 2, 15, 40),
+       ("wolf_den", "wolf", 0.7, 1, 1, 12, 30), ("boar_wallow", "boar", 0.75, 1, 2, 8, 20),
+       ("edge_north", "sylvan", 0.8, 1, 1, 30, 45), ("edge_east", "imp", 0.8, 1, 2, 32, 47), ("edge_south", "wraith", 0.8, 1, 2, 35, 50),
+       ("edge_se", "sylvan", 0.45, 1, 1, 45, 60), ("edge_se", "imp", 0.45, 1, 2, 45, 60), ("edge_se", "wraith", 0.45, 1, 2, 45, 60)]
 for j_, row_v in enumerate(ZSP):
     for c_, v in enumerate(row_v):
         put(ws, r + 1 + j_, c_ + 1, v, GREY if c_ < 2 else BLUE, "0%" if c_ == 2 else None, align=Alignment(horizontal="center") if c_ >= 2 else None)
@@ -1832,14 +1850,13 @@ for i_, row_v in enumerate(JOB_PET_ROWS):
     for c_, v in enumerate(row_v):
         put(ws, r + 1 + i_, c_ + 1, v, GREY if c_ == 1 else BLUE, align=Alignment(horizontal="center") if c_ >= 2 else None)
 r += len(JOB_PET_ROWS) + 2
-ws.cell(row=r, column=1, value="Bonus = (niveau de RÉCOLTE − niveau de départ) × bonus par niveau, sans plafond : chats mousse +12 % au niveau 2, +348 % au niveau 30 (1 feuille → ~4,5).").font = NOTE
+ws.cell(row=r, column=1, value="Bonus = (niveau de RÉCOLTE − niveau de départ) × bonus par niveau, sans plafond : chats mousse +12 % au niveau 2, +348 % au niveau 30 (1 feuille → ~4,5), × CHANCE comme les récoltes.").font = NOTE
 r += 2
 r = section(ws, r, "Ami des animaux (élevage)")
 r = params(ws, r, [
     ("Niveau maximum", 50, "niv.", "", "jobs.pet.max"),
-    ("Expérience par capture", 5, "pts", "Un animal capturé au filet.", "jobs.pet.xp_capture"),
-    ("Expérience par ressource produite à l'enclos", 1, "pts", "Chaque ressource (commune ou rare) produite par un animal de l'enclos.", "jobs.pet.xp_produce"),
-    ("Bonus de production par niveau gagné", 0.02, "%", "Enclos : chaque production donne × (1 + bonus × (niveau − 1)) ressources ; au-delà d'un entier : chance d'une de plus. 2 % → +98 % au niveau 50.", "jobs.pet.pen_bonus"),
+    ("Expérience d'une ressource rare de l'enclos", 5, "pts", "L'XP d'une capture et d'une ressource commune dépend de l'espèce (onglet Animaux, tableau de l'enclos).", "jobs.pet.xp_rare"),
+    ("Bonus de production par niveau gagné", 0.08, "%", "Comme la récolte : pour chaque animal, chaque niveau au-delà du niveau requis pour le mettre en enclos ajoute ce bonus au taux de production (chat mousse, niveau 1 : +8 % au niveau 2, +392 % au niveau 50).", "jobs.pet.pen_bonus"),
 ])
 r = section(ws, r, "Bricoleur")
 r = params(ws, r, [
@@ -1868,8 +1885,28 @@ r = params(ws, r, [
     ("Filet lunaire : chance sur un lapin-luciole", 0.8, "%", "", "nets.net_fine.bunny"),
     ("Filet de chanvre : chance sur un hibou-boule", 0.2, "%", "", "nets.net_basic.owl"),
     ("Filet lunaire : chance sur un hibou-boule", 0.5, "%", "", "nets.net_fine.owl"),
-    ("Monstres : malus de capture par niveau", 0.04, "%", "Chance × (1 − ce nombre × (niveau du monstre − 1)) : Ronceux niveau 6 avec 4 % → chance × 0,8.", "nets.level_pen"),
-    ("Monstres : malus de capture plancher", 0.25, "%", "La chance n'est jamais multipliée par moins que ça (monstres de très haut niveau).", "nets.level_min"),
+    ("Filet de chanvre : chance sur un champignard", 0.12, "%", "", "nets.net_basic.champi"),
+    ("Filet lunaire : chance sur un champignard", 0.25, "%", "", "nets.net_fine.champi"),
+    ("Filet de chanvre : chance sur un sanglier-racine", 0.08, "%", "", "nets.net_basic.boar"),
+    ("Filet lunaire : chance sur un sanglier-racine", 0.15, "%", "", "nets.net_fine.boar"),
+    ("Filet de chanvre : chance sur un loup-garou", 0.06, "%", "", "nets.net_basic.wolf"),
+    ("Filet lunaire : chance sur un loup-garou", 0.12, "%", "", "nets.net_fine.wolf"),
+    ("Filet de chanvre : chance sur un slime de lave", 0.05, "%", "", "nets.net_basic.lavaslime"),
+    ("Filet lunaire : chance sur un slime de lave", 0.1, "%", "", "nets.net_fine.lavaslime"),
+    ("Filet de chanvre : chance sur une limule de braise", 0.05, "%", "", "nets.net_basic.limule"),
+    ("Filet lunaire : chance sur une limule de braise", 0.1, "%", "", "nets.net_fine.limule"),
+    ("Filet de chanvre : chance sur un Ronceux calciné", 0.045, "%", "", "nets.net_basic.charred"),
+    ("Filet lunaire : chance sur un Ronceux calciné", 0.09, "%", "", "nets.net_fine.charred"),
+    ("Filet de chanvre : chance sur un dragonnet de magma", 0.04, "%", "", "nets.net_basic.magmadrake"),
+    ("Filet lunaire : chance sur un dragonnet de magma", 0.08, "%", "", "nets.net_fine.magmadrake"),
+    ("Filet de chanvre : chance sur un arbre ancien", 0.03, "%", "", "nets.net_basic.sylvan"),
+    ("Filet lunaire : chance sur un arbre ancien", 0.05, "%", "", "nets.net_fine.sylvan"),
+    ("Filet de chanvre : chance sur un diablotin", 0.03, "%", "", "nets.net_basic.imp"),
+    ("Filet lunaire : chance sur un diablotin", 0.05, "%", "", "nets.net_fine.imp"),
+    ("Filet de chanvre : chance sur un spectre des brumes", 0.025, "%", "", "nets.net_basic.wraith"),
+    ("Filet lunaire : chance sur un spectre des brumes", 0.045, "%", "", "nets.net_fine.wraith"),
+    ("Monstres : malus de capture par niveau", 0.02, "%", "Chance × (1 − ce nombre × (niveau du monstre − niveau de référence de l'espèce, tableau de l'enclos)) : arbre ancien niveau 55 (référence 30) → × 0,5 = 1,5 % au filet de chanvre, 2,5 % au filet lunaire.", "nets.level_pen"),
+    ("Monstres : malus de capture plancher", 0.5, "%", "La chance n'est jamais multipliée par moins que ça (monstres de très haut niveau).", "nets.level_min"),
     ("Vitesse du filet lancé", 16, "m/s", "Il retombe en cloche (gravité).", "nets.speed"),
     ("Rayon de prise", 1.3, "m", "Un animal à moins de cette distance du filet quand il touche est pris (ou s'échappe).", "nets.radius"),
     ("Délai entre deux lancers", 0.9, "s", "", "nets.cd"),
@@ -1902,27 +1939,46 @@ r = params(ws, r, [
     ("Taille du faon lunaire", 0.8, "×", "× la taille du faon sauvage (compagnon et enclos).", "pets.fawn.model_scale"),
     ("Taille du lapin-luciole", 0.8, "×", "× la taille du lapin sauvage (compagnon et enclos).", "pets.bunny.model_scale"),
     ("Taille du hibou-boule", 0.8, "×", "× la taille du hibou sauvage (compagnon et enclos).", "pets.owl.model_scale"),
+    ("Taille des monstres apprivoisés", 0.6, "×", "× la taille du monstre sauvage de niveau 1 (champignard, sanglier, loup, monstres des bords et de la zone 2).", "pets.monster_scale"),
 ])
 r = section(ws, r, "Enclos (près de la sphère)")
 r = params(ws, r, [
     ("Places dans l'enclos", 3, "places", "Un animal de l'enclos ne peut pas être compagnon en même temps.", "pen.slots"),
 ])
-table_mark(ws, r, "pets")
+ws.cell(row=r, column=40, value="table:pets").font = GREY   # tableau large : repère en colonne 40
 header(ws, r, ["Identifiant", "Animal", "Ressource produite", "Temps de production (s)", "Ressource rare", "Chance rare par production",
-               "Accélération par niveau", "Chance rare en plus par niveau"])
-PETS = [("moss", "CHAT MOUSSE", "FEUILLE DE CHAT MOUSSE", 60, "PERLE DE MOUSSE", 0.001, 0.01, 0.00002),
-        ("fawn", "FAON LUNAIRE", "VELOURS LUNAIRE", 120, "BOIS DE LUNE", 0.005, 0.01, 0.00005),
-        ("bramble", "RONCEUX", "RONCE", 90, "CŒUR DE RONCE", 0.003, 0.01, 0.00003),
-        ("bunny", "LAPIN-LUCIOLE", "DUVET DE LUCIOLE", 150, "LUEUR DE LUCIOLE", 0.004, 0.01, 0.00004),
-        ("owl", "HIBOU-BOULE", "PLUME CRÉPUSCULE", 200, "PLUME D'ÉTOILE", 0.004, 0.01, 0.00004)]
+               "Accélération par niveau", "Chance rare en plus par niveau", "Niveau AMI DES ANIMAUX pour l'enclos",
+               "XP du métier par ressource produite", "XP du métier par capture", "Niveau de référence (capture)",
+               "Compagnon : caractéristique", "Compagnon : par niveau"])
+# palier : chat mousse < Ronceux < lapin < hibou < champignard < faon < sanglier < loup < zone 2 < bords de la zone 1
+# (plus rare et plus dur à attraper = production plus lente, mais plus d'XP par ressource et par capture)
+# compagnon : vide = bonus réglé plus haut (chat mousse, faon, Ronceux, lapin, hibou) ; sinon identifiant d'une
+# caractéristique d'équipement (onglet Équipements) : + « par niveau » × (niveau − 1).
+PETS = [("moss", "CHAT MOUSSE", "FEUILLE DE CHAT MOUSSE", 60, "PERLE DE MOUSSE", 0.001, 0.01, 0.00002, 1, 1, 5, 1, "", 0),
+        ("bramble", "RONCEUX", "RONCE", 90, "CŒUR DE RONCE", 0.003, 0.01, 0.00003, 3, 2, 8, 1, "", 0),
+        ("bunny", "LAPIN-LUCIOLE", "DUVET DE LUCIOLE", 150, "LUEUR DE LUCIOLE", 0.004, 0.01, 0.00004, 5, 2, 10, 1, "", 0),
+        ("owl", "HIBOU-BOULE", "PLUME CRÉPUSCULE", 200, "PLUME D'ÉTOILE", 0.004, 0.01, 0.00004, 10, 3, 12, 1, "", 0),
+        ("champi", "CHAMPIGNARD", "SPORES DE CHAMPIGNARD", 220, "CŒUR DE MYCÉLIUM", 0.004, 0.01, 0.00004, 13, 3, 15, 1, "poison", 0.05),
+        ("fawn", "FAON LUNAIRE", "VELOURS LUNAIRE", 240, "BOIS DE LUNE", 0.005, 0.01, 0.00005, 20, 4, 20, 1, "", 0),
+        ("boar", "SANGLIER-RACINE", "RACINE NOUEUSE", 270, "DÉFENSE ANCESTRALE", 0.004, 0.01, 0.00004, 23, 5, 25, 8, "flat_res", 0.05),
+        ("wolf", "LOUP-GAROU", "CROC D'ÉCORCE", 300, "ŒIL D'AMBRE", 0.004, 0.01, 0.00004, 26, 6, 30, 12, "crit", 0.1),
+        ("lavaslime", "SLIME DE LAVE", "PIERRE PONCE", 330, "CŒUR DE CRATÈRE", 0.004, 0.01, 0.00004, 29, 7, 35, 20, "st_fire", 0.2),
+        ("limule", "LIMULE DE BRAISE", "CHARBON", 345, "DIAMANT BRUT", 0.004, 0.01, 0.00004, 31, 7, 38, 20, "st_water", 0.2),
+        ("charred", "RONCEUX CALCINÉ", "RONCE CALCINÉE", 360, "CŒUR DE BRAISE", 0.004, 0.01, 0.00004, 33, 8, 40, 20, "st_earth", 0.2),
+        ("magmadrake", "DRAGONNET DE MAGMA", "ÉCAILLE DE MAGMA", 390, "CROC DE LAVE", 0.004, 0.01, 0.00004, 36, 9, 45, 20, "st_air", 0.2),
+        ("sylvan", "ARBRE ANCIEN", "ÉCORCE ANCIENNE", 450, "GRAINE DU PREMIER ARBRE", 0.004, 0.01, 0.00004, 40, 11, 60, 30, "hp", 2),
+        ("imp", "DIABLOTIN", "CORNE VERTE", 470, "CŒUR DE DIABLOTIN", 0.004, 0.01, 0.00004, 42, 12, 65, 32, "flat_dmg", 0.05),
+        ("wraith", "SPECTRE DES BRUMES", "VOILE SPECTRAL", 500, "LARME DE BRUME", 0.004, 0.01, 0.00004, 45, 13, 70, 35, "thorns", 0.1)]
 for i_, row_v in enumerate(PETS):
     for c_, v in enumerate(row_v):
-        put(ws, r + 1 + i_, c_ + 1, v, GREY if c_ == 0 else BLUE, align=Alignment(horizontal="center") if c_ in (3, 5, 6, 7) else None,
+        put(ws, r + 1 + i_, c_ + 1, v, GREY if c_ == 0 else BLUE, align=Alignment(horizontal="center") if c_ not in (1, 2, 4) else None,
             fmt="0.###%" if c_ in (5, 7) else ("0%" if c_ == 6 else None))
 r += len(PETS) + 2
-for t in ["Temps réel de production = temps ÷ (1 + accélération × (niveau − 1)) : niveau 100 avec 1 % → 2 fois plus vite.",
+for t in ["Capture : possible quel que soit le niveau du métier ; mise en ENCLOS seulement à partir du niveau AMI DES ANIMAUX indiqué.",
+          "Production : comme la récolte, chaque niveau du métier au-delà du niveau requis ajoute jobs.pet.pen_bonus (onglet Métiers) au taux (110 % = 1 sûre + 10 % d'une 2e).",
+          "Temps réel de production = temps ÷ (1 + accélération × (niveau de l'animal − 1)) : niveau 100 avec 1 % → 2 fois plus vite.",
           "Chance rare = chance + chance en plus × (niveau − 1) ; à chaque production, en plus de la ressource commune.",
-          "Le métier AMI DES ANIMAUX (onglet Métiers) multiplie la quantité produite ; la production ne compte que pendant que l'on joue.",
+          "La production ne compte que pendant que l'on joue. Champignard : la ressource produite est tirée parmi ses 3 variantes (comme les ronces du Ronceux).",
           "Les ressources s'accumulent dans le COFFRE de l'enclos (à récupérer dans son interface)."]:
     ws.cell(row=r, column=1, value=t).font = NOTE
     r += 1

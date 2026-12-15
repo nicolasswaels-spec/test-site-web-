@@ -116,7 +116,7 @@ func handle(_ev: InputEvent) -> bool:
 
 
 func refresh() -> void:
-	info.text = "Les animaux placés ici produisent leurs ressources pendant que tu joues (AMI DES ANIMAUX niveau %d : +%d %% de production)." % [Jobs.level("pet"), int(round(Jobs.pen_bonus() * 100))]
+	info.text = "Les animaux placés ici produisent leurs ressources pendant que tu joues (AMI DES ANIMAUX niveau %d : chaque niveau au-delà de celui requis par l'espèce ajoute +%d %% de production)." % [Jobs.level("pet"), int(round(float(AD.V["jobs.pet.pen_bonus"]) * 100))]
 	for i in place_btns.size():
 		var b := place_btns[i]
 		if i < Settings.pen.size():
@@ -124,7 +124,8 @@ func refresh() -> void:
 			var d: Dictionary = AD.PETS[pt["sp"]]
 			b.icon = load(Pets.icon(pt["sp"]))
 			var left := maxf(0.0, Pets.prod_time(pt) - float(pt.get("t", 0.0)))
-			b.text = "%s\nniveau %d\n1 %s / %d s\nprochaine : %d s\n(clic : retirer)" % [Pets.display_name(pt), int(pt["lv"]),
+			b.text = "%s\nniveau %d\n%s × %s / %d s\nprochaine : %d s\n(clic : retirer)" % [Pets.display_name(pt), int(pt["lv"]),
+				String.num(1.0 + Jobs.pen_bonus(pt["sp"]), 2).trim_suffix("0").trim_suffix(".0").replace(".", ","),
 				String(Items.LIST[d["item"]]["name"]).to_lower(), int(round(Pets.prod_time(pt))), int(ceil(left))]
 			b.modulate = Color.WHITE
 		else:
@@ -139,7 +140,10 @@ func refresh() -> void:
 		if Pets.in_pen(int(pt["id"])):
 			continue
 		n += 1
-		var b := _button(" %s niv. %d%s" % [Pets.display_name(pt), int(pt["lv"]), "  ★" if Settings.companion == int(pt["id"]) else ""], 15)
+		var lock := "" if Jobs.can_pen(pt["sp"]) else "  (enclos : AMI DES ANIMAUX niv. %d)" % Jobs.pen_unlock(pt["sp"])
+		var b := _button(" %s niv. %d%s%s" % [Pets.display_name(pt), int(pt["lv"]), "  ★" if Settings.companion == int(pt["id"]) else "", lock], 15)
+		if lock != "":
+			b.modulate = Color(1, 1, 1, 0.55)
 		b.icon = load(Pets.icon(pt["sp"]))
 		b.expand_icon = false
 		b.add_theme_constant_override("icon_max_width", 40)
@@ -174,6 +178,10 @@ func _press_place(i: int) -> void:
 
 func _put(id: int) -> void:
 	var was_comp := Settings.companion == id
+	var spp := String(Pets.get_pet(id).get("sp", "moss"))
+	if not Jobs.can_pen(spp):
+		msg.text = "%s : il faut AMI DES ANIMAUX niveau %d pour le mettre dans l'enclos (tu es niveau %d)." % [Pets.species_name(spp), Jobs.pen_unlock(spp), Jobs.level("pet")]
+		return
 	if not Pets.pen_put(id):
 		msg.text = "L'enclos est plein (%d places) : retire d'abord un animal." % int(AD.V["pen.slots"])
 		return

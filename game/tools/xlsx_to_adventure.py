@@ -111,7 +111,9 @@ for r in need("pets"):
     pid = str(r[0]).strip()
     w = f"Animaux, {r[1]}"
     pets[pid] = {"name": str(r[1]).strip(), "item": item_id(r[2], w), "time": num(r[3], w), "rare": item_id(r[4], w),
-                 "rare_chance": num(r[5], w), "speed": num(r[6], w), "rare_lv": num(r[7], w)}
+                 "rare_chance": num(r[5], w), "speed": num(r[6], w), "rare_lv": num(r[7], w),
+                 "pen_lv": int(num(r[8], w)), "xp_res": int(num(r[9], w)), "xp_cap": int(num(r[10], w)),
+                 "ref_lv": int(num(r[11], w)), "stat": str(r[12] or "").strip(), "per_lv": num(r[13] or 0, w)}
 
 job_harvest = [{"item": item_id(r[0], "Métiers, récolte"), "lv": int(num(r[1], f"Métiers, récolte {r[0]}"))} for r in need("job_harvest")]
 job_pet = [{"name": str(r[0]).strip(), "id": str(r[1]).strip(), "from": int(num(r[2], f"Métiers, {r[0]}"))} for r in need("job_pet")]

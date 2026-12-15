@@ -19,6 +19,7 @@ extends Node3D
 const MODEL := "res://assets/creatures/champignard.glb"
 const Mats = preload("res://scripts/mats.gd")
 const AD = preload("res://scripts/adventure_data.gd")
+const Aggro = preload("res://scripts/aggro.gd")
 const Prog = preload("res://scripts/progression.gd")
 const Variants = preload("res://scripts/variants.gd")
 const BrambleScript = preload("res://scripts/creature_bramble.gd")   # cercle d'avertissement (Spikes) réutilisé
@@ -70,6 +71,8 @@ var immune_hits := 0
 
 var stream
 var home := Vector3.ZERO
+var species := "champi"   # capture au filet (nets.gd, pets.gd)
+var no_passive := false   # donjon : toujours agressif (aggro.gd)
 var group: Dictionary = {}   # partagé par le groupe : {members, alert, foe, ring_cd, ring}
 var rng := RandomNumberGenerator.new()
 var size := 0.55
@@ -102,6 +105,8 @@ var hunt_check := 0.0              # 1 = à moitié enterré, 0 = debout
 
 func _ready() -> void:
 	add_to_group("creature_hostile")
+	if boss_name == "":
+		add_to_group("capturable")   # filet de capture (nets.gd) : sauf boss (et monstres de donjon, dungeon.gd)
 	rng.seed = hash(home) + 77
 	level = clampi(level, 1, MAX_LEVEL)
 	if variant <= 0:
@@ -217,14 +222,14 @@ func shot(by: Node3D, dmg := 20.0) -> void:
 		if by and by.get("hud") and by.hud and immune_hits % 2 == 1:
 			by.hud.flash_message("AUCUN EFFET : les balles ricochent sur %s" % display_name)
 		if by and by.has_method("add_resource"):
-			_alert(by)
+			Aggro.provoke(self, by)
 		return
 	hp -= dmg
 	if hp <= 0.0:
 		_die(by)
 		return
 	if by:
-		_alert(by)
+		Aggro.provoke(self, by)
 	# petit sursaut (les petits sont repoussés)
 	pivot.scale = Vector3(1.12, 0.85, 1.12) * size
 
@@ -243,6 +248,27 @@ func _give_loot(by: Node3D) -> void:
 			var n: int = by.add_resource(e["item"], q)
 			if n > 0 and by.hud:
 				by.hud.loot_toast(e["item"], n)
+
+
+## Filet raté (nets.gd) : il se débat et attaque celui qui l'a lancé (aggro.gd).
+func escape_net(from: Node3D) -> void:
+	if not dead and from and from.has_method("add_resource"):
+		Aggro.provoke(self, from)
+
+
+## Pris au filet (nets.gd) : ni butin ni expérience ; il rapetisse et disparaît (il rejoint les animaux du joueur).
+func captured() -> void:
+	if dead:
+		return
+	glow.light_energy = 0.0
+	dead = true
+	remove_from_group("capturable")
+	remove_from_group("creature_hostile")
+	if is_instance_valid(body):
+		body.queue_free()
+	var tw := create_tween()
+	tw.tween_property(self, "scale", Vector3.ONE * 0.01, 0.35)
+	tw.tween_callback(queue_free)
 
 
 func _die(by: Node3D = null) -> void:
@@ -297,7 +323,7 @@ func _process(delta: float) -> void:
 		"dormant":
 			bury = 1.0
 			hunt_check -= delta
-			if pl and pd < WAKE_R:
+			if pl and pd < WAKE_R and not Aggro.passive(self):
 				_alert(pl)
 			elif hunt_check <= 0.0:
 				hunt_check = 0.5
@@ -314,7 +340,7 @@ func _process(delta: float) -> void:
 				state = "chase" if foe else "idle"
 		"idle", "wander":
 			hunt_check -= delta
-			if pl and pd < AGGRO_R:
+			if pl and pd < AGGRO_R and not Aggro.passive(self):
 				hunting = false
 				_alert(pl)
 			elif hunt_check <= 0.0:
@@ -347,8 +373,9 @@ func _process(delta: float) -> void:
 				target = home
 				t = 15.0
 				group["alert"] = false
+				group.erase("provoked")   # rentré chez lui : de nouveau passif (aggro.gd)
 				return
-			if hunting and pl and pd < AGGRO_R:
+			if hunting and pl and pd < AGGRO_R and not Aggro.passive(self):
 				hunting = false
 				foe = pl
 				_alert(pl)

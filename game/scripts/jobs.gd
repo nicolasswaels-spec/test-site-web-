@@ -7,8 +7,10 @@ extends RefCounted
 ##    gagné ajoute jobs.harvest.bonus à son taux d'obtention (110 % = 1 sûre + 10 % d'une 2e), sans plafond.
 ##    Caresses : niveau de départ par animal (AD.JOB_PET), chaque niveau au-delà ajoute jobs.harvest.pet_bonus
 ##    à ce qu'il donne, sans plafond.
-##  - AMI DES ANIMAUX (pet) : élevage. +jobs.pet.xp_capture par capture au filet, +jobs.pet.xp_produce par
-##    ressource produite à l'enclos (pets.gd) ; chaque niveau gagné : +jobs.pet.pen_bonus de production.
+##  - AMI DES ANIMAUX (pet) : élevage. XP par capture au filet et par ressource produite à l'enclos selon le palier
+##    de l'espèce (AD.PETS xp_cap / xp_res ; rare : jobs.pet.xp_rare). Toute espèce se capture ; l'enclos ne
+##    l'accepte qu'à partir de son niveau (AD.PETS pen_lv). Comme la récolte : chaque niveau au-delà ajoute
+##    jobs.pet.pen_bonus à son taux de production, sans plafond.
 ##  - BRICOLEUR (craft) : +XP par objet fabriqué à la table de création (filets, équipements, clé) ; les
 ##    recettes demandent un niveau (équipements : leur niveau requis ; clé de ronce : 5).
 ##  - HERBORISTE (herb) : +XP par potion fabriquée (recettes « herboriste », colonne XP). Tous les
@@ -84,7 +86,10 @@ static func unlock_text(id: String, lv: int) -> String:
 			if int(e["from"]) == lv and lv > 1:
 				out.append("Les %s te donnent davantage" % String(e["name"]).to_lower())
 	elif id == "pet":
-		out.append("Enclos : +%d %% de production" % int(round(pen_bonus() * 100)))
+		for sp in AD.PETS:
+			if int(AD.PETS[sp].get("pen_lv", 1)) == lv and lv > 1:
+				out.append("Enclos : %s accepté" % String(AD.PETS[sp]["name"]).to_lower())
+		out.append("Production de l'enclos : +%d %%" % int(round(float(AD.V["jobs.pet.pen_bonus"]) * 100)))
 	else:
 		for r in AD.RECIPES:
 			if r.get("job", "") != id:
@@ -149,17 +154,29 @@ static func on_pet(hud = null) -> void:
 	add_xp("harvest", int(AD.V["jobs.harvest.pet_xp"]), hud)
 
 
-## Élevage : bonus de production de l'enclos (0.2 = +20 %).
-static func pen_bonus() -> float:
-	return float(AD.V["jobs.pet.pen_bonus"]) * (level("pet") - 1)
+## Niveau AMI DES ANIMAUX requis pour mettre une espèce dans l'enclos (la capture, elle, est toujours possible).
+static func pen_unlock(sp: String) -> int:
+	return int(AD.PETS.get(sp, {}).get("pen_lv", 1))
 
 
-static func on_capture(hud = null) -> void:
-	add_xp("pet", int(AD.V["jobs.pet.xp_capture"]), hud)
+static func can_pen(sp: String) -> bool:
+	return level("pet") >= pen_unlock(sp)
 
 
+## Élevage : bonus de taux de production d'une espèce (0.2 = +20 points de %), comme la récolte : chaque niveau
+## au-delà du niveau requis pour l'enclos ajoute jobs.pet.pen_bonus, sans plafond. Sans espèce : chat mousse.
+static func pen_bonus(sp := "moss") -> float:
+	return float(AD.V["jobs.pet.pen_bonus"]) * maxi(0, level("pet") - pen_unlock(sp))
+
+
+## Une capture : expérience selon le palier de l'espèce (AD.PETS xp_cap).
+static func on_capture(hud = null, sp := "moss") -> void:
+	add_xp("pet", int(AD.PETS.get(sp, {}).get("xp_cap", 5)), hud)
+
+
+## Production de l'enclos : n points d'expérience (déjà calculés selon les espèces, pets.gd).
 static func on_produce(n: int, hud = null) -> void:
-	add_xp("pet", int(AD.V["jobs.pet.xp_produce"]) * n, hud)
+	add_xp("pet", n, hud)
 
 
 ## Quantité n augmentée de bonus : la partie entière est sûre, le reste est une chance d'une de plus.

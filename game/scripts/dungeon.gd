@@ -895,6 +895,8 @@ func _spawn_boss() -> void:
 			boss = main.stream._add_creature(root, BeastScript, bc, {"kind": String(DEFS[did]["mob"]), "level": int(V("boss_level")),
 				"boss_scale": float(V("boss_scale")), "boss_hp": float(V("boss_hp")), "boss_name": String(V("boss_name")),
 				"invulnerable": phase == 1})
+	boss.set("no_passive", true)
+	boss.remove_from_group("capturable")
 	boss.slain.connect(_on_boss_slain)
 	boss.yaw = PI * 0.5   # face à l'entrée de la salle (-X)
 
@@ -928,6 +930,9 @@ func _spawn_in(tag: String, lv: int, p, group := {}, near := Vector3.INF) -> voi
 			m = main.stream._add_creature(root, BeastScript, pos, {"kind": String(DEFS[did]["mob"]), "level": lv})
 			col = Color(0.45, 0.32, 0.2) if did == "boar" else Color(0.6, 0.7, 0.9)
 	mobs.append(m)
+	m.set("no_passive", true)   # donjon : toujours agressif (aggro.gd)
+	if m.get("species") != "bramble":
+		m.remove_from_group("capturable")   # ni capture en donjon (sauf Ronceux, comme avant)
 	if m.has_method("_alert"):
 		m.call_deferred("_alert", p)   # tout de suite en chasse (un champignard ne dort pas ici)
 	if main.has_method("spawn_impact"):

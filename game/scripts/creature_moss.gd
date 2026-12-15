@@ -42,6 +42,7 @@ var follow_t := 0.0
 var joy_t := 0.0
 var near_player: Node3D = null
 var petted := false
+var pet_again_t := 0.0   # caressable de nouveau après moss.pet_again s
 var petter: Node3D = null    # joueur en train de le caresser
 var dead := false
 var hit_body: StaticBody3D
@@ -127,6 +128,7 @@ func pet(by: Node3D) -> void:
 	if dead or petted:
 		return
 	petted = true
+	pet_again_t = float(AD.V["moss.pet_again"])
 	petter = null
 	remove_from_group("creature_pet")
 	joy_t = 1.6
@@ -137,7 +139,8 @@ func pet(by: Node3D) -> void:
 	if by.has_method("add_resource"):
 		# métier AMI DES ANIMAUX : plus de feuilles (tranche des chats mousse), puis expérience
 		var Jobs = load("res://scripts/jobs.gd")
-		var n: int = by.add_resource("moss_leaf", Jobs.scale_qty(LEAVES_ON_PET, Jobs.pet_bonus("moss")))
+		# comme une récolte : taux = feuilles × (1 + bonus du métier) × CHANCE (110 % = 1 sûre + 10 % d'une 2e)
+		var n: int = by.add_resource("moss_leaf", Prog.roll_drops(Prog.drop_rate(LEAVES_ON_PET * (1.0 + Jobs.pet_bonus("moss")))))
 		if n > 0 and by.hud:
 			by.hud.loot_toast("moss_leaf", n, "CARESSE")
 		Jobs.on_pet(by.hud)
@@ -237,6 +240,11 @@ func shot(_by: Node3D, dmg := 20.0) -> void:
 func _process(delta: float) -> void:
 	if dead:
 		return
+	if petted and pet_again_t > 0.0:
+		pet_again_t -= delta
+		if pet_again_t <= 0.0:   # de nouveau caressable (comme un élément récoltable qui repousse)
+			petted = false
+			add_to_group("creature_pet")
 	var pl := _closest_player()
 	var pd := INF if pl == null else pl.global_position.distance_to(global_position)
 	if pd > 110.0:

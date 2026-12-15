@@ -1,6 +1,6 @@
 extends Node3D
 ## Filet de capture lancé (player.throw_net) : vole en cloche depuis la caméra ; au premier contact avec le sol,
-## un décor ou un animal capturable (groupe « capturable » : chats mousse, faons lunaires), il retombe. Tout animal
+## un décor ou un animal capturable (groupe « capturable » : animaux et tous les monstres hors boss et donjons), il retombe. Tout animal
 ## à moins de nets.radius est tenté : chance nets.<filet>.<espèce> (classeur, onglet Animaux). Réussi : l'animal
 ## disparaît dans un éclat et rejoint Settings.pets au niveau 1 (pets.gd) ; +XP AMI DES ANIMAUX. Raté : il s'enfuit.
 
@@ -16,10 +16,13 @@ var done := false
 var mesh: MeshInstance3D
 
 
+## Chance de capture : nets.<filet>.<espèce> (le palier de l'espèce), puis × (1 − nets.level_pen × (niveau −
+## niveau de référence de l'espèce)), jamais sous nets.level_min (arbre ancien niveau 55 : 3 % × 0,5 = 1,5 %).
 static func chance(net: String, sp: String, lvl := 1) -> float:
 	var c := float(AD.V.get("nets.%s.%s" % [net, sp], 0.0))
-	if lvl > 1:   # monstres : plus il est haut niveau, plus il est dur à capturer
-		c *= maxf(float(AD.V["nets.level_min"]), 1.0 - float(AD.V["nets.level_pen"]) * (lvl - 1))
+	var ref := int(AD.PETS.get(sp, {}).get("ref_lv", 1))
+	if lvl > ref:   # monstres : plus il est haut niveau, plus il est dur à capturer
+		c *= maxf(float(AD.V["nets.level_min"]), 1.0 - float(AD.V["nets.level_pen"]) * (lvl - ref))
 	return c
 
 
@@ -130,12 +133,13 @@ func _land(at: Vector3) -> void:
 
 func _capture(target: Node3D, sp: String, hud) -> void:
 	var pt := Pets.capture(sp)
-	Jobs.on_capture(hud)
+	Jobs.on_capture(hud, sp)
 	Sfx.play("coin", -2.0, 1.2)
 	if by and by.get("main"):
 		by.main.spawn_impact(target.global_position + Vector3(0, 0.6, 0), Vector3.UP, Color(0.45, 1.0, 0.75), 26, 1.4)
 	if hud:
-		hud.show_center("%s CAPTURÉ !" % Pets.species_name(sp), "Niveau 1 · inventaire, onglet ANIMAUX (%d / %d) : donne-lui un nom, équipe-le en compagnon" % [Settings.pets.size(), Pets.slots()], 3.0)
+		var pen := "" if Jobs.can_pen(sp) else " · enclos : AMI DES ANIMAUX niveau %d" % Jobs.pen_unlock(sp)
+		hud.show_center("%s CAPTURÉ !" % Pets.species_name(sp), "Niveau 1 · inventaire, onglet ANIMAUX (%d / %d) : donne-lui un nom, équipe-le en compagnon%s" % [Settings.pets.size(), Pets.slots(), pen], 3.0)
 	if target.has_method("captured"):
 		target.captured()
 	else:

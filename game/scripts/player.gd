@@ -8,6 +8,7 @@ const Bal = preload("res://scripts/balance_data.gd")
 const Worn = preload("res://scripts/worn.gd")
 const PB: Dictionary = Bal.DATA["player"]   # caractéristiques de base (classeur d'équilibrage)
 const Skills = preload("res://scripts/skills.gd")
+const Aggro = preload("res://scripts/aggro.gd")
 
 signal died
 
@@ -155,6 +156,8 @@ var dawn_flowers := 0     # monde ouvert : fleurs d'aurore (buissons d'aurore)
 var wood_bullets := 0     # monde ouvert : balles en bois (création à la sphère)
 var loot := {}            # monde ouvert : butin des monstres (ronce, cœur de ronce...) id -> nombre
 var move_lock := false    # immobilisé (ex. pendant une caresse)
+var hold_fire := false    # tir ignoré jusqu'au relâchement (le tir vient d'annuler une caresse)
+var _provoke_t := 0.0     # tirer près d'un groupe passif le réveille (aggro.gd), au plus toutes les 0,4 s
 const AD = preload("res://scripts/adventure_data.gd")   # classeur de l'aventure
 const Items = preload("res://scripts/items.gd")
 const Prog = preload("res://scripts/progression.gd")
@@ -1345,6 +1348,14 @@ func _update_weapons(delta: float) -> void:
 				_fill_mag()
 
 	var firing := Input.is_action_pressed(a("fire")) and (captured or not (kbm and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))) and not move_lock
+	if hold_fire:
+		if not Input.is_action_pressed(a("fire")):
+			hold_fire = false
+		firing = false
+	_provoke_t -= delta
+	if firing and _is_gun(weapon) and not net_held and _provoke_t <= 0.0 and main and main.get("world"):
+		_provoke_t = 0.4
+		Aggro.on_fire(self)
 	match weapon:
 		W.CRYO:
 			cryo_beam_t -= delta

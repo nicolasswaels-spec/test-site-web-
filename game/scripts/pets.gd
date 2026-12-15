@@ -1,6 +1,6 @@
 extends RefCounted
 ## Animaux capturés (onglet ANIMAUX de l'inventaire), compagnon et enclos. Réglages : classeur, onglet « Animaux ».
-##  - Settings.pets : [{id, sp ("moss" / "fawn"), lv, xp, t}] (au plus pets.slots) ; capturé au niveau 1 au filet (nets.gd).
+##  - Settings.pets : [{id, sp (espèce : clé de AD.PETS, animaux et monstres), lv, xp, t}] (au plus pets.slots) ; capturé au niveau 1 au filet (nets.gd).
 ##  - Settings.companion : id de l'animal équipé en COMPAGNON (-1 : aucun). Il gagne autant d'expérience que le
 ##    joueur (Prog.add_xp), courbe propre (pets.xp_first + pets.xp_step × (niv − 1)), jusqu'au niveau pets.max_level.
 ##    Chat mousse : +pets.moss.hp × (niveau − 1) PV max. Faon lunaire : +pets.fawn.loot × (niveau − 1) % de butin
@@ -15,10 +15,15 @@ const AD = preload("res://scripts/adventure_data.gd")
 const Jobs = preload("res://scripts/jobs.gd")
 const ICONS := {"moss": "res://assets/ui/bestiary/moss.png", "fawn": "res://assets/ui/bestiary/fawn.png",
 	"bramble": "res://assets/ui/bestiary/bramble.png", "bunny": "res://assets/ui/bestiary/bunny.png",
-	"owl": "res://assets/ui/bestiary/owl.png"}
+	"owl": "res://assets/ui/bestiary/owl.png"}   # autres espèces : assets/ui/bestiary/<espèce>.png
 const MODELS := {"moss": "res://assets/creatures/moss.glb", "fawn": "res://assets/creatures/fawn.glb",
 	"bramble": "res://assets/creatures/bramble.glb", "bunny": "res://assets/creatures/bunny.glb",
-	"owl": "res://assets/creatures/owl.glb"}
+	"owl": "res://assets/creatures/owl.glb", "champi": "res://assets/creatures/champignard.glb"}
+## Monstres capturés : leur modèle est construit par leur propre script (variante 1), à la taille du niveau 1.
+const MONSTER_SCRIPTS := {"wolf": "res://scripts/creature_beast.gd", "boar": "res://scripts/creature_beast.gd",
+	"sylvan": "res://scripts/creature_edge.gd", "imp": "res://scripts/creature_edge.gd", "wraith": "res://scripts/creature_edge.gd",
+	"lavaslime": "res://scripts/creature_z2.gd", "limule": "res://scripts/creature_z2.gd", "charred": "res://scripts/creature_z2.gd",
+	"magmadrake": "res://scripts/creature_z2.gd"}
 const NAME_MAX := 16
 const NAMES := ["Mousse", "Pompon", "Lichen", "Brindille", "Noisette", "Plume", "Sylve", "Fougère", "Truffe", "Myrtille",
 	"Grelot", "Lune", "Pistache", "Caillou", "Sorbet", "Zéphyr", "Praline", "Bouleau", "Givre", "Câline"]
@@ -69,6 +74,8 @@ static func random_name(avoid: String = "") -> String:
 
 ## Modèle 3D de l'animal (enclos, compagnon qui suit le joueur), tourné pour regarder vers -Z.
 static func make_model(sp: String) -> Node3D:
+	if MONSTER_SCRIPTS.has(sp):
+		return _monster_model(sp)
 	var path: String = MODELS.get(sp, "")
 	if path == "" or not ResourceLoader.exists(path):
 		return null
@@ -79,12 +86,30 @@ static func make_model(sp: String) -> Node3D:
 		inst.scale = Vector3.ONE * float(AD.V.get("pets.moss.model_scale", 1.5))
 	elif sp in ["bunny", "owl"]:   # modèles Meshy centrés : posés au sol, à la hauteur du classeur
 		fit_model(inst, float(AD.V["%s.height" % sp]) * float(AD.V["pets.%s.model_scale" % sp]))
+	elif sp == "champi":
+		inst.rotation.y = PI
+		inst.scale = Vector3.ONE * float(AD.V["pets.monster_scale"])
 	elif sp == "bramble":   # Ronceux apprivoisé : même modèle que le monstre, plus petit
 		inst.rotation.y = PI
 		inst.scale = Vector3.ONE * float(AD.V["bramble.scale"]) * float(AD.V["pets.bramble.model_scale"])
 	else:
 		inst.scale = Vector3.ONE * float(AD.V["fawn.scale"]) * float(AD.V.get("pets.fawn.model_scale", 0.8))
 	return inst
+
+
+## Modèle d'un monstre capturé : son script le construit (variante 1) dans un pivot, sans l'ajouter au monde.
+static func _monster_model(sp: String) -> Node3D:
+	var c = load(MONSTER_SCRIPTS[sp]).new()
+	c.kind = sp
+	c.variant = 1
+	c.pivot = Node3D.new()
+	c._build_model()
+	var piv: Node3D = c.pivot
+	c.free()
+	var levels: Array = AD.BEAST_LEVELS.get(sp, [])
+	var sz: float = float(levels[0]["size"]) if not levels.is_empty() else 1.0
+	piv.scale = Vector3.ONE * sz * float(AD.V["pets.monster_scale"])
+	return piv
 
 
 ## Modèle Meshy centré sur son milieu : mis à la hauteur h (m), posé sur le sol (y = 0), tourné vers -Z.
@@ -102,7 +127,8 @@ static func fit_model(inst: Node3D, h: float) -> void:
 
 
 static func icon(sp: String) -> String:
-	return ICONS.get(sp, ICONS["moss"])
+	var path: String = ICONS.get(sp, "res://assets/ui/bestiary/%s.png" % sp)
+	return path if ResourceLoader.exists(path) else ICONS["moss"]
 
 
 ## Nouvel animal (niveau 1). {} si plus de place.
@@ -231,6 +257,9 @@ static func equip_stat(key: String) -> float:
 			return float(AD.V["pets.bunny.res"]) * (lv - 1) if key == "pct_res" else 0.0
 		"owl":     # hibou-boule : dégâts critiques
 			return float(AD.V["pets.owl.crit_dmg"]) * (lv - 1) if key == "crit_dmg" else 0.0
+	var d: Dictionary = AD.PETS.get(pt["sp"], {})   # monstres capturés : caractéristique du tableau de l'enclos
+	if String(d.get("stat", "")) == key and key != "":
+		return float(d.get("per_lv", 0.0)) * (lv - 1)
 	return 0.0
 
 
@@ -246,6 +275,9 @@ static func bonus_text(pt: Dictionary, lv := -1) -> String:
 		return "+%s %% dégâts critiques" % String.num(float(AD.V["pets.owl.crit_dmg"]) * (l - 1), 1).trim_suffix(".0")
 	if pt["sp"] == "moss":
 		return "+%d PV maximum" % int(float(AD.V["pets.moss.hp"]) * (l - 1))
+	var d: Dictionary = AD.PETS.get(pt["sp"], {})
+	if String(d.get("stat", "")) != "":
+		return load("res://scripts/equipment.gd").fmt(String(d["stat"]), float(d.get("per_lv", 0.0)) * (l - 1))
 	var lb := float(AD.V["pets.fawn.loot"]) * (l - 1)
 	return "+%s %% butin · +%d point de panoplie du faon" % [String.num(lb, 1).trim_suffix(".0"), int(AD.V["pets.fawn.set_points"])]
 
@@ -266,6 +298,7 @@ static func rare_chance(pt: Dictionary) -> float:
 ## Temps de jeu écoulé : les animaux de l'enclos produisent. Renvoie le nombre de ressources produites.
 static func pen_tick(delta: float, hud = null) -> int:
 	var made := 0
+	var xp := 0
 	for id in Settings.pen:
 		var pt := get_pet(id)
 		if pt.is_empty():
@@ -275,15 +308,18 @@ static func pen_tick(delta: float, hud = null) -> int:
 		while float(pt["t"]) >= pt_time:
 			pt["t"] = float(pt["t"]) - pt_time
 			var d: Dictionary = AD.PETS[pt["sp"]]
-			var n := Jobs.scale_qty(1, Jobs.pen_bonus())
+			# comme une récolte : taux 1 + bonus du métier pour cette espèce (110 % = 1 sûre + 10 % d'une 2e)
+			var n := Jobs.scale_qty(1, Jobs.pen_bonus(pt["sp"]))
 			var item: String = pen_item(pt["sp"])
 			Settings.pen_chest[item] = int(Settings.pen_chest.get(item, 0)) + n
 			made += n
+			xp += n * int(d.get("xp_res", 1))
 			if randf() < rare_chance(pt):
 				Settings.pen_chest[d["rare"]] = int(Settings.pen_chest.get(d["rare"], 0)) + 1
 				made += 1
-	if made > 0:
-		Jobs.on_produce(made, hud)
+				xp += int(AD.V["jobs.pet.xp_rare"])
+	if xp > 0:
+		Jobs.on_produce(xp, hud)
 	return made
 
 
@@ -295,6 +331,12 @@ static func pen_item(sp: String) -> String:
 		if r < w[0]:
 			return "bramble_thorn"
 		return "bramble_thorn2" if r < w[0] + w[1] else "bramble_thorn3"
+	if sp == "champi":   # spores des 3 variantes, mêmes chances que les ronces
+		var w2: Array[float] = [float(AD.V["pets.bramble.thorn1"]), float(AD.V["pets.bramble.thorn2"]), float(AD.V["pets.bramble.thorn3"])]
+		var r2: float = randf() * (w2[0] + w2[1] + w2[2])
+		if r2 < w2[0]:
+			return "spores"
+		return "spores2" if r2 < w2[0] + w2[1] else "spores3"
 	return String(AD.PETS[sp]["item"])
 
 

@@ -15,6 +15,7 @@ extends Node3D
 
 const Mats = preload("res://scripts/mats.gd")
 const AD = preload("res://scripts/adventure_data.gd")
+const Aggro = preload("res://scripts/aggro.gd")
 const Prog = preload("res://scripts/progression.gd")
 const Variants = preload("res://scripts/variants.gd")
 const BrambleScript = preload("res://scripts/creature_bramble.gd")   # onde au sol (Wave) du piétinement
@@ -38,6 +39,8 @@ var immune_hits := 0
 var stream
 var home := Vector3.ZERO
 var group: Dictionary = {}
+var species := ""         # capture au filet (nets.gd, pets.gd) : = kind
+var no_passive := false   # donjon : toujours agressif (aggro.gd)
 var rng := RandomNumberGenerator.new()
 var size := 2.0
 var dmg_k := 1.0
@@ -74,6 +77,9 @@ func P(key: String) -> float:
 
 func _ready() -> void:
 	add_to_group("creature_hostile")
+	species = kind
+	if boss_name == "" and boss_scale == 1.0:
+		add_to_group("capturable")   # filet de capture (nets.gd) : sauf boss (et monstres de donjon, dungeon.gd)
 	rng.seed = hash(home) + 91
 	display_name = String(AD.V[kind + ".name"])
 	if Variants.has(kind):
@@ -183,14 +189,35 @@ func shot(by: Node3D, dmg := 20.0) -> void:
 		if by and by.get("hud") and by.hud and immune_hits % 2 == 1:
 			by.hud.flash_message("AUCUN EFFET : les balles ricochent sur %s" % display_name)
 		if by and by.has_method("add_resource"):
-			_alert(by)
+			Aggro.provoke(self, by)
 		return
 	hp -= dmg
 	if hp <= 0.0:
 		_die(by)
 		return
 	if by and by.has_method("add_resource"):
-		_alert(by)
+		Aggro.provoke(self, by)
+
+
+## Filet raté (nets.gd) : il se débat et attaque celui qui l'a lancé (aggro.gd).
+func escape_net(from: Node3D) -> void:
+	if not dead and from and from.has_method("add_resource"):
+		Aggro.provoke(self, from)
+
+
+## Pris au filet (nets.gd) : ni butin ni expérience ; il rapetisse et disparaît (il rejoint les animaux du joueur).
+func captured() -> void:
+	if dead:
+		return
+	_show_warn(false)
+	dead = true
+	remove_from_group("capturable")
+	remove_from_group("creature_hostile")
+	if is_instance_valid(body):
+		body.queue_free()
+	var tw := create_tween()
+	tw.tween_property(self, "scale", Vector3.ONE * 0.01, 0.35)
+	tw.tween_callback(queue_free)
 
 
 func _die(by: Node3D = null) -> void:
@@ -303,7 +330,7 @@ func _process(delta: float) -> void:
 	match state:
 		"idle", "wander":
 			hunt_check -= delta
-			if pl and pd < P("aggro_r"):
+			if pl and pd < P("aggro_r") and not Aggro.passive(self):
 				_alert(pl)
 				Sfx.play_3d("equip", global_position, -2.0, 0.4)
 			elif hunt_check <= 0.0:
@@ -330,7 +357,7 @@ func _process(delta: float) -> void:
 		"chase":
 			if not _foe_ok():
 				return
-			if hunting and pl and pd < P("aggro_r"):
+			if hunting and pl and pd < P("aggro_r") and not Aggro.passive(self):
 				_alert(pl)
 			var fd := foe.global_position.distance_to(global_position)
 			if fd > P("leash_r") or home.distance_to(global_position) > P("leash_r") * 1.5:
@@ -338,6 +365,7 @@ func _process(delta: float) -> void:
 				target = home
 				t = 15.0
 				hunting = false
+				group.erase("provoked")   # rentré chez lui : de nouveau passif (aggro.gd)
 				return
 			_face(foe.global_position, delta, 7.0)
 			if kind == "boar" and variant == 2 and not hunting and quake_cd <= 0.0 and fd < float(AD.V["boar.v2.stomp_radius"]) * 0.8 and rng.randf() < 0.05:

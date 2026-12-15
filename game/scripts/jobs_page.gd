@@ -259,7 +259,7 @@ func _how(id: String) -> String:
 		"harvest":
 			return "+%d XP par récolte, +%d par caresse" % [int(AD.V["jobs.harvest.xp"]), int(AD.V["jobs.harvest.pet_xp"])]
 		"pet":
-			return "+%d XP par capture, +%d par ressource d'enclos" % [int(AD.V["jobs.pet.xp_capture"]), int(AD.V["jobs.pet.xp_produce"])]
+			return "XP par capture et par ressource d'enclos : selon l'espèce (plus elle est rare, plus elle rapporte)"
 		"craft":
 			return "XP à chaque objet fabriqué (table de création)"
 	return "XP à chaque potion fabriquée (table de création)"
@@ -270,7 +270,7 @@ func _foot(id: String) -> String:
 		"harvest":
 			return "Chaque niveau gagné : +%s de taux sur la ressource de la tranche en cours, jusqu'au déblocage de la suivante. Au-delà de 100 %% : une obtention sûre + la chance d'une de plus. Taux affichés avec ta CHANCE." % _pct(float(AD.V["jobs.harvest.bonus"]))
 		"pet":
-			return "Capture des animaux au filet (BRICOLEUR), puis mets-les dans l'enclos près de la sphère. Chaque niveau : +%s de production." % _pct(float(AD.V["jobs.pet.pen_bonus"]))
+			return "Capture n'importe quel animal ou monstre au filet (BRICOLEUR) ; l'enclos près de la sphère ne l'accepte qu'à partir du niveau indiqué. Ensuite, chaque niveau : +%s de taux de production pour cette espèce, sans limite." % _pct(float(AD.V["jobs.pet.pen_bonus"]))
 		"herb":
 			return "Tous les %d niveaux : −%s sur le coût des potions (jamais sous 1). Coûts affichés : coût actuel." % [int(AD.V["jobs.herb.every"]), _pct(float(AD.V["jobs.herb.cut"]))]
 	return "Table de création près de la sphère. Un équipement demande un niveau de BRICOLEUR égal à son niveau requis."
@@ -334,14 +334,17 @@ func _rows(id: String) -> Array:
 				"value": "+" + _pct(b) if lv >= int(e["from"]) else "", "open": lv >= int(e["from"])})
 	elif id == "pet":
 		var Pets = load("res://scripts/pets.gd")
-		out.append({"lv": 1, "cat": "ENCLOS", "icon": "res://assets/ui/job_pet.png", "name": "PRODUCTION DE L'ENCLOS",
+		out.append({"lv": 1, "cat": "ENCLOS", "icon": "res://assets/ui/job_pet.png", "name": "ENCLOS",
 			"sub": "Animaux capturés : %d / %d · dans l'enclos : %d / %d" % [Settings.pets.size(), int(AD.V["pets.slots"]), Pets.pen_count(), int(AD.V["pen.slots"])],
-			"value": "+" + _pct(Jobs.pen_bonus()), "open": true})
+			"value": "", "open": true})
 		for sp in AD.PETS:
 			var pd: Dictionary = AD.PETS[sp]
-			out.append({"lv": 1, "cat": "ANIMAUX", "icon": "res://assets/ui/bestiary/%s.png" % sp, "name": String(pd["name"]),
-				"sub": "Produit : %s toutes les %d s · rare : %s (%s)" % [_nice(Items.LIST.get(pd["item"], {}).get("name", pd["item"])), int(pd["time"]),
-					_nice(Items.LIST.get(pd["rare"], {}).get("name", pd["rare"])), _pct(float(pd["rare_chance"]))], "value": "", "open": true})
+			var plv := int(pd.get("pen_lv", 1))
+			out.append({"lv": plv, "cat": "ANIMAUX", "icon": "res://assets/ui/bestiary/%s.png" % sp, "name": String(pd["name"]),
+				"sub": "Enclos dès le niveau %d · %s toutes les %d s (+%d XP) · rare : %s · capture : +%d XP" % [plv,
+					_nice(Items.LIST.get(pd["item"], {}).get("name", pd["item"])), int(pd["time"]), int(pd.get("xp_res", 1)),
+					_nice(Items.LIST.get(pd["rare"], {}).get("name", pd["rare"])), int(pd.get("xp_cap", 5))],
+				"value": ("+" + _pct(Jobs.pen_bonus(sp))) if lv >= plv else "", "open": lv >= plv})
 	else:
 		for r in AD.RECIPES:
 			if r.get("job", "") != id:

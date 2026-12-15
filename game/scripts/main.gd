@@ -1665,6 +1665,13 @@ func _process(delta: float) -> void:
 				if not is_instance_valid(c) or c.dead:
 					petting.erase(p)
 					p.move_lock = false
+				elif Input.is_action_just_pressed(p.a("fire")) and not p.input_blocked():
+					# TIR : la caresse s'arrête (sans tirer), on est libre ; la prochaine repart de zéro
+					if c.has_method("cancel_petting"):
+						c.cancel_petting()
+					petting.erase(p)
+					p.move_lock = false
+					p.hold_fire = true
 				else:
 					# joueur et créature immobiles pendant toute la caresse
 					st["t"] += delta

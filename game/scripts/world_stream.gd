@@ -660,41 +660,47 @@ func _spawn_creatures(root: Node3D, k: Vector2i) -> void:
 func _spawn_zone_monsters(root: Node3D, k: Vector2i, r: RandomNumberGenerator) -> void:
 	var center := Vector3((k.x + 0.5) * CHUNK, 0, (k.y + 0.5) * CHUNK)
 	for sp in AD.ZONE_SPAWNS:
-		var zone: String = sp["zone"]
-		if r.randf() >= float(sp["chance"]):
+		# chance au-delà de 100 % : partie entière = groupes sûrs, reste = chance d'un groupe de plus (1,8 → 1 ou 2)
+		var ch := float(sp["chance"])
+		var groups := int(floor(ch)) + (1 if r.randf() < ch - floor(ch) else 0)
+		for g in groups:
+			_spawn_zone_group(root, center, sp, r)
+
+
+func _spawn_zone_group(root: Node3D, center: Vector3, sp: Dictionary, r: RandomNumberGenerator) -> void:
+	var zone: String = sp["zone"]
+	var gc := Vector3.INF
+	for tries in 12:
+		var q := center + Vector3(r.randf_range(-58, 58), 0, r.randf_range(-58, 58))
+		if not Zones.contains(zone, q.x, q.z):
 			continue
-		var gc := Vector3.INF
-		for tries in 12:
-			var q := center + Vector3(r.randf_range(-58, 58), 0, r.randf_range(-58, 58))
-			if not Zones.contains(zone, q.x, q.z):
+		if ground_y(q.x, q.z) < WATER_Y + 1.0 or ground_slope(q.x, q.z) > 0.55 or Pois.blocks(q) or on_path(q, 3.0):
+			continue
+		gc = q
+		break
+	if gc == Vector3.INF:
+		return
+	var base_t := Zones.level_t(zone, gc.x, gc.z)
+	var lv_min := int(sp["lv_min"])
+	var lv_max := int(sp["lv_max"])
+	var grp := {}
+	var n := r.randi_range(int(sp["min"]), int(sp["max"]))
+	for i in n:
+		for tries in 6:
+			var p := gc + Vector3(r.randf_range(-6, 6), 0, r.randf_range(-6, 6)) * (1.0 if i > 0 else 0.0)
+			if ground_y(p.x, p.z) < WATER_Y + 0.6 or not Zones.contains(zone, p.x, p.z):
 				continue
-			if ground_y(q.x, q.z) < WATER_Y + 1.0 or ground_slope(q.x, q.z) > 0.55 or Pois.blocks(q) or on_path(q, 3.0):
-				continue
-			gc = q
+			var lv := clampi(int(round(lv_min + (lv_max - lv_min) * base_t)) + r.randi_range(-1, 1), lv_min, lv_max)
+			if base_t >= 0.999:
+				lv = lv_max
+			match String(sp["monster"]):
+				"champignard":
+					_add_creature(root, ChampiScript, p, {"level": lv, "group": grp})
+				"wolf", "boar":
+					_add_creature(root, BeastScript, p, {"kind": sp["monster"], "level": lv, "group": grp})
+				"sylvan", "imp", "wraith":   # bords de la zone 1 (haut niveau)
+					_add_creature(root, EdgeScript, p, {"kind": sp["monster"], "level": lv, "group": grp})
 			break
-		if gc == Vector3.INF:
-			continue
-		var base_t := Zones.level_t(zone, gc.x, gc.z)
-		var lv_min := int(sp["lv_min"])
-		var lv_max := int(sp["lv_max"])
-		var grp := {}
-		var n := r.randi_range(int(sp["min"]), int(sp["max"]))
-		for i in n:
-			for tries in 6:
-				var p := gc + Vector3(r.randf_range(-6, 6), 0, r.randf_range(-6, 6)) * (1.0 if i > 0 else 0.0)
-				if ground_y(p.x, p.z) < WATER_Y + 0.6 or not Zones.contains(zone, p.x, p.z):
-					continue
-				var lv := clampi(int(round(lv_min + (lv_max - lv_min) * base_t)) + r.randi_range(-1, 1), lv_min, lv_max)
-				if base_t >= 0.999:
-					lv = lv_max
-				match String(sp["monster"]):
-					"champignard":
-						_add_creature(root, ChampiScript, p, {"level": lv, "group": grp})
-					"wolf", "boar":
-						_add_creature(root, BeastScript, p, {"kind": sp["monster"], "level": lv, "group": grp})
-					"sylvan", "imp", "wraith":   # bords de la zone 1 (haut niveau)
-						_add_creature(root, EdgeScript, p, {"kind": sp["monster"], "level": lv, "group": grp})
-				break
 
 
 ## Décors d'ambiance (zone_mood.gd) : arbres morts tordus et sombres du Bois tortueux, champignons géants
