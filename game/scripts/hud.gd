@@ -152,6 +152,7 @@ class DamageNumbers extends Control:
 
 ## Mini-carte tournante : la flèche du joueur pointe toujours vers le haut, c'est la carte qui tourne
 ## (le « N » suit le nord). Squelettes en rouge, sphère défendue en vert.
+## Monde ouvert : remplacée par la vraie mini-carte (minimap_world.gd, carte peinte nord en haut).
 class Minimap extends Control:
 	const WaypointIcon = preload("res://scripts/waypoint.gd")
 	var main
@@ -171,10 +172,28 @@ class Minimap extends Control:
 			prev = pt
 
 	var yaw := 0.0
+	var world_view: Control = null   # monde ouvert : vraie mini-carte (minimap_world.gd) à la place du radar
+	## Monde ouvert : la mini-carte peinte, sous le cadre en bois de la grande carte.
+	func _world_view() -> void:
+		var holder := Control.new()
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(holder)
+		world_view = load("res://scripts/minimap_world.gd").new()
+		world_view.main = main
+		world_view.p = player
+		world_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		holder.add_child(world_view)
+		load("res://scripts/ui.gd").add_frame(holder, "wood", 0.42)
 	func _w2m(c: Vector2, origin: Vector3, w: Vector3) -> Vector2:
 		return c + Vector2(w.x - origin.x, w.z - origin.z).rotated(yaw) * SCALE
 	func _draw() -> void:
 		if main == null or player == null:
+			return
+		if main.get("world"):
+			if world_view == null:
+				_world_view()
+			world_view.p = player
 			return
 		var c := size * 0.5
 		var r := size.x * 0.5

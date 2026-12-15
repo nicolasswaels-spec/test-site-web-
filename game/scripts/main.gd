@@ -237,6 +237,7 @@ uniform vec3 top_col : source_color = vec3(0.07, 0.07, 0.22);
 uniform vec3 mid_col : source_color = vec3(0.38, 0.26, 0.55);
 uniform vec3 hor_col : source_color = vec3(1.0, 0.60, 0.42);
 uniform vec3 glow_col : source_color = vec3(1.0, 0.72, 0.42);
+uniform float night = 0.0;   // Combe des loups (zone_mood.gd) : plus d'étoiles, lune
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 void sky() {
 	vec3 d = EYEDIR;
@@ -251,8 +252,12 @@ void sky() {
 	if (!AT_CUBEMAP_PASS) {
 		vec3 cell = floor(d * 260.0);
 		float h = hash(cell);
-		float star = step(0.9965, h) * smoothstep(0.12, 0.5, y);
-		c += vec3(0.9, 0.9, 1.0) * star * (0.5 + 0.5 * sin(TIME * 2.0 + h * 80.0));
+		float star = step(0.9965 - 0.006 * night, h) * smoothstep(0.12 - 0.1 * night, 0.5 - 0.3 * night, y);
+		c += vec3(0.9, 0.9, 1.0) * star * (0.5 + 0.5 * sin(TIME * 2.0 + h * 80.0)) * (1.0 + 1.5 * night);
+		// lune : disque pâle haut dans le ciel, à l'opposé du soleil couchant
+		vec3 md = normalize(vec3(0.35, 0.55, 0.75));
+		float mdot = dot(d, md);
+		c += vec3(0.85, 0.9, 1.0) * night * (smoothstep(0.9985, 0.9989, mdot) * 1.6 + pow(max(mdot, 0.0), 40.0) * 0.25);
 	}
 	COLOR = c;
 }
@@ -585,18 +590,85 @@ func _update_zone2(delta: float) -> void:
 
 
 ## Ambiance de la zone 2 : brouillard rougeoyant, braises et cendres autour du joueur (au lieu des lucioles).
+## Forêt : ambiances propres à certaines zones (zone_mood.gd) : nuit de la Combe des loups, brume du Bois
+## tortueux, lumière violette de la zone aux champignons ; mélangées selon la distance aux bordures.
 var _biome_base := {}
+var _mood_w := {}          # poids lissés des ambiances de zone
+var _mood_t := 0.0
+var _mood_goal := {}
+var mood_fx := {}          # particules d'ambiance : "wisps" (Bois tortueux), "spores" (champignons)
+const ZoneMood = preload("res://scripts/zone_mood.gd")
 func _world_biome(z2: bool, delta: float) -> void:
 	if world_env == null or (dungeon_ctl and dungeon_ctl.active):
 		return   # donjon : son ambiance (dungeon.gd _set_mood) ne doit pas être écrasée
+	var skm: ShaderMaterial = world_env.sky.sky_material if world_env.sky else null
 	if _biome_base.is_empty():
-		_biome_base = {"fog": world_env.fog_light_color, "amb": world_env.ambient_light_color, "dens": world_env.fog_density}
+		_biome_base = {"fog": world_env.fog_light_color, "amb": world_env.ambient_light_color, "dens": world_env.fog_density,
+			"amb_e": world_env.ambient_light_energy, "exposure": world_env.tonemap_exposure, "sat": world_env.adjustment_saturation,
+			"sun": sun_light.light_energy if sun_light else 1.6, "sun_col": sun_light.light_color if sun_light else Color.WHITE}
+		# couleurs par défaut du shader du ciel (SKY_SHADER ; get_shader_parameter ne les renvoie pas)
+		_biome_base.merge({"sky_top": Color(0.07, 0.07, 0.22), "sky_mid": Color(0.38, 0.26, 0.55), "sky_hor": Color(1.0, 0.6, 0.42),
+			"sky_glow": Color(1.0, 0.72, 0.42), "sky_aff": world_env.fog_sky_affect})
+	# poids visés (recalculés 4 fois par seconde), puis lissés
+	_mood_t -= delta
+	if _mood_t <= 0.0:
+		_mood_t = 0.25
+		_mood_goal = {} if z2 else ZoneMood.weights(player.global_position.x, player.global_position.z)
+	for zid in ZoneMood.IDS:
+		var w := move_toward(float(_mood_w.get(zid, 0.0)), float(_mood_goal.get(zid, 0.0)), delta * 0.35)
+		_mood_w[zid] = w
+	var fog: Color = _biome_base["fog"]
+	var amb: Color = _biome_base["amb"]
+	var dens: float = _biome_base["dens"]
+	var amb_e: float = _biome_base["amb_e"]
+	var expo: float = _biome_base["exposure"]
+	var sat: float = _biome_base["sat"]
+	var sun_e: float = _biome_base["sun"]
+	var sun_c: Color = _biome_base["sun_col"]
+	var sky := {}
+	for u in ["sky_top", "sky_mid", "sky_hor", "sky_glow"]:
+		if _biome_base.has(u) and _biome_base[u] != null:
+			sky[u] = _biome_base[u]
+	var sky_aff: float = _biome_base["sky_aff"]
+	var night := 0.0
+	for zid in ZoneMood.IDS:
+		var w: float = _mood_w[zid]
+		if w <= 0.0:
+			continue
+		var md: Dictionary = ZoneMood.MOODS[zid]
+		if zid == "wolf_den":
+			w *= clampf(ZoneMood.v("mood.wolf_den.night", 1.0), 0.0, 1.0)
+			night = maxf(night, w)
+		fog = fog.lerp(md["fog"], w)
+		amb = amb.lerp(md["amb"], w)
+		var dm: float = md["dens"] if float(md["dens"]) > 0.0 else ZoneMood.v("mood.twisted_wood.fog", 3.5)
+		dens = lerpf(dens, float(_biome_base["dens"]) * dm, w)
+		amb_e = lerpf(amb_e, md["amb_e"], w)
+		expo = lerpf(expo, md["exposure"], w)
+		sat = lerpf(sat, md["sat"], w)
+		sun_e = lerpf(sun_e, md["sun"], w)
+		sun_c = sun_c.lerp(md["sun_col"], w)
+		sky_aff = lerpf(sky_aff, md["sky_aff"], w)
+		for u in sky:
+			sky[u] = (sky[u] as Color).lerp(md[u], w)
+	# zone 2 par-dessus
 	var cur: float = get_meta("z2_k", 0.0)
 	cur = move_toward(cur, 1.0 if z2 else 0.0, delta * 0.8)
 	set_meta("z2_k", cur)
-	world_env.fog_light_color = (_biome_base["fog"] as Color).lerp(Color(0.32, 0.14, 0.12), cur)
-	world_env.ambient_light_color = (_biome_base["amb"] as Color).lerp(Color(0.42, 0.26, 0.28), cur)
-	world_env.fog_density = lerpf(float(_biome_base["dens"]), float(_biome_base["dens"]) * 1.4, cur)
+	world_env.fog_light_color = fog.lerp(Color(0.32, 0.14, 0.12), cur)
+	world_env.ambient_light_color = amb.lerp(Color(0.42, 0.26, 0.28), cur)
+	world_env.fog_density = lerpf(dens, float(_biome_base["dens"]) * 1.4, cur)
+	world_env.ambient_light_energy = amb_e
+	world_env.tonemap_exposure = expo
+	world_env.adjustment_saturation = sat
+	world_env.fog_sky_affect = sky_aff
+	if sun_light:
+		sun_light.light_energy = sun_e
+		sun_light.light_color = sun_c
+	if skm:
+		for u in sky:
+			skm.set_shader_parameter(u.trim_prefix("sky_") + "_col", sky[u])
+		skm.set_shader_parameter("night", night)
 	if embers == null:
 		_build_world_embers()
 	embers.emitting = cur > 0.3
@@ -605,6 +677,59 @@ func _world_biome(z2: bool, delta: float) -> void:
 		fireflies.emitting = cur < 0.7
 	embers.global_position = player.global_position + Vector3(0, 1.5, 0)
 	ash.global_position = player.global_position + Vector3(0, 4.0, 0)
+	# particules d'ambiance des zones
+	for fx in [["wisps", "twisted_wood"], ["spores", "mushroom_zone"]]:
+		var w: float = _mood_w.get(fx[1], 0.0)
+		if w > 0.05 and not mood_fx.has(fx[0]):
+			mood_fx[fx[0]] = _mood_particles(fx[0])
+		if mood_fx.has(fx[0]):
+			var pt: CPUParticles3D = mood_fx[fx[0]]
+			pt.emitting = w > 0.25
+			pt.global_position = player.global_position + Vector3(0, 1.5, 0)
+
+
+## Particules d'ambiance autour du joueur : feux follets verdâtres (Bois tortueux), spores lumineuses (champignons).
+func _mood_particles(kind: String) -> CPUParticles3D:
+	var pt := CPUParticles3D.new()
+	var spores := kind == "spores"
+	pt.amount = (180 if high else 80) if spores else (40 if high else 20)
+	pt.lifetime = 9.0 if spores else 7.0
+	pt.preprocess = 4.0
+	pt.local_coords = false
+	pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	pt.emission_box_extents = Vector3(26, 4.0, 26) if spores else Vector3(30, 2.0, 30)
+	pt.direction = Vector3.UP
+	pt.spread = 180.0
+	pt.gravity = Vector3(0.05, 0.12, 0.0) if spores else Vector3(0, 0.02, 0)
+	pt.initial_velocity_min = 0.05
+	pt.initial_velocity_max = 0.3 if spores else 0.6
+	pt.scale_amount_min = 0.5
+	pt.scale_amount_max = 1.4 if spores else 2.2
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = Volcanic.soft_dot()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.09, 0.09) if spores else Vector2(0.35, 0.35)
+	q.material = m
+	pt.mesh = q
+	var g := Gradient.new()
+	if spores:
+		g.set_color(0, Color(0.4, 0.95, 1.0, 0.0))
+		g.add_point(0.2, Color(0.55, 0.9, 1.0, 0.9))
+		g.add_point(0.7, Color(0.85, 0.5, 1.0, 0.8))
+		g.set_color(g.get_point_count() - 1, Color(0.9, 0.4, 1.0, 0.0))
+	else:
+		g.set_color(0, Color(0.6, 1.0, 0.5, 0.0))
+		g.add_point(0.3, Color(0.65, 1.0, 0.55, 0.7))
+		g.set_color(g.get_point_count() - 1, Color(0.5, 0.9, 0.6, 0.0))
+	pt.color_ramp = g
+	pt.emitting = false
+	add_child(pt)
+	return pt
 
 
 func _build_world_embers() -> void:

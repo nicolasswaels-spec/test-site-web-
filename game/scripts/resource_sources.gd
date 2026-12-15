@@ -67,7 +67,7 @@ static func sources(id: String) -> Array:
 	for sp in ["bunny", "owl"]:   # caresses des petits animaux (creature_critter.gd)
 		var cd: Dictionary = AD.PETS[sp]
 		if cd["item"] == id:
-			out.append({"kind": "animal", "name": String(AD.V["%s.name" % sp]), "icon": _bi(sp), "text": "Caresse : ×%d (une fois par animal)" % int(AD.V["%s.pet_qty" % sp]), "rate": -1.0})
+			out.append({"kind": "animal", "name": String(AD.V["%s.name" % sp]), "icon": _bi(sp), "text": ("Caresse : ×%d (une fois par animal)" % int(AD.V["%s.pet_qty" % sp])) if float(AD.V["%s.pet_qty" % sp]) >= 1.0 else ("Caresse : %d %% de chance (une fois par animal)" % int(round(float(AD.V["%s.pet_qty" % sp]) * 100))), "rate": -1.0})
 		if cd["rare"] == id:
 			out.append({"kind": "animal", "name": String(AD.V["%s.name" % sp]), "icon": _bi(sp), "text": "Caresse (une fois par animal)", "rate": float(AD.V["%s.pet_rare" % sp])})
 	for sp in AD.PETS:

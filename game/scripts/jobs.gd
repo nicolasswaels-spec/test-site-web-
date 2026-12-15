@@ -163,7 +163,7 @@ static func on_produce(n: int, hud = null) -> void:
 
 
 ## Quantité n augmentée de bonus : la partie entière est sûre, le reste est une chance d'une de plus.
-static func scale_qty(n: int, bonus: float) -> int:
+static func scale_qty(n: float, bonus: float) -> int:
 	var x := float(n) * (1.0 + maxf(0.0, bonus))
 	var k := int(floor(x))
 	if randf() < x - k:

@@ -135,6 +135,8 @@ Pièges connus (déjà rencontrés) :
 - Menu pause : onglets QUÊTES / COMMANDES (tableau manette + clavier, pause_menu.gd CONTROLS) / OPTIONS.
 - SUIVI + (menu pause > QUÊTES) : chemin doré vers l'objectif en cours d'une quête (scripts/guide.gd, Settings.quest_guide, sauvegarde progression/guidage_quete). Grande carte : contours + noms des zones, logo des entrées de donjons.
 - Grande carte : icônes peintes (assets/ui/map, scripts/map_icons.gd), filtres par type (Settings.map_filters, sauvegarde progression/carte_filtres), titres peints des zones en transparence (rétrécissent au zoom), bordures de zone qui s'illuminent au survol + fiche de zone (niveau recommandé, monstres, donjon), cadres réutilisables UI.add_frame(control, "wood"|"gold", k, teinte).
+- Mini-carte du HUD (monde ouvert) = vraie carte peinte (scripts/minimap_world.gd) avec les icônes / filtres de la grande carte, bordures de zones sans titres. Ressources propres à une zone : truffe noire (souille), herbe de lune (antre du loup), bois noueux (bois tordu), champignon luminescent (champignons) ; utilisées dans 3 équipements (ceinture de route, bottes de traque, anneau de racines). Non testé en vraie partie.
+- Ambiances de zone (scripts/zone_mood.gd, clés mood.*) : nuit progressive dans la Combe des loups + forêt dense, brume verte + arbres morts au Bois tortueux, lumière violette + spores + champignons géants dans la zone aux champignons. À valider en jeu (performances sur Mac M1 : lumières des champignons géants).
 
 ## Ma demande
 

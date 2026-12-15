@@ -150,7 +150,7 @@ func pet(by: Node3D) -> void:
 		var pb: float = Jobs.pet_bonus(species)
 		var item: String = AD.PETS[species]["item"]
 		var k: int = Prog.roll_drops(Prog.drop_rate(1.0))
-		var n: int = by.add_resource(item, Jobs.scale_qty(int(_v("pet_qty")) * k, pb))
+		var n: int = by.add_resource(item, Jobs.scale_qty(float(_v("pet_qty")) * k, pb))
 		if n > 0 and by.get("hud"):
 			by.hud.loot_toast(item, n, "CARESSE")
 		var kr: int = Prog.roll_drops(Prog.drop_rate(float(_v("pet_rare")) * (1.0 + pb)))

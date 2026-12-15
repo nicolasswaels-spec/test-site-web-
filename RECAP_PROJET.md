@@ -144,6 +144,7 @@ scripts/
   structure.gd         pièces de construction (PV, niveaux, réparation, modifications, pièges)
   upgrades.gd          TOUS les coûts et effets des améliorations
   hud.gd               interface d'un joueur (barres, minimap, pause, fin, navigation manette)
+  minimap_world.gd     mini-carte du monde ouvert (carte peinte + icônes de la grande carte)
   hud_group.gd         diffuse les messages généraux aux HUD des deux joueurs
   inventory_ui.gd      inventaire en cases (ressources, os, armes + fiche d'actions) et page Améliorations
   menu.gd              menu principal (illustration animée)
@@ -927,3 +928,23 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 ## Menu pause : onglet COMMANDES
 - Onglets QUÊTES / COMMANDES / OPTIONS (tab_controls.png = plaque de tab_options + emblème manette OpenArt + texte Lilita).
 - Tableau ACTION | MANETTE | CLAVIER / SOURIS (icônes ctl_pad / ctl_kbm), sections EXPLORATION, MENUS, CARTE, DÉFENSE DE LA SPHÈRE ; pastilles A B X Y colorées, touches en « keycaps ». Liste : pause_menu.gd CONTROLS (à tenir à jour si input_setup.gd change).
+
+## Vraie mini-carte + ressources propres à une zone
+- Monde ouvert : le radar du HUD (en haut à droite) est remplacé par une vraie mini-carte (scripts/minimap_world.gd, hérite de world_map_ui.gd MapView) : morceau de la carte peinte (ou de la carte de la zone 2) centré sur le joueur, nord en haut, ~500 m de côté (SPAN), sous le cadre en bois de la grande carte (UI.add_frame ×0,42).
+  Mêmes informations et mêmes filtres (Settings.map_filters) que la grande carte : sphère, donjons, « ! » / « ? », habitants, objectifs, lieux connus / inconnus, repère, épingle SUIVI +, ennemis des vagues, autres joueurs. Bordures des zones (la zone actuelle ressort), PAS de titres. Sphère, objectif principal, repère et SUIVI + restent épinglés au bord quand ils sont hors du cadre.
+  Le radar tournant (hud.gd Minimap) reste pour la défense de sphère hors monde ouvert.
+- 3 nouvelles récoltes, chacune dans UNE seule zone (colonne « Zone » du tableau des récoltes) :
+  terrier à truffes → TRUFFE NOIRE (souille des sangliers, boar_wallow ; récolte niv. 5),
+  touffe d'herbe de lune → HERBE DE LUNE (antre du loup, wolf_den ; niv. 10),
+  souche tordue → BOIS NOUEUX (bois tordu, twisted_wood ; niv. 20). S'ajoutent au cercle de champignons (zone aux champignons).
+  Modèles construits en code (harvest_node.gd), icônes OpenArt assets/ui/res/<id>.png, icônes d'élément node_<id>.png (rendu Godot du modèle).
+- Utilisation : CEINTURE DE ROUTE (voyageur) demande 4 truffes noires au lieu de 6 écorces lunaires ; BOTTES DE TRAQUE (chasseur) 5 herbes de lune au lieu de 10 feuilles ; ANNEAU DE RACINES (arbre ancien) 8 bois noueux au lieu de 10 racines noueuses.
+- Rééquilibrage : GRANDE POTION DE SOIN (30 PV) = 4 feuilles de chat mousse + 2 fleurs d'aurore (avant 15 feuilles + 3 écorces lunaires).
+  Lapin-luciole et hibou-boule donnent moins que le chat mousse : caresse = 50 % de chance d'un duvet / 40 % d'une plume (bunny.pet_qty 0,5 / owl.pet_qty 0,4 ; moins de 1 = chance) ; enclos : production toutes les 150 s / 200 s (avant 75 / 100 ; chat mousse 60 s).
+
+## Ambiances visuelles par zone (monde ouvert, zone 1)
+- scripts/zone_mood.gd : poids d'ambiance par zone selon la distance signée à la bordure (0 à mood.fade_out = 120 m avant d'entrer, 1 à mood.depth_in = 160 m dans la zone) ; main.gd _world_biome mélange l'environnement (brouillard, lumière ambiante, soleil, exposition, saturation, couleurs du ciel) vers chaque ambiance, lissé ; la zone 2 passe par-dessus.
+  - COMBE DES LOUPS (wolf_den) : la nuit tombe en approchant et en s'enfonçant (ciel nuit, beaucoup plus d'étoiles, lune — uniforme « night » du shader du ciel —, lumière froide) ; forêt très dense de sapins sombres, sans érables (~3 fois plus d'arbres, mood.wolf_den.trees = 2).
+  - BOIS TORTUEUX (twisted_wood) : brume verdâtre ×3,5, soleil voilé, feux follets verts autour du joueur, jusqu'à 6 arbres morts tordus et sombres par morceau (mood.twisted_wood.*).
+  - ZONE AUX CHAMPIGNONS : lumière violette / turquoise, spores lumineuses qui flottent ; presque plus d'arbres : 92 % retirés au cœur (moins sur les bords, poids calculé arbre par arbre), dont 35 % remplacés par des champignons géants lumineux violets ou turquoise (3 à 11 m, MultiMesh par pièce, collision du pied, lueur sous les deux plus grands de chaque morceau ; mood.mushroom_zone.replace / giant_share).
+- Réglages : classeur, onglet Zones, « Ambiances visuelles des zones ».

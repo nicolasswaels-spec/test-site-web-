@@ -424,7 +424,7 @@ const V := {
 	"bunny.wander_r": 16.0,
 	"bunny.chance": 0.3,
 	"bunny.min_dist": 120.0,
-	"bunny.pet_qty": 1.0,
+	"bunny.pet_qty": 0.5,
 	"bunny.pet_rare": 0.08,
 	"owl.name": "HIBOU-BOULE",
 	"owl.hp": 25.0,
@@ -434,7 +434,7 @@ const V := {
 	"owl.wander_r": 10.0,
 	"owl.chance": 0.12,
 	"owl.min_dist": 250.0,
-	"owl.pet_qty": 1.0,
+	"owl.pet_qty": 0.4,
 	"owl.pet_rare": 0.06,
 	"quest.leaves_goal": 10.0,
 	"quest.potions_goal": 2.0,
@@ -590,6 +590,14 @@ const V := {
 	"equip.poison_time": 3.0,
 	"equip.recycle_lv1": 70.0,
 	"equip.recycle_max": 150.0,
+	"mood.fade_out": 120.0,
+	"mood.depth_in": 160.0,
+	"mood.wolf_den.night": 1.0,
+	"mood.wolf_den.trees": 2.0,
+	"mood.twisted_wood.fog": 3.5,
+	"mood.twisted_wood.dead": 6.0,
+	"mood.mushroom_zone.replace": 0.92,
+	"mood.mushroom_zone.giant_share": 0.35,
 	"chest.chance": 0.05,
 	"chest.respawn": 3600.0,
 	"chest.reach": 2.6,
@@ -843,6 +851,24 @@ const ITEMS := {
 		"how": "Rocher de quartz (hauteurs).",
 		"harvest": true,
 	},
+	"truffle": {
+		"name": "TRUFFE NOIRE",
+		"desc": "Une truffe noire et bosselée qui sent le sous-bois après la pluie. Les sangliers se battent pour elles.",
+		"how": "Terrier à truffes (uniquement dans la souille des sangliers).",
+		"harvest": true,
+	},
+	"moongrass": {
+		"name": "HERBE DE LUNE",
+		"desc": "Une touffe d'herbe argentée aux pointes bleutées ; elle ne pousse que là où les loups hurlent à la lune.",
+		"how": "Touffe d'herbe de lune (uniquement dans l'antre du loup).",
+		"harvest": true,
+	},
+	"knotwood": {
+		"name": "BOIS NOUEUX",
+		"desc": "Un morceau de bois sombre tordu sur lui-même, veiné de sève violette qui pulse doucement.",
+		"how": "Souche tordue (uniquement dans le bois tordu).",
+		"harvest": true,
+	},
 	"potion_revive": {
 		"name": "POTION DE RÉSURRECTION",
 		"desc": "Une fiole ailée de lumière dorée, où flotte une plume de phénix. Activée, elle te relève sur place quand tu tombes, avec un peu de vie.",
@@ -907,7 +933,7 @@ const ITEMS := {
 	},
 	"potion_big": {
 		"name": "GRANDE POTION DE SOIN",
-		"desc": "Une grande fiole de sève de chat mousse, épaissie d'écorce lunaire. Restaure 30 PV, sans dépasser le maximum.",
+		"desc": "Une grande fiole de sève de chat mousse, parfumée de fleur d'aurore. Restaure 30 PV, sans dépasser le maximum.",
 		"how": "Table de création (herboriste niveau 20).",
 	},
 	"wood_bullet": {
@@ -4359,6 +4385,39 @@ const HARVEST := [
 		"where": "Hauteurs et montagnes.",
 		"family": "rocher",
 		"zone": "",
+	},
+	{
+		"id": "truffle",
+		"name": "TERRIER À TRUFFES",
+		"item": "truffle",
+		"chance": 0.9,
+		"drop": 0.7,
+		"regrow": 600.0,
+		"where": "Souille des sangliers.",
+		"family": "fleur",
+		"zone": "boar_wallow",
+	},
+	{
+		"id": "moongrass",
+		"name": "TOUFFE D'HERBE DE LUNE",
+		"item": "moongrass",
+		"chance": 0.9,
+		"drop": 0.7,
+		"regrow": 600.0,
+		"where": "Antre du loup.",
+		"family": "fleur",
+		"zone": "wolf_den",
+	},
+	{
+		"id": "knotwood",
+		"name": "SOUCHE TORDUE",
+		"item": "knotwood",
+		"chance": 0.8,
+		"drop": 0.7,
+		"regrow": 720.0,
+		"where": "Bois tordu.",
+		"family": "arbre",
+		"zone": "twisted_wood",
 	},
 ]
 
@@ -11799,6 +11858,18 @@ const JOB_HARVEST := [
 		"item": "quartz",
 		"lv": 60,
 	},
+	{
+		"item": "truffle",
+		"lv": 5,
+	},
+	{
+		"item": "moongrass",
+		"lv": 10,
+	},
+	{
+		"item": "knotwood",
+		"lv": 20,
+	},
 ]
 const JOB_PET := [
 	{
@@ -11853,7 +11924,7 @@ const PETS := {
 	"bunny": {
 		"name": "LAPIN-LUCIOLE",
 		"item": "firefly_fluff",
-		"time": 75.0,
+		"time": 150.0,
 		"rare": "firefly_glow",
 		"rare_chance": 0.004,
 		"speed": 0.01,
@@ -11862,7 +11933,7 @@ const PETS := {
 	"owl": {
 		"name": "HIBOU-BOULE",
 		"item": "dusk_feather",
-		"time": 100.0,
+		"time": 200.0,
 		"rare": "star_feather",
 		"rare_chance": 0.004,
 		"speed": 0.01,
@@ -12075,7 +12146,7 @@ const RECIPES := [
 		"id": "eq_voy_belt",
 		"cost": {
 			"knotted_root": 10,
-			"bark": 6,
+			"truffle": 4,
 		},
 		"qty": 1,
 		"job": "craft",
@@ -12204,7 +12275,7 @@ const RECIPES := [
 		"id": "eq_cha_boots",
 		"cost": {
 			"bark_fang": 8,
-			"moss_leaf": 10,
+			"moongrass": 5,
 			"eq_voy_boots": 1,
 		},
 		"qty": 1,
@@ -12295,7 +12366,7 @@ const RECIPES := [
 		"id": "eq_sylve_ring",
 		"cost": {
 			"ancient_bark": 12,
-			"knotted_root": 10,
+			"knotwood": 8,
 			"eq_ronce_ring": 1,
 		},
 		"qty": 1,
@@ -12479,8 +12550,8 @@ const RECIPES := [
 	{
 		"id": "potion_big",
 		"cost": {
-			"moss_leaf": 15,
-			"bark": 3,
+			"moss_leaf": 4,
+			"flower": 2,
 		},
 		"qty": 1,
 		"job": "herb",

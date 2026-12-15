@@ -103,7 +103,7 @@ EQUIP = [
     ("eq_voy_ring", "ANNEAU DE CUIVRE", "voyageur", "ring", "st_earth", [6, 9, 13, 18, 24], "", None,
      "Un anneau de cuivre martelé serti d'un petit éclat d'ambre.", ("MINERAI DE BRAISE", 8, "RÉSINE D'AMBRE", 2)),
     ("eq_voy_belt", "CEINTURE DE ROUTE", "voyageur", "belt", "st_fire", [8, 12, 17, 23, 30], "", None,
-     "Du cuir épais, des bourses partout : tout ce qu'il faut pour la route.", ("RACINE NOUEUSE", 10, "ÉCORCE LUNAIRE", 6)),
+     "Du cuir épais, des bourses partout : tout ce qu'il faut pour la route.", ("RACINE NOUEUSE", 10, "TRUFFE NOIRE", 4)),
     ("eq_voy_boots", "BOTTES DE MARCHE", "voyageur", "boots", "st_fire", [5, 8, 11, 15, 20], "st_earth", [4, 6, 9, 12, 16],
      "Rapiécées cent fois, et toujours prêtes pour cent lieues de plus.", ("RACINE NOUEUSE", 8, "FEUILLE DE CHAT MOUSSE", 8)),
     ("eq_voy_cape", "CAPE DE VOYAGE", "voyageur", "cape", "st_earth", [8, 12, 17, 23, 30], "st_fire", [8, 12, 17, 23, 30],
@@ -125,7 +125,7 @@ EQUIP = [
     ("eq_cha_belt", "CARTOUCHIÈRE", "chasseur", "belt", "crit_dmg", [20, 30, 42, 56, 72], "", None,
      "Des rangées de balles rougeoyantes et un couteau à dépecer.", ("DÉFENSE ANCESTRALE", 1, "RACINE NOUEUSE", 10)),
     ("eq_cha_boots", "BOTTES DE TRAQUE", "chasseur", "boots", "st_air", [8, 12, 17, 23, 30], "crit", [2, 2.5, 3, 4, 5],
-     "Du feutre gris et de la fourrure : la proie n'entend rien venir.", ("CROC D'ÉCORCE", 8, "FEUILLE DE CHAT MOUSSE", 10)),
+     "Du feutre gris et de la fourrure : la proie n'entend rien venir.", ("CROC D'ÉCORCE", 8, "HERBE DE LUNE", 5)),
     ("eq_cha_cape", "MANTEAU DE PLUMES", "chasseur", "cape", "crit_dmg", [18, 27, 37, 49, 64], "crit", [2, 3, 4, 5, 6],
      "Des plumes noires et pourpres agrafées d'os : la cape des grands chasseurs.", ("DÉFENSE ANCESTRALE", 2, "ŒIL D'AMBRE", 2)),
     # --- panoplie du crépuscule (lapin-luciole, hibou-boule)
@@ -143,7 +143,7 @@ EQUIP = [
     ("eq_sylve_amulet", "CŒUR D'AUBIER", "sylve", "amulet", "hp", [60, 85, 115, 150, 195], "flat_res", [2, 2, 3, 3, 4],
      "Un nœud de bois vivant où bat une sève dorée ; l'écorce se referme sur les blessures.", ("ÉCORCE ANCIENNE", 14, "GRAINE DU PREMIER ARBRE", 1)),
     ("eq_sylve_ring", "ANNEAU DE RACINES", "sylve", "ring", "st_fire", [16, 24, 33, 44, 58], "", None,
-     "De fines racines enroulées en anneau, qui serrent un peu plus quand le danger approche.", ("ÉCORCE ANCIENNE", 12, "RACINE NOUEUSE", 10)),
+     "De fines racines enroulées en anneau, qui serrent un peu plus quand le danger approche.", ("ÉCORCE ANCIENNE", 12, "BOIS NOUEUX", 8)),
     ("eq_sylve_belt", "CEINTURE D'ÉCORCE", "sylve", "belt", "flat_res", [3, 4, 5, 6, 8], "", None,
      "Une large bande d'écorce cendrée, dure comme une armure.", ("BRANCHE CENDRÉE", 16, "", None)),
     ("eq_sylve_boots", "BOTTES-SOUCHES", "sylve", "boots", "hp", [40, 56, 76, 100, 130], "st_fire", [10, 15, 21, 28, 36],
@@ -1023,7 +1023,7 @@ r = params(ws, r, [
     ("Rayon de promenade", 16, "m", "", "bunny.wander_r"),
     ("Chance par zone", 0.3, "%", "Un petit groupe (1 à 2) par zone de 128 m, plaines et berges.", "bunny.chance"),
     ("Jamais à moins de (de la stèle)", 120, "m", "", "bunny.min_dist"),
-    ("Caresse : duvet de luciole", 1, "", "Une caresse par lapin (comme le chat mousse).", "bunny.pet_qty"),
+    ("Caresse : duvet de luciole", 0.5, "", "Une caresse par lapin. Moins de 1 = chance d'en avoir un (0,5 = une fois sur deux) ; le chat mousse donne 1 feuille.", "bunny.pet_qty"),
     ("Caresse : chance d'une lueur de luciole", 0.08, "%", "En plus du duvet (ressource rare).", "bunny.pet_rare"),
 ])
 r = section(ws, r, "Hibou-boule — petit hibou tout rond, plus rare, en lisière de forêt")
@@ -1036,7 +1036,7 @@ r = params(ws, r, [
     ("Rayon de promenade", 10, "m", "", "owl.wander_r"),
     ("Chance par zone", 0.12, "%", "Seul, en lisière de forêt.", "owl.chance"),
     ("Jamais à moins de (de la stèle)", 250, "m", "", "owl.min_dist"),
-    ("Caresse : plume crépuscule", 1, "", "Une caresse par hibou.", "owl.pet_qty"),
+    ("Caresse : plume crépuscule", 0.4, "", "Une caresse par hibou. Moins de 1 = chance d'en avoir une (0,4 = 40 %).", "owl.pet_qty"),
     ("Caresse : chance d'une plume d'étoile", 0.06, "%", "En plus de la plume (ressource rare).", "owl.pet_rare"),
 ])
 ws.cell(row=r, column=1, value="Tués : ils laissent leur butin (onglet Monstres, butin) mais coûtent de la réputation, comme un chat mousse.").font = NOTE
@@ -1441,6 +1441,19 @@ for j_, row_v in enumerate(ZSP):
 r += len(ZSP) + 2
 ws.cell(row=r, column=1, value="Monstres : champignard, wolf (loup-garou), boar (sanglier-racine), sylvan (arbre ancien), imp (diablotin), wraith (spectre des brumes). Les Ronceux restent partout (moins nombreux dans les zones : onglet Monstres).").font = NOTE
 
+r += 3
+r = section(ws, r, "Ambiances visuelles des zones (lues par le jeu, monde ouvert) : zone_mood.gd")
+r = params(ws, r, [
+    ("Fondu : commence à (avant la bordure)", 120, "m", "L'ambiance commence à s'installer à cette distance AVANT d'entrer dans la zone.", "mood.fade_out"),
+    ("Fondu : complet à (dans la zone)", 160, "m", "Ambiance complète à cette profondeur dans la zone (plus on s'enfonce, plus elle est marquée).", "mood.depth_in"),
+    ("Combe des loups : force de la nuit", 1.0, "×", "0 = pas de nuit, 1 = nuit noire (ciel étoilé, lune, lumière bleutée).", "mood.wolf_den.night"),
+    ("Combe des loups : arbres en plus", 2.0, "×", "Forêt très dense de sapins sombres (pas d'érables) : + cette part d'essais d'arbres et de chance de pousser (0 = comme ailleurs ; 2 = ~3 fois plus d'arbres).", "mood.wolf_den.trees"),
+    ("Bois tortueux : épaisseur de la brume", 3.5, "×", "× la densité du brouillard normal (brume verdâtre).", "mood.twisted_wood.fog"),
+    ("Bois tortueux : arbres morts par morceau de 128 m", 6, "arbres", "Arbres morts tordus et sombres (ailleurs : un de temps en temps).", "mood.twisted_wood.dead"),
+    ("Zone aux champignons : arbres retirés", 0.92, "%", "Part des arbres qui disparaissent au cœur de la zone (moins sur les bords).", "mood.mushroom_zone.replace"),
+    ("Zone aux champignons : champignons géants", 0.35, "%", "Part des arbres retirés remplacés par un champignon géant lumineux (3 à 11 m). Le reste : clairière.", "mood.mushroom_zone.giant_share"),
+])
+
 # ================================================================== Coffres
 ws = sheet("Coffres", "COFFRES DE LA FORÊT", "Coffres posés au hasard sur la carte (aventure). On les ouvre avec E / X ; ils reviennent après un long délai.",
            [30, 12, 12, 40, 30, 4, 4, 4, 4, 4, 4, 22])
@@ -1587,6 +1600,9 @@ HARVEST = [
     ("mushroom", "CERCLE DE CHAMPIGNONS", "CHAMPIGNON LUMINESCENT", 0.9, 0.7, 540, "Zone aux champignons.", "fleur", "mushroom_zone"),
     ("berry", "BUISSON À BAIES", "BAIES DE CRÉPUSCULE", 0.50, 0.7, 480, "Lisières et plaines.", "fleur"),
     ("quartz", "ROCHER DE QUARTZ", "QUARTZ LUNAIRE", 0.30, 0.4, 1200, "Hauteurs et montagnes.", "rocher"),
+    ("truffle", "TERRIER À TRUFFES", "TRUFFE NOIRE", 0.9, 0.7, 600, "Souille des sangliers.", "fleur", "boar_wallow"),
+    ("moongrass", "TOUFFE D'HERBE DE LUNE", "HERBE DE LUNE", 0.9, 0.7, 600, "Antre du loup.", "fleur", "wolf_den"),
+    ("knotwood", "SOUCHE TORDUE", "BOIS NOUEUX", 0.8, 0.7, 720, "Bois tordu.", "arbre", "twisted_wood"),
 ]
 for i_, row_v in enumerate(HARVEST):
     rr = r + 1 + i_
@@ -1623,6 +1639,12 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
           "Buisson à baies (lisières et plaines).", "non", "berry"),
          ("QUARTZ LUNAIRE", "Un prisme de quartz laiteux qui capte la lumière de la lune et la rend en reflets bleus.",
           "Rocher de quartz (hauteurs).", "non", "quartz"),
+         ("TRUFFE NOIRE", "Une truffe noire et bosselée qui sent le sous-bois après la pluie. Les sangliers se battent pour elles.",
+          "Terrier à truffes (uniquement dans la souille des sangliers).", "non", "truffle"),
+         ("HERBE DE LUNE", "Une touffe d'herbe argentée aux pointes bleutées ; elle ne pousse que là où les loups hurlent à la lune.",
+          "Touffe d'herbe de lune (uniquement dans l'antre du loup).", "non", "moongrass"),
+         ("BOIS NOUEUX", "Un morceau de bois sombre tordu sur lui-même, veiné de sève violette qui pulse doucement.",
+          "Souche tordue (uniquement dans le bois tordu).", "non", "knotwood"),
          ("POTION DE RÉSURRECTION", "Une fiole ailée de lumière dorée, où flotte une plume de phénix. Activée, elle te relève sur place quand tu tombes, avec un peu de vie.",
           "Pas encore obtenable (menu TEST).", "oui", "potion_revive"),
          ("POTION DE SPHÈRE", "Une fiole ronde où flotte une petite sphère turquoise. À peine bue, la sphère de la stèle t'appelle et tu réapparais devant elle.",
@@ -1646,7 +1668,7 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
           "Pas encore obtenable (menu TEST).", "oui", "potion_reset5"),
          ("POTION DE RÉINITIALISATION VI", "Une fiole au liquide tourbillonnant qui efface ce que ton corps a appris : tous les points de caractéristiques investis te sont rendus. Jusqu'au niveau {reset6}.",
           "Pas encore obtenable (menu TEST).", "oui", "potion_reset6"),
-         ("GRANDE POTION DE SOIN", "Une grande fiole de sève de chat mousse, épaissie d'écorce lunaire. Restaure {grand_soin} PV, sans dépasser le maximum.",
+         ("GRANDE POTION DE SOIN", "Une grande fiole de sève de chat mousse, parfumée de fleur d'aurore. Restaure {grand_soin} PV, sans dépasser le maximum.",
           "Table de création (herboriste niveau 20).", "oui", "potion_big"),
          ("BALLES EN BOIS", "Taillées dans l'écorce lunaire, encore parcourues de sève : elles frappent plus fort que les balles ordinaires. Maintiens R / X pour les choisir.",
           "Création à la sphère (1 écorce lunaire = 10 balles).", "non", "wood_bullet"),
@@ -1746,7 +1768,7 @@ for c_, v in enumerate(["CLÉ DE RONCE", "RONCE", 3, "ÉCORCE LUNAIRE", 2, 1, ""
     put(ws, rr, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
 for c_, v in enumerate(["BALLES EN ARGENT", "MINERAI DE BRAISE", 2, "FLEUR D'AURORE", 1, 10, "quête : sauver les villageois"]):
     put(ws, rr + 1, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5) else None)
-for c_, v in enumerate(["GRANDE POTION DE SOIN", "FEUILLE DE CHAT MOUSSE", 15, "ÉCORCE LUNAIRE", 3, 1, "", "herboriste", 20, 3]):
+for c_, v in enumerate(["GRANDE POTION DE SOIN", "FEUILLE DE CHAT MOUSSE", 4, "FLEUR D'AURORE", 2, 1, "", "herboriste", 20, 3]):
     put(ws, rr + 2, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
 for c_, v in enumerate(["FILET DE CHANVRE", "ÉCORCE LUNAIRE", 2, "FEUILLE DE CHAT MOUSSE", 3, 1, "", "bricoleur", 1, 1]):
     put(ws, rr + 3, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
@@ -1790,7 +1812,8 @@ r = params(ws, r, [
 table_mark(ws, r, "job_harvest")
 header(ws, r, ["Ressource récoltable", "Niveau de déblocage"])
 JOB_HARVEST = [("ÉCORCE LUNAIRE", 1), ("MINERAI DE BRAISE", 10), ("FLEUR D'AURORE", 20), ("RÉSINE D'AMBRE", 30),
-               ("BAIES DE CRÉPUSCULE", 40), ("CHAMPIGNON LUMINESCENT", 50), ("QUARTZ LUNAIRE", 60)]
+               ("BAIES DE CRÉPUSCULE", 40), ("CHAMPIGNON LUMINESCENT", 50), ("QUARTZ LUNAIRE", 60),
+               ("TRUFFE NOIRE", 5), ("HERBE DE LUNE", 10), ("BOIS NOUEUX", 20)]
 for i_, (n_, lv_) in enumerate(JOB_HARVEST):
     put(ws, r + 1 + i_, 1, n_, BLUE)
     put(ws, r + 1 + i_, 2, lv_, BLUE, align=Alignment(horizontal="center"))
@@ -1890,8 +1913,8 @@ header(ws, r, ["Identifiant", "Animal", "Ressource produite", "Temps de producti
 PETS = [("moss", "CHAT MOUSSE", "FEUILLE DE CHAT MOUSSE", 60, "PERLE DE MOUSSE", 0.001, 0.01, 0.00002),
         ("fawn", "FAON LUNAIRE", "VELOURS LUNAIRE", 120, "BOIS DE LUNE", 0.005, 0.01, 0.00005),
         ("bramble", "RONCEUX", "RONCE", 90, "CŒUR DE RONCE", 0.003, 0.01, 0.00003),
-        ("bunny", "LAPIN-LUCIOLE", "DUVET DE LUCIOLE", 75, "LUEUR DE LUCIOLE", 0.004, 0.01, 0.00004),
-        ("owl", "HIBOU-BOULE", "PLUME CRÉPUSCULE", 100, "PLUME D'ÉTOILE", 0.004, 0.01, 0.00004)]
+        ("bunny", "LAPIN-LUCIOLE", "DUVET DE LUCIOLE", 150, "LUEUR DE LUCIOLE", 0.004, 0.01, 0.00004),
+        ("owl", "HIBOU-BOULE", "PLUME CRÉPUSCULE", 200, "PLUME D'ÉTOILE", 0.004, 0.01, 0.00004)]
 for i_, row_v in enumerate(PETS):
     for c_, v in enumerate(row_v):
         put(ws, r + 1 + i_, c_ + 1, v, GREY if c_ == 0 else BLUE, align=Alignment(horizontal="center") if c_ in (3, 5, 6, 7) else None,

@@ -591,7 +591,8 @@ func select(id: String) -> void:
 				d_stats.text = "Niveau : —\nPV : %d" % int(AD.V["%s.hp" % id])
 				var pd: Dictionary = AD.PETS[id]
 				var rb := _lbl(d_drops, 14, Color(0.7, 0.85, 0.75))
-				rb.text = "Caresse : ×%d %s, et %s de chance d'un(e) %s." % [int(AD.V["%s.pet_qty" % id]), String(Items.LIST[pd["item"]]["name"]).to_lower(),
+				var pq := float(AD.V["%s.pet_qty" % id])
+				rb.text = "Caresse : %s %s, et %s de chance d'un(e) %s." % [("×%d" % int(pq)) if pq >= 1.0 else ("%d %% de chance d'un(e)" % int(round(pq * 100))), String(Items.LIST[pd["item"]]["name"]).to_lower(),
 					pct(Prog.drop_rate(float(AD.V["%s.pet_rare" % id]))), String(Items.LIST[pd["rare"]]["name"]).to_lower()]
 				for e in AD.LOOT.get(id, []):
 					_drop_row(e["item"], float(e["chance"]), "×%d par obtention" % int(e["min"]), "s'il est tué (−réputation)")

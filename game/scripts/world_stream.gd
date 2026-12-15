@@ -24,6 +24,7 @@ const HarvestScript = preload("res://scripts/harvest_node.gd")
 const ChestScript = preload("res://scripts/world_chest.gd")
 const Z2Script = preload("res://scripts/creature_z2.gd")
 const Volcanic = preload("res://scripts/volcanic.gd")
+const ZoneMood = preload("res://scripts/zone_mood.gd")   # ambiances : forêt dense (loups), arbres morts, champignons géants
 
 ## ZONE 2 (volcanique) : région à part, loin à l'est de la forêt (on y va par la sphère, pas à pied).
 ## Bornes alignées sur les morceaux de 128 m ; murailles de roche sur les bords ; volcan au nord.
@@ -459,7 +460,16 @@ func _build_chunk(k: Vector2i) -> Node3D:
 	var rock_x: Array = []
 	for i in _rocks.size():
 		rock_x.append([])
-	var tries := int(TREE_TRIES * CHUNK * CHUNK * (1.0 if high else 0.6))
+	# ambiances de zone (zone_mood.gd), au centre du morceau
+	var cc := root.position + Vector3(CHUNK * 0.5, 0, CHUNK * 0.5)
+	var wolf_w := ZoneMood.weight("wolf_den", cc.x, cc.z)
+	var dense := 1.0 + ZoneMood.v("mood.wolf_den.trees", 2.0) * wolf_w   # Combe des loups : forêt plus dense
+	# zone aux champignons : les arbres laissent la place aux champignons géants (poids calculé arbre par arbre)
+	var shroom_zone := ZoneMood.signed_dist("mushroom_zone", cc.x, cc.z) > -(ZoneMood.v("mood.fade_out", 120.0) + CHUNK)
+	var giants: Array = [[], []]       # transformations des champignons géants (2 couleurs)
+	var shroom_cut := ZoneMood.v("mood.mushroom_zone.replace", 0.92)
+	var shroom_share := ZoneMood.v("mood.mushroom_zone.giant_share", 0.35)
+	var tries := int(TREE_TRIES * CHUNK * CHUNK * (1.0 if high else 0.6) * dense)
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
@@ -469,11 +479,20 @@ func _build_chunk(k: Vector2i) -> Node3D:
 		var roll := r.randf()
 		var sc := r.randf_range(0.85, 1.6)
 		var rot := r.randf() * TAU
-		var maple := r.randf() < 0.18
+		var maple := r.randf() < 0.18 * (1.0 - wolf_w)    # Combe des loups : seulement des sapins sombres
 		var variant := r.randi()
+		var swap := r.randf()
 		var wp := root.position + local
-		if not tree_ok(wp, roll):
+		if not tree_ok(wp, roll / dense):
 			continue
+		if shroom_zone:
+			var mw := ZoneMood.weight("mushroom_zone", wp.x, wp.z)
+			if swap < mw * shroom_cut:
+				if swap < mw * shroom_cut * shroom_share and ground_slope(wp.x, wp.z) < 0.6 and ground_y(wp.x, wp.z) > WATER_Y + 0.6:
+					var gs := r.randf_range(3.0, 11.0) * (0.7 + 0.3 * mw)
+					var tilt := Basis(Vector3(1, 0, 0), r.randf_range(-0.08, 0.08)) * Basis(Vector3(0, 0, 1), r.randf_range(-0.08, 0.08))
+					giants[variant % 2].append(Transform3D((tilt * Basis(Vector3.UP, rot)).scaled(Vector3.ONE * gs), Vector3(local.x, ground_y(wp.x, wp.z) - 0.2, local.z)))
+				continue
 		var h := ground_y(wp.x, wp.z)
 		if h < WATER_Y + 0.4 or ground_slope(wp.x, wp.z) > 0.75:
 			continue
@@ -526,6 +545,7 @@ func _build_chunk(k: Vector2i) -> Node3D:
 			mi.rotation.y = r.randf() * TAU
 			mi.scale = Vector3.ONE * r.randf_range(0.8, 1.4)
 			root.add_child(mi)
+	_mood_decor(root, k, body, giants)
 	_spawn_creatures(root, k)
 	_spawn_harvest(root, k)
 	_spawn_chest(root, k)
@@ -677,6 +697,139 @@ func _spawn_zone_monsters(root: Node3D, k: Vector2i, r: RandomNumberGenerator) -
 				break
 
 
+## Décors d'ambiance (zone_mood.gd) : arbres morts tordus et sombres du Bois tortueux, champignons géants
+## lumineux de la zone aux champignons. Nombre × poids de l'ambiance au centre du morceau.
+var _dark_wood: StandardMaterial3D
+var _giant: Node3D
+func _mood_decor(root: Node3D, k: Vector2i, body: StaticBody3D, giants: Array) -> void:
+	var r := _rng(k, 53)
+	var cc := root.position + Vector3(CHUNK * 0.5, 0, CHUNK * 0.5)
+	_giant_mushrooms(root, body, giants)
+	var tw := ZoneMood.weight("twisted_wood", cc.x, cc.z)
+	var n := int(round(ZoneMood.v("mood.twisted_wood.dead", 6) * tw))
+	if n > 0 and _dark_wood == null:
+		_dark_wood = StandardMaterial3D.new()
+		_dark_wood.albedo_color = Color(0.2, 0.17, 0.16)
+		_dark_wood.roughness = 1.0
+		_dark_wood.emission_enabled = true
+		_dark_wood.emission = Color(0.15, 0.3, 0.12)
+		_dark_wood.emission_energy_multiplier = 0.15
+	for i in n:
+		var local := Vector3(r.randf() * CHUNK, 0, r.randf() * CHUNK)
+		var wp := root.position + local
+		var sc := r.randf_range(0.9, 1.8)
+		var rot := r.randf() * TAU
+		if on_path(wp, 1.5) or Pois.blocks(wp) or ground_y(wp.x, wp.z) < WATER_Y + 0.4:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = _dead[r.randi() % _dead.size()]
+		mi.material_override = _dark_wood
+		mi.position = local + Vector3(0, ground_y(wp.x, wp.z) - 0.1, 0)
+		mi.rotation = Vector3(r.randf_range(-0.12, 0.12), rot, r.randf_range(-0.12, 0.12))   # penchés
+		mi.scale = Vector3.ONE * sc
+		mi.visibility_range_end = 260.0
+		root.add_child(mi)
+
+
+## Champignons géants (zone aux champignons, à la place des arbres) : MultiMesh par pièce (pied pâle,
+## lamelles lumineuses, chapeau violet ou turquoise, points lumineux), collision du pied, une lueur pour
+## les deux plus grands du morceau. Hauteur 1 avant mise à l'échelle.
+static var _giant_parts := {}
+func _giant_mushrooms(root: Node3D, body: StaticBody3D, giants: Array) -> void:
+	if _giant_parts.is_empty():
+		var stem := CylinderMesh.new()
+		stem.top_radius = 0.07
+		stem.bottom_radius = 0.12
+		stem.height = 1.0
+		stem.radial_segments = 10
+		var cap := SphereMesh.new()
+		cap.radius = 0.42
+		cap.height = 0.42
+		cap.is_hemisphere = true
+		cap.radial_segments = 20
+		var gills := CylinderMesh.new()
+		gills.top_radius = 0.4
+		gills.bottom_radius = 0.1
+		gills.height = 0.06
+		var dot := SphereMesh.new()
+		dot.radius = 0.035
+		dot.height = 0.05
+		dot.radial_segments = 8
+		dot.rings = 4
+		var stem_m := StandardMaterial3D.new()
+		stem_m.albedo_color = Color(0.86, 0.84, 0.78)
+		stem_m.roughness = 0.8
+		var mats := []
+		for c in [[Color(0.38, 0.12, 0.6), Color(0.85, 0.4, 1.0)], [Color(0.06, 0.32, 0.45), Color(0.4, 1.0, 0.95)]]:
+			var cm := StandardMaterial3D.new()
+			cm.albedo_color = c[0]
+			cm.emission_enabled = true
+			cm.emission = c[0]
+			cm.emission_energy_multiplier = 0.6
+			var gm := StandardMaterial3D.new()
+			gm.albedo_color = c[1]
+			gm.emission_enabled = true
+			gm.emission = c[1]
+			gm.emission_energy_multiplier = 1.8
+			var dm := StandardMaterial3D.new()
+			dm.albedo_color = c[1]
+			dm.emission_enabled = true
+			dm.emission = c[1]
+			dm.emission_energy_multiplier = 4.0
+			mats.append([cm, gm, dm])
+		var dots := []
+		for i in 10:
+			var a := TAU * i / 10.0 + float(i % 3) * 0.4
+			var rd := 0.14 + 0.18 * float((i * 7) % 5) / 4.0
+			var yy := sqrt(maxf(0.0, 0.42 * 0.42 - rd * rd)) * 0.7 + 0.99
+			dots.append(Transform3D(Basis().scaled(Vector3.ONE * (1.0 + 0.6 * float(i % 2))), Vector3(cos(a) * rd, yy, sin(a) * rd)))
+		_giant_parts = {"stem": stem, "cap": cap, "gills": gills, "dot": dot, "stem_m": stem_m, "mats": mats, "dots": dots,
+			"t_stem": Transform3D(Basis(), Vector3(0, 0.5, 0)), "t_gills": Transform3D(Basis(), Vector3(0, 0.98, 0)),
+			"t_cap": Transform3D(Basis().scaled(Vector3(1, 0.7, 1)), Vector3(0, 0.99, 0))}
+	var P := _giant_parts
+	var biggest: Array = []
+	for ci in 2:
+		var xs: Array = giants[ci]
+		if xs.is_empty():
+			continue
+		var st: Array = []
+		var gl: Array = []
+		var cp: Array = []
+		var dt: Array = []
+		for t in xs:
+			st.append(t * P["t_stem"])
+			gl.append(t * P["t_gills"])
+			cp.append(t * P["t_cap"])
+			for d in P["dots"]:
+				dt.append(t * d)
+			var sc: float = (t as Transform3D).basis.get_scale().y
+			var cs := CollisionShape3D.new()
+			var cy := CylinderShape3D.new()
+			cy.radius = 0.11 * sc
+			cy.height = sc
+			cs.shape = cy
+			cs.position = t.origin + Vector3(0, 0.5 * sc, 0)
+			body.add_child(cs)
+			biggest.append([sc, t.origin, (P["mats"][ci][1] as StandardMaterial3D).albedo_color])
+		var m: Array = P["mats"][ci]
+		for part in [[P["stem"], st, P["stem_m"], true], [P["gills"], gl, m[1], false], [P["cap"], cp, m[0], true], [P["dot"], dt, m[2], false]]:
+			var mmi := _multimesh(root, part[0], part[1], part[2], 380.0)
+			if mmi and part[3]:
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# lueur sous le chapeau des deux plus grands (lumières coûteuses : pas plus)
+	biggest.sort_custom(func(a, b): return a[0] > b[0])
+	for i in mini(2, biggest.size()):
+		var l := OmniLight3D.new()
+		l.light_color = biggest[i][2]
+		l.light_energy = 1.2
+		l.omni_range = 1.4 * float(biggest[i][0])
+		l.position = biggest[i][1] + Vector3(0, 0.75 * float(biggest[i][0]), 0)
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 80.0
+		l.distance_fade_length = 20.0
+		root.add_child(l)
+
+
 ## Éléments récoltables (harvest_node.gd) : quelques-uns seulement, au dessin particulier.
 ##  - bouleau lunaire : en forêt, au sec ;  - rocher de braise : pentes et hauteurs ;
 ##  - buisson d'aurore : bords de l'eau et plaines.
@@ -727,6 +880,14 @@ func _spawn_harvest(root: Node3D, k: Vector2i) -> void:
 						sc = -sl * 2.0 - absf(gy - (WATER_Y + 5.0)) * 0.05
 					"quartz":
 						sc = clampf(gy, 0.0, 60.0) * 0.06 + sl
+					"truffle", "moongrass":
+						if sl > 0.4:
+							continue
+						sc = -sl * 2.0 + 0.3 * sin(q.x * 0.04 + 1.0) * cos(q.z * 0.04)
+					"knotwood":
+						if gy < WATER_Y + 1.5 or sl > 0.5:
+							continue
+						sc = -sl + 0.4 * cos(q.x * 0.02) * sin(q.z * 0.023 + 0.6)
 				if sc > bs:
 					bs = sc
 					best = q

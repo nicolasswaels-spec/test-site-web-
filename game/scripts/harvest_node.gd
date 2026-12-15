@@ -9,6 +9,9 @@ extends Node3D
 ##  - champignons      -> champignon luminescent (cercle de champignons bleu nuit piquetés de lumière)
 ##  - buisson à baies  -> baies de crépuscule (buisson de la forêt + grappes violettes)
 ##  - rocher de quartz -> quartz lunaire    (rocher de la forêt + prismes laiteux bleutés)
+##  - terrier à truffes -> truffe noire     (souille des sangliers : butte de terre + truffes)
+##  - herbe de lune    -> herbe de lune     (antre du loup : touffe de brins argentés)
+##  - souche tordue    -> bois noueux       (bois tordu : souche vrillée + nœuds violets luisants)
 ## Les quatre derniers sont construits en code (modèles de nature.gd + formes simples). Ce qui se cueille
 ## (ambre, chapeaux, baies, prismes) disparaît une fois récolté.
 ## Taux d'obtention (AD.HARVEST, « drop ») × CHANCE ; au-delà de 100 % : sûr + chance d'un de plus.
@@ -33,6 +36,10 @@ const KINDS := {
 	"mushroom": {"model": "", "res": "mushroom", "reach": 2.4, "light": Color(0.35, 0.6, 1.0), "verb": "CUEILLIR DES CHAMPIGNONS"},
 	"berry": {"model": "", "res": "berry", "reach": 2.6, "light": Color(0.75, 0.4, 1.0), "verb": "CUEILLIR DES BAIES"},
 	"quartz": {"model": "", "res": "quartz", "reach": 2.9, "light": Color(0.6, 0.8, 1.0), "verb": "EXTRAIRE DU QUARTZ"},
+	# ressources propres à une zone (colonne « Zone » du classeur)
+	"truffle": {"model": "", "res": "truffle", "reach": 2.4, "light": Color(1.0, 0.8, 0.45), "verb": "DÉTERRER DES TRUFFES"},
+	"moongrass": {"model": "", "res": "moongrass", "reach": 2.4, "light": Color(0.7, 0.85, 1.0), "verb": "CUEILLIR L'HERBE DE LUNE"},
+	"knotwood": {"model": "", "res": "knotwood", "reach": 3.0, "light": Color(0.75, 0.4, 1.0), "verb": "TAILLER DU BOIS NOUEUX"},
 }
 
 
@@ -76,13 +83,13 @@ func _ready() -> void:
 			meshes.append(mi)
 			(mi as MeshInstance3D).visibility_range_end = 220.0
 	# collisions (arbre : tronc ; rocher : sa forme ; buisson : on le traverse)
-	if kind in ["bark", "ore", "resin", "quartz"]:
+	if kind in ["bark", "ore", "resin", "quartz", "knotwood"]:
 		var body := StaticBody3D.new()
 		body.collision_layer = 1
 		body.collision_mask = 0
 		add_child(body)
 		var cs := CollisionShape3D.new()
-		if kind == "bark" or kind == "resin":
+		if kind in ["bark", "resin", "knotwood"]:
 			var cap := CylinderShape3D.new()
 			cap.radius = 0.6
 			cap.height = 6.0
@@ -194,7 +201,7 @@ func harvest(by: Node3D) -> void:
 			by.hud.flash_message("Sac plein")
 		else:
 			by.hud.flash_message("Rien cette fois...")
-	var soft := kind in ["flower", "mushroom", "berry"]
+	var soft := kind in ["flower", "mushroom", "berry", "truffle", "moongrass"]
 	Sfx.play_3d("equip" if soft else "hit", global_position, -4.0, 1.5 if soft else 0.9)
 	# petit nuage de particules
 	var burst := CPUParticles3D.new()
@@ -209,7 +216,7 @@ func harvest(by: Node3D) -> void:
 	burst.initial_velocity_max = 3.0
 	burst.gravity = Vector3(0, -4.0, 0)
 	burst.mesh = sparkle.mesh
-	burst.position = Vector3(0, 1.4, 0) if kind in ["bark", "resin"] else Vector3(0, 0.8, 0)
+	burst.position = Vector3(0, 1.4, 0) if kind in ["bark", "resin", "knotwood"] else Vector3(0, 0.8, 0)
 	add_child(burst)
 	get_tree().create_timer(1.5).timeout.connect(burst.queue_free)
 
@@ -360,12 +367,131 @@ func _build_model(k: String, rng: RandomNumberGenerator) -> Node3D:
 				var tilt := Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5))
 				var sc := rng.randf_range(0.6, 1.4)
 				_mesh(pick, prism, q_m, Vector3(cos(a) * rr, top * 0.85 + 0.25 * sc, sin(a) * rr), tilt, Vector3.ONE * sc)
+		"truffle":
+			var earth := StandardMaterial3D.new()
+			earth.albedo_color = Color(0.3, 0.2, 0.13)
+			earth.roughness = 1.0
+			var mound := SphereMesh.new()
+			mound.radius = 0.8
+			mound.height = 0.8
+			mound.is_hemisphere = true
+			_mesh(root, mound, earth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.85))
+			var clod := SphereMesh.new()
+			clod.radius = 0.16
+			clod.height = 0.22
+			for i in 7:
+				var a := rng.randf() * TAU
+				_mesh(root, clod, earth, Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.8, 1.15), Vector3.ZERO, Vector3.ONE * rng.randf_range(0.6, 1.3))
+			var tr_m := StandardMaterial3D.new()
+			tr_m.albedo_color = Color(0.09, 0.07, 0.07)
+			tr_m.roughness = 0.95
+			var spot := _emissive(Color(1.0, 0.78, 0.35), 2.5)
+			var tru := SphereMesh.new()
+			tru.radius = 0.15
+			tru.height = 0.26
+			var spk := SphereMesh.new()
+			spk.radius = 0.02
+			spk.height = 0.03
+			for i in rng.randi_range(4, 6):
+				var a := TAU * i / 5.0 + rng.randf_range(-0.4, 0.4)
+				var rr := rng.randf_range(0.15, 0.6)
+				var pos := Vector3(cos(a) * rr, sqrt(maxf(0.0, 0.64 - rr * rr)) * 0.8 + 0.06, sin(a) * rr * 0.85)
+				var sc := rng.randf_range(1.0, 1.5)
+				var tn := Node3D.new()
+				tn.position = pos
+				pick.add_child(tn)
+				_mesh(tn, tru, tr_m, Vector3.ZERO, Vector3(rng.randf(), rng.randf(), 0), Vector3(1.0, 0.85, 0.95) * sc)
+				for j in 3:
+					var b := rng.randf() * TAU
+					_mesh(tn, spk, spot, Vector3(cos(b) * 0.12, rng.randf_range(0.0, 0.1), sin(b) * 0.12) * sc)
+		"moongrass":
+			var base_m := StandardMaterial3D.new()
+			base_m.albedo_color = Color(0.14, 0.2, 0.16)
+			base_m.roughness = 0.9
+			var tuft := SphereMesh.new()
+			tuft.radius = 0.45
+			tuft.height = 0.16
+			tuft.is_hemisphere = true
+			_mesh(root, tuft, base_m, Vector3.ZERO)
+			var blade_m := _emissive(Color(0.55, 0.66, 0.8), 0.35, 0.35)
+			var tip_m := _emissive(Color(0.45, 0.75, 1.0), 2.5)
+			var blade := CylinderMesh.new()
+			blade.top_radius = 0.004
+			blade.bottom_radius = 0.035
+			blade.height = 1.0
+			blade.radial_segments = 4
+			var tip := SphereMesh.new()
+			tip.radius = 0.035
+			tip.height = 0.07
+			for i in 34:
+				var a := rng.randf() * TAU
+				var rr := rng.randf_range(0.0, 0.42)
+				var h := rng.randf_range(0.6, 1.25) * (1.0 - rr * 0.6)
+				var lean := Vector3(sin(a) * rng.randf_range(0.15, 0.55), 0, -cos(a) * rng.randf_range(0.15, 0.55))
+				var bn := Node3D.new()
+				bn.position = Vector3(cos(a) * rr, 0.05, sin(a) * rr)
+				bn.rotation = Vector3(lean.z, 0, lean.x)
+				pick.add_child(bn)
+				_mesh(bn, blade, blade_m, Vector3(0, h * 0.5, 0), Vector3.ZERO, Vector3(1, h, 1))
+				if i % 3 == 0:
+					_mesh(bn, tip, tip_m, Vector3(0, h, 0))
+		"knotwood":
+			# souche tordue : tronçons empilés qui vrillent, racines, deux moignons de branches
+			var bark_m := StandardMaterial3D.new()
+			bark_m.albedo_color = Color(0.3, 0.21, 0.26)
+			bark_m.roughness = 0.95
+			var knot_m := _emissive(Color(0.62, 0.25, 0.95), 2.2, 0.3)
+			var seg := CylinderMesh.new()
+			seg.radial_segments = 9
+			seg.height = 1.0
+			var knot := SphereMesh.new()
+			knot.radius = 0.13
+			knot.height = 0.22
+			var y := 0.0
+			var off := Vector3.ZERO
+			var tw := rng.randf() * TAU
+			var rads := [0.62, 0.52, 0.45, 0.4, 0.34]
+			for i in rads.size():
+				var hh := rng.randf_range(0.45, 0.6)
+				var rb: float = rads[i]
+				var rt: float = rads[i + 1] if i + 1 < rads.size() else rb * 0.7
+				var cm := seg.duplicate() as CylinderMesh
+				cm.bottom_radius = rb
+				cm.top_radius = rt
+				cm.height = hh
+				var lean := Vector3(cos(tw), 0, sin(tw)) * 0.12
+				_mesh(root, cm, bark_m, off + Vector3(0, y + hh * 0.5, 0), Vector3(lean.z, tw, -lean.x))
+				# nœud luisant à la surface du tronçon
+				var a := tw + PI * 0.6 * i
+				var kr := (rb + rt) * 0.5
+				_mesh(pick, knot, knot_m, off + Vector3(cos(a) * kr * 0.92, y + hh * 0.5, sin(a) * kr * 0.92), Vector3.ZERO, Vector3(1.2, 1.0, 1.2) * rng.randf_range(0.9, 1.4))
+				off += Vector3(cos(tw), 0, sin(tw)) * 0.08
+				y += hh * 0.92
+				tw += rng.randf_range(0.5, 0.9)
+			var root_m := seg.duplicate() as CylinderMesh
+			root_m.top_radius = 0.18
+			root_m.bottom_radius = 0.05
+			root_m.height = 1.1
+			for i in 4:
+				var a := TAU * i / 4.0 + rng.randf_range(-0.4, 0.4)
+				_mesh(root, root_m, bark_m, Vector3(cos(a) * 0.7, 0.12, sin(a) * 0.7), Vector3(sin(a) * 1.25, 0, -cos(a) * 1.25))
+			var br := seg.duplicate() as CylinderMesh
+			br.top_radius = 0.06
+			br.bottom_radius = 0.15
+			br.height = 0.9
+			for i in 2:
+				var a := tw + PI * i + rng.randf_range(-0.5, 0.5)
+				_mesh(root, br, bark_m, off + Vector3(cos(a) * 0.35, y - 0.2 - 0.5 * i, sin(a) * 0.35), Vector3(sin(a) * 0.9, 0, -cos(a) * 0.9))
 	root.add_child(pick)
 	pick_nodes.append(pick)
 	if k == "berry":
 		root.scale = Vector3.ONE * 2.4     # au-dessus des hautes herbes
 	elif k == "quartz":
 		root.scale = Vector3.ONE * 1.3
+	elif k == "knotwood":
+		Nature.glow_halo(pick, Color(0.7, 0.35, 1.0), 1.4, Vector3(0, 1.2, 0))
+	elif k == "moongrass":
+		root.scale = Vector3.ONE * 1.4
 	elif k == "resin":
 		# halo doré autour des coulures, visible de loin
 		Nature.glow_halo(pick, Color(1.0, 0.65, 0.2), 1.6, Vector3(0, 1.5, 0))
