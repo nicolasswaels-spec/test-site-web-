@@ -454,7 +454,7 @@ func _process(delta: float) -> void:
 				if sub == 0 and nets > 0:
 					sub = 1
 					_refresh_text()
-				if sub == 1 and Settings.weapon2 != "" and Items.count(p, Settings.weapon2) > 0:
+				if sub == 1 and p.equipped_net() != "":
 					sub = 2
 					_refresh_text()
 				if sub > 0 and nets <= 0:   # plus de filet sans capture : en refabriquer
@@ -486,7 +486,7 @@ func _process(delta: float) -> void:
 							guide_hint = "Filet fabriqué ! Ferme la table"
 							hl = [ct.craft_back_btn]
 						elif inv != null and inv.visible:
-							guide_hint = "Onglet PERSONNAGE (LB / RB), case ARME 2, puis choisis le filet"
+							guide_hint = "Onglet PERSONNAGE (LB / RB), case ARME 2 (ou ARME 1), puis choisis le filet"
 							var cp = inv.get("char_page")
 							if cp and cp.visible and cp.cur_tab != 0:
 								hl = [cp.tab_equip2]
@@ -498,7 +498,7 @@ func _process(delta: float) -> void:
 						if hud.inventory_panel != null and hud.inventory_panel.visible:
 							guide_hint = "Ferme l'inventaire"
 						elif not p.net_held:
-							guide_hint = "Prends le filet en main : %s" % ("2" if p.kbm else "Y")
+							guide_hint = "Prends le filet en main : %s" % (str(p.net_slot()) if p.kbm else "Y")
 						else:
 							guide_hint = "Lance le filet (tir) sur un chat mousse"
 						_retarget_t -= delta

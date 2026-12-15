@@ -950,7 +950,14 @@ func update_player(p) -> void:
 		if i < 2:
 			var w: int = p.loadout[i]
 			var path: String = ""
-			if w >= 0:
+			if p.explore and i == 0:   # aventure : ce qui est en main (arme ou filet), numéro de l'emplacement
+				w = p.weapon
+				(slots[i].get_child(1) as Label).text = str(p.hand_slot)
+				if p.net_held and ItemsQ.LIST.has(p.held_net):
+					path = ItemsQ.LIST[p.held_net]["icon"]
+			if path != "":
+				pass
+			elif w >= 0:
 				path = WORN_ICON if (p.explore and w == 0 and ResourceLoader.exists(WORN_ICON)) else W_ICONS.get(w, "")
 			if _slot_tex.get(i, "?") != path:
 				_slot_tex[i] = path
@@ -965,10 +972,10 @@ func update_player(p) -> void:
 			if p.weapon == 4:
 				ammo_label.text = "RAYON ∞"
 				info_label.text = "Rayon de glace : ajoute des statuts de glace (1 à 10) ; plus il y en a, plus la cible est lente et vulnérable"
-			elif p.get("net_held"):   # filet (ARME 2) en main
-				var nid: String = Settings.weapon2
+			elif p.get("net_held"):   # filet en main (ARME 1 ou ARME 2)
+				var nid: String = p.held_net
 				ammo_label.text = "FILET ×%d" % (ItemsQ.count(p, nid) if nid != "" else 0)
-				info_label.text = "Clic G / RT : lancer le filet · Y / 1 : reprendre le pistolet"
+				info_label.text = "Clic G / RT : lancer le filet · %s : autre emplacement" % ("1 / 2" if p.kbm else "Y")
 				ammo_icon.visible = false
 			else:
 				var stock: int = p.ammo_stock(p.mag_type) if p.explore else -1

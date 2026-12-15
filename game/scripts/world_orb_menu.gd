@@ -696,7 +696,7 @@ func _refresh_rifle() -> void:
 	var rl := float(AD.V["weapon.rifle.reload"]) * (1.0 - Prog.upgrade_value("r_handling"))
 	var dmg := (float(AD.V["weapon.rifle.damage"]) + Prog.upgrade_value("r_power")) * Prog.damage_mult()
 	rifle_stats.text = "%s%s\nDégâts par balle : %d  ·  Cadence : %.1f tirs / s\nChargeur : %d balles  ·  Rechargement : %.2f s" % [
-		String(AD.V["weapon.rifle.name"]), ("  ·  ÉQUIPÉ (ARME 1)" if owned and Settings.weapon1 == "rifle" else ("  ·  dans l'inventaire" if owned else "  ·  pas encore forgé")),
+		String(AD.V["weapon.rifle.name"]), ("  ·  ÉQUIPÉ" if owned and (Settings.weapon1 == "rifle" or Settings.weapon2 == "rifle") else ("  ·  dans l'inventaire" if owned else "  ·  pas encore forgé")),
 		int(dmg), 1.0 / iv, mag, rl]
 	if owned:
 		_refresh_cards(rifle_cards)
@@ -724,7 +724,7 @@ func craft_rifle() -> bool:
 	for k in AD.RIFLE_CRAFT:
 		Items.add(p, k, -int(AD.RIFLE_CRAFT[k]))
 	Settings.rifle_owned = true
-	Settings.weapon1 = "rifle"
+	p.equip_new_gun("rifle")
 	p.refresh_explore_gun()
 	Sfx.play("coin", 0.0, 0.8)
 	rifle_msg.text = "Fusil d'assaut forgé et équipé en ARME 1 !"
@@ -816,7 +816,7 @@ func _refresh_shock() -> void:
 	var cd := float(AD.V["weapon.shock.cooldown"]) * (1.0 - Prog.upgrade_value("s_reload"))
 	var rg := float(AD.V["weapon.shock.range"]) + Prog.upgrade_value("s_range")
 	shock_stats.text = "%s%s\nDégâts par monstre touché : %d  ·  Portée : %.1f m\nRechargement : %.2f s  ·  Coup critique : %d %%" % [
-		String(AD.V["weapon.shock.name"]), ("  ·  ÉQUIPÉE (ARME 1)" if owned and Settings.weapon1 == "shock" else ("  ·  dans l'inventaire" if owned else "  ·  pas encore forgée")),
+		String(AD.V["weapon.shock.name"]), ("  ·  ÉQUIPÉE" if owned and (Settings.weapon1 == "shock" or Settings.weapon2 == "shock") else ("  ·  dans l'inventaire" if owned else "  ·  pas encore forgée")),
 		int(dmg), rg, cd, int(round(float(AD.V["weapon.shock.crit"]) * 100.0))]
 	if owned:
 		_refresh_cards(shock_cards)
@@ -844,7 +844,7 @@ func craft_shock() -> bool:
 	for k in AD.SHOCK_CRAFT:
 		Items.add(p, k, -int(AD.SHOCK_CRAFT[k]))
 	Settings.shock_owned = true
-	Settings.weapon1 = "shock"
+	p.equip_new_gun("shock")
 	EQ.on_shock_crafted()
 	p.refresh_explore_gun()
 	Sfx.play("coin", 0.0, 0.8)

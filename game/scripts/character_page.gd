@@ -34,7 +34,9 @@ var p
 var pending := {}          # élément -> points ajoutés en attente
 var slot_info: Label
 var slot_btns := {}
-var pick_row: HBoxContainer
+var pick_row: GridContainer
+const WICON := {"pistol": "res://assets/ui/w_pistol_worn.png", "rifle": "res://assets/ui/w_rifle.png", "shock": "res://assets/ui/w_shock.png"}
+const PICK_W := 246   # largeur fixe des boutons de choix (2 par ligne, défilement vertical)
 var cur_slot := ""
 var cur_slot_name := ""
 var slot_icons := {}       # case -> TextureRect de l'objet
@@ -171,9 +173,16 @@ func _init() -> void:
 	set_l = _lbl(pv, 14, Color(1.0, 0.85, 0.5))
 	slot_info = _lbl(pv, 15, Color(0.8, 0.85, 0.9))
 	slot_info.text = "Choisis une case pour voir ce qu'on peut y équiper."
-	pick_row = HBoxContainer.new()
-	pick_row.add_theme_constant_override("separation", 8)
-	pv.add_child(pick_row)
+	var psc := ScrollContainer.new()   # choix : grille de 2 colonnes qui défile (beaucoup d'animaux / filets)
+	psc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	psc.custom_minimum_size = Vector2(0, 104)
+	psc.follow_focus = true
+	pv.add_child(psc)
+	pick_row = GridContainer.new()
+	pick_row.columns = 2
+	pick_row.add_theme_constant_override("h_separation", 8)
+	pick_row.add_theme_constant_override("v_separation", 6)
+	psc.add_child(pick_row)
 	# ---------------------------------------------------------------- inventaire des équipements (à droite)
 	eq_right = _panel()
 	eq_right.custom_minimum_size = Vector2(640, 0)
@@ -344,17 +353,16 @@ func focus_first() -> void:
 
 ## Objets possibles pour une case : [id, nom, icône]. ARME 1 : le pistolet usé ; sinon, les équipements possédés.
 func _choices(id: String) -> Array:
-	if id == "weapon1":   # pistolet usé ; fusil d'assaut une fois forgé (sphère de la braise, zone 2)
-		var w1: Array = [["pistol", "PISTOLET USÉ", "res://assets/ui/w_pistol_worn.png"]]
-		if Settings.rifle_owned:
-			w1.append(["rifle", String(AD.V["weapon.rifle.name"]), "res://assets/ui/w_rifle.png"])
-		if Settings.shock_owned:   # onde de choc (sphère des échos)
-			w1.append(["shock", String(AD.V["weapon.shock.name"]), "res://assets/ui/w_shock.png"])
-		return w1
 	var out: Array = []
-	if id == "weapon2":   # filets de capture
+	if id == "weapon1" or id == "weapon2":   # n'importe quelle arme possédée ou n'importe quel filet
+		var cur: String = Settings.weapon1 if id == "weapon1" else Settings.weapon2
+		out.append(["pistol", "PISTOLET USÉ", "res://assets/ui/w_pistol_worn.png"])
+		if Settings.rifle_owned:
+			out.append(["rifle", String(AD.V["weapon.rifle.name"]), "res://assets/ui/w_rifle.png"])
+		if Settings.shock_owned:   # onde de choc (sphère des échos)
+			out.append(["shock", String(AD.V["weapon.shock.name"]), "res://assets/ui/w_shock.png"])
 		for iid in Items.LIST:
-			if Items.LIST[iid].get("net", false) and (Items.count(p, iid) > 0 or Settings.weapon2 == iid):
+			if Items.LIST[iid].get("net", false) and (Items.count(p, iid) > 0 or cur == iid):
 				out.append([iid, "%s ×%d" % [Items.LIST[iid]["name"], Items.count(p, iid)], Items.LIST[iid]["icon"]])
 		return out
 	if id == "pet":   # animaux capturés (hors enclos)
@@ -421,7 +429,8 @@ func _slot(id: String, sname: String) -> void:
 		b.icon = load(o[2])
 		b.expand_icon = false
 		b.add_theme_constant_override("icon_max_width", 34)
-		b.custom_minimum_size = Vector2(0, 46)
+		b.custom_minimum_size = Vector2(PICK_W, 46)
+		b.clip_text = true
 		b.add_theme_font_size_override("font_size", 14)
 		b.tooltip_text = _item_tip(iid)
 		if iid == "":
@@ -440,52 +449,64 @@ func _slot(id: String, sname: String) -> void:
 		slot_info.text += "  (re-choisir l'objet porté le retire)"
 
 
-## ARME 2 (filet de capture) et COMPAGNON (animal capturé) : choix dans la rangée sous le héros.
-func _special_slot(id: String, sname: String) -> void:
+## ARME 1 / ARME 2 (arme ou filet, au choix dans chacune) et COMPAGNON : grille sous le héros.
+func _special_slot(id: String, sname: String, focus_key := "") -> void:
 	cur_slot = id
 	cur_slot_name = sname
 	for k in slot_btns:
 		(slot_btns[k] as Control).modulate = Color(1.3, 1.25, 1.0) if k == id else Color.WHITE
 	for c in pick_row.get_children():
+		pick_row.remove_child(c)
 		c.queue_free()
 	var ch := _choices(id)
-	if id == "weapon1":
-		slot_info.text = "ARME 1 : choisis l'arme en main." + ("" if Settings.rifle_owned else "  (Fusil d'assaut : à forger à la sphère de la braise, zone 2.)") \
-			+ ("" if Settings.shock_owned else "  (Onde de choc : quête « Le chant des sphères », niveau 10.)")
-	elif ch.is_empty():
-		slot_info.text = ("ARME 2 : aucun filet. Fabrique-en à la table de création (BRICOLEUR), près de la sphère." if id == "weapon2"
-			else "COMPAGNON : aucun animal disponible. Capture-en au filet (ARME 2) ; ceux de l'enclos n'y sont pas proposés.")
+	var weap: bool = id == "weapon1" or id == "weapon2"
+	if ch.is_empty():
+		slot_info.text = "COMPAGNON : aucun animal disponible. Capture-en au filet ; ceux de l'enclos n'y sont pas proposés."
 		return
-	if id != "weapon1":
-		slot_info.text = ("ARME 2 : le filet se prend en main avec Y / 2 et se lance avec le tir." if id == "weapon2"
-			else "COMPAGNON : il te suit partout (ni PV, ni attaquable), gagne autant d'expérience que toi et te donne son bonus.") + "  (re-choisir le retire)"
+	if weap:
+		slot_info.text = "%s : une arme ou un filet, au choix (2 armes, 2 filets…). En jeu : %s. Re-choisir vide la case." % [sname, "1 / 2" if p and p.kbm else "Y"]
+	else:
+		slot_info.text = "COMPAGNON (%d animaux) : il te suit, gagne ton expérience et donne son bonus. Re-choisir le retire." % ch.size()
+	var other_id := "weapon2" if id == "weapon1" else "weapon1"
+	var focus_b: Button = null
 	for o in ch:
 		var key: String = o[0]
-		var worn: bool = (Settings.weapon1 == key) if id == "weapon1" else ((Settings.weapon2 == key) if id == "weapon2" else (str(Settings.companion) == key))
+		var worn: bool = (Settings.get(id) == key) if weap else (str(Settings.companion) == key)
 		var b := Button.new()
-		b.text = " %s%s" % [o[1], "  ✓" if worn else ""]
+		var other: bool = weap and Settings.get(other_id) == key
+		b.text = " %s%s" % [o[1], "  ✓" if worn else ("  (ARME %s)" % ("2" if id == "weapon1" else "1") if other else "")]
+		b.tooltip_text = String(o[1])
 		b.icon = load(o[2])
 		b.expand_icon = false
 		b.add_theme_constant_override("icon_max_width", 34)
-		b.custom_minimum_size = Vector2(0, 46)
-		b.add_theme_font_size_override("font_size", 14)
+		b.custom_minimum_size = Vector2(PICK_W, 46)
+		b.clip_text = true
+		b.add_theme_font_size_override("font_size", 13)
+		if worn:
+			b.modulate = Color(1.15, 1.1, 0.85)
 		b.pressed.connect(func():
-			if id == "weapon1":
-				Settings.weapon1 = key
+			if weap:
+				var mine: String = Settings.get(id)
+				if mine == key:
+					Settings.set(id, "")   # re-choisir : vide l'emplacement
+				else:
+					if Settings.get(other_id) == key:   # déjà dans l'autre : on échange
+						Settings.set(other_id, mine)
+					Settings.set(id, key)
 				if p and p.has_method("refresh_explore_gun"):
 					p.refresh_explore_gun()
-			elif id == "weapon2":
-				Settings.weapon2 = "" if Settings.weapon2 == key else key
-				if p and Settings.weapon2 == "" and p.has_method("hold_net"):
-					p.hold_net(false)
 			else:
 				Pets.set_companion(-1 if str(Settings.companion) == key else int(key))
 				if p:
 					p.hp = minf(p.hp, p.max_hp())
 			Sfx.play("equip", -4.0, 1.2)
 			refresh()
-			_special_slot(id, sname))
+			_special_slot(id, sname, key))
 		pick_row.add_child(b)
+		if key == focus_key:
+			focus_b = b
+	if focus_b:
+		focus_b.call_deferred("grab_focus")
 
 
 ## Emplacement rapide : choisir la potion qu'on boit en jeu sans ouvrir l'inventaire.
@@ -508,7 +529,8 @@ func _quick_slot(sname: String) -> void:
 		b.icon = load(o[2])
 		b.expand_icon = false
 		b.add_theme_constant_override("icon_max_width", 34)
-		b.custom_minimum_size = Vector2(0, 46)
+		b.custom_minimum_size = Vector2(PICK_W, 46)
+		b.clip_text = true
 		b.add_theme_font_size_override("font_size", 14)
 		b.pressed.connect(func():
 			Settings.quick_slot = "" if Settings.quick_slot == iid else iid
@@ -545,17 +567,20 @@ func _refresh_equipment() -> void:
 				qi.modulate = Color(1, 1, 1, 0.22)
 				(slot_lv[sid] as Label).text = ""
 			continue
-		if sid == "weapon2":   # filet de capture (Settings.weapon2) : icône et nombre
+		if sid == "weapon1" or sid == "weapon2":   # arme ou filet (×N) ; vide : silhouette
 			var wi: TextureRect = slot_icons[sid]
-			var w2: String = Settings.weapon2
-			if w2 != "" and Items.LIST.has(w2):
-				wi.texture = load(Items.LIST[w2]["icon"])
-				wi.modulate = Color.WHITE if Items.count(p, w2) > 0 else Color(1, 1, 1, 0.45)
-				(slot_lv[sid] as Label).text = "×%d" % Items.count(p, w2)
+			var wk: String = Settings.get(sid)
+			(slot_lv[sid] as Label).text = ""
+			wi.modulate = Color.WHITE
+			if WICON.has(wk) and (wk != "rifle" or Settings.rifle_owned) and (wk != "shock" or Settings.shock_owned):
+				wi.texture = load(WICON[wk])
+			elif wk != "" and Items.LIST.has(wk):
+				wi.texture = load(Items.LIST[wk]["icon"])
+				wi.modulate = Color.WHITE if Items.count(p, wk) > 0 else Color(1, 1, 1, 0.45)
+				(slot_lv[sid] as Label).text = "×%d" % Items.count(p, wk)
 			else:
 				wi.texture = load(DIR + "slot_weapon2.png")
-				wi.modulate = Color(1, 1, 1, 0.55)
-				(slot_lv[sid] as Label).text = ""
+				wi.modulate = Color(1, 1, 1, 0.4)
 			continue
 		if sid == "pet":   # compagnon (pets.gd)
 			var pi: TextureRect = slot_icons[sid]
@@ -568,14 +593,6 @@ func _refresh_equipment() -> void:
 				pi.texture = load(Pets.icon("moss"))
 				pi.modulate = Color(1, 1, 1, 0.22)
 				(slot_lv[sid] as Label).text = ""
-			continue
-		if sid == "weapon1":   # pistolet usé ou fusil d'assaut (Settings.weapon1)
-			var w1i := "res://assets/ui/w_pistol_worn.png"
-			if Settings.weapon1 == "rifle" and Settings.rifle_owned:
-				w1i = "res://assets/ui/w_rifle.png"
-			elif Settings.weapon1 == "shock" and Settings.shock_owned:
-				w1i = "res://assets/ui/w_shock.png"
-			(slot_icons[sid] as TextureRect).texture = load(w1i)
 			continue
 		var ic: TextureRect = slot_icons[sid]
 		var iid := Equip.equipped(sid)
@@ -955,8 +972,9 @@ func _fill_totals() -> void:
 	_tot_line("PV MAXIMUM", stat_color("hp"), _n(hp_base + hp_lv + hp_pts + hp_eq[0] + hp_eq[1] + hp_pet),
 		[["base", _n(hp_base)], ["niveau", "+" + _n(hp_lv)], ["VITALITÉ", "+" + _n(hp_pts)], ["objets", "+" + _n(hp_eq[0])], ["panoplies", "+" + _n(hp_eq[1])], ["compagnon", "+" + _n(hp_pet)]])
 	# --- attaque
-	var rf: bool = Settings.weapon1 == "rifle" and Settings.rifle_owned   # ARME 1 : fusil d'assaut ou pistolet usé
-	var sk: bool = Settings.weapon1 == "shock" and Settings.shock_owned  # ARME 1 : onde de choc (sphère des échos)
+	var gk: String = stat_gun_key()
+	var rf: bool = gk == "rifle"   # ARME 1 : fusil d'assaut ou pistolet usé
+	var sk: bool = gk == "shock"  # ARME 1 : onde de choc (sphère des échos)
 	var wk := "rifle" if rf else "pistol"
 	var pre := "r_" if rf else ""
 	if sk:
@@ -1389,3 +1407,12 @@ static func _num(key: String, v: float) -> String:
 func _focus_safe(c: Control) -> void:
 	if is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
 		c.grab_focus()
+
+
+## Caractéristiques : arme à feu affichée = celle de l'emplacement en main, sinon de l'autre (pistolet par défaut).
+func stat_gun_key() -> String:
+	var hs: int = int(p.get("hand_slot")) if p and p.get("hand_slot") != null else 1
+	for k in ([Settings.weapon1, Settings.weapon2] if hs == 1 else [Settings.weapon2, Settings.weapon1]):
+		if k == "pistol" or (k == "rifle" and Settings.rifle_owned) or (k == "shock" and Settings.shock_owned):
+			return k
+	return "pistol"

@@ -117,7 +117,9 @@ var fire_cd := 0.0
 var swing_cd := 0.0
 var build_cd := 0.0
 var aiming := false
-var net_held := false      # aventure : filet de capture en main (ARME 2, Settings.weapon2)
+var net_held := false      # aventure : filet de capture en main (dans ARME 1 ou ARME 2)
+var held_net := ""         # aventure : id du filet en main
+var hand_slot := 1         # aventure : emplacement en main (1 = ARME 1, 2 = ARME 2)
 var net_cd := 0.0
 var net_view: Node3D = null
 var recoil := 0.0
@@ -815,26 +817,27 @@ func _explore_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(a("quick_use")) and not dead:
 		quick_use()
-	elif event.is_action_pressed(a("weapon_2")) and not dead:
-		hold_net(true)
 	elif event.is_action_pressed(a("weapon_1")) and not dead:
-		hold_net(false)
+		_apply_hand(1)
+	elif event.is_action_pressed(a("weapon_2")) and not dead:
+		_apply_hand(2)
 	elif (event.is_action_pressed(a("weapon_swap")) or event.is_action_pressed(a("weapon_next")) \
 			or event.is_action_pressed(a("weapon_prev"))) and not dead:
-		hold_net(not net_held)   # Y / LB / RB : pistolet <-> filet
+		_apply_hand(3 - hand_slot)   # Y / LB / RB : ARME 1 <-> ARME 2
 	elif event.is_action_pressed(a("sprint_toggle")):
 		sprint_toggle = true
 
 
-## Filet de capture en main (ARME 2) ou retour au pistolet. Sans filet équipé (ou plus aucun) : message.
-func hold_net(on: bool) -> void:
-	if on == net_held:
+## Filet de capture en main (nid : id du filet, sinon le premier équipé) ou retour à l'arme.
+func hold_net(on: bool, nid := "") -> void:
+	if on and nid == "":
+		nid = equipped_net()
+	if on == net_held and (not on or nid == held_net):
 		return
 	if on:
-		var nid: String = Settings.weapon2
 		if nid == "" or Items.count(self, nid) <= 0:
 			if hud:
-				hud.flash_message("Aucun filet en ARME 2 (inventaire, PERSONNAGE ; filets : table de création)" if nid == "" else "Plus de %s" % String(Items.LIST[nid]["name"]).to_lower())
+				hud.flash_message("Aucun filet équipé (inventaire, PERSONNAGE ; filets : table de création)" if nid == "" else "Plus de %s" % String(Items.LIST[nid]["name"]).to_lower())
 			return
 		if net_view:
 			net_view.queue_free()
@@ -848,18 +851,80 @@ func hold_net(on: bool) -> void:
 		net_view.queue_free()
 		net_view = null
 	net_held = on
+	held_net = nid if on else ""
 	if gun_data.has(weapon):
 		gun_data[weapon]["node"].visible = not on
 	Sfx.play("equip", -8.0, 1.3 if on else 1.0)
 	if hud and on:
-		hud.flash_message("%s ×%d en main : tir pour le lancer · Y / 1 : arme 1" % [Items.LIST[Settings.weapon2]["name"], Items.count(self, Settings.weapon2)])
+		hud.flash_message("%s ×%d en main : tir pour le lancer" % [Items.LIST[nid]["name"], Items.count(self, nid)])
+
+
+## Aventure : clé de l'emplacement 1 ou 2 (arme : pistol / rifle / shock, ou id de filet ; "" : vide).
+func slot_key(s: int) -> String:
+	return Settings.weapon1 if s == 1 else Settings.weapon2
+
+
+## Arme correspondant à une clé d'emplacement (-1 : filet, vide ou arme pas encore créée).
+func gun_for(key: String) -> int:
+	match key:
+		"pistol": return W.PISTOL
+		"rifle": return W.RIFLE if Settings.rifle_owned else -1
+		"shock": return W.SHOCK if Settings.shock_owned else -1
+	return -1
+
+
+func is_net_key(key: String) -> bool:
+	return key != "" and Items.LIST.has(key) and bool(Items.LIST[key].get("net", false))
+
+
+## Premier filet équipé (ARME 1 puis ARME 2) dont il reste au moins un exemplaire ; "" sinon.
+func equipped_net() -> String:
+	var s := net_slot()
+	return slot_key(s) if s > 0 else ""
+
+
+## Emplacement (1 ou 2) qui contient un filet utilisable, 0 sinon.
+func net_slot() -> int:
+	for s in [1, 2]:
+		var k := slot_key(s)
+		if is_net_key(k) and Items.count(self, k) > 0:
+			return s
+	return 0
+
+
+## Met en main l'emplacement s (1 / 2) : arme (chargeur conservé) ou filet. quiet : sans message d'erreur.
+func _apply_hand(s: int, quiet := false) -> bool:
+	if not explore:
+		return false
+	var k := slot_key(s)
+	var g := gun_for(k)
+	if g >= 0:
+		hand_slot = s
+		if net_held:
+			hold_net(false)
+		_select_weapon(g, weapon != g)
+		return true
+	if is_net_key(k):
+		if Items.count(self, k) <= 0:
+			if hud and not quiet:
+				hud.flash_message("Plus de %s (ARME %d)" % [String(Items.LIST[k]["name"]).to_lower(), s])
+			return false
+		hand_slot = s
+		var g2 := explore_gun()
+		if weapon != g2:
+			_select_weapon(g2, true)
+		hold_net(true, k)
+		return true
+	if hud and not quiet:
+		hud.flash_message("ARME %d vide (inventaire, PERSONNAGE)" % s)
+	return false
 
 
 ## Lance le filet en main (consommé) : en cloche, vers le viseur (nets.gd).
 func throw_net() -> void:
-	var nid: String = Settings.weapon2
+	var nid: String = held_net
 	if nid == "" or Items.count(self, nid) <= 0:
-		hold_net(false)
+		_net_empty()
 		return
 	var Pets = load("res://scripts/pets.gd")
 	if Pets.full():
@@ -878,9 +943,20 @@ func throw_net() -> void:
 	n.global_position = cam.global_position + dir * 0.8 + Vector3(0, -0.2, 0)
 	Sfx.play("equip", -4.0, 0.7)
 	if Items.count(self, nid) <= 0:
-		hold_net(false)
+		_net_empty()
+
+
+## Plus de filet en main : l'autre emplacement (arme ou filet) s'il sert, sinon pistolet de secours.
+func _net_empty() -> void:
+	hold_net(false)
+	if not _apply_hand(3 - hand_slot, true):
+		var g := explore_gun()
+		if weapon != g:
+			_select_weapon(g, true)
+		elif gun_data.has(weapon):
+			gun_data[weapon]["node"].visible = true
 		if hud:
-			hud.flash_message("Plus de filet : retour à l'arme 1")
+			hud.flash_message("Plus de filet")
 
 
 ## Passe le joueur en exploration : pistolet usé (cristal éteint), rien d'autre en main.
@@ -905,16 +981,27 @@ func rekindle_pistol() -> void:
 	(gd["glow"] as OmniLight3D).light_color = Color(0.2, 0.9, 0.8)
 
 
-## Aventure : ARME 1 équipée (Settings.weapon1). Le fusil d'assaut seulement une fois créé
-## (sphère de la braise, zone 2 : Settings.rifle_owned).
+## Aventure : arme tout juste créée (fusil, onde de choc) mise en ARME 1 et en main ; l'ancien contenu
+## d'ARME 1 passe en ARME 2 si celle-ci est vide. Appeler refresh_explore_gun() ensuite.
+func equip_new_gun(key: String) -> void:
+	if Settings.weapon1 != key and Settings.weapon2 != key:
+		if Settings.weapon2 == "":
+			Settings.weapon2 = Settings.weapon1
+		Settings.weapon1 = key
+	hand_slot = 1 if Settings.weapon1 == key else 2
+
+
+## Aventure : arme à feu en main = celle de l'emplacement en main, sinon celle de l'autre emplacement
+## (gardée sous le filet), sinon le pistolet de secours (aucune arme équipée).
 func explore_gun() -> int:
-	if Settings.weapon1 == "shock" and Settings.shock_owned:   # onde de choc (sphère des échos)
-		return W.SHOCK
-	return W.RIFLE if Settings.weapon1 == "rifle" and Settings.rifle_owned else W.PISTOL
+	var g := gun_for(slot_key(hand_slot))
+	if g < 0:
+		g = gun_for(slot_key(3 - hand_slot))
+	return g if g >= 0 else W.PISTOL
 
 
-## Aventure : met en main l'ARME 1 choisie (chargeur plein). Appelé au passage en exploration,
-## au chargement d'une sauvegarde, à la création du fusil et au changement d'ARME 1 (inventaire).
+## Aventure : remet en main les emplacements ARME 1 / ARME 2 (chargeurs pleins). Appelé au passage en
+## exploration, au chargement, à la création d'une arme et à tout changement d'emplacement (inventaire).
 func refresh_explore_gun() -> void:
 	if not explore:
 		return
@@ -922,11 +1009,17 @@ func refresh_explore_gun() -> void:
 		hold_net(false)
 	has_rifle = Settings.rifle_owned
 	has_shock = Settings.shock_owned
-	var w := explore_gun()
-	loadout = [w, -1]
-	mags[w] = gun_mag(w)
-	_select_weapon(w, true)
-	ammo = gun_mag(w)
+	var g1 := gun_for(Settings.weapon1)
+	var g2 := gun_for(Settings.weapon2)
+	loadout = [g1, g2] if (g1 >= 0 or g2 >= 0) else [W.PISTOL, -1]
+	for w in loadout:
+		if w >= 0:
+			mags[w] = gun_mag(w)
+	if not _apply_hand(hand_slot, true) and not _apply_hand(3 - hand_slot, true):
+		hand_slot = 1
+		_select_weapon(W.PISTOL, true)   # aucun emplacement utilisable : pistolet de secours
+	if _is_gun(weapon):
+		ammo = gun_mag(weapon)
 
 
 func _pick_piece(p: int) -> void:
