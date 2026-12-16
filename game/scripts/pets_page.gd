@@ -3,6 +3,7 @@ extends HBoxContainer
 ## expérience ; ÉQUIPER EN COMPAGNON (il gagne l'expérience du joueur et donne son bonus) ; RELÂCHER
 ## (confirmation). Les animaux de l'enclos sont marqués (à retirer de l'enclos, près de la sphère).
 
+const TextEntry = preload("res://scripts/text_entry.gd")
 const AD = preload("res://scripts/adventure_data.gd")
 const UI = preload("res://scripts/ui.gd")
 const Pets = preload("res://scripts/pets.gd")
@@ -81,13 +82,18 @@ func _init() -> void:
 	d_name_edit.max_length = Pets.NAME_MAX
 	d_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	d_name_edit.custom_minimum_size = Vector2(0, 44)
-	d_name_edit.focus_mode = Control.FOCUS_CLICK   # la manette passe par AU HASARD
+	d_name_edit.focus_mode = Control.FOCUS_NONE   # affichage : on renomme avec RENOMMER (clavier ou clavier à l'écran)
+	d_name_edit.editable = false
 	d_name_edit.add_theme_font_size_override("font_size", 18)
-	d_name_edit.text_changed.connect(func(t): _set_name(t, false))
-	d_name_edit.text_submitted.connect(func(t):
-		_set_name(t, true)
-		d_name_edit.release_focus())
+	d_name_edit.gui_input.connect(func(ev):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			_rename())
 	d_name_row.add_child(d_name_edit)
+	var ren := Button.new()
+	ren.text = "RENOMMER"
+	ren.custom_minimum_size = Vector2(150, 44)
+	ren.pressed.connect(_rename)
+	d_name_row.add_child(ren)
 	var rnd := Button.new()
 	rnd.text = "AU HASARD"
 	rnd.theme_type_variation = "SecondaryButton"
@@ -214,6 +220,25 @@ func _detail() -> void:
 	var is_comp := Settings.companion == sel
 	d_comp.text = "RETIRER LE COMPAGNON" if is_comp else "ÉQUIPER EN COMPAGNON"
 	d_comp.disabled = Pets.in_pen(sel)
+
+
+## Nom propre : saisie au clavier ou au clavier à l'écran (manette), « au hasard » possible (Y).
+func _rename() -> void:
+	var pt := Pets.get_pet(sel)
+	if pt.is_empty():
+		return
+	var back := get_viewport().gui_get_focus_owner()
+	var id := sel
+	TextEntry.open(self, "NOM DE L'ANIMAL", String(pt.get("name", "")), Pets.NAME_MAX, func(t: String):
+		if Pets.get_pet(id).is_empty():
+			return
+		sel = id
+		d_name_edit.text = t
+		_set_name(t, true)
+		if is_instance_valid(back) and back.is_visible_in_tree():
+			back.grab_focus(), func():
+			if is_instance_valid(back) and back.is_visible_in_tree():
+				back.grab_focus(), func(): return Pets.random_name(String(Pets.get_pet(id).get("name", ""))))
 
 
 func _set_name(t: String, sound: bool) -> void:

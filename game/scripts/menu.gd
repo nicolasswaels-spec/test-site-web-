@@ -6,6 +6,7 @@ extends Control
 
 const UI = preload("res://scripts/ui.gd")
 const SaveGame = preload("res://scripts/save_game.gd")
+const TextEntry = preload("res://scripts/text_entry.gd")
 const KEYART := "res://assets/ui/menu_art.jpg"        # illustration OpenArt : le voyageur avachi près de la sphère
 const HERO_EYES := "res://assets/ui/menu_eyes.png"     # lueur des yeux (calque additif, même cadrage)
 const VIDEO := "res://assets/ui/menu_loop.ogv"         # la même scène animée (vidéo OpenArt, 8 s en boucle)
@@ -52,6 +53,16 @@ var fade: ColorRect
 var buttons: Array[Button] = []
 var commands_panel: Control
 var first_button: Button
+var saves_panel: Control       # écran des 3 emplacements de sauvegarde
+var saves_list: VBoxContainer
+var saves_msg: Label
+var saves_delete_mode := false  # les 3 sont pris : choisir celle à effacer pour une nouvelle aventure
+var saves_changed := false
+var confirm_panel: Control
+var confirm_text: Label
+var confirm_yes: Button
+var confirm_cb: Callable
+var confirm_back: Control       # bouton à refocaliser à la fermeture
 
 
 func _ready() -> void:
@@ -267,91 +278,15 @@ func _build_ui() -> void:
 	gap.custom_minimum_size = Vector2(0, 18)
 	col.add_child(gap)
 
-	if SaveGame.exists():
-		first_button = _menu_button(col, "CONTINUER L'AVENTURE", true, func():
-			Settings.world_mode = true
-			Settings.load_save = true
-			_on_start())
-		_menu_button(col, "NOUVELLE AVENTURE", false, func():
-			Settings.world_mode = true
-			Settings.load_save = false
-			Settings.reputation = 0
-			Settings.xp = 0
-			Settings.moss_kills = 0
-			Settings.rep_rank = 0
-			Settings.rep_reserve = 0
-			Settings.bramble_kills = 0
-			Settings.challenges = {}
-			Settings.counters = {}
-			Settings.unlocks = {}
-			Settings.stat_points = {}
-			Settings.weapon_upg = {}
-			Settings.quests_done = {}
-			Settings.equipped = {}
-			Settings.equip_prog = {}
-			Settings.equip_spares = {}
-			Settings.side_quests = {}
-			Settings.zone2_unlocked = false
-			Settings.quest_track = {}
-			Settings.quest_guide = ""
-			Settings.map_filters = {}
-			Settings.dungeon_run = {}
-			Settings.dungeon_runs = {}
-			Settings.quick_slot = ""
-			Settings.jobs = {}
-			Settings.pets = []
-			Settings.pet_next = 1
-			Settings.pistol_flame = false
-			Settings.companion = -1
-			Settings.pen = []
-			Settings.pen_chest = {}
-			Settings.weapon2 = ""
-			Settings.rifle_owned = false
-			Settings.shock_owned = false
-			Settings.echo_awake = false
-			Settings.weapon1 = "pistol"
-			Settings.captures = {}
-			_on_start())
+	var last := SaveGame.last_slot()
+	if last > 0:   # reprendre la dernière sauvegarde jouée
+		var inf := SaveGame.info(last)
+		first_button = _menu_button(col, "CONTINUER L'AVENTURE", true, func(): _continue(last))
+		first_button.tooltip_text = "%s · niveau %d" % [inf.get("nom", ""), int(inf.get("niveau", 1))]
+		_menu_button(col, "SAUVEGARDES (%s)" % inf.get("nom", ""), false, func(): _open_saves(false))
+		_menu_button(col, "NOUVELLE AVENTURE", false, _new_adventure)
 	else:
-		first_button = _menu_button(col, "COMMENCER L'AVENTURE", true, func():
-			Settings.world_mode = true
-			Settings.reputation = 0
-			Settings.xp = 0
-			Settings.moss_kills = 0
-			Settings.rep_rank = 0
-			Settings.rep_reserve = 0
-			Settings.bramble_kills = 0
-			Settings.challenges = {}
-			Settings.counters = {}
-			Settings.unlocks = {}
-			Settings.stat_points = {}
-			Settings.weapon_upg = {}
-			Settings.quests_done = {}
-			Settings.equipped = {}
-			Settings.equip_prog = {}
-			Settings.equip_spares = {}
-			Settings.side_quests = {}
-			Settings.zone2_unlocked = false
-			Settings.quest_track = {}
-			Settings.quest_guide = ""
-			Settings.map_filters = {}
-			Settings.dungeon_run = {}
-			Settings.dungeon_runs = {}
-			Settings.quick_slot = ""
-			Settings.jobs = {}
-			Settings.pets = []
-			Settings.pet_next = 1
-			Settings.pistol_flame = false
-			Settings.companion = -1
-			Settings.pen = []
-			Settings.pen_chest = {}
-			Settings.weapon2 = ""
-			Settings.rifle_owned = false
-			Settings.shock_owned = false
-			Settings.echo_awake = false
-			Settings.weapon1 = "pistol"
-			Settings.captures = {}
-			_on_start())
+		first_button = _menu_button(col, "COMMENCER L'AVENTURE", true, _new_adventure)
 	_menu_button(col, "DÉFENSE DES SPHÈRES", false, func(): _on_start())
 	_menu_button(col, "JOUER À DEUX", false, func():
 		Settings.coop = true
@@ -380,6 +315,8 @@ func _build_ui() -> void:
 	add_child(hint)
 
 	_build_commands()
+	_build_saves()
+	_build_confirm()
 	fade = ColorRect.new()
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.color = Color(0, 0, 0, 1.0)
@@ -556,6 +493,280 @@ func _close_commands() -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
-	if commands_panel and commands_panel.visible and (ev.is_action_pressed("ui_cancel") or ev.is_action_pressed("pause")):
+	if not (ev.is_action_pressed("ui_cancel") or ev.is_action_pressed("pause")):
+		return
+	if confirm_panel and confirm_panel.visible:
+		_close_confirm(false)
+		get_viewport().set_input_as_handled()
+	elif saves_panel and saves_panel.visible:
+		_close_saves()
+		get_viewport().set_input_as_handled()
+	elif commands_panel and commands_panel.visible:
 		_close_commands()
 		get_viewport().set_input_as_handled()
+
+
+# ------------------------------------------------------------------ sauvegardes (3 emplacements)
+
+## Remise à zéro de toute la progression de l'aventure (nouvelle partie).
+func _reset_adventure() -> void:
+	Settings.world_mode = true
+	Settings.load_save = false
+	Settings.reputation = 0
+	Settings.xp = 0
+	Settings.moss_kills = 0
+	Settings.rep_rank = 0
+	Settings.rep_reserve = 0
+	Settings.bramble_kills = 0
+	Settings.challenges = {}
+	Settings.counters = {}
+	Settings.unlocks = {}
+	Settings.stat_points = {}
+	Settings.weapon_upg = {}
+	Settings.quests_done = {}
+	Settings.equipped = {}
+	Settings.equip_prog = {}
+	Settings.equip_spares = {}
+	Settings.side_quests = {}
+	Settings.zone2_unlocked = false
+	Settings.quest_track = {}
+	Settings.quest_guide = ""
+	Settings.map_filters = {}
+	Settings.dungeon_run = {}
+	Settings.dungeon_runs = {}
+	Settings.quick_slot = ""
+	Settings.jobs = {}
+	Settings.pets = []
+	Settings.pet_next = 1
+	Settings.pistol_flame = false
+	Settings.companion = -1
+	Settings.pen = []
+	Settings.pen_chest = {}
+	Settings.weapon2 = ""
+	Settings.rifle_owned = false
+	Settings.shock_owned = false
+	Settings.echo_awake = false
+	Settings.weapon1 = "pistol"
+	Settings.captures = {}
+
+
+func _continue(slot: int) -> void:
+	Settings.world_mode = true
+	Settings.load_save = true
+	Settings.save_slot = slot
+	Settings.save_name = String(SaveGame.info(slot).get("nom", ""))
+	SaveGame.set_last(slot)
+	_on_start()
+
+
+## NOUVELLE AVENTURE : premier emplacement libre ; les 3 pris : choisir celle à effacer (avec confirmation).
+func _new_adventure() -> void:
+	var slot := SaveGame.free_slot()
+	if slot == 0:
+		_open_saves(true)
+		return
+	_name_new(slot)
+
+
+## Nommer la nouvelle aventure (clavier ou clavier à l'écran), puis la lancer dans cet emplacement.
+func _name_new(slot: int) -> void:
+	var back := get_viewport().gui_get_focus_owner()
+	TextEntry.open(self, "NOM DE L'AVENTURE (EMPLACEMENT %d)" % slot, "Aventure %d" % slot, 18, func(t: String):
+		_reset_adventure()
+		Settings.save_slot = slot
+		Settings.save_name = t
+		if SaveGame.exists(slot):   # emplacement choisi pour être effacé (déjà confirmé)
+			SaveGame.delete(slot)
+		_on_start(), func():
+			if is_instance_valid(back) and back.is_visible_in_tree():
+				back.grab_focus())
+
+
+func _build_saves() -> void:
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.material = UI.blur_material(Color(0.04, 0.02, 0.1, 0.5))
+	dim.visible = false
+	add_child(dim)
+	saves_panel = dim
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.add_child(cc)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(820, 0)
+	cc.add_child(panel)
+	dim.set_meta("panel", panel)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+	panel.add_child(vb)
+	var title := Label.new()
+	title.text = "SAUVEGARDES"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UI.style_title(title, 52)
+	vb.add_child(title)
+	saves_msg = Label.new()
+	saves_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	saves_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	saves_msg.add_theme_font_size_override("font_size", 18)
+	vb.add_child(saves_msg)
+	saves_list = VBoxContainer.new()
+	saves_list.add_theme_constant_override("separation", 10)
+	vb.add_child(saves_list)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	vb.add_child(row)
+	var nb := Button.new()
+	nb.text = "NOUVELLE AVENTURE"
+	nb.custom_minimum_size = Vector2(320, 56)
+	nb.pressed.connect(_new_adventure)
+	row.add_child(nb)
+	dim.set_meta("new", nb)
+	var back := Button.new()
+	back.text = "RETOUR"
+	back.theme_type_variation = "SecondaryButton"
+	back.custom_minimum_size = Vector2(220, 56)
+	back.pressed.connect(_close_saves)
+	row.add_child(back)
+
+
+func _open_saves(delete_mode: bool) -> void:
+	saves_delete_mode = delete_mode
+	saves_panel.visible = true
+	UI.pop_in(saves_panel.get_meta("panel"))
+	_fill_saves()
+
+
+func _fill_saves() -> void:
+	for c in saves_list.get_children():
+		saves_list.remove_child(c)
+		c.queue_free()
+	(saves_panel.get_meta("new") as Button).visible = not saves_delete_mode
+	saves_msg.text = ("Les 3 emplacements sont utilisés : choisis la sauvegarde à EFFACER pour la nouvelle aventure." if saves_delete_mode
+		else "Choisis une aventure à reprendre. Un emplacement vide lance une nouvelle aventure.")
+	saves_msg.add_theme_color_override("font_color", Color(1.0, 0.6, 0.45) if saves_delete_mode else Color(0.9, 0.9, 1.0))
+	var first: Button = null
+	for slot in range(1, SaveGame.SLOTS + 1):
+		var inf := SaveGame.info(slot)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 10)
+		saves_list.add_child(hb)
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(600, 84)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", 22)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if inf.is_empty():
+			b.text = "  %d  ·  EMPLACEMENT VIDE" % slot
+			b.theme_type_variation = "SecondaryButton"
+			b.disabled = saves_delete_mode
+			b.pressed.connect(func(): _name_new(slot))
+		else:
+			b.text = "  %d  ·  %s\n       Niveau %d  ·  %s  ·  %s" % [slot, String(inf["nom"]).to_upper(), int(inf["niveau"]), inf["rang"], _date(inf["date"])]
+			if saves_delete_mode:
+				b.pressed.connect(func(): _ask_delete(slot, true, b))
+			else:
+				b.pressed.connect(func(): _continue(slot))
+		hb.add_child(b)
+		if not inf.is_empty() and not saves_delete_mode:
+			var del := Button.new()
+			del.text = "SUPPRIMER"
+			del.theme_type_variation = "SecondaryButton"
+			del.custom_minimum_size = Vector2(170, 84)
+			del.add_theme_font_size_override("font_size", 18)
+			del.pressed.connect(func(): _ask_delete(slot, false, del))
+			hb.add_child(del)
+		if first == null and not b.disabled:
+			first = b
+	if first:
+		first.grab_focus()
+
+
+## « 2026-12-16T14:03:22 » -> « 16/12/2026 14:03 ».
+func _date(d: String) -> String:
+	if d.length() < 16:
+		return d
+	return "%s/%s/%s %s" % [d.substr(8, 2), d.substr(5, 2), d.substr(0, 4), d.substr(11, 5)]
+
+
+## Effacer une sauvegarde : toujours avec confirmation. for_new : place libérée pour une nouvelle aventure.
+func _ask_delete(slot: int, for_new: bool, from: Control) -> void:
+	var inf := SaveGame.info(slot)
+	_confirm("Effacer la sauvegarde %d « %s » (niveau %d) ?\nCette aventure sera perdue définitivement." % [slot, inf.get("nom", ""), int(inf.get("niveau", 1))]
+		+ ("\n(Elle sera remplacée par la nouvelle aventure.)" if for_new else ""), from, func():
+			if for_new:
+				_name_new(slot)   # effacée au lancement de la nouvelle aventure
+			else:
+				SaveGame.delete(slot)
+				saves_changed = true
+				_fill_saves())
+
+
+func _close_saves() -> void:
+	saves_panel.visible = false
+	if saves_changed:   # le menu principal (CONTINUER...) dépend des sauvegardes
+		get_tree().reload_current_scene()
+		return
+	first_button.grab_focus()
+
+
+func _build_confirm() -> void:
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.01, 0.05, 0.6)
+	dim.visible = false
+	add_child(dim)
+	confirm_panel = dim
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.add_child(cc)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(640, 0)
+	cc.add_child(panel)
+	dim.set_meta("panel", panel)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 16)
+	panel.add_child(vb)
+	var t := Label.new()
+	t.text = "CONFIRMATION"
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UI.style_title(t, 40, Color(1.0, 0.55, 0.4))
+	vb.add_child(t)
+	confirm_text = Label.new()
+	confirm_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	confirm_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	confirm_text.add_theme_font_size_override("font_size", 20)
+	vb.add_child(confirm_text)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	vb.add_child(row)
+	var no := Button.new()
+	no.text = "ANNULER"
+	no.custom_minimum_size = Vector2(220, 56)
+	no.pressed.connect(func(): _close_confirm(false))
+	row.add_child(no)
+	dim.set_meta("no", no)
+	confirm_yes = Button.new()
+	confirm_yes.text = "EFFACER"
+	confirm_yes.theme_type_variation = "SecondaryButton"
+	confirm_yes.custom_minimum_size = Vector2(220, 56)
+	confirm_yes.pressed.connect(func(): _close_confirm(true))
+	row.add_child(confirm_yes)
+
+
+func _confirm(txt: String, from: Control, cb: Callable) -> void:
+	confirm_text.text = txt
+	confirm_cb = cb
+	confirm_back = from
+	confirm_panel.visible = true
+	UI.pop_in(confirm_panel.get_meta("panel"))
+	(confirm_panel.get_meta("no") as Button).grab_focus()   # par défaut : ANNULER
+
+
+func _close_confirm(yes: bool) -> void:
+	confirm_panel.visible = false
+	if yes and confirm_cb.is_valid():
+		confirm_cb.call()
+	elif is_instance_valid(confirm_back) and confirm_back.is_visible_in_tree():
+		confirm_back.grab_focus()

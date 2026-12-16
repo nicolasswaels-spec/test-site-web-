@@ -989,3 +989,10 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 ## PERSONNAGE : grille des équipements
 - Clic sur une case du héros (BOTTES, ANNEAU…) : la grille ne montre que les objets POSSÉDÉS de cet emplacement (owned_only) ; les filtres du haut (TOUT, BOTTES…) montrent toujours tout, possédé ou non.
 - A / clic sur un objet le CHOISIT (sel_locked, cadre doré) : passer sur d'autres objets en allant vers ÉQUIPER ne change plus l'aperçu ; A sur un autre objet change le choix. Le verrou tombe au rafraîchissement de la grille (équiper, changer de filtre ou de case).
+
+## 3 emplacements de sauvegarde, noms, clavier à l'écran
+- save_game.gd : emplacement 1 = user://aventure.cfg (anciennes sauvegardes conservées), 2 et 3 = user://aventure_2.cfg / _3.cfg ; path(slot), exists(slot) (sans argument : au moins une), free_slot, info (meta/nom, meta/niveau, meta/rang, meta/date écrits à chaque sauvegarde), delete, last_slot / set_last (user://sauvegardes.cfg). Settings.save_slot / save_name (emplacement et nom en cours).
+- Menu : CONTINUER L'AVENTURE (dernière jouée), SAUVEGARDES (liste des 3 : reprendre, SUPPRIMER avec confirmation, emplacement vide = nouvelle aventure), NOUVELLE AVENTURE (premier emplacement libre ; les 3 pris : choisir celle à effacer, confirmation « EFFACER », effacée seulement au lancement). Toute nouvelle aventure se nomme (« Aventure N » proposé). Remise à zéro : menu.gd `_reset_adventure()` (remplace les deux blocs copiés).
+- scripts/text_entry.gd (TextEntry.open) : fenêtre de saisie au-dessus de tout (CanvasLayer 120, marche en pause), capte clavier et manette (rien ne passe au jeu) ; clavier physique : on tape (accents compris), Entrée / Échap / Retour arrière ; manette : clavier à l'écran (croix ou stick, A touche, B efface, X espace, Y au hasard, Start valide, Select annule) ; majuscule automatique sur la 1re lettre.
+- ANIMAUX : le champ du nom n'est plus éditable directement (il ne recevait pas les touches) ; RENOMMER (ou clic sur le nom) ouvre TextEntry, avec AU HASARD.
+

@@ -12,6 +12,8 @@ var test_mode := false
 
 ## true = monde ouvert (aventure) ; false = mini-jeu de défense des sphères.
 var world_mode := false
+var save_slot := 1           # aventure : emplacement de sauvegarde en cours (1 à 3, save_game.gd)
+var save_name := ""          # aventure : nom donné à la sauvegarde en cours
 var load_save := false       # « CONTINUER L'AVENTURE » : reprendre la sauvegarde
 var reputation := 0          # monde ouvert : réputation auprès des sphères (règles de gain à définir)
 var xp := 0                  # monde ouvert : expérience du personnage (progression.gd)

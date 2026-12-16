@@ -6,14 +6,70 @@ extends RefCounted
 ## à la fermeture du jeu) ; relue par « CONTINUER L'AVENTURE » dans le menu.
 ## Le monde lui-même n'a pas besoin d'être sauvegardé : il est toujours généré à l'identique.
 
-const PATH := "user://aventure.cfg"
+const PATH := "user://aventure.cfg"      # emplacement 1 (nom d'origine : les anciennes sauvegardes y restent)
+const SLOTS := 3
+const LAST := "user://sauvegardes.cfg"   # dernier emplacement joué (CONTINUER L'AVENTURE)
 const Items = preload("res://scripts/items.gd")
 const VERSION := 1
 const AUTOSAVE := 20.0
 
 
-static func exists() -> bool:
-	return FileAccess.file_exists(PATH)
+## Fichier d'un emplacement (1 à 3) ; sans argument : l'emplacement en cours (Settings.save_slot).
+static func path(slot := 0) -> String:
+	if slot <= 0:
+		slot = Settings.save_slot
+	return PATH if slot <= 1 else "user://aventure_%d.cfg" % slot
+
+
+## Une sauvegarde existe-t-elle (dans cet emplacement ; sans argument : dans au moins un) ?
+static func exists(slot := 0) -> bool:
+	if slot > 0:
+		return FileAccess.file_exists(path(slot))
+	for s in range(1, SLOTS + 1):
+		if FileAccess.file_exists(path(s)):
+			return true
+	return false
+
+
+## Premier emplacement libre (0 : les trois sont pris).
+static func free_slot() -> int:
+	for s in range(1, SLOTS + 1):
+		if not exists(s):
+			return s
+	return 0
+
+
+## Résumé d'un emplacement pour l'écran des sauvegardes : {nom, niveau, rang, date} ({} si vide).
+static func info(slot: int) -> Dictionary:
+	var cf := ConfigFile.new()
+	if cf.load(path(slot)) != OK:
+		return {}
+	return {"nom": String(cf.get_value("meta", "nom", "Aventure %d" % slot)), "niveau": int(cf.get_value("meta", "niveau", 1)),
+		"rang": String(cf.get_value("meta", "rang", "")), "date": String(cf.get_value("meta", "date", ""))}
+
+
+static func delete(slot: int) -> void:
+	if exists(slot):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path(slot)))
+
+
+## Dernier emplacement joué (s'il existe encore), sinon le premier occupé ; 0 : aucune sauvegarde.
+static func last_slot() -> int:
+	var cf := ConfigFile.new()
+	if cf.load(LAST) == OK:
+		var s := int(cf.get_value("sauvegardes", "dernier", 0))
+		if s > 0 and exists(s):
+			return s
+	for s in range(1, SLOTS + 1):
+		if exists(s):
+			return s
+	return 0
+
+
+static func set_last(slot: int) -> void:
+	var cf := ConfigFile.new()
+	cf.set_value("sauvegardes", "dernier", slot)
+	cf.save(LAST)
 
 
 static func save(main) -> void:
@@ -23,6 +79,12 @@ static func save(main) -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("meta", "version", VERSION)
 	cf.set_value("meta", "date", Time.get_datetime_string_from_system(false, true))
+	cf.set_value("meta", "nom", Settings.save_name if Settings.save_name != "" else "Aventure %d" % Settings.save_slot)
+	var Prog = load("res://scripts/progression.gd")
+	cf.set_value("meta", "niveau", Prog.level())
+	var AD = load("res://scripts/adventure_data.gd")
+	var r: int = clampi(Prog.rank(), 0, AD.REPUTATION.size() - 1)
+	cf.set_value("meta", "rang", String(AD.REPUTATION[r][0]))
 	# dans le donjon : on reprendra devant son entrée
 	var dctl = main.get("dungeon_ctl")
 	cf.set_value("joueur", "position", dctl.exit_spot() if dctl and dctl.active else p.global_position)
@@ -78,12 +140,13 @@ static func save(main) -> void:
 	cf.set_value("progression", "lieux", main.discovered.keys())
 	if main.quest:
 		cf.set_value("quete", "etat", main.quest.to_dict())
-	cf.save(PATH)
+	cf.save(path())
+	set_last(Settings.save_slot)
 
 
 static func load_data() -> Dictionary:
 	var cf := ConfigFile.new()
-	if cf.load(PATH) != OK:
+	if cf.load(path()) != OK:
 		return {}
 	var d := {}
 	for sec in cf.get_sections():

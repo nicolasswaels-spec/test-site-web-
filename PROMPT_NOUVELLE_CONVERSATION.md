@@ -36,7 +36,7 @@ Dépôt : nicolasswaels-spec/test-site-web-, branche `claude/godot-fortnite-game
 - Actions sensibles en jeu (consommer un objet rare, quitter un donjon, réinitialiser...) : boîte de confirmation
   (hud.confirm / hud.choice).
 - Sauvegarde : ne renomme pas les clés existantes de save_game.gd (les anciennes sauvegardes doivent se charger) ;
-  toute nouvelle donnée de Settings doit être sauvegardée ET remise à zéro dans menu.gd (nouvelle partie).
+  toute nouvelle donnée de Settings doit être sauvegardée ET remise à zéro dans menu.gd `_reset_adventure()` (une seule fonction pour toute nouvelle partie).
 - Mets à jour `RECAP_PROJET.md` (et ce fichier si une règle change) à chaque fonctionnalité.
 
 ## 3. Tester le jeu : OBLIGATOIRE avant chaque commit
@@ -146,4 +146,4 @@ Pièges connus (déjà rencontrés) :
 
 - Dernier ajout (non testé par l'utilisateur) : monnaie GLANDOR (player.glandors), récompenses de quêtes relevées (ressources de monstre, potions, glandors), MARCHAND près de la sphère (shop.gd, merchant_menu.gd ; vend tout, achète seulement les ressources du tableau « shop » avec verrou de niveau), XP du bricoleur selon le niveau de l'objet. Réglages : onglet Marchand du classeur.
 
-- Ajouts suivants (non testés par l'utilisateur) : quête de sphère « Le chant des sphères » (niveau 10 minimum, scripts/echo_quest.gd), 2e sphère de la forêt « Sphère des échos » (360 ; 600) au menu commun sauf l'arme, ONDE DE CHOC (création + améliorations s_range / s_reload / s_power aux rangs 3-6, crit 35 %). Puis emplacements ARME 1 / ARME 2 libres (arme ou filet dans chacun, player.hand_slot / held_net) et grille défilante des choix dans PERSONNAGE.
+- Ajouts suivants (non testés par l'utilisateur) : quête de sphère « Le chant des sphères » (niveau 10 minimum, scripts/echo_quest.gd), 2e sphère de la forêt « Sphère des échos » (360 ; 600) au menu commun sauf l'arme, ONDE DE CHOC (création + améliorations s_range / s_reload / s_power aux rangs 3-6, crit 35 %). Puis emplacements ARME 1 / ARME 2 libres (arme ou filet dans chacun, player.hand_slot / held_net) et grille défilante des choix dans PERSONNAGE. Puis 3 emplacements de sauvegarde nommés (save_game.gd path/info/free_slot/last_slot, écran SAUVEGARDES du menu) et clavier à l'écran text_entry.gd (noms d'aventure et d'animaux, clavier + manette).
