@@ -996,3 +996,10 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - scripts/text_entry.gd (TextEntry.open) : fenêtre de saisie au-dessus de tout (CanvasLayer 120, marche en pause), capte clavier et manette (rien ne passe au jeu) ; clavier physique : on tape (accents compris), Entrée / Échap / Retour arrière ; manette : clavier à l'écran (croix ou stick, A touche, B efface, X espace, Y au hasard, Start valide, Select annule) ; majuscule automatique sur la 1re lettre.
 - ANIMAUX : le champ du nom n'est plus éditable directement (il ne recevait pas les touches) ; RENOMMER (ou clic sur le nom) ouvre TextEntry, avec AU HASARD.
 
+## Modèles CC0 KayKit pour l'établi et l'étal du marchand
+- homestead.gd : la table de création et l'étal du marchand ne sont plus faits de boîtes. Modèles CC0 KayKit (Kay Lousberg, licence dans chaque dossier) :
+  - assets/kaykit_bits/ (Complete KayKit Collection) : table_medium_long (teintée TABLE_TINT), plan, rabot, marteau, scie, lanterne, enclume, meule, corde, pièces, paniers et caisses de fruits.
+  - assets/kaykit_medieval/ (Medieval Hexagon Pack) : building_market_red (MARKET_SCALE 3,4, MARKET_Z −1,3), tonneaux, sacs, caisses.
+- Helpers `_model(parent, chemin, pos, échelle, rot_y, rot)`, `_tint(n, couleur)` (multiplie l'albedo), `_solid(parent, taille, pos)` (collision boîte invisible).
+- Limite : les CC0 accessibles (KayKit, Kenney, Quaternius) sont low-poly. Un établi plus détaillé demanderait image OpenArt → Meshy image-to-3D (plus de crédits Meshy).
+

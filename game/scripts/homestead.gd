@@ -1,6 +1,6 @@
 extends Node3D
 ## Près de la sphère de départ : la TABLE DE CRÉATION (craft_table.gd) et l'ENCLOS (pen_menu.gd), en bois
-## (formes simples, à remplacer par des modèles plus tard). L'enclos montre les animaux qu'on y a placés
+## (établi, outils et étal : modèles CC0 KayKit). L'enclos montre les animaux qu'on y a placés
 ## (Settings.pen), qui flânent derrière la clôture, et un coffre (Settings.pen_chest) qui brille quand il est
 ## plein. Ce nœud fait produire l'enclos (Pets.pen_tick) : seulement pendant le jeu (il s'arrête en pause / menus).
 ## Posé par main.gd (_build_homestead) ; positions relatives à la sphère : TABLE_OFF, PEN_OFF.
@@ -11,6 +11,12 @@ const TABLE_OFF := Vector3(-6.5, 0, 5.0)
 const PEN_OFF := Vector3(-11.0, 0, -6.0)
 const MERCHANT_OFF := Vector3(8.0, 0, 3.5)   # étal du marchand (merchant_menu.gd)
 const PEN_HALF := Vector2(5.0, 4.0)       # demi-largeur (x), demi-profondeur (z) de l'enclos
+const BITS := "res://assets/kaykit_bits/"        # KayKit (CC0) : établi, outils, nourriture, pièces
+const MED := "res://assets/kaykit_medieval/"     # KayKit Medieval Hexagon (CC0) : étal de marché, caisses, tonneaux
+const MARKET_SCALE := 3.4    # boutique KayKit (1,8 × 1 × 1,3 unités) -> ~6 m de large, ~3,3 m de haut
+const MARKET_ROT := 0.0
+const MARKET_Z := -1.3        # boutique en retrait : le marchand se tient devant
+const TABLE_TINT := Color(0.55, 0.62, 0.9)    # établi KayKit (orange vif) ramené à un bois brun
 
 var main
 var table: Node3D
@@ -35,13 +41,18 @@ func setup(m, orb_pos: Vector3) -> void:
 	table.position = _ground(orb_pos + TABLE_OFF)
 	table.rotation.y = 0.5
 	add_child(table)
-	_box(table, Vector3(2.2, 0.12, 1.1), Vector3(0, 0.95, 0), wood, true)
-	for x in [-0.95, 0.95]:
-		for z in [-0.42, 0.42]:
-			_box(table, Vector3(0.12, 0.9, 0.12), Vector3(x, 0.45, z), dark, false)
-	_box(table, Vector3(0.5, 0.08, 0.3), Vector3(-0.5, 1.05, 0.1), dark, false)      # planchette
-	_box(table, Vector3(0.06, 0.06, 0.45), Vector3(0.35, 1.05, -0.1), Color(0.55, 0.55, 0.6), false)   # outil
-	_box(table, Vector3(0.18, 0.1, 0.1), Vector3(0.35, 1.06, 0.16), Color(0.45, 0.45, 0.5), false)
+	# modèles CC0 KayKit (assets/kaykit_bits : établi, outils ; licence jointe)
+	_solid(table, Vector3(2.25, 0.95, 1.2), Vector3.ZERO)
+	_tint(_model(table, BITS + "table_medium_long.gltf", Vector3.ZERO, Vector3(0.75, 0.95, 0.6)), TABLE_TINT)
+	_model(table, BITS + "blueprint.gltf", Vector3(-0.45, 0.95, 0.05), Vector3.ONE * 0.38, 0.2)
+	_model(table, BITS + "handplane.gltf", Vector3(0.05, 0.95, -0.25), Vector3.ONE * 0.4, 1.3)
+	_model(table, BITS + "hammer.gltf", Vector3(0.35, 0.99, 0.2), Vector3.ONE * 0.38, 0.4, Vector3(0, 0, PI * 0.5))
+	_model(table, BITS + "saw.gltf", Vector3(-0.2, 1.0, -0.35), Vector3.ONE * 0.4, 0.0, Vector3(PI * 0.5, 0, 0))
+	_model(table, BITS + "lantern.gltf", Vector3(0.95, 0.95, -0.3), Vector3.ONE * 0.28)
+	_model(table, BITS + "anvil.gltf", Vector3(1.85, 0, 0.35), Vector3.ONE * 0.45, -0.4)
+	_model(table, BITS + "grindstone.gltf", Vector3(-1.95, 0, 0.1), Vector3.ONE * 0.42, 0.3)
+	_model(table, BITS + "rope_bundle_A.gltf", Vector3(0.6, 0, 0.75), Vector3.ONE * 0.4, 0.6)
+	_model(table, MED + "crate_open.gltf", Vector3(-1.1, 0, -0.95), Vector3.ONE * 2.6, 0.2)
 	var flask := MeshInstance3D.new()   # fiole (herboriste)
 	var fm := SphereMesh.new()
 	fm.radius = 0.1
@@ -54,7 +65,7 @@ func setup(m, orb_pos: Vector3) -> void:
 	fmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fm.material = fmat
 	flask.mesh = fm
-	flask.position = Vector3(0.8, 1.12, 0.15)
+	flask.position = Vector3(0.75, 1.05, 0.25)
 	table.add_child(flask)
 	var tl := OmniLight3D.new()
 	tl.light_color = Color(1.0, 0.8, 0.5)
@@ -123,39 +134,27 @@ func _build_merchant(orb_pos: Vector3, wood: StandardMaterial3D, dark: StandardM
 	merchant.position = _ground(orb_pos + MERCHANT_OFF)
 	merchant.rotation.y = atan2(-MERCHANT_OFF.x, -MERCHANT_OFF.z)   # face (+Z local) tournée vers la sphère
 	add_child(merchant)
-	_box(merchant, Vector3(2.6, 0.95, 0.9), Vector3(0, 0.475, 0), wood, true)          # comptoir
-	_box(merchant, Vector3(2.8, 0.08, 1.05), Vector3(0, 0.99, 0), dark, false)         # plateau
-	for x in [-1.3, 1.3]:                                                                # poteaux de l'auvent
-		for z in [-0.4, 1.4]:
-			_box(merchant, Vector3(0.12, 2.6 if z > 0 else 2.3, 0.12), Vector3(x, (2.6 if z > 0 else 2.3) * 0.5, -z), dark, false)
-	var stripes := [Color(0.85, 0.3, 0.2), Color(0.95, 0.85, 0.6)]
-	for i in 6:                                                                          # auvent rayé, en pente
-		var seg := _box(merchant, Vector3(0.48, 0.06, 2.1), Vector3(-1.2 + i * 0.48, 2.45, -0.5), stripes[i % 2], false)
-		seg.rotation.x = 0.16
-	for c in [[Vector3(-1.7, 0.3, 0.3), 0.6], [Vector3(1.75, 0.25, 0.4), 0.5], [Vector3(1.6, 0.75, 0.4), 0.4]]:   # caisses
-		_box(merchant, Vector3.ONE * float(c[1]), c[0], dark, false)
-	var gold := StandardMaterial3D.new()                                                 # sacs et piles de glandors
-	gold.albedo_color = Color(1.0, 0.78, 0.25)
-	gold.metallic = 0.8
-	gold.roughness = 0.3
-	gold.emission_enabled = true
-	gold.emission = Color(0.9, 0.6, 0.1)
-	gold.emission_energy_multiplier = 0.3
-	for i in 5:
-		var mi := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.07
-		sm.height = 0.16
-		sm.material = gold
-		mi.mesh = sm
-		mi.position = Vector3(0.5 + (i % 3) * 0.13, 1.1 + (i / 3) * 0.1, 0.1 + (i % 2) * 0.1)
-		merchant.add_child(mi)
-	_box(merchant, Vector3(0.35, 0.3, 0.3), Vector3(-0.6, 1.18, 0.05), Color(0.6, 0.45, 0.25), false)   # sac
+	# étal de marché KayKit Medieval Hexagon (CC0, assets/kaykit_medieval) + caisses, tonneaux, sacs, glandors
+	_solid(merchant, Vector3(1.8, 3.0, 1.32) * Vector3(MARKET_SCALE, 1.0, MARKET_SCALE) * 0.92, Vector3(0, 0, MARKET_Z - 0.05 * MARKET_SCALE))
+	_model(merchant, MED + "building_market_red.gltf", Vector3(0, 0, MARKET_Z), Vector3.ONE * MARKET_SCALE, MARKET_ROT)
+	# devant la boutique : le marchand entre deux caisses (glandors, panier), tonneaux et sacs
+	_solid(merchant, Vector3(0.7, 0.7, 0.7), Vector3(1.05, 0, 1.45))
+	_model(merchant, MED + "crate_A_big.gltf", Vector3(1.05, 0, 1.45), Vector3.ONE * 3.2, 0.2)
+	_model(merchant, BITS + "Money_Coins_Stack_Medium.gltf", Vector3(0.95, 0.67, 1.4), Vector3.ONE * 0.55)
+	_model(merchant, BITS + "Money_Coins_Stack_Medium.gltf", Vector3(1.2, 0.67, 1.55), Vector3.ONE * 0.4)
+	_solid(merchant, Vector3(0.7, 0.7, 0.7), Vector3(-1.05, 0, 1.45))
+	_model(merchant, MED + "crate_A_big.gltf", Vector3(-1.05, 0, 1.45), Vector3.ONE * 3.2, -0.3)
+	_model(merchant, BITS + "Food_Basket_A_Berries.gltf", Vector3(-1.05, 0.67, 1.45), Vector3.ONE * 0.45, 0.4)
+	_model(merchant, MED + "barrel.gltf", Vector3(-2.6, 0, 1.2), Vector3.ONE * 3.2)
+	_model(merchant, MED + "barrel.gltf", Vector3(-3.0, 0, 0.6), Vector3.ONE * 3.2, 0.7)
+	_model(merchant, MED + "sack.gltf", Vector3(-1.8, 0, 1.9), Vector3.ONE * 3.2, 0.5)
+	_model(merchant, MED + "sack.gltf", Vector3(1.9, 0, 1.9), Vector3.ONE * 3.2, -0.4)
+	_model(merchant, BITS + "Food_Crate_Small_Berries.gltf", Vector3(2.6, 0, 1.3), Vector3.ONE * 0.75, -0.5)
 	var path := "res://assets/characters/traveler.glb"
 	if ResourceLoader.exists(path):
 		var m := (load(path) as PackedScene).instantiate() as Node3D
 		Mats.fix_glb_textures(m, path)
-		m.position = Vector3(0, 0, -0.85)   # derrière le comptoir, regarde vers +Z (le client)
+		m.position = Vector3(0, 0, 1.25)   # devant sa boutique, regarde vers +Z (le client)
 		for mi in m.find_children("*", "MeshInstance3D", true, false):
 			mi.visible = mi.get_parent() is Skeleton3D or mi.name.ends_with("_Cape") or mi.name.ends_with("_Hat")
 		load("res://scripts/variants.gd").tint(m, Color(1.0, 0.82, 0.45))
@@ -171,14 +170,54 @@ func _build_merchant(orb_pos: Vector3, wood: StandardMaterial3D, dark: StandardM
 	l.pixel_size = 0.003
 	l.outline_size = 10
 	l.modulate = Color(1.0, 0.85, 0.45)
-	l.position = Vector3(0, 3.0, -0.5)
+	l.position = Vector3(0, 4.2, MARKET_Z)
 	merchant.add_child(l)
 	var ml := OmniLight3D.new()
 	ml.light_color = Color(1.0, 0.8, 0.5)
 	ml.light_energy = 0.9
 	ml.omni_range = 4.0
-	ml.position = Vector3(0, 2.0, 0.3)
+	ml.position = Vector3(0, 2.4, 1.6)
 	merchant.add_child(ml)
+
+
+## Modèle glTF posé dans parent (position, échelle, rotation y, rotation supplémentaire).
+func _model(parent: Node3D, path: String, pos: Vector3, scl: Vector3, rot_y := 0.0, rot := Vector3.ZERO) -> Node3D:
+	if not ResourceLoader.exists(path):
+		return null
+	var n := (load(path) as PackedScene).instantiate() as Node3D
+	n.position = pos
+	n.rotation = Vector3(rot.x, rot_y + rot.y, rot.z)
+	n.scale = scl
+	parent.add_child(n)
+	return n
+
+
+## Assombrit / teinte les matériaux d'un modèle (copies : le fichier d'origine ne change pas).
+func _tint(n: Node3D, c: Color) -> void:
+	if n == null:
+		return
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m3 := mi as MeshInstance3D
+		for i in m3.mesh.get_surface_count():
+			var mat := m3.get_active_material(i)
+			if mat is BaseMaterial3D:
+				var d := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+				d.albedo_color = d.albedo_color * c
+				m3.set_surface_override_material(i, d)
+
+
+## Collision invisible (boîte posée au sol, centre pos.xz).
+func _solid(parent: Node3D, size: Vector3, pos: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	cs.shape = bs
+	cs.position = Vector3(pos.x, size.y * 0.5, pos.z)
+	body.add_child(cs)
+	parent.add_child(body)
 
 
 func _ground(p: Vector3) -> Vector3:
