@@ -156,3 +156,11 @@ Pièges connus (déjà rencontrés) :
   de caméra (ressorts), retard de l'arme, pose de course, secousses lisses, flash d'impact (hit_flash.gd).
   Tout dans le classeur (clés feel.*). Visée : head.global_transform (jamais la caméra visuelle).
 
+
+## Diagnostic « monstres figés et intouchables » (bug intermittent, cause non trouvée)
+- `game/scripts/monster_diag.gd` : écrit dans `user://diagnostic_monstres.txt` (+ lignes « DIAG » dans la sortie Godot).
+  - auto « TIR BLOQUÉ » : le rayon de tir touche autre chose qu'un monstre alors qu'un monstre hostile est sous le viseur (max 1 / 2 s) ;
+  - auto « TIR SANS EFFET » : monstre touché mais PV inchangés (ou déjà mort) ;
+  - F8 (mode monde) : état des 4 monstres hostiles les plus proches + ce qui bloque la ligne de vue.
+- Écarté par tests : erreurs à la mort (41 monstres tués, 0 figé), index de niveau, filets, streaming, invulnérabilité, tir à bout portant.
+- À retirer une fois la cause trouvée et corrigée.

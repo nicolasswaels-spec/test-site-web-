@@ -167,6 +167,7 @@ const Prog = preload("res://scripts/progression.gd")
 const Pets = preload("res://scripts/pets.gd")
 const Equip = preload("res://scripts/equipment.gd")
 const HitFlash = preload("res://scripts/hit_flash.gd")
+const MonsterDiag = preload("res://scripts/monster_diag.gd")
 const EXPLORE_MAX_HP: float = AD.V["player.max_hp"]     # aventure : PV max (au lieu de 100)
 const EXPLORE_START_HP: float = AD.V["player.start_hp"]
 const POTION_HEAL: float = AD.V["items.potion_heal.heal"]
@@ -843,6 +844,10 @@ func quick_use() -> void:
 
 ## Monde ouvert : seules quelques actions existent pour l'instant.
 func _explore_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F8:
+		MonsterDiag.dump(self)
+		if hud:
+			hud.flash_message("Diagnostic des monstres enregistré (diagnostic_monstres.txt)")
 	# recharger (pression courte) / roue des munitions (maintenue) : voir _ammo_input
 	if event.is_action_pressed(a("inventory")):
 		if hud:
@@ -1877,6 +1882,8 @@ func _shoot() -> void:
 	var q := PhysicsRayQueryParameters3D.create(from, to, MASK_SHOOT)
 	q.exclude = [get_rid()]
 	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	if explore:
+		MonsterDiag.on_shot(self, from, dir, r)
 	var end := to
 	if not r.is_empty():
 		end = r.position
@@ -1895,7 +1902,10 @@ func _shoot() -> void:
 				dmg *= float(AD.V["stats.head_mult"])
 			var cr = c.get_meta("creature")
 			var was_dead: bool = cr.get("dead") == true
+			var hp_before = cr.get("hp")
 			cr.shot(self, dmg)
+			if explore and (was_dead or (hp_before != null and cr.get("hp") == hp_before and cr.get("invulnerable") != true)):
+				MonsterDiag.log_line("TIR SANS EFFET (%s) — %s" % ["monstre déjà mort" if was_dead else "PV inchangés", MonsterDiag._creature_desc(cr, self)])
 			HitFlash.flash(cr)
 			if not was_dead and cr.get("dead") == true:
 				_shake(fv("feel.kill_shake", 0.012), 0.15)
