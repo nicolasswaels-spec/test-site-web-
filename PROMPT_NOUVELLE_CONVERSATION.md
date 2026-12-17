@@ -4,7 +4,7 @@ Copier tout le bloc ci-dessous comme premier message.
 
 ---
 
-Je développe « Zone Zéro », un jeu Godot 4.3 (je joue sous Godot 4.7.2, Mac M1 8 Go, manette Xbox) : un monde ouvert
+Je développe « Zone Zéro », un jeu Godot 4.7.2 (projet passé de 4.3 à 4.7.2 ; je joue sous Godot 4.7.2, Mac M1 8 Go, manette Xbox) : un monde ouvert
 d'aventure (forêt, stèle/sphère, quêtes, monstres, donjon, métiers, équipements, potions) + un ancien mode défense.
 Dépôt : nicolasswaels-spec/test-site-web-, branche `claude/godot-fortnite-game-yp1r6h`, projet dans `game/`.
 
@@ -14,7 +14,7 @@ Dépôt : nicolasswaels-spec/test-site-web-, branche `claude/godot-fortnite-game
    branche : ne travaille jamais sur une version en retard, ne force jamais le push, ne réécris pas l'historique).
 2. Lis `RECAP_PROJET.md` à la racine (organisation du code, systèmes, réglages, historique, conventions).
    Ne relis pas tout le code : cherche (grep) seulement les fichiers utiles à ma demande.
-3. Installe Godot 4.3 (voir §3) AVANT de modifier quoi que ce soit : tu en auras besoin pour tester.
+3. Installe Godot 4.7.2 (voir §3) AVANT de modifier quoi que ce soit : tu en auras besoin pour tester.
 
 ## 2. Règles de travail
 
@@ -44,8 +44,9 @@ Dépôt : nicolasswaels-spec/test-site-web-, branche `claude/godot-fortnite-game
 Une session précédente a poussé du code qui ne compilait pas (format `%g` dans un texte) : le jeu entier ne se
 lançait plus. Ça ne doit plus arriver.
 
-- Installation : télécharge Godot 4.3 stable Linux (github.com/godotengine/godot/releases,
-  `Godot_v4.3-stable_linux.x86_64.zip`) dans ton dossier temporaire (scratchpad).
+- Installation : télécharge Godot 4.7.2 stable Linux (github.com/godotengine/godot/releases/download/4.7.2-stable/,
+  `Godot_v4.7.2-stable_linux.x86_64.zip`) dans ton dossier temporaire (scratchpad). Les fichiers `.uid` (un par script)
+  font partie du projet depuis Godot 4.4 : les committer.
 - Test minimum, à CHAQUE commit, même pour un changement d'une ligne :
   `godot --headless --path game --quit-after 300 > boot.log 2>&1 ; grep -E "SCRIPT ERROR|Parse Error" boot.log`
   → doit ne rien afficher. (`--check-only` sur un script seul ne suffit pas : les autoloads n'y sont pas connus.)
@@ -149,4 +150,9 @@ Pièges connus (déjà rencontrés) :
 - Ajouts suivants (non testés par l'utilisateur) : quête de sphère « Le chant des sphères » (niveau 10 minimum, scripts/echo_quest.gd), 2e sphère de la forêt « Sphère des échos » (360 ; 600) au menu commun sauf l'arme, ONDE DE CHOC (création + améliorations s_range / s_reload / s_power aux rangs 3-6, crit 35 %). Puis emplacements ARME 1 / ARME 2 libres (arme ou filet dans chacun, player.hand_slot / held_net) et grille défilante des choix dans PERSONNAGE. Puis 3 emplacements de sauvegarde nommés (save_game.gd path/info/free_slot/last_slot, écran SAUVEGARDES du menu) et clavier à l'écran text_entry.gd (noms d'aventure et d'animaux, clavier + manette).
 - Établi et étal du marchand : modèles CC0 KayKit (assets/kaykit_bits, assets/kaykit_medieval) posés dans homestead.gd (`_model`, `_tint`, `_solid`). Version plus détaillée possible seulement via Meshy (crédits à racheter, demander l'accord).
 - Onde de choc (non testée par l'utilisateur) : 140 dégâts de base, PUISSANCE 20/30/40/50, munitions spéciales 10 par onde (bonus ×5), roue des munitions sur toutes les armes, chargeur propre à chaque arme (sauvegarde joueur/chargeurs).
+- Godot 4.7.2 + sensation de jeu (non testé par l'utilisateur ; dernier commit avant : 30068ba, pour revenir en arrière) :
+  interpolation physique (projet), caméra suivant la position interpolée (player.cam_rig / cam_fx), inertie, saut « coyote »
+  et mémorisé, balancement de caméra, creux d'atterrissage, inclinaison, champ de vision en course, recul visuel
+  de caméra (ressorts), retard de l'arme, pose de course, secousses lisses, flash d'impact (hit_flash.gd).
+  Tout dans le classeur (clés feel.*). Visée : head.global_transform (jamais la caméra visuelle).
 

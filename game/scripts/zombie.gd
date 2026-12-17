@@ -109,6 +109,8 @@ var visual: Node3D
 
 func _ready() -> void:
 	add_to_group("zombie")
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON   # déplacé en _physics_process : lissé
+	reset_physics_interpolation.call_deferred()
 	collision_layer = 4
 	collision_mask = 1 | 2 | 8 | 16 | 32 | 64   # 64 : portes (bloquent les squelettes)
 	var s := size_mult

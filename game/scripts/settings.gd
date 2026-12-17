@@ -52,3 +52,10 @@ var quest_guide := ""       # monde ouvert : quête en SUIVI + (chemin doré ver
 var quest_track := {}       # suivi de quête (menu pause, onglet QUÊTES) : id -> vrai si affichée à l'écran ("main" : quête principale)
 var revive_on := true         # monde ouvert : potion de résurrection activée (inventaire)
 var quests_done := {}          # monde ouvert : quêtes terminées (nom -> true), ex. « PREMIER VOYAGE »
+
+
+## Interpolation physique (projet) : désactivée par défaut pour tout l'arbre ; seuls les corps déplacés
+## dans _physics_process la réactivent (joueur, squelettes du mini-jeu). Les nœuds animés image par image
+## (créatures, effets) restent tels quels.
+func _ready() -> void:
+	get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

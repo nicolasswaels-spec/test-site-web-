@@ -166,6 +166,7 @@ const Items = preload("res://scripts/items.gd")
 const Prog = preload("res://scripts/progression.gd")
 const Pets = preload("res://scripts/pets.gd")
 const Equip = preload("res://scripts/equipment.gd")
+const HitFlash = preload("res://scripts/hit_flash.gd")
 const EXPLORE_MAX_HP: float = AD.V["player.max_hp"]     # aventure : PV max (au lieu de 100)
 const EXPLORE_START_HP: float = AD.V["player.start_hp"]
 const POTION_HEAL: float = AD.V["items.potion_heal.heal"]
@@ -184,6 +185,32 @@ var sight_glow: OmniLight3D
 var ads_t := 0.0
 var shake_t := 0.0
 var shake_amp := 0.0
+var shake_dur := 0.15
+# ---- sensation de jeu (classeur : section « Sensation de jeu », clés feel.*)
+var cam_rig: Node3D            # suit le corps (position interpolée) : visée exacte, sans décalage
+var cam_fx: Node3D             # balancement, atterrissage, inclinaison, recul visuel, secousses
+var fx_bob_t := 0.0
+var fx_bob_k := 0.0            # 0..1 : fondu du balancement de caméra
+var land_off := 0.0            # creux d'atterrissage (ressort)
+var land_v := 0.0
+var cam_roll := 0.0
+var kick_p := 0.0              # recul visuel de la caméra (ressort), tangage
+var kick_pv := 0.0
+var kick_y := 0.0              # lacet
+var kick_yv := 0.0
+var sway_rot := Vector3.ZERO   # retard de l'arme sur les mouvements de caméra
+var sway_pos := Vector3.ZERO
+var recoil_side := 0.0
+var _prev_yaw := 0.0
+var _prev_pitch := 0.0
+var _shake_time := 0.0
+var _shake_seed := Vector3.ZERO
+var is_sprinting := false
+var _look_s := Vector2.ZERO
+var _air_vy := 0.0             # vitesse verticale juste avant l'atterrissage
+var _was_floor := true
+var since_floor := 0.0         # temps depuis le dernier contact au sol (saut « coyote »)
+var jump_buf := 0.0            # saut appuyé juste avant de toucher le sol
 var swinging := false
 var trigger_held := false
 var last_gun := W.PISTOL
@@ -242,11 +269,21 @@ func _ready() -> void:
 	head = Node3D.new()
 	head.position.y = 1.6
 	add_child(head)
+	# interpolation physique : le corps est lissé entre deux pas physiques ; la caméra suit sa position
+	# interpolée chaque image (cam_rig, indépendant), avec la rotation actuelle (aucun retard de visée)
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	cam_rig = Node3D.new()
+	cam_rig.top_level = true
+	cam_rig.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(cam_rig)
+	cam_fx = Node3D.new()
+	cam_rig.add_child(cam_fx)
 	cam = Camera3D.new()
 	cam.fov = 80.0
 	cam.near = 0.03
 	cam.far = 500.0
-	head.add_child(cam)
+	cam_fx.add_child(cam)
+	_shake_seed = Vector3(randf() * 10.0, randf() * 10.0, randf() * 10.0)
 	viewmodel = Node3D.new()
 	cam.add_child(viewmodel)
 
@@ -937,10 +974,10 @@ func throw_net() -> void:
 	var n = load("res://scripts/nets.gd").new()
 	n.by = self
 	n.net_id = nid
-	var dir := -cam.global_transform.basis.z
+	var dir := -head.global_transform.basis.z
 	n.vel = dir * float(AD.V["nets.speed"]) + Vector3(0, 2.5, 0)
 	main.add_child(n)
-	n.global_position = cam.global_position + dir * 0.8 + Vector3(0, -0.2, 0)
+	n.global_position = head.global_position + dir * 0.8 + Vector3(0, -0.2, 0)
 	Sfx.play("equip", -4.0, 0.7)
 	if Items.count(self, nid) <= 0:
 		_net_empty()
@@ -1375,11 +1412,27 @@ func _physics_process(delta: float) -> void:
 		jump_lock = true
 	elif jump_lock and not Input.is_action_pressed(a("jump")):
 		jump_lock = false
-	if Input.is_action_just_pressed(a("jump")) and is_on_floor() and not input_blocked() and not move_lock and not jump_lock:
+	# saut : mémorisé un court instant (appui juste avant de toucher le sol) et encore permis juste
+	# après avoir quitté un rebord (« coyote »)
+	jump_buf -= delta
+	since_floor = 0.0 if is_on_floor() else since_floor + delta
+	if Input.is_action_just_pressed(a("jump")) and not input_blocked() and not move_lock and not jump_lock:
+		jump_buf = fv("feel.jump_buffer", 0.12)
+	if jump_buf > 0.0 and since_floor <= fv("feel.coyote", 0.12) and velocity.y <= 0.5:
 		velocity.y = JUMP_VELOCITY
-	var accel := 14.0 if is_on_floor() else 4.0
-	velocity.x = lerpf(velocity.x, dir.x * spd, minf(accel * delta, 1.0))
-	velocity.z = lerpf(velocity.z, dir.z * spd, minf(accel * delta, 1.0))
+		jump_buf = 0.0
+		since_floor = 1.0
+	# inertie : on accélère et on freine progressivement (indépendant de la cadence d'images)
+	is_sprinting = spd >= SPRINT_SPEED * move_speed_mult() - 0.01 and input.length() > 0.3
+	var target := Vector2(dir.x, dir.z) * spd
+	var rate := fv("feel.accel_air", 3.0)
+	if is_on_floor():
+		rate = fv("feel.accel_ground", 10.0) if target.length() > 0.1 else fv("feel.decel_ground", 8.0)
+	var hv := Vector2(velocity.x, velocity.z).lerp(target, 1.0 - exp(-rate * delta))
+	velocity.x = hv.x
+	velocity.z = hv.y
+	if not is_on_floor():
+		_air_vy = velocity.y
 	if climbing:
 		velocity.y = CLIMB_SPEED
 	elif scrambling:   # escalade du relief : on grimpe tant qu'il reste du souffle
@@ -1388,6 +1441,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor():
 		scramble_t = float(AD.V["move.climb_time"]) if Settings.world_mode else 0.0
+		if not _was_floor:
+			_on_land(-_air_vy)
+	_was_floor = is_on_floor()
 
 	# Escalade : on avance contre une de nos constructions → on grimpe dessus
 	climbing = false
@@ -1567,6 +1623,13 @@ func _process(delta: float) -> void:
 	# Visée au stick droit (courbe quadratique pour la précision)
 	if not dead and not get_tree().paused and not input_blocked():
 		var look := Input.get_vector(a("look_left"), a("look_right"), a("look_up"), a("look_down"))
+		# lissage léger du stick (démarrages et arrêts de rotation plus doux ; la souris n'est jamais lissée)
+		var ls := fv("feel.stick_smooth", 22.0)
+		if ls > 0.0:
+			_look_s = _look_s.lerp(look, 1.0 - exp(-ls * delta))
+			if look.length() < 0.01 and _look_s.length() < 0.02:
+				_look_s = Vector2.ZERO
+			look = _look_s
 		var assist := _aim_assist_target() if explore and GameInput.last_kind == "pad" else {}
 		var stick_len := look.length()   # avant la courbe : « le joueur bouge le stick »
 		if look.length() > 0.0:
@@ -1586,16 +1649,26 @@ func _process(delta: float) -> void:
 			var pv := pull * float(AD.V.get("aim.pull_vertical", 0.0))
 			head.rotation.x = clampf(head.rotation.x + clampf(float(assist["dpitch"]), -pv, pv), -1.5, 1.5)
 	# Animations de l'arme en main (balancement, recul, visée)
-	cam.fov = lerpf(cam.fov, (18.0 if weapon == W.SNIPER else 55.0) if aiming else 80.0, minf(14.0 * delta, 1.0))
+	var sprint_fov := fv("feel.sprint_fov", 6.0) if (is_sprinting and Vector2(velocity.x, velocity.z).length() > WALK_SPEED + 0.5) else 0.0
+	cam.fov = lerpf(cam.fov, (18.0 if weapon == W.SNIPER else 55.0) if aiming else 80.0 + sprint_fov, minf((14.0 if aiming else 8.0) * delta, 1.0))
 	# lunette : l'arme disparaît quand on vise (vue à travers la lunette, voir l'interface)
 	viewmodel.visible = not dead and not (weapon == W.SNIPER and ads_t > 0.7)
 	var speed2 := Vector2(velocity.x, velocity.z).length()
 	if is_on_floor() and speed2 > 0.5:
 		bob_t += delta * speed2 * 1.6
-	var bob := Vector3(sin(bob_t) * 0.012, -absf(cos(bob_t)) * 0.014, 0.0) * (0.25 if aiming else 1.0)
+	var bob := Vector3(sin(bob_t) * 0.012, -absf(cos(bob_t)) * 0.014, 0.0) * (0.25 if aiming else 1.0) * fv("feel.weapon_bob", 1.0)
 	equip_t = maxf(equip_t - delta * 4.0, 0.0)
 	recoil = lerpf(recoil, 0.0, minf(14.0 * delta, 1.0))
-	var equip_off := Vector3(0, -0.35 * equip_t * equip_t, 0)
+	var eq := equip_t * equip_t
+	var equip_off := Vector3(0.04 * eq, -0.35 * eq, 0.05 * eq)
+	var equip_rot := Vector3(-0.7 * eq, 0.0, 0.35 * eq)   # l'arme remonte en pivotant au changement d'arme
+	# course : arme abaissée et tournée ; pas chassé : légère inclinaison ; atterrissage : l'arme plonge
+	var lvel := global_basis.inverse() * velocity
+	var run_k := clampf((Vector2(velocity.x, velocity.z).length() - WALK_SPEED) / maxf(SPRINT_SPEED - WALK_SPEED, 0.1), 0.0, 1.0) \
+		if (is_sprinting and not aiming and not reloading and is_on_floor()) else 0.0
+	var sp := fv("feel.sprint_pose", 1.0)
+	var pose_pos := Vector3(0.008, -0.022, 0.01) * run_k * sp + Vector3(0, land_off * 0.6, 0)
+	var pose_rot := Vector3(-0.05, 0.06, 0.05) * run_k * sp + Vector3(0, 0, -clampf(lvel.x / SPRINT_SPEED, -1.0, 1.0) * 0.04)
 
 	var gdat: Dictionary = gun_data[last_gun]
 	var target_pos: Vector3 = gdat["ads"] if aiming else gdat["hip"]
@@ -1603,10 +1676,11 @@ func _process(delta: float) -> void:
 	if reloading:
 		target_pos = gdat["hip"] + Vector3(-0.05, -0.08, 0.05)
 		target_rot = Vector3(-0.5, 0.3, 0.5)
-	rifle.position = rifle.position.lerp(target_pos + bob + equip_off + Vector3(0, 0, recoil * 0.06), minf(16.0 * delta, 1.0))
-	rifle.rotation = rifle.rotation.lerp(target_rot + Vector3(recoil * 0.1, 0, 0), minf(14.0 * delta, 1.0))
+	var rk := fv("feel.recoil_weapon", 1.0)
+	rifle.position = rifle.position.lerp(target_pos + bob + equip_off + pose_pos + sway_pos + Vector3(recoil_side * recoil * 0.008, recoil * 0.01, recoil * 0.07) * rk, minf(18.0 * delta, 1.0))
+	rifle.rotation = rifle.rotation.lerp(target_rot + equip_rot + pose_rot + sway_rot + Vector3(recoil * 0.12, recoil_side * recoil * 0.03, recoil_side * recoil * 0.05) * rk, minf(16.0 * delta, 1.0))
 	if not swinging:
-		axe.position = AXE_POS + bob * 1.5 + equip_off
+		axe.position = AXE_POS + bob * 1.5 + equip_off + sway_pos + pose_pos
 
 	# Le cristal-viseur s'estompe quand on vise pour voir la cible au travers
 	ads_t = move_toward(ads_t, 1.0 if aiming else 0.0, delta * 6.0)
@@ -1614,15 +1688,7 @@ func _process(delta: float) -> void:
 	crystal_mat.emission_energy_multiplier = lerpf(4.0, 0.25, ads_t)
 	sight_glow.light_energy = lerpf(0.2, 0.0, ads_t)
 
-	# Tremblement de caméra (impacts de hache)
-	if shake_t > 0.0:
-		shake_t -= delta
-		var k := shake_amp * clampf(shake_t / 0.15, 0.0, 1.0)
-		cam.h_offset = randf_range(-k, k)
-		cam.v_offset = randf_range(-k, k)
-	else:
-		cam.h_offset = 0.0
-		cam.v_offset = 0.0
+	# tremblement, balancement et recul de la caméra : voir _sync_cam (fin de _process)
 
 	_update_build_target()
 	_update_aimed_enemy()
@@ -1632,6 +1698,7 @@ func _process(delta: float) -> void:
 	muzzle_light.light_energy = 3.0 if flash_t > 0.0 else 0.0
 	if muzzle_flash.visible:
 		muzzle_flash.scale = Vector3.ONE * randf_range(0.8, 1.6)
+	_sync_cam(delta)
 
 
 # ------------------------------------------------------------------ fusil
@@ -1795,6 +1862,7 @@ func _shoot() -> void:
 	fire_cd = gun_interval(weapon)
 	flash_t = 0.04
 	recoil = 1.0
+	_cam_kick(fv("feel.kick_pistol", 1.1) if weapon == W.PISTOL else fv("feel.kick_rifle", 0.55))
 	Sfx.play("shot", -5.0, 1.25 if weapon == W.PISTOL else 1.0)
 
 	var spread: float = 0.004 if aiming else gs["spread"]
@@ -1802,9 +1870,9 @@ func _shoot() -> void:
 		spread += 0.012
 	if not is_on_floor():
 		spread += 0.03
-	var b := cam.global_transform.basis
+	var b := head.global_transform.basis
 	var dir := (-b.z + b.x * randf_range(-spread, spread) + b.y * randf_range(-spread, spread)).normalized()
-	var from := cam.global_position
+	var from := head.global_position
 	var to := from + dir * 250.0
 	var q := PhysicsRayQueryParameters3D.create(from, to, MASK_SHOOT)
 	q.exclude = [get_rid()]
@@ -1828,6 +1896,9 @@ func _shoot() -> void:
 			var cr = c.get_meta("creature")
 			var was_dead: bool = cr.get("dead") == true
 			cr.shot(self, dmg)
+			HitFlash.flash(cr)
+			if not was_dead and cr.get("dead") == true:
+				_shake(fv("feel.kill_shake", 0.012), 0.15)
 			# empoisonnement (équipement) : une part des dégâts réinfligée sur la durée
 			var psn := Equip.stat("poison") if explore else 0.0
 			if psn > 0.0 and cr.get("dead") != true and cr.get("hostile") == true:
@@ -1859,8 +1930,8 @@ func _shoot_cryo() -> void:
 	cryo_beam_t = 0.12
 	if randf() < 0.3:
 		Sfx.play("orb_hit", -16.0, 2.2)
-	var from := cam.global_position
-	var to := from - cam.global_transform.basis.z * 45.0
+	var from := head.global_position
+	var to := from - head.global_transform.basis.z * 45.0
 	var q := PhysicsRayQueryParameters3D.create(from, to, MASK_SHOOT)
 	q.exclude = [get_rid()]
 	var r := get_world_3d().direct_space_state.intersect_ray(q)
@@ -1953,6 +2024,7 @@ func _shoot_shock() -> void:
 	if hud and hits > 0:
 		hud.hitmarker(false)
 	recoil = 1.0
+	_cam_kick(fv("feel.kick_shock", 2.2))
 	_shake(0.03)
 	Sfx.play("break", -2.0, 1.6)
 	Sfx.play("orb_hit", -4.0, 0.6)
@@ -2002,6 +2074,7 @@ func _shoot_shock_world() -> void:
 			dmg *= Prog.crit_mult()
 			any_crit = true
 		c.shot(self, dmg)
+		HitFlash.flash(c)
 		var psn := Equip.stat("poison")
 		if psn > 0.0 and c.get("dead") != true and c.get("hostile") == true:
 			Poison.apply(c, self, dmg * psn / 100.0, float(AD.V["equip.poison_time"]))
@@ -2013,6 +2086,7 @@ func _shoot_shock_world() -> void:
 	if hud and hits > 0:
 		hud.hitmarker(any_crit, kills > 0)
 	recoil = 1.0
+	_cam_kick(fv("feel.kick_shock", 2.2))
 	_shake(0.04)
 	Sfx.play("break", -2.0, 1.6)
 	Sfx.play("orb_hit", -4.0, 0.6)
@@ -2082,6 +2156,7 @@ func _shoot_zeus() -> void:
 	if not test_mode:
 		magic_clouds -= 1
 	recoil = 1.2
+	_cam_kick(1.5)
 	_shake(0.03)
 	Sfx.play("break", 0.0, 1.8)
 	Sfx.play("horn", -10.0, 2.2)
@@ -2238,14 +2313,15 @@ func _shoot_sniper() -> void:
 	if not test_mode:
 		bones -= 1
 	recoil = 1.6
+	_cam_kick(fv("feel.kick_sniper", 2.6))
 	flash_t = 0.06
 	Sfx.play("shot", 0.0, 0.62)
 	var spread: float = 0.0005 if aiming else GUNS[W.SNIPER]["spread"]
 	if Vector2(velocity.x, velocity.z).length() > 1.0:
 		spread += 0.01
-	var b := cam.global_transform.basis
+	var b := head.global_transform.basis
 	var dir := (-b.z + b.x * randf_range(-spread, spread) + b.y * randf_range(-spread, spread)).normalized()
-	var from := cam.global_position
+	var from := head.global_position
 	var to := from + dir * 400.0
 	var q := PhysicsRayQueryParameters3D.create(from, to, MASK_SHOOT)
 	q.exclude = [get_rid()]
@@ -2336,9 +2412,92 @@ func _swing() -> void:
 	tw.tween_callback(func(): swinging = false)
 
 
-func _shake(amount: float) -> void:
+## Secousse de caméra : amplitude en mètres (0,03 = tir d'onde de choc), atténuée sur « dur » secondes.
+func _shake(amount: float, dur := 0.0) -> void:
+	amount *= fv("feel.shake_mult", 1.0)
+	if shake_t > 0.0 and shake_amp * (shake_t / shake_dur) > amount:
+		return   # une secousse plus forte est déjà en cours
 	shake_amp = amount
-	shake_t = 0.15
+	shake_dur = dur if dur > 0.0 else fv("feel.shake_time", 0.22)
+	shake_t = shake_dur
+
+
+## Réglage de sensation (classeur, clés feel.*), avec une valeur par défaut.
+func fv(key: String, def: float) -> float:
+	return float(AD.V.get(key, def))
+
+
+## Atterrissage : creux de caméra proportionnel à la vitesse de chute, secousse si la chute est forte.
+func _on_land(fall_speed: float) -> void:
+	var k := clampf((fall_speed - 3.0) / 12.0, 0.0, 1.0)
+	if k <= 0.0:
+		return
+	land_v -= fv("feel.land_dip", 0.09) * 9.0 * k
+	if k > 0.6:
+		_shake(0.02 * k, 0.2)
+
+
+## Recul visuel de la caméra au tir (revient tout seul) ; force = degrés.
+func _cam_kick(deg: float) -> void:
+	kick_pv += deg * fv("feel.recoil_cam", 1.0) * 14.0
+	kick_yv += randf_range(-0.35, 0.35) * deg * fv("feel.recoil_cam", 1.0) * 14.0
+	recoil_side = randf_range(-1.0, 1.0)
+
+
+## Caméra de chaque image : position interpolée du corps + rotation actuelle, puis effets (cam_fx).
+func _sync_cam(delta: float) -> void:
+	if cam_rig == null:
+		return
+	var xf := get_global_transform_interpolated()
+	if xf.origin.distance_to(global_position) > 2.0:   # téléportation : pas de glissement
+		reset_physics_interpolation()
+		xf = global_transform
+	var hb := head.transform
+	cam_rig.global_transform = Transform3D(global_basis * hb.basis, xf.origin + global_basis * hb.origin)
+	# balancement de marche
+	var hspeed := Vector2(velocity.x, velocity.z).length()
+	var moving := is_on_floor() and hspeed > 0.6 and not dead
+	fx_bob_k = move_toward(fx_bob_k, clampf(hspeed / WALK_SPEED, 0.0, 1.5) if moving else 0.0, delta * 4.0)
+	if moving:
+		fx_bob_t += delta * hspeed * fv("feel.bob_freq", 1.1)
+	var amp := fv("feel.cam_bob", 0.03) * fx_bob_k * (0.3 if aiming else 1.0)
+	var pos := Vector3(sin(fx_bob_t) * amp * 0.5, sin(fx_bob_t * 2.0) * amp * 0.5, 0.0)
+	# ressorts (atterrissage, recul) : petits pas fixes, stables même si une image dure longtemps
+	var steps := clampi(ceili(minf(delta, 0.1) / (1.0 / 240.0)), 1, 24)
+	var h := minf(delta, 0.1) / steps
+	for _i in steps:
+		land_v += (-land_off * 140.0 - land_v * 16.0) * h
+		land_off += land_v * h
+		kick_pv += (-kick_p * 170.0 - kick_pv * 20.0) * h
+		kick_p += kick_pv * h
+		kick_yv += (-kick_y * 170.0 - kick_yv * 20.0) * h
+		kick_y += kick_yv * h
+	pos.y += land_off
+	# inclinaison en pas chassé
+	var lv := global_basis.inverse() * velocity
+	cam_roll = lerpf(cam_roll, -clampf(lv.x / SPRINT_SPEED, -1.0, 1.0) * deg_to_rad(fv("feel.strafe_tilt", 1.2)), 1.0 - exp(-8.0 * delta))
+	var rot := Vector3(deg_to_rad(kick_p), deg_to_rad(kick_y), cam_roll)
+	# secousse : bruit lisse (somme de sinus) qui s'éteint
+	if shake_t > 0.0:
+		shake_t -= delta
+		_shake_time += delta
+		var k := shake_amp * pow(clampf(shake_t / shake_dur, 0.0, 1.0), 2.0)
+		var t := _shake_time
+		pos += Vector3(sin(t * 61.0 + _shake_seed.x), sin(t * 73.0 + _shake_seed.y), 0.0) * k
+		rot += Vector3(sin(t * 57.0 + _shake_seed.z), sin(t * 67.0 + _shake_seed.x), sin(t * 49.0 + _shake_seed.y) * 0.6) * k * 1.4
+	cam_fx.transform = Transform3D(Basis.from_euler(rot), pos)
+	# retard de l'arme sur la rotation de la caméra (souris, stick, recul)
+	var dyaw := angle_difference(_prev_yaw, rotation.y)
+	var dpitch := head.rotation.x - _prev_pitch
+	_prev_yaw = rotation.y
+	_prev_pitch = head.rotation.x
+	var sw := fv("feel.sway", 1.0) * (0.35 if aiming else 1.0)
+	var smax := fv("feel.sway_max", 0.07)
+	var inv := 1.0 / maxf(delta, 0.001)
+	var want_rot := Vector3(clampf(-dpitch * inv * 0.012 * sw, -smax, smax), clampf(dyaw * inv * 0.012 * sw, -smax, smax), clampf(dyaw * inv * 0.008 * sw, -smax, smax))
+	var want_pos := Vector3(clampf(-dyaw * inv * 0.0035 * sw, -0.025, 0.025), clampf(-dpitch * inv * 0.0025 * sw, -0.02, 0.02), 0.0)
+	sway_rot = sway_rot.lerp(want_rot, 1.0 - exp(-10.0 * delta))
+	sway_pos = sway_pos.lerp(want_pos, 1.0 - exp(-10.0 * delta))
 
 
 # ------------------------------------------------------------------ compétences
@@ -2428,8 +2587,8 @@ func _aim_assist_target() -> Dictionary:
 	if _assist_t > 0.0 and (_assist_cache.is_empty() or is_instance_valid(_assist_cache.get("c"))):
 		return _refresh_assist(_assist_cache)
 	_assist_t = 0.1
-	var from := cam.global_position
-	var fwd := -cam.global_transform.basis.z
+	var from := head.global_position
+	var fwd := -head.global_transform.basis.z
 	var best := {}
 	var best_ang := deg_to_rad(maxf(float(AD.V["aim.pull_angle"]), float(AD.V["aim.slow_angle"])) * 2.5)
 	var rng_max := float(AD.V["aim.range"])
@@ -2459,9 +2618,9 @@ func _refresh_assist(b: Dictionary) -> Dictionary:
 		return {}
 	var c: Node3D = b["c"]
 	var pt: Vector3 = c.global_position + Vector3(0, 0.55 * float(c.get("size") if c.get("size") != null else 1.4), 0)
-	var from := cam.global_position
+	var from := head.global_position
 	var to := pt - from
-	var fwd := -cam.global_transform.basis.z
+	var fwd := -head.global_transform.basis.z
 	var flat_to := Vector2(to.x, to.z)
 	var flat_fwd := Vector2(fwd.x, fwd.z)
 	var dyaw := -flat_fwd.angle_to(flat_to)
@@ -2578,10 +2737,10 @@ func _cast_fireball() -> void:
 	var fb := Fireball.new()
 	fb.owner_player = self
 	fb.explode = has_skill("A9")
-	var dir := -cam.global_transform.basis.z
+	var dir := -head.global_transform.basis.z
 	fb.velocity = dir * 32.0
 	main.add_child(fb)
-	fb.global_position = cam.global_position + dir * 1.0 - cam.global_transform.basis.y * 0.15
+	fb.global_position = head.global_position + dir * 1.0 - head.global_transform.basis.y * 0.15
 	Sfx.play("orb_hit", -2.0, 0.7)
 
 
@@ -2740,8 +2899,8 @@ func _update_skills(delta: float) -> void:
 func _axe_impact() -> void:
 	if dead or weapon != W.AXE:
 		return
-	var from := cam.global_position
-	var to := from - cam.global_transform.basis.z * 3.3
+	var from := head.global_position
+	var to := from - head.global_transform.basis.z * 3.3
 	var q := PhysicsRayQueryParameters3D.create(from, to, 1 | 4 | 8 | 16 | 32 | 128)   # 128 : petits nuages
 	q.exclude = [get_rid()]
 	var r := get_world_3d().direct_space_state.intersect_ray(q)
@@ -2811,7 +2970,7 @@ func _axe_impact() -> void:
 # ------------------------------------------------------------------ construction
 
 func _compute_build() -> Dictionary:
-	var fwd := -cam.global_transform.basis.z
+	var fwd := -head.global_transform.basis.z
 	var flat := Vector3(fwd.x, 0.0, fwd.z)
 	if flat.length() < 0.05:
 		flat = -global_transform.basis.z
@@ -2947,8 +3106,8 @@ func _update_build_target() -> void:
 	build_target = null
 	if dead or main == null:
 		return
-	var from := cam.global_position
-	var to := from - cam.global_transform.basis.z * 6.0
+	var from := head.global_position
+	var to := from - head.global_transform.basis.z * 6.0
 	var q := PhysicsRayQueryParameters3D.create(from, to, 8)
 	var r := get_world_3d().direct_space_state.intersect_ray(q)
 	if not r.is_empty() and r.collider and r.collider.is_in_group("structure"):
@@ -2972,8 +3131,8 @@ func _update_aimed_enemy() -> void:
 		hud.set_enemy(null)
 		aimed_struct = null
 		return
-	var from := cam.global_position
-	var q := PhysicsRayQueryParameters3D.create(from, from - cam.global_transform.basis.z * 120.0, 1 | 4 | 8 | 16)
+	var from := head.global_position
+	var q := PhysicsRayQueryParameters3D.create(from, from - head.global_transform.basis.z * 120.0, 1 | 4 | 8 | 16)
 	q.exclude = [get_rid()]
 	var r := get_world_3d().direct_space_state.intersect_ray(q)
 	aimed_struct = null
@@ -3161,6 +3320,8 @@ func take_damage(amount: float, src: Node = null) -> void:
 	add_stat("dmg_taken", amount)
 	hp = maxf(hp - amount, 0.0)
 	Sfx.play("hurt", 0.0)
+	_shake(fv("feel.hurt_shake", 0.05) * clampf(amount / 25.0, 0.5, 1.6), 0.3)
+	kick_pv += fv("feel.hurt_kick", 3.0)
 	if hud:
 		hud.damage_flash()
 	if hp <= 0.0:

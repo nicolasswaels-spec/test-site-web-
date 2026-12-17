@@ -322,6 +322,36 @@ r = params(ws, r, [
     ("Escalade du relief : vitesse de montée", 3.0, "m/s", "En avançant contre un relief trop raide, on grimpe (pour sortir d'un creux ou franchir une marche).", "move.climb_speed"),
     ("Escalade du relief : durée", 1.2, "s", "Souffle d'escalade, rechargé dès qu'on touche un sol praticable. 3 m/s × 1,2 s ≈ 3,6 m de haut au plus (plus le saut).", "move.climb_time"),
 ])
+r = section(ws, r, "Sensation de jeu : déplacements, caméra, arme en main (lus par le jeu, aventure et mini-jeu)")
+r = params(ws, r, [
+    ("Accélération au sol", 10, "1/s", "Plus haut = départ plus sec ; plus bas = plus d'inertie. Ancienne valeur ≈ 14.", "feel.accel_ground"),
+    ("Freinage au sol", 8, "1/s", "Vitesse d'arrêt quand on lâche les commandes.", "feel.decel_ground"),
+    ("Contrôle en l'air", 3, "1/s", "Ancienne valeur ≈ 4.", "feel.accel_air"),
+    ("Saut après avoir quitté un rebord", 0.12, "s", "Saut encore permis juste après avoir quitté le sol (0 = désactivé).", "feel.coyote"),
+    ("Saut mémorisé avant l'atterrissage", 0.12, "s", "Un appui juste avant de toucher le sol fait sauter à l'atterrissage.", "feel.jump_buffer"),
+    ("Balancement de caméra (marche)", 0.03, "m", "0 = aucun. Plus fort en courant, réduit en visant.", "feel.cam_bob"),
+    ("Cadence du balancement", 1.1, "×", "", "feel.bob_freq"),
+    ("Creux de caméra à l'atterrissage", 0.09, "m", "Selon la hauteur de chute.", "feel.land_dip"),
+    ("Inclinaison en pas chassé", 1.2, "°", "La caméra penche un peu quand on se déplace de côté.", "feel.strafe_tilt"),
+    ("Champ de vision en plus en courant", 6, "°", "0 = aucun.", "feel.sprint_fov"),
+    ("Lissage du stick de visée", 22, "1/s", "Manette seulement (la souris n'est jamais lissée). Plus haut = plus direct ; 0 = aucun lissage.", "feel.stick_smooth"),
+    ("Retard de l'arme sur la caméra", 1.0, "×", "L'arme suit la rotation avec un léger retard (0 = aucun).", "feel.sway"),
+    ("Retard de l'arme : maximum", 0.07, "rad", "", "feel.sway_max"),
+    ("Balancement de l'arme", 1.0, "×", "", "feel.weapon_bob"),
+    ("Pose de course de l'arme", 1.0, "×", "Arme abaissée et tournée en courant (0 = aucune).", "feel.sprint_pose"),
+    ("Recul visuel de l'arme", 1.0, "×", "", "feel.recoil_weapon"),
+    ("Recul visuel de la caméra", 1.0, "×", "Multiplie les reculs ci-dessous (0 = aucun). Purement visuel : la visée n'est pas déviée.", "feel.recoil_cam"),
+    ("Recul caméra : pistolet", 1.1, "°", "", "feel.kick_pistol"),
+    ("Recul caméra : fusil d'assaut", 0.55, "°", "", "feel.kick_rifle"),
+    ("Recul caméra : onde de choc", 2.2, "°", "", "feel.kick_shock"),
+    ("Recul caméra : fusil de précision", 2.6, "°", "Mini-jeu.", "feel.kick_sniper"),
+    ("Secousses de caméra", 1.0, "×", "Multiplie toutes les secousses (0 = aucune).", "feel.shake_mult"),
+    ("Durée d'une secousse", 0.22, "s", "", "feel.shake_time"),
+    ("Secousse quand on est touché", 0.05, "m", "Selon les dégâts reçus.", "feel.hurt_shake"),
+    ("Recul caméra quand on est touché", 3.0, "°/s", "", "feel.hurt_kick"),
+    ("Secousse quand on tue un monstre", 0.012, "m", "", "feel.kill_shake"),
+    ("Flash d'impact sur un monstre touché", 0.07, "s", "0 = désactivé.", "feel.hit_flash"),
+])
 r = section(ws, r, "Déplacement (info : réglé dans le classeur du mini-jeu, commun aux deux modes)")
 header(ws, r, ["Paramètre", "Valeur", "Unité", "Notes"])
 for i, (a, b, c, d) in enumerate([("Vitesse de marche", 6.5, "m/s", "Onglet Personnage du classeur de défense."),

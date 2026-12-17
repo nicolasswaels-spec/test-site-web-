@@ -9,8 +9,8 @@ en lui demandant de travailler sur ce dépôt et cette branche.
 - Branche de travail : `claude/godot-fortnite-game-yp1r6h`
 - Téléchargement direct :
   https://github.com/nicolasswaels-spec/test-site-web-/archive/refs/heads/claude/godot-fortnite-game-yp1r6h.zip
-- Le jeu est dans le dossier `game/` (projet Godot **4.3**, GDScript). On l'ouvre en important
-  `game/project.godot` dans Godot 4.3.
+- Le jeu est dans le dossier `game/` (projet Godot **4.7.2**, GDScript ; 4.3 jusqu'au commit 30068ba). On l'ouvre en important
+  `game/project.godot` dans Godot 4.7.2.
 - Documentation joueur (commandes, règles, crédits) : `game/README.md`. Elle est tenue à jour à
   chaque modification : c'est la référence des règles actuelles.
 
@@ -1007,4 +1007,14 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - weapon.shock.damage 60 → 140 ; PUISSANCE (s_power) 10/15/20/25 → 20/30/40/50 (max 280 par monstre touché, × FORCE). Toujours + dommages fixes des équipements, critique (35 % + équipements), poison.
 - Roue des munitions (R / X maintenu) disponible avec l'onde de choc. Balles ordinaires : gratuites. Balles spéciales : weapon.shock.ammo_cost (10) par onde, bonus de la balle × weapon.shock.ammo_mult (5) par monstre touché, et le ×N contre une famille (balles en argent contre les loups). Pas assez de balles : retour aux balles ordinaires avec un message. HUD : réserve et coût « 25 (−10) », icône de la munition.
 - Chargeur propre à chaque arme (player.mag_types) : changer d'arme ne transfère plus la munition chargée du pistolet au fusil. L'onde tire la munition choisie (ammo_type). Sauvegarde : nouvelle clé joueur/chargeurs (mag_state / restore_mag_state) ; joueur/chargeur gardée pour les anciennes sauvegardes.
+
+## Passage à Godot 4.7.2 et sensation de jeu
+- Projet en 4.7.2 (config/features), fichiers `.uid` des scripts committés. Retour en arrière possible : commit 30068ba = dernière version 4.3.
+- Interpolation physique activée (project.godot, physics/common/physics_interpolation). Settings._ready la coupe pour tout l'arbre ; seuls le joueur et les squelettes (déplacés en _physics_process) la réactivent. Les créatures et effets (déplacés image par image) ne changent pas.
+- Caméra : player.cam_rig (top_level, suit get_global_transform_interpolated() + rotation actuelle, aucun retard de visée) → cam_fx (effets) → cam. Téléportation détectée (> 2 m) → reset_physics_interpolation(). Les tirs visent avec head.global_transform (la caméra visuelle bouge avec les effets).
+- Déplacements : accélération / freinage exponentiels (feel.accel_ground 10, feel.decel_ground 8, feel.accel_air 3), saut « coyote » et saut mémorisé (0,12 s).
+- Caméra : balancement de marche, creux d'atterrissage (ressort), inclinaison en pas chassé, +6° de champ de vision en course, lissage léger du stick (souris jamais lissée), recul visuel par arme (ressorts, purement visuel), secousses lisses (somme de sinus), secousse quand on est touché ou qu'on tue.
+- Arme en main : retard sur la rotation de la caméra, pose de course, inclinaison en pas chassé, plongée à l'atterrissage, recul avec dérive latérale, changement d'arme avec rotation.
+- Flash d'impact (scripts/hit_flash.gd) : surcouche additive 0,07 s sur les maillages du monstre touché.
+- Réglages : classeur, onglet des paramètres, section « Sensation de jeu » (27 clés feel.*).
 
