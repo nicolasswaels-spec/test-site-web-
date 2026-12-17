@@ -1658,10 +1658,17 @@ func _process(delta: float) -> void:
 	cam.fov = lerpf(cam.fov, (18.0 if weapon == W.SNIPER else 55.0) if aiming else 80.0 + sprint_fov, minf((14.0 if aiming else 8.0) * delta, 1.0))
 	# lunette : l'arme disparaît quand on vise (vue à travers la lunette, voir l'interface)
 	viewmodel.visible = not dead and not (weapon == W.SNIPER and ads_t > 0.7)
-	var speed2 := Vector2(velocity.x, velocity.z).length()
-	if is_on_floor() and speed2 > 0.5:
-		bob_t += delta * speed2 * 1.6
-	var bob := Vector3(sin(bob_t) * 0.012, -absf(cos(bob_t)) * 0.014, 0.0) * (0.25 if aiming else 1.0) * fv("feel.weapon_bob", 1.0)
+	# cycle de marche unique (caméra + arme au même rythme, courbes lisses, sans à-coup à chaque pas) ;
+	# « au sol » filtré : le contact clignote sur le terrain bosselé et faisait trembler l'arme
+	var grounded := since_floor < 0.15
+	var hspeed := Vector2(velocity.x, velocity.z).length()
+	var moving := grounded and hspeed > 0.6 and not dead
+	fx_bob_k = move_toward(fx_bob_k, clampf(hspeed / WALK_SPEED, 0.0, 1.5) if moving else 0.0, delta * 3.0)
+	if fx_bob_k > 0.0:
+		fx_bob_t += delta * maxf(hspeed, WALK_SPEED * 0.5) * fv("feel.bob_freq", 1.1)
+	# l'arme bouge un peu à contretemps de la caméra (impression de poids), sans rythme propre
+	var bob := Vector3(-sin(fx_bob_t) * 0.008, -sin(fx_bob_t * 2.0) * 0.005, 0.0) * fx_bob_k \
+		* (0.25 if aiming else 1.0) * fv("feel.weapon_bob", 1.0)
 	equip_t = maxf(equip_t - delta * 4.0, 0.0)
 	recoil = lerpf(recoil, 0.0, minf(14.0 * delta, 1.0))
 	var eq := equip_t * equip_t
@@ -1670,7 +1677,7 @@ func _process(delta: float) -> void:
 	# course : arme abaissée et tournée ; pas chassé : légère inclinaison ; atterrissage : l'arme plonge
 	var lvel := global_basis.inverse() * velocity
 	var run_k := clampf((Vector2(velocity.x, velocity.z).length() - WALK_SPEED) / maxf(SPRINT_SPEED - WALK_SPEED, 0.1), 0.0, 1.0) \
-		if (is_sprinting and not aiming and not reloading and is_on_floor()) else 0.0
+		if (is_sprinting and not aiming and not reloading and grounded) else 0.0
 	var sp := fv("feel.sprint_pose", 1.0)
 	var pose_pos := Vector3(0.008, -0.022, 0.01) * run_k * sp + Vector3(0, land_off * 0.6, 0)
 	var pose_rot := Vector3(-0.05, 0.06, 0.05) * run_k * sp + Vector3(0, 0, -clampf(lvel.x / SPRINT_SPEED, -1.0, 1.0) * 0.04)
@@ -2464,12 +2471,7 @@ func _sync_cam(delta: float) -> void:
 		xf = global_transform
 	var hb := head.transform
 	cam_rig.global_transform = Transform3D(global_basis * hb.basis, xf.origin + global_basis * hb.origin)
-	# balancement de marche
-	var hspeed := Vector2(velocity.x, velocity.z).length()
-	var moving := is_on_floor() and hspeed > 0.6 and not dead
-	fx_bob_k = move_toward(fx_bob_k, clampf(hspeed / WALK_SPEED, 0.0, 1.5) if moving else 0.0, delta * 4.0)
-	if moving:
-		fx_bob_t += delta * hspeed * fv("feel.bob_freq", 1.1)
+	# balancement de marche (phase et intensité calculées dans _process, partagées avec l'arme)
 	var amp := fv("feel.cam_bob", 0.03) * fx_bob_k * (0.3 if aiming else 1.0)
 	var pos := Vector3(sin(fx_bob_t) * amp * 0.5, sin(fx_bob_t * 2.0) * amp * 0.5, 0.0)
 	# ressorts (atterrissage, recul) : petits pas fixes, stables même si une image dure longtemps

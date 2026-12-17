@@ -1026,3 +1026,7 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
   - F8 (mode monde) : état des 4 monstres hostiles les plus proches + ce qui bloque la ligne de vue.
 - Écarté par tests : erreurs à la mort (41 monstres tués, 0 figé), index de niveau, filets, streaming, invulnérabilité, tir à bout portant.
 - À retirer une fois la cause trouvée et corrigée.
+
+## Tremblement de l'arme et des bras en marchant (corrigé)
+- Cause : caméra et arme balançaient sur deux rythmes indépendants (bob_freq 1,1 vs 1,6 fixe) + rebond vertical de l'arme en |cos| (pointe à chaque pas) → vibration ; balancement/pose de course coupés à chaque clignotement de is_on_floor() sur terrain bosselé.
+- Correctif (player.gd `_process`) : un seul cycle de marche (fx_bob_t / fx_bob_k) partagé caméra + arme, courbes sinus lisses, arme à contretemps léger ; « au sol » filtré (`since_floor < 0.15`). Réglages inchangés : feel.cam_bob, feel.bob_freq, feel.weapon_bob.
