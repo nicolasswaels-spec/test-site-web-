@@ -6,7 +6,7 @@ config_version=5
 config/name="Zone Zero"
 config/description="Défends la sphère contre 10 vagues de zombies."
 run/main_scene="res://scenes/menu.tscn"
-config/features=PackedStringArray("4.3", "Forward Plus")
+config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
 
