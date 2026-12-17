@@ -1019,9 +1019,16 @@ func update_player(p) -> void:
 			var ready: bool = p.shock_cd <= 0.0
 			ammo_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.6) if ready else Color(0.7, 0.7, 0.75))
 			if p.explore:   # aventure : pas d'os, seulement le rechargement
-				ammo_label.text = "PRÊT" if ready else "%.1f s" % p.shock_cd
-				info_label.text = "Onde de choc : éventail devant toi (%.1f m) · %d dégâts par monstre · critique %d %%" % [p.shock_range(), int(p.shock_damage()), int(round(p.shock_crit_chance() * 100.0))]
+				var sstock: int = p.ammo_stock(p.mag_type)
+				ammo_label.text = ("PRÊT" if ready else "%.1f s" % p.shock_cd) + ("" if sstock < 0 else "  ·  %d (−%d)" % [sstock, int(p.AD.V["weapon.shock.ammo_cost"])])
+				info_label.text = "Onde de choc : éventail devant toi (%.1f m) · %d dégâts par monstre · critique %d %% · R / X maintenu : munitions" % [p.shock_range(), int(p.shock_damage() + p.Equip.stat("flat_dmg") + p.shock_ammo_bonus()), int(round(p.shock_crit_chance() * 100.0))]
+				ammo_icon.visible = true
+				var sic: String = AmmoWheel.ICONS.get(p.mag_type, "")
+				if ammo_icon.get_meta("path", "") != sic:
+					ammo_icon.set_meta("path", sic)
+					ammo_icon.texture = load(sic) if ResourceLoader.exists(sic) else null
 			else:
+				ammo_icon.visible = false
 				var os_txt := "∞" if p.test_mode else str(p.bones)
 				ammo_label.text = ("PRÊT" if ready else "%.1f s" % p.shock_cd) + "  ·  OS %s" % os_txt
 				info_label.text = "Onde de choc : 1 os par tir · cône large devant toi (%d m) · %d dégâts" % [int(p.shock_range()), int(p.shock_damage())]

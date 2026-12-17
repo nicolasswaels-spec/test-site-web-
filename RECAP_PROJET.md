@@ -1003,3 +1003,8 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - Helpers `_model(parent, chemin, pos, échelle, rot_y, rot)`, `_tint(n, couleur)` (multiplie l'albedo), `_solid(parent, taille, pos)` (collision boîte invisible).
 - Limite : les CC0 accessibles (KayKit, Kenney, Quaternius) sont low-poly. Un établi plus détaillé demanderait image OpenArt → Meshy image-to-3D (plus de crédits Meshy).
 
+## Onde de choc : dégâts relevés et munitions
+- weapon.shock.damage 60 → 140 ; PUISSANCE (s_power) 10/15/20/25 → 20/30/40/50 (max 280 par monstre touché, × FORCE). Toujours + dommages fixes des équipements, critique (35 % + équipements), poison.
+- Roue des munitions (R / X maintenu) disponible avec l'onde de choc. Balles ordinaires : gratuites. Balles spéciales : weapon.shock.ammo_cost (10) par onde, bonus de la balle × weapon.shock.ammo_mult (5) par monstre touché, et le ×N contre une famille (balles en argent contre les loups). Pas assez de balles : retour aux balles ordinaires avec un message. HUD : réserve et coût « 25 (−10) », icône de la munition.
+- Chargeur propre à chaque arme (player.mag_types) : changer d'arme ne transfère plus la munition chargée du pistolet au fusil. L'onde tire la munition choisie (ammo_type). Sauvegarde : nouvelle clé joueur/chargeurs (mag_state / restore_mag_state) ; joueur/chargeur gardée pour les anciennes sauvegardes.
+

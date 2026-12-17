@@ -971,6 +971,7 @@ func set_explore() -> void:
 		(gd["glow"] as OmniLight3D).light_color = Color.BLACK
 	ammo_type = "base"
 	mag_type = "base"
+	mag_types.clear()
 	refresh_explore_gun()
 
 
@@ -1319,7 +1320,10 @@ func _select_weapon(w: int, force := false) -> void:
 		return
 	if _is_gun(weapon):
 		mags[weapon] = ammo
+		mag_types[weapon] = mag_type
 	weapon = w
+	# munition chargée propre à chaque arme ; l'onde de choc tire directement la munition choisie
+	mag_type = ammo_type if w == W.SHOCK else String(mag_types.get(w, "base"))
 	reloading = false
 	if _is_gun(w):
 		last_gun = w
@@ -1654,6 +1658,7 @@ var last_shot_ms := -100000   # instant du dernier tir (le faon lunaire s'enfuit
 ## Munition choisie dans la roue (AD.AMMO : "base" infinie, "wood"...) et munition du chargeur actuel.
 var ammo_type := "base"
 var mag_type := "base"
+var mag_types := {}            # munition chargée dans chaque arme (pistolet, fusil) quand elle n'est pas en main
 var near_interact := false     # main.gd : un livre / une sphère / un chat mousse / une récolte est à portée
 var _reload_hold := -1.0       # durée d'appui sur R / X (-1 : relâché ; -2 : appui ignoré)
 const WHEEL_HOLD := 0.28       # au-delà : roue des munitions ; en deçà : simple rechargement
@@ -1718,6 +1723,32 @@ func _fill_mag() -> void:
 	mag_type = ammo_type
 
 
+## Sauvegarde : contenu du chargeur de chaque arme à feu {"0": [munition, nombre], ...}.
+func mag_state() -> Dictionary:
+	var out := {}
+	for w in [W.PISTOL, W.RIFLE]:
+		if w == weapon:
+			out[str(w)] = [mag_type, ammo]
+		else:
+			out[str(w)] = [String(mag_types.get(w, "base")), int(mags.get(w, gun_mag(w)))]
+	return out
+
+
+func restore_mag_state(d: Dictionary) -> void:
+	for k in d:
+		var w := int(k)
+		if not mags.has(w):
+			continue
+		var v: Array = d[k]
+		mags[w] = mini(int(v[1]), gun_mag(w))
+		mag_types[w] = String(v[0])
+	if mag_types.has(weapon):
+		ammo = mags[weapon]
+		mag_type = mag_types[weapon]
+	elif weapon == W.SHOCK:
+		mag_type = ammo_type
+
+
 ## Choix dans la roue : on recharge aussitôt avec cette munition.
 func select_ammo(id: String) -> void:
 	if id == "" or (id == ammo_type and id == mag_type):
@@ -1727,13 +1758,16 @@ func select_ammo(id: String) -> void:
 			hud.flash_message("Plus de %s" % String(ammo_def(id)["name"]).to_lower())
 		return
 	ammo_type = id
+	if weapon == W.SHOCK:   # pas de chargeur : la prochaine onde utilise cette munition
+		mag_type = id
+		return
 	reloading = false
 	_start_reload()
 
 
 ## R / X : pression courte = recharger ; maintenue = roue des munitions (relâcher pour choisir).
 func _ammo_input(delta: float) -> void:
-	if not explore or not _is_gun(weapon) or weapon == W.SHOCK or hud == null or dead or net_held:
+	if not explore or not _is_gun(weapon) or hud == null or dead or net_held:
 		return
 	var held := Input.is_action_pressed(a("reload"))
 	if hud.ammo_wheel_open():
@@ -1876,6 +1910,11 @@ func shock_range() -> float:
 	return Upg.shock_range(upgrades["shock"]["range"]) + (2.0 if has_skill("A6") else 0.0)
 
 
+## Aventure : dégâts en plus de la munition choisie, par monstre touché (bonus de la balle × weapon.shock.ammo_mult).
+func shock_ammo_bonus() -> float:
+	return ammo_bonus() * float(AD.V["weapon.shock.ammo_mult"])
+
+
 ## Aventure : chance de coup critique de l'onde (35 % de base, + CHANCE CRITIQUE des équipements).
 func shock_crit_chance() -> float:
 	return float(AD.V["weapon.shock.crit"]) + Equip.stat("crit") / 100.0
@@ -1923,6 +1962,16 @@ func _shoot_shock() -> void:
 ## Aventure : l'onde frappe tous les monstres (créatures hostiles) dans l'éventail devant soi ; chacun peut
 ## prendre un coup critique (shock_crit_chance) ; dommages fixes et poison des équipements comme le pistolet.
 func _shoot_shock_world() -> void:
+	# munitions spéciales : weapon.shock.ammo_cost balles par onde ; à court, retour aux balles ordinaires (gratuites)
+	if mag_type != "base":
+		var cost := int(AD.V["weapon.shock.ammo_cost"])
+		if ammo_stock(mag_type) < cost:
+			if hud:
+				hud.flash_message("Il faut %d %s par onde : balles ordinaires" % [cost, String(ammo_def(mag_type)["name"]).to_lower()])
+			ammo_type = "base"
+			mag_type = "base"
+		else:
+			_add_ammo_stock(mag_type, -cost)
 	shock_cd = shock_cooldown()
 	last_shot_ms = Time.get_ticks_msec()
 	var fwd := -global_transform.basis.z
@@ -1946,7 +1995,8 @@ func _shoot_shock_world() -> void:
 			continue
 		if d.length() > 1.0 and d.normalized().dot(fwd) < cos_lim:
 			continue
-		var dmg := shock_damage() + Equip.stat("flat_dmg")
+		var dmg := shock_damage() + Equip.stat("flat_dmg") + shock_ammo_bonus()
+		dmg *= ammo_vs(c)
 		var crit := randf() < shock_crit_chance()
 		if crit:
 			dmg *= Prog.crit_mult()

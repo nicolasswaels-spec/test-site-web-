@@ -94,6 +94,7 @@ static func save(main) -> void:
 	cf.set_value("joueur", "vies", p.lives)
 	cf.set_value("joueur", "munition", p.ammo_type)
 	cf.set_value("joueur", "chargeur", [p.mag_type, p.ammo])
+	cf.set_value("joueur", "chargeurs", p.mag_state())   # chargeur de chaque arme (pistolet, fusil)
 	for id in Items.LIST:   # toutes les ressources de l'aventure
 		if Items.LIST[id]["prop"] != "":
 			cf.set_value("ressources", Items.LIST[id]["prop"], p.get(Items.LIST[id]["prop"]))
@@ -218,7 +219,11 @@ static func apply(main) -> bool:
 	Settings.echo_awake = d.get("progression/sphere_echos", false)
 	var keep_ammo: int = p.ammo
 	p.refresh_explore_gun()          # ARME 1 de la sauvegarde (pistolet usé ou fusil d'assaut)
-	p.ammo = mini(keep_ammo, p.gun_mag(p.weapon))
+	if d.has("joueur/chargeurs"):
+		p.restore_mag_state(d["joueur/chargeurs"])
+	else:   # anciennes sauvegardes : seul le chargeur de l'arme en main
+		p.ammo = mini(keep_ammo, p.gun_mag(p.weapon))
+		p.mag_type = p.ammo_type if p.weapon == 5 else String(mg[0])   # 5 : W.SHOCK
 	Settings.captures = d.get("progression/captures", {})
 	Settings.moss_kills = d.get("progression/chats_mousse_tues", 0)
 	main.waypoint = d.get("progression/repere", null)

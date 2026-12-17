@@ -456,11 +456,13 @@ r += 2
 r = section(ws, r, "Onde de choc (sphère des échos : CRÉATION puis AMÉLIORATIONS)")
 r = params(ws, r, [
     ("Nom affiché", "ONDE DE CHOC", "", "Arme 1 au choix (inventaire, PERSONNAGE). Une onde en éventail devant soi touche tous les monstres dedans.", "weapon.shock.name"),
-    ("Dégâts par monstre touché", 60.0, "PV", "× FORCE, comme le pistolet.", "weapon.shock.damage"),
+    ("Dégâts par monstre touché", 140.0, "PV", "× FORCE, comme le pistolet. + dommages fixes des équipements, critique, poison. Une onde toutes les 2 s contre un tir toutes les 0,3 s pour le pistolet : il lui faut bien plus de dégâts par coup.", "weapon.shock.damage"),
     ("Temps de rechargement entre deux ondes", 2.0, "s", "", "weapon.shock.cooldown"),
     ("Portée de l'onde", 7.0, "m", "", "weapon.shock.range"),
     ("Demi-angle de l'éventail", 60.0, "°", "60° = éventail de 120° devant soi.", "weapon.shock.angle"),
     ("Chance de coup critique de base", 0.35, "", "Propre à l'onde (le pistolet : stats.crit_base). Les bonus de CHANCE CRITIQUE des équipements s'y ajoutent.", "weapon.shock.crit"),
+    ("Munitions spéciales consommées par onde", 10, "balles", "Avec des balles spéciales choisies dans la roue (R / X maintenu). Balles ordinaires : gratuites et infinies.", "weapon.shock.ammo_cost"),
+    ("Multiplicateur du bonus de munition", 5.0, "×", "Bonus de dégâts de la balle (onglet Munitions) × ce nombre, pour chaque monstre touché. Le ×N contre une famille (balles en argent) s'applique aussi.", "weapon.shock.ammo_mult"),
 ])
 r = section(ws, r, "Création de l'onde de choc (sphère des échos)")
 table_mark(ws, r, "shock_craft")
@@ -476,16 +478,16 @@ header(ws, r, ["Branche", "Nom", "Niveau", "Effet", "Unité", "Rang requis", "Qu
 for i, row_v in enumerate([
         ("s_range", "PORTÉE", 1, 1.5, "mètres en plus", "PROTECTEUR", "", "RACINE NOUEUSE", 12, "TRUFFE NOIRE", 4),
         ("s_reload", "RECHARGEMENT", 1, 0.12, "rechargement plus rapide (%)", "PROTECTEUR", "", "RACINE MOUSSUE", 10, "ÉCORCE LUNAIRE", 20),
-        ("s_power", "PUISSANCE", 1, 10, "dégâts en plus", "PROTECTEUR", "", "DÉFENSE ANCESTRALE", 1, "CŒUR DE RONCE", 2),
+        ("s_power", "PUISSANCE", 1, 20, "dégâts en plus", "PROTECTEUR", "", "DÉFENSE ANCESTRALE", 1, "CŒUR DE RONCE", 2),
         ("s_range", "PORTÉE", 2, 1.5, "mètres en plus", "GARDIEN DES SPHÈRES", "", "RACINE CENDRÉE", 12, "HERBE DE LUNE", 6),
         ("s_reload", "RECHARGEMENT", 2, 0.12, "rechargement plus rapide (%)", "GARDIEN DES SPHÈRES", "", "CŒUR DE MYCÉLIUM", 2, "RACINE MOUSSUE", 15),
-        ("s_power", "PUISSANCE", 2, 15, "dégâts en plus", "GARDIEN DES SPHÈRES", "", "DÉFENSE ANCESTRALE", 2, "CROC D'ÉCORCE", 8),
+        ("s_power", "PUISSANCE", 2, 30, "dégâts en plus", "GARDIEN DES SPHÈRES", "", "DÉFENSE ANCESTRALE", 2, "CROC D'ÉCORCE", 8),
         ("s_range", "PORTÉE", 3, 2.0, "mètres en plus", "HÉROS DES SPHÈRES", "", "ÉCORCE ANCIENNE", 12, "BOIS NOUEUX", 10),
         ("s_reload", "RECHARGEMENT", 3, 0.12, "rechargement plus rapide (%)", "HÉROS DES SPHÈRES", "", "RÉSINE D'AMBRE", 15, "CORNE VERTE", 8),
-        ("s_power", "PUISSANCE", 3, 20, "dégâts en plus", "HÉROS DES SPHÈRES", "", "GRAINE DU PREMIER ARBRE", 1, "DÉFENSE ANCESTRALE", 3),
+        ("s_power", "PUISSANCE", 3, 40, "dégâts en plus", "HÉROS DES SPHÈRES", "", "GRAINE DU PREMIER ARBRE", 1, "DÉFENSE ANCESTRALE", 3),
         ("s_range", "PORTÉE", 4, 2.0, "mètres en plus", "LÉGENDE DES SPHÈRES", "", "LARME DE BRUME", 2, "CORNE ÉCARLATE", 8),
         ("s_reload", "RECHARGEMENT", 4, 0.12, "rechargement plus rapide (%)", "LÉGENDE DES SPHÈRES", "", "CŒUR DE DIABLOTIN", 1, "RÉSINE D'AMBRE", 20),
-        ("s_power", "PUISSANCE", 4, 25, "dégâts en plus", "LÉGENDE DES SPHÈRES", "", "CŒUR DE DIABLOTIN", 2, "LARME DE BRUME", 2)]):
+        ("s_power", "PUISSANCE", 4, 50, "dégâts en plus", "LÉGENDE DES SPHÈRES", "", "CŒUR DE DIABLOTIN", 2, "LARME DE BRUME", 2)]):
     for c, v in enumerate(row_v):
         f_ = GREY if c == 0 else BLUE
         put(ws, r + 1 + i, c + 1, v, f_, "0%" if (c == 3 and isinstance(v, float) and v < 1) else None,

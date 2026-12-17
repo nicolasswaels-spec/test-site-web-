@@ -148,4 +148,5 @@ Pièges connus (déjà rencontrés) :
 
 - Ajouts suivants (non testés par l'utilisateur) : quête de sphère « Le chant des sphères » (niveau 10 minimum, scripts/echo_quest.gd), 2e sphère de la forêt « Sphère des échos » (360 ; 600) au menu commun sauf l'arme, ONDE DE CHOC (création + améliorations s_range / s_reload / s_power aux rangs 3-6, crit 35 %). Puis emplacements ARME 1 / ARME 2 libres (arme ou filet dans chacun, player.hand_slot / held_net) et grille défilante des choix dans PERSONNAGE. Puis 3 emplacements de sauvegarde nommés (save_game.gd path/info/free_slot/last_slot, écran SAUVEGARDES du menu) et clavier à l'écran text_entry.gd (noms d'aventure et d'animaux, clavier + manette).
 - Établi et étal du marchand : modèles CC0 KayKit (assets/kaykit_bits, assets/kaykit_medieval) posés dans homestead.gd (`_model`, `_tint`, `_solid`). Version plus détaillée possible seulement via Meshy (crédits à racheter, demander l'accord).
+- Onde de choc (non testée par l'utilisateur) : 140 dégâts de base, PUISSANCE 20/30/40/50, munitions spéciales 10 par onde (bonus ×5), roue des munitions sur toutes les armes, chargeur propre à chaque arme (sauvegarde joueur/chargeurs).
 
