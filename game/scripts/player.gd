@@ -257,6 +257,9 @@ func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 | 4 | 8 | 16 | 32
 	floor_snap_length = 0.3
+	# vitesse au sol constante sur les pentes et les bosses (sinon move_and_slide la fait varier d'un pas
+	# physique à l'autre : le joueur avance par à-coups, vu comme un tremblement avant-arrière)
+	floor_constant_speed = true
 	if Settings.world_mode:   # aventure : on monte des pentes plus raides (classeur, move.slope_max)
 		floor_max_angle = deg_to_rad(float(AD.V["move.slope_max"]))
 	var shape := CollisionShape3D.new()

@@ -339,15 +339,15 @@ r = params(ws, r, [
     ("Contrôle en l'air", 3, "1/s", "Ancienne valeur ≈ 4.", "feel.accel_air"),
     ("Saut après avoir quitté un rebord", 0.12, "s", "Saut encore permis juste après avoir quitté le sol (0 = désactivé).", "feel.coyote"),
     ("Saut mémorisé avant l'atterrissage", 0.12, "s", "Un appui juste avant de toucher le sol fait sauter à l'atterrissage.", "feel.jump_buffer"),
-    ("Balancement de caméra (marche)", 0.03, "m", "0 = aucun. Plus fort en courant, réduit en visant.", "feel.cam_bob"),
+    ("Balancement de caméra (marche)", 0.015, "m", "0 = aucun. Plus fort en courant, réduit en visant. Divisé par 2 (tremblement signalé en marchant).", "feel.cam_bob"),
     ("Cadence du balancement", 1.1, "×", "", "feel.bob_freq"),
     ("Creux de caméra à l'atterrissage", 0.09, "m", "Selon la hauteur de chute.", "feel.land_dip"),
     ("Inclinaison en pas chassé", 1.2, "°", "La caméra penche un peu quand on se déplace de côté.", "feel.strafe_tilt"),
     ("Champ de vision en plus en courant", 6, "°", "0 = aucun.", "feel.sprint_fov"),
     ("Lissage du stick de visée", 22, "1/s", "Manette seulement (la souris n'est jamais lissée). Plus haut = plus direct ; 0 = aucun lissage.", "feel.stick_smooth"),
-    ("Retard de l'arme sur la caméra", 1.0, "×", "L'arme suit la rotation avec un léger retard (0 = aucun).", "feel.sway"),
+    ("Retard de l'arme sur la caméra", 0.5, "×", "L'arme suit la rotation avec un léger retard (0 = aucun). Réduit de moitié (tremblement signalé).", "feel.sway"),
     ("Retard de l'arme : maximum", 0.07, "rad", "", "feel.sway_max"),
-    ("Balancement de l'arme", 1.0, "×", "", "feel.weapon_bob"),
+    ("Balancement de l'arme", 0.0, "×", "Balancement propre à l'arme, en plus de la caméra. Coupé (tremblement signalé) ; 1 = ancien réglage.", "feel.weapon_bob"),
     ("Pose de course de l'arme", 1.0, "×", "Arme abaissée et tournée en courant (0 = aucune).", "feel.sprint_pose"),
     ("Recul visuel de l'arme", 1.0, "×", "", "feel.recoil_weapon"),
     ("Recul visuel de la caméra", 1.0, "×", "Multiplie les reculs ci-dessous (0 = aucun). Purement visuel : la visée n'est pas déviée.", "feel.recoil_cam"),
@@ -2061,7 +2061,7 @@ r = params(ws, r, [
     ("Niveau maximum", 70, "niv.", "", "jobs.harvest.max"),
     ("Ressource rare : expérience × ", 10, "×", "Une ressource rare obtenue (récolte « ascendante », ou ressource 2 d'une caresse : perle de mousse...) donne l'XP de la récolte × ce nombre (minerai de braise : 10 → 100).", "jobs.harvest.rare_xp_mult"),
     ("Bonus de taux par niveau gagné", 0.06, "%", "Ajouté au taux d'obtention de la ressource (100 % → 106 % → ...), à partir de son niveau de déblocage, SANS PLAFOND. La chance de ressource rare est multipliée d'autant : 5 % × (1 + bonus) ; +100 % → 10 %.", "jobs.harvest.bonus"),
-    ("Bonus de quantité par niveau gagné (caresses)", 0.12, "%", "Sans plafond, à partir du niveau de l'animal ci-dessous ; sur ce qu'il donne (feuilles, velours, chance de bois de lune). Au-delà d'un entier : chance d'un de plus.", "jobs.harvest.pet_bonus"),
+    ("Bonus de taux par niveau gagné (caresses)", 0.06, "%", "Comme les récoltes : ressource 1 = taux + 6 % par niveau au-delà du niveau de l'animal ; ressource 2 (rare) = taux × (1 + bonus). On ne peut pas caresser avant ce niveau. Au-delà de 100 % : une sûre + la chance d'une de plus.", "jobs.harvest.pet_bonus"),
 ])
 JOB_HARVEST = [("ÉCORCE LUNAIRE", 1), ("MINERAI DE BRAISE", 5), ("FLEUR D'AURORE", 20), ("RÉSINE D'AMBRE", 30),
                ("BAIES DE CRÉPUSCULE", 35), ("CHAMPIGNON LUMINESCENT", 15), ("QUARTZ LUNAIRE", 40),
@@ -2119,7 +2119,7 @@ for i_, row_v in enumerate(PET_CARESS):
             align=Alignment(horizontal="center") if c_ in (3, 4, 6, 8) else None)
 r += len(PET_CARESS) + 2
 for t in ["Une caresse par animal (chat mousse : de nouveau après moss.pet_again s). Chance > 100 % : 1 sûre + chance d'une de plus (150 % = 1 + 50 %).",
-          "Bonus = (niveau de RÉCOLTE − niveau de départ) × jobs.harvest.pet_bonus, sans plafond, sur les deux chances, × CHANCE (points d'eau, équipements).",
+          "Bonus b = (niveau de RÉCOLTE − niveau de départ) × jobs.harvest.pet_bonus, sans plafond. Ressource 1 : chance + b (comme une récolte). Ressource 2 : chance × (1 + b). Puis × CHANCE. Pas de caresse avant le niveau de départ.",
           "XP par caresse : comme une récolte ; ressource 2 (rare) obtenue : + XP × jobs.harvest.rare_xp_mult."]:
     ws.cell(row=r, column=1, value=t).font = NOTE
     r += 1

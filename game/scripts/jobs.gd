@@ -164,13 +164,38 @@ static func _pet_band(animal: String) -> Dictionary:
 	return {}
 
 
-## Bonus de quantité pour un animal caressé (0.5 = +50 %) : à partir de son niveau de RÉCOLTE, sans plafond.
+## Bonus de caresse (0.06 = +6 points de %) : à partir du niveau de RÉCOLTE de l'animal, sans plafond.
 static func pet_bonus(animal: String) -> float:
 	var b := _pet_band(animal)
 	if b.is_empty():
 		return 0.0
 	var gained := level("harvest") - int(b["from"])   # sans plafond
 	return float(AD.V["jobs.harvest.pet_bonus"]) * maxi(0, gained)
+
+
+## Niveau de RÉCOLTE à partir duquel on peut caresser cet animal (colonne « dès » du tableau des caresses).
+static func pet_unlock(animal: String) -> int:
+	return int(_pet_band(animal).get("from", 1))
+
+
+static func can_pet(animal: String) -> bool:
+	return level("harvest") >= pet_unlock(animal)
+
+
+## Taux réels d'une caresse, calculés EXACTEMENT comme une récolte (harvest_node.gd) pour que l'affichage soit le même :
+##  - ressource 1 : chance + bonus du métier (points de %, comme l'écorce lunaire : 100 % au départ, +6 % par niveau) ;
+##  - ressource 2 (rare) : chance × (1 + bonus du métier), comme la ressource rare d'une récolte ;
+##  tout × CHANCE (Prog.drop_rate). Au-delà de 100 % : une sûre + la chance d'une de plus.
+static func pet_rate1(animal: String, k := 1.0) -> float:
+	var d: Dictionary = AD.PET_HARVEST.get(animal, {})
+	return Prog.drop_rate((float(d.get("chance1", 0.0)) + pet_bonus(animal)) * k) if not d.is_empty() else 0.0
+
+
+static func pet_rate2(animal: String, k := 1.0) -> float:
+	var d: Dictionary = AD.PET_HARVEST.get(animal, {})
+	if d.is_empty() or String(d.get("item2", "")) == "":
+		return 0.0
+	return Prog.drop_rate(float(d["chance2"]) * (1.0 + pet_bonus(animal)) * k)
 
 
 ## Une caresse terminée : expérience de RÉCOLTE de l'animal (tableau du classeur) ; ressource 2 (rare) obtenue :
@@ -181,15 +206,14 @@ static func on_pet(animal: String, rare_got: int, hud = null) -> void:
 
 
 ## Récompense d'une caresse (onglet Créatures pacifiques, tableau pet_harvest) : ressource 1 et ressource 2, chacune
-## chance × (1 + bonus de caresse du métier) × CHANCE (110 % = 1 sûre + 10 % d'une 2e). Ajoute au joueur, annonce,
+## pet_rate1 / pet_rate2 (mêmes règles qu'une récolte ; 110 % = 1 sûre + 10 % d'une 2e). Ajoute au joueur, annonce,
 ## donne l'expérience. Renvoie [obtenues 1, obtenues 2].
 static func pet_reward(animal: String, by, k := 1.0) -> Array:
 	var d: Dictionary = AD.PET_HARVEST.get(animal, {})
 	if d.is_empty() or by == null or not by.has_method("add_resource"):
 		return [0, 0]
-	var pb := pet_bonus(animal)
-	var n1: int = Prog.roll_drops(Prog.drop_rate(float(d["chance1"]) * k * (1.0 + pb)))
-	var n2: int = Prog.roll_drops(Prog.drop_rate(float(d["chance2"]) * k * (1.0 + pb))) if String(d.get("item2", "")) != "" else 0
+	var n1: int = Prog.roll_drops(pet_rate1(animal, k))
+	var n2: int = Prog.roll_drops(pet_rate2(animal, k)) if String(d.get("item2", "")) != "" else 0
 	var g1: int = by.add_resource(d["item1"], n1) if n1 > 0 else 0
 	var g2: int = by.add_resource(d["item2"], n2) if n2 > 0 else 0
 	var hud = by.get("hud")

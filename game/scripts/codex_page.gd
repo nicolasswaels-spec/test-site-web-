@@ -611,9 +611,10 @@ func _pet_line(sp: String) -> void:
 	if d.is_empty():
 		return
 	var Jobs = load("res://scripts/jobs.gd")
-	var k: float = 1.0 + Jobs.pet_bonus(sp)
 	var lb := _lbl(d_drops, 14, Color(0.7, 0.85, 0.75))
-	var t := "Caresse : %s %s" % [pct(Prog.drop_rate(float(d["chance1"]) * k)), String(Items.LIST[d["item1"]]["name"]).to_lower()]
+	var t := "Caresse : %s %s" % [pct(Jobs.pet_rate1(sp)), String(Items.LIST[d["item1"]]["name"]).to_lower()]
 	if String(d["item2"]) != "":
-		t += ", %s %s (rare)" % [pct(Prog.drop_rate(float(d["chance2"]) * k)), String(Items.LIST[d["item2"]]["name"]).to_lower()]
+		t += ", %s %s (rare)" % [pct(Jobs.pet_rate2(sp)), String(Items.LIST[d["item2"]]["name"]).to_lower()]
+	if not Jobs.can_pet(sp):
+		t += " — RÉCOLTE niv. %d requis" % Jobs.pet_unlock(sp)
 	lb.text = t + "."

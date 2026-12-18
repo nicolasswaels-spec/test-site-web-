@@ -176,7 +176,9 @@ func shot(_by: Node3D, dmg := 20.0) -> void:
 		foe = _by
 	if state in ["chase", "retreat"] and rng.randf() < (0.08 if alpha else 0.5):
 		_play("Hit", 0.05)
-		t = maxf(t, 0.35)
+		# durée FIXE : t contenait encore le minuteur de l'état précédent (promenade 12 s, retour au gîte 15 s,
+		# repli 2,4 s) → il restait figé sur la dernière image de « Hit » jusqu'à 15 s (« Ronceux figés »)
+		t = 0.35
 		state = "stagger"
 
 
@@ -405,7 +407,7 @@ func _process(delta: float) -> void:
 				_land()
 			return
 		"stagger":
-			if t <= 0.0:
+			if t <= 0.0 or t > 0.5:   # sécurité : jamais plus d'une demi-seconde
 				state = "chase"
 		"wave_charge":
 			# griffes plantées au sol, il rougeoie de plus en plus : l'onde part à la fin

@@ -1019,7 +1019,11 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - Réglages : classeur, onglet des paramètres, section « Sensation de jeu » (27 clés feel.*).
 
 
-## Diagnostic « monstres figés et intouchables » (bug intermittent, cause non trouvée)
+## « Ronceux figés » — cause trouvée et corrigée
+- creature_bramble.gd `shot()` : un tir sur un Ronceux en promenade le passe en chasse puis, 1 fois sur 2, en « stagger » avec `t = maxf(t, 0.35)` ; or `t` contenait encore le minuteur de l'état précédent (promenade 12 s, retour au gîte 15 s, repli 1,4–2,4 s) → animation « Hit » (recul) puis figé sur sa dernière image jusqu'à 15 s, avant de repartir. Correctif : `t = 0.35` fixe + sécurité (stagger jamais > 0,5 s). Les autres monstres n'ont pas ce mécanisme.
+- Le diagnostic ci-dessous (monster_diag.gd) peut être retiré si plus aucun cas n'est signalé.
+
+## Diagnostic « monstres figés et intouchables » (ancien, voir ci-dessus)
 - `game/scripts/monster_diag.gd` : écrit dans `user://diagnostic_monstres.txt` (+ lignes « DIAG » dans la sortie Godot).
   - auto « TIR BLOQUÉ » : le rayon de tir touche autre chose qu'un monstre alors qu'un monstre hostile est sous le viseur (max 1 / 2 s) ;
   - auto « TIR SANS EFFET » : monstre touché mais PV inchangés (ou déjà mort) ;
@@ -1027,7 +1031,12 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - Écarté par tests : erreurs à la mort (41 monstres tués, 0 figé), index de niveau, filets, streaming, invulnérabilité, tir à bout portant.
 - À retirer une fois la cause trouvée et corrigée.
 
-## Tremblement de l'arme et des bras en marchant (corrigé)
+## Tremblement de l'arme et des bras en marchant (signalé à nouveau)
+- Mesures (marche, 60 et 144 images/s) : position de l'arme, caméra interpolée et champ de vision parfaitement réguliers → cause non reproduite ici. Ombres de l'arme/bras déjà coupées ; caméra des vues sans interpolation (désormais explicite dans main.add_player).
+- Correctifs appliqués : `floor_constant_speed = true` (vitesse constante sur pentes/bosses, plus d'à-coups de move_and_slide) ; effets réduits dans le classeur : feel.weapon_bob 1 → 0 (balancement propre à l'arme coupé), feel.cam_bob 0,03 → 0,015, feel.sway 1 → 0,5.
+- Si ça tremble encore : tester feel.cam_bob = 0 et feel.sway = 0 dans le classeur pour isoler.
+
+## Tremblement de l'arme et des bras en marchant (premier correctif)
 - Cause : caméra et arme balançaient sur deux rythmes indépendants (bob_freq 1,1 vs 1,6 fixe) + rebond vertical de l'arme en |cos| (pointe à chaque pas) → vibration ; balancement/pose de course coupés à chaque clignotement de is_on_floor() sur terrain bosselé.
 - Correctif (player.gd `_process`) : un seul cycle de marche (fx_bob_t / fx_bob_k) partagé caméra + arme, courbes sinus lisses, arme à contretemps léger ; « au sol » filtré (`since_floor < 0.15`). Réglages inchangés : feel.cam_bob, feel.bob_freq, feel.weapon_bob.
 
@@ -1080,3 +1089,10 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - Onglet QUÊTES de la sphère débloqué à l'étape 12 (avant : 9).
 - Sauvegarde quête « v »: 3. Ancienne v2 : étape ≥ 9 → +3 (une partie au donjon passe de 9 à 12 ; les étapes 9-11 ne sont pas imposées après coup).
 - ATTENTION joueurs avancés : une sauvegarde au-delà de l'ancienne étape 11 arrive à l'étape 15 (marchand) ; les étapes du tour se valident d'elles-mêmes si déjà faites (habitants, récolte, loup, chant des sphères), sauf le marchand (compteurs nouveaux : il faut vendre et acheter une fois).
+
+
+## Caresses : verrou de niveau, 6 %, affichage harmonisé
+- Le classeur du joueur avait `jobs.harvest.pet_bonus` = 0,12 (d'où +12 %) ; mis à 0,06 comme la récolte (`jobs.harvest.bonus`).
+- `Jobs.can_pet(animal)` / `pet_unlock(animal)` (colonne « dès » du tableau `pet_caress`) : pas de caresse avant ce niveau de RÉCOLTE (main.gd : invite « CARESSER LE … (RÉCOLTE NIV. X) », message et son si on insiste ; bestiaire : « RÉCOLTE niv. X requis »).
+- Taux calculés comme une récolte : `Jobs.pet_rate1` = (chance + bonus) × CHANCE (points de %, comme l'écorce lunaire), `pet_rate2` (rare) = chance × (1 + bonus) × CHANCE. Utilisés par `pet_reward`, le bestiaire et la page Métiers (lignes CARESSE au même format que les récoltes : « Dès le niveau N : X %, puis +6 % par niveau », valeur = taux actuel).
+- Changement de règle : la ressource 1 du lapin / hibou gagne désormais +6 points par niveau (avant : × (1 + bonus)).

@@ -45,6 +45,7 @@ const PET_TIME: float = AD.V["player.pet_time"]            # durée d'une caress
 const WORLD_RESPAWN_TIME: float = AD.V["player.respawn_time"]  # aventure : délai avant le réveil à la stèle
 const SaveGame = preload("res://scripts/save_game.gd")
 const QuestScript = preload("res://scripts/quest.gd")
+const JobsS = preload("res://scripts/jobs.gd")
 var quest: Node = null
 var scripted_death := false   # mort scénarisée (antre du loup, 1re rencontre) : ni potion ni pénalité
 var dungeon_ctl: Node = null   # donjon « Domaine de la ronce » (dungeon.gd)
@@ -1764,7 +1765,13 @@ func _process(delta: float) -> void:
 				if pet and (hv == null or pdist <= hbest):
 					near_pet = true
 					near_pet_node = pet
-					if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
+					var psp = pet.get("species")
+					var pet_ok: bool = psp == null or JobsS.can_pet(String(psp))
+					if Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked() and not pet_ok:
+						if p.hud:
+							p.hud.show_notice("Caresser cet animal demande RÉCOLTE niveau %d." % JobsS.pet_unlock(String(psp)), 2.5)
+						Sfx.play("lose", -8.0)
+					elif Input.is_action_just_pressed(p.a("interact")) and not p.input_blocked():
 						petting[p] = {"c": pet, "t": 0.0}
 						pet.start_petting(p)
 						p.move_lock = true
@@ -1817,6 +1824,9 @@ func _process(delta: float) -> void:
 				prompt = "CARESSE..."
 			elif near_pet:
 				act = String(near_pet_node.get("pet_verb")) if near_pet_node and near_pet_node.get("pet_verb") != null else "CARESSER LE CHAT MOUSSE"
+				var nsp = near_pet_node.get("species") if near_pet_node else null
+				if nsp != null and not JobsS.can_pet(String(nsp)):
+					act += " (RÉCOLTE NIV. %d)" % JobsS.pet_unlock(String(nsp))
 			elif near_harvest:
 				act = near_harvest.verb()
 			hud.set_action(act, "X" if GameInput.last_kind == "pad" else "E")
@@ -3490,6 +3500,10 @@ func add_player(use_kbm: bool, pad_id: int) -> Node:
 	var cam := Camera3D.new()
 	cam.near = 0.03
 	cam.far = 500.0
+	# copiée à chaque image depuis la caméra du joueur (_sync_views) : PAS d'interpolation physique, sinon
+	# elle est rendue en retard et par à-coups (pas physiques) alors que l'arme et les bras, sous la caméra
+	# du joueur, sont exacts → l'arme semblait trembler d'avant en arrière en marchant
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	sv.add_child(cam)
 	cam.current = true
 	var h = HudScript.new()

@@ -191,3 +191,7 @@ Pièges connus (déjà rencontrés) :
 - Lumière : `light.sun_energy` (× éclairage direct soleil/lune, 0,92) en plus des réglages de halo/bloom.
 - **Son** : audio_prefs.gd (bus Musique/Armes/Monde/Interface, user://options.cfg), curseurs dans Pause → OPTIONS. Fichiers assets/sfx/<nom>_N.wav (OpenArt text-to-sfx) remplacent les sons synthétisés de sfx.gd ; nouveaux noms « rifle » et « shock » (corne de brume).
 - **Quête principale (quest.gd)** : 21 étapes ; 9 compagnon, 10 enclos, 11 pièce de la ronce (quest.prep_piece), 12-14 donjon/améliorations/réputation, 15 marchand, 16 habitants, 17 récolte, 18 loup, 19 chant des sphères, 20 zone 2 (niveau 50 + prérequis), 21 fin. Verrous : Prog.main_gate (quest.gate.<id>, quest.lvl.<id>), Settings.main_step. Sauvegarde v3 (v2 : +3 dès l'étape 9).
+
+- Caresses : verrou par niveau de RÉCOLTE (Jobs.can_pet), bonus 6 %/niveau, taux Jobs.pet_rate1/2 (même calcul et même affichage que les récoltes).
+- Ronceux figés : corrigé (durée du vacillement fixe 0,35 s dans creature_bramble.shot).
+- Tremblement de l'arme : non reproduit ; floor_constant_speed + effets réduits (feel.weapon_bob 0, cam_bob 0,015, sway 0,5). Si ça persiste : feel.cam_bob/sway à 0 pour isoler.
