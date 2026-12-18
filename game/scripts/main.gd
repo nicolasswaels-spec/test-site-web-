@@ -690,7 +690,7 @@ func _world_biome(z2: bool, delta: float) -> void:
 	world_env.adjustment_saturation = sat
 	world_env.fog_sky_affect = sky_aff
 	if sun_light:
-		sun_light.light_energy = sun_e
+		sun_light.light_energy = sun_e * _lv("light.sun_energy", 1.0)
 		sun_light.light_color = sun_c
 	if skm:
 		for u in sky:
@@ -948,7 +948,7 @@ func _build_environment() -> void:
 	# Soleil couchant, bas sur l'horizon
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-14, 150, 0)
-	sun.light_energy = 1.6
+	sun.light_energy = 1.6 * _lv("light.sun_energy", 1.0)
 	sun.light_color = Color(1.0, 0.68, 0.42)
 	sun.light_volumetric_fog_energy = _lv("light.sun_vol", 1.5)
 	sun_light = sun

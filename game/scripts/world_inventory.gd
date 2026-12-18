@@ -397,7 +397,19 @@ func _fill_detail() -> void:
 	d_name.text = it["name"]
 	d_count.text = "Tu en as : %d" % n
 	d_desc.text = it["desc"]
-	d_how.text = ("Provenance : " + it["how"]) if it.get("how", "") != "" else ""
+	# provenance calculée (butin, récolte, caresse, enclos, recettes, marchand) ; texte du classeur en secours
+	var srcs: Array = load("res://scripts/resource_sources.gd").sources(String(selected))
+	var names: Array = []
+	for sr in srcs:
+		var nm := String(sr.get("name", ""))
+		if nm != "" and not names.has(nm):
+			names.append(nm)
+	if names.size() > 4:
+		names = names.slice(0, 4) + ["..."]
+	if not names.is_empty():
+		d_how.text = "Provenance : " + ", ".join(names)
+	else:
+		d_how.text = ("Provenance : " + it["how"]) if it.get("how", "") != "" else ""
 	d_how.visible = d_how.text != ""
 	d_use_row.visible = it["use"]
 	d_effect.visible = it["use"]

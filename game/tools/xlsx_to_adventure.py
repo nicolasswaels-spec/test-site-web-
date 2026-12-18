@@ -141,11 +141,19 @@ for r in need("pets"):
                  "ref_lv": int(num(r[11], w)), "stat": str(r[12] or "").strip(), "per_lv": num(r[13] or 0, w)}
 
 shop = {}
-for r in need("shop"):
-    shop[item_id(r[0], "Marchand")] = {"value": int(num(r[1], f"Marchand, {r[0]}")), "lv": int(num(r[2], f"Marchand, {r[0]}"))}
+if "shop" in tables:   # ancien classeur : tableau séparé (onglet Marchand)
+    for r in need("shop"):
+        shop[item_id(r[0], "Marchand")] = {"value": int(num(r[1], f"Marchand, {r[0]}")), "lv": int(num(r[2], f"Marchand, {r[0]}"))}
+else:   # colonnes F (valeur) et G (achat dès le niveau) du tableau des ressources
+    _sh = [(item_id(r[0], "Marchand"), int(num(r[5], f"Marchand, valeur de {r[0]}")), int(num(r[6], f"Marchand, niveau de {r[0]}")))
+           for r in need("items") if r[5] not in (None, "")]
+    for _iid, _v, _lv in sorted(_sh, key=lambda e: e[2]):
+        shop[_iid] = {"value": _v, "lv": _lv}
 
 job_harvest = []
-for r in need("job_harvest"):
+_jh_rows = need("job_harvest") if "job_harvest" in tables else \
+    [[r[2], r[9], r[10], r[11], r[12]] for r in need("harvest") if len(r) > 9 and r[9] not in (None, "")]   # tableau large (onglet Métiers)
+for r in _jh_rows:
     _jr = {"item": item_id(r[0], "Métiers, récolte"), "lv": int(num(r[1], f"Métiers, récolte {r[0]}")),
            "xp": int(round(num(r[2], f"Métiers, XP de {r[0]}")))}
     if r[3] not in (None, ""):
@@ -154,6 +162,9 @@ for r in need("job_harvest"):
         items[_jr["rare"]]["harvest"] = True
         items[_jr["rare"]]["rare"] = True
     job_harvest.append(_jr)
+if "pet_caress" in tables:   # tableau unique des caresses (onglet Métiers)
+    tables["pet_harvest"] = [[r[0], r[1], r[5], r[6], r[7], r[8]] for r in need("pet_caress")]
+    tables["job_pet"] = [[r[2], r[0], r[3], r[4]] for r in need("pet_caress")]
 pet_harvest = {}
 for r in need("pet_harvest"):
     _pid = str(r[0]).strip()

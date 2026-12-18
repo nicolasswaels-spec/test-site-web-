@@ -1049,3 +1049,16 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - **Densités de zone relevées** : Combe des loups 0,7 → 2 groupes / morceau, Bauge 0,75 → 1,5, bords 0,8 → 1,2 (Lisière sud-est 0,45 → 0,6), Bois tortueux 0,45/0,5 → 0,7. Mesure avant : 66 morceaux touchent la combe, 92 % des groupes se placent → ~40 loups seulement sur toute la zone.
 - **Surpopulation** (`scripts/overpop.gd`, `Settings.overpop` enregistré « surpopulation ») : 0..100 % par zone du tableau « Qui apparaît où » ; départ `overpop.start` 30, + `overpop.rise_min` 1,5 point par minute de jeu (main._process, hors donjon), − `overpop.kill_drop` 2 points par monstre de la zone vaincu dans sa zone (creature_beast / champignard `_die` ; pas les boss ni les monstres de donjon). Chance des groupes × lerp(`overpop.min_mult` 0,5, `overpop.max_mult` 3). Appliqué quand un morceau se charge. Affiché sur la grande carte (jauge + « SURPOPULATION 45 % · PEUPLÉE » sous le titre, ligne dans la fiche de zone).
 - **Antre du loup** : quête finie → le Grand méchant loup revient après `dg_wolf.respawn` (600 s de jeu, `Settings.lair_respawn` enregistré « antre_retour ») ; `NQ.wolf_lair_phase` rend 2 (vrai combat) quand le minuteur est à 0. Panneau Label3D au-dessus de la porte (dungeon._update_lair_sign, < 90 m) : « REVIENT DANS m:ss » puis « EST REVENU ».
+
+## Classeur aventure restructuré (une seule saisie par information)
+- Onglet « Zones » → **Carte** : zones, qui apparaît où, surpopulation, zone 2 (apparitions et dangers, venue de Monstres), ambiances et lumière, **coffres** (ancien onglet Coffres) et **lieux** (ancien onglet Lieux).
+- Onglet « Donjon » → **Donjons** : le Ronceux alpha (venu de Monstres) est avec les autres maîtres de donjon.
+- Onglet « Compétences » (vide) supprimé.
+- **Récolte** : un seul tableau large (onglet Métiers, repère colonne 40 `table:harvest`) = élément, chances, repousse, zone + niveau de déblocage, XP, ressource rare. Le convertisseur en déduit JOB_HARVEST.
+- **Caresses** : un seul tableau `pet_caress` (Métiers) → JOB_PET + PET_HARVEST.
+- **Marchand** : valeur et niveau d'achat = colonnes F/G du tableau des ressources (Créations & ressources) ; le convertisseur accepte encore l'ancien tableau `shop`.
+- Paramètres AMI DES ANIMAUX (jobs.pet.*) déplacés dans l'onglet Animaux.
+- Fiche d'objet de l'inventaire : provenance calculée (resource_sources.gd), le texte « Comment l'obtenir » n'est plus qu'un secours.
+- Lisez-moi réécrit (liste des onglets + « où trouver quoi »).
+- Classeur du 18/12 (d844e60a) : seuls les 7 niveaux de déblocage de récolte étaient nouveaux ; tout le reste était déjà intégré.
+- Lumière : encore un cran plus bas (halo 0,47, disque 0,38, bloom 0,52, brouillard 0,12, rayons 1,3) + nouveau `light.sun_energy` 0,92 (éclairage direct soleil/lune).

@@ -250,28 +250,21 @@ ws.sheet_view.showGridLines = False
 ws["A1"] = "ZONE ZÉRO · AVENTURE (monde ouvert) — classeur d'équilibrage"
 ws["A1"].font = TITLE
 lines = [
-    ("Ce classeur regroupe tout ce qui fait le mode aventure : personnage, armes, monstres, créatures "
-     "pacifiques, quêtes, compétences, réputation, créations et ressources, lieux.", BLACK),
+    ("Ce classeur regroupe tout ce qui fait le mode aventure. Chaque information n'est saisie qu'à UN seul endroit : "
+     "les autres onglets y renvoient par une note grise (« ... : onglet X »).", BLACK),
     ("Le mini-jeu de défense garde son propre classeur (equilibrage_zone_zero.xlsx).", BLACK),
     ("", BLACK),
     ("CODE COULEUR", BOLD),
     ("Texte BLEU : valeur saisie, à modifier librement. Ce sont ces cellules que le jeu utilise.", BLUE),
-    ("Texte NOIR : formule ou aperçu calculé (ne rien saisir dedans).", BLACK),
+    ("Texte NOIR : formule ou aperçu calculé (on peut le remplacer par un nombre si besoin).", BLACK),
     ("Texte GRIS (colonne « Clé », repères « table:… ») : noms techniques relus par le convertisseur. Ne pas les modifier.", GREY),
     ("Fond JAUNE PÂLE : partie à définir plus tard (le jeu ne la lit pas encore).", BLACK),
     ("", BLACK),
     ("METTRE LE JEU À JOUR", BOLD),
     ("1. Modifier les valeurs bleues et enregistrer (garder le format .xlsx).", BLACK),
-    ("2. Me dire « j'ai modifié le classeur de l'aventure » : je relance game/tools/xlsx_to_adventure.py, "
-     "qui réécrit game/scripts/adventure_data.gd.", BLACK),
-    ("On peut ajouter des lignes dans les tableaux (niveaux, réputation, recettes...) tant qu'il n'y a pas de ligne vide au milieu.", BLACK),
-    ("", BLACK),
-    ("NIVEAUX DES MONSTRES", BOLD),
-    ("Chaque monstre a un niveau de 1 à 5, tiré au sort à son apparition selon sa distance à la stèle : "
-     "près de la stèle presque toujours niveau 1, aux confins de la carte surtout niveau 5. "
-     "Réglages et aperçu des probabilités : onglet « Monstres ».", BLACK),
-    ("En visant une créature au pistolet : nom, niveau et vie. Barre ROUGE = hostile (avec niveau), "
-     "barre BLEUE = pacifique (sans niveau).", BLACK),
+    ("2. Me dire « j'ai modifié le classeur de l'aventure » : je reporte les changements dans le générateur et je relance "
+     "game/tools/xlsx_to_adventure.py, qui réécrit game/scripts/adventure_data.gd.", BLACK),
+    ("On peut ajouter des lignes dans les tableaux (niveaux, recettes...) tant qu'il n'y a pas de ligne vide au milieu.", BLACK),
 ]
 for i, (t, f) in enumerate(lines):
     ws.cell(row=3 + i, column=1, value=t).font = f
@@ -279,17 +272,34 @@ for i, (t, f) in enumerate(lines):
 r = 4 + len(lines)
 ws.cell(row=r, column=1, value="ONGLETS").font = BOLD
 tabs = [
-    "Personnage : PV, soins, mort et réveil à la stèle, caresse.",
-    "Armes : armes du personnage (pour l'instant le pistolet usé).",
-    "Monstres : Ronceux (attaques, dégâts, vitesses, apparition, niveaux 1 à 5) + monstres à venir.",
-    "Créatures pacifiques : chat mousse et faon lunaire (vie, comportement, apparition).",
-    "Quêtes : chapitre 1 et ses objectifs.",
-    "Compétences : page prête, presque vierge (à définir).",
-    "Réputation : rangs de réputation et ce qu'ils apportent (à définir).",
-    "Créations & ressources : ressources, objets, recettes de la sphère.",
-    "Lieux : lieux à découvrir, distance à la stèle et niveau attendu des monstres alentour.",
+    "Personnage : PV, soins, mort, vitesses, niveaux et expérience du personnage, caresse.",
+    "Armes : pistolet, fusil, onde de choc (dégâts, rangs, améliorations), munitions et balles spéciales.",
+    "Caractéristiques : points gagnés par niveau et leurs effets.",
+    "Monstres : toutes les créatures hostiles (PV, attaques, vitesses, niveaux selon la distance, butin).",
+    "Créatures pacifiques : chat mousse, faon, lapin-luciole, hibou-boule (vie, comportement, apparition).",
+    "Quêtes : quête principale, quêtes secondaires et quêtes des habitants (objectifs, récompenses).",
+    "Donjons : les six donjons (entrée, clé, salles, renforts, maître : Ronceux alpha, Grand Sanglier, loup...).",
+    "Défis : défis permanents et hebdomadaires de la sphère.",
+    "Équipements : panoplies, pièces, objectifs de montée de niveau.",
+    "Carte : zones dessinées, qui apparaît où, surpopulation, zone 2, ambiances et lumière, coffres, lieux à découvrir.",
+    "Réputation : rangs de réputation.",
+    "Créations & ressources : effets des potions, toutes les ressources et objets (avec valeur et niveau d'achat au marchand), recettes.",
+    "Métiers : courbe d'XP, RÉCOLTE (éléments récoltables, déblocage, ressources rares, caresses), bricoleur, herboriste.",
+    "Animaux : filets, capture, compagnon, enclos et métier AMI DES ANIMAUX.",
+    "Marchand : multiplicateurs de prix (les valeurs par ressource sont dans Créations & ressources).",
 ]
 for i, t in enumerate(tabs):
+    ws.cell(row=r + 1 + i, column=1, value="• " + t).font = BLACK
+r += len(tabs) + 2
+ws.cell(row=r, column=1, value="OÙ TROUVER... (une seule saisie par information)").font = BOLD
+WHERE = [
+    "Chances et ressources des caresses + XP + niveau de départ : Métiers (tableau des caresses).",
+    "Éléments récoltables (chance, repousse, zone) + niveau de déblocage + ressource rare : Métiers (tableau Récolte).",
+    "Prix d'une ressource au marchand : Créations & ressources (colonnes F et G du tableau des ressources).",
+    "Butin des monstres : Monstres. Production de l'enclos : Animaux. Récompenses des quêtes : Quêtes.",
+    "Apparitions par zone (densités, zone 2) : Carte. Statistiques des monstres : Monstres. Maîtres des donjons : Donjons.",
+]
+for i, t in enumerate(WHERE):
     ws.cell(row=r + 1 + i, column=1, value="• " + t).font = BLACK
 
 # ================================================================== Personnage
@@ -714,33 +724,6 @@ for i, (lv, hp, dm, sp, sc) in enumerate(LEVELS):
 r = lv_first + len(LEVELS) + 1
 ws.cell(row=r, column=1, value="Réputation : gagnée quand on le bat. Colonnes noires : expérience pour un joueur du même niveau (réglages en haut de l'onglet), dégâts réels par niveau et balles de pistolet usé pour le tuer.").font = NOTE
 r += 2
-r = section(ws, r, "Ronceux alpha — maître du Domaine de la ronce (au fond du donjon)")
-r = params(ws, r, [
-    ("Nom affiché", "RONCEUX ALPHA", "", "", "alpha.name"),
-    ("Niveau", 7, "niv.", "Ligne du tableau des niveaux du Ronceux utilisée (PV, dégâts, vitesse).", "alpha.level"),
-    ("Taille", 2.0, "×", "En plus de la taille de son niveau : beaucoup plus gros.", "alpha.scale"),
-    ("Vitesse", 0.7, "×", "Il se déplace plus lentement qu'un Ronceux.", "alpha.speed"),
-    ("PV", 3, "×", "Multiplie les PV de son niveau.", "alpha.hp_mult"),
-    ("Butin", 2, "×", "Taux de butin du Ronceux multipliés (doublés pour l'instant).", "alpha.loot_mult"),
-    ("Réputation gagnée", 40, "", "", "alpha.rep"),
-    ("Griffe : portée", 3.6, "m", "Plus grand, il frappe de plus loin.", "alpha.claw_range"),
-    ("ONDE DE RONCES : dégâts", 18, "PV", "Il plante les griffes au sol en rougeoyant, puis un anneau d'épines s'étend : saute par-dessus !", "alpha.wave_dmg"),
-    ("Onde : préparation", 1.1, "s", "Temps pour la voir venir.", "alpha.wave_windup"),
-    ("Onde : rayon max", 14, "m", "", "alpha.wave_radius"),
-    ("Onde : vitesse", 9, "m/s", "", "alpha.wave_speed"),
-    ("Onde : temps de recharge", 9, "s", "+ 0 à 3 s au hasard.", "alpha.wave_cd"),
-    ("ÉPINES SURGISSANTES : dégâts", 20, "PV", "Des cercles rouges apparaissent sous toi et autour : des épines en jaillissent peu après.", "alpha.spike_dmg"),
-    ("Épines : nombre de cercles", 4, "", "Le premier sous le joueur, les autres autour.", "alpha.spike_count"),
-    ("Épines : rayon d'un cercle", 1.8, "m", "", "alpha.spike_radius"),
-    ("Épines : délai avant de jaillir", 1.1, "s", "Temps pour sortir du cercle.", "alpha.spike_delay"),
-    ("Épines : temps de recharge", 7, "s", "+ 0 à 3 s au hasard.", "alpha.spike_cd"),
-    ("RENFORTS : premier Ronceux après", 5, "s", "De combat contre le maître (niveau 1).", "alpha.add_first"),
-    ("Renforts : puis un toutes les", 15, "s", "Niveau +1 à chaque renfort (2, 3, 4...).", "alpha.add_every"),
-    ("Renforts : niveau maximum", 5, "niv.", "Atteint, tous les renforts suivants ont ce niveau.", "alpha.add_lv_max"),
-    ("Renforts : en vie au maximum", 3, "", "Au-delà, le suivant attend qu'un renfort tombe (évite l'emballement).", "alpha.adds_max"),
-])
-r += 1
-
 r = section(ws, r, "Niveau du Ronceux selon la distance à la stèle (chaque monstre aura son propre réglage)")
 r = params(ws, r, [
     ("Distance où l'on est « au niveau 1 »", 350, "m", "En deçà : niveau 1 très probable, niveau 5 quasi impossible.", "bramble.lv_dist_min"),
@@ -1033,22 +1016,6 @@ for (mid, mname, solo, v1, v2, vals, lvf) in EDGE_MON:
         put(ws, row, 11, "=ROUNDUP(B%d/%s,0)" % (row, REF["weapon.pistol.damage"]), BLACK, "0", align=Alignment(horizontal="center"))
     r += 62
 
-r = section(ws, r, "ZONE 2 (volcanique) : apparitions et dangers")
-r = params(ws, r, [
-    ("Niveau des monstres près de la sphère de la zone 2", 20, "niv.", "Le niveau monte avec la distance à la sphère de la zone 2.", "z2.lv_min"),
-    ("Niveau des monstres au plus loin", 40, "niv.", "", "z2.lv_max"),
-    ("Distance du niveau maximum", 900, "m", "Au-delà : niveau max (± 1 au hasard).", "z2.lv_dist"),
-    ("Chance d'un groupe de monstres par morceau (128 m)", 0.75, "%", "", "z2.spawn_chance"),
-    ("Groupes max par morceau", 2, "", "", "z2.groups"),
-    ("Pas de monstres autour de la sphère", 60, "m", "", "z2.safe_r"),
-    ("Part des slimes de lave", 0.35, "", "Parts relatives des familles.", "z2.w.lavaslime"),
-    ("Part des limules de braise", 0.3, "", "", "z2.w.limule"),
-    ("Part des ronceux calcinés", 0.2, "", "", "z2.w.charred"),
-    ("Part des dragonnets de magma", 0.15, "", "", "z2.w.magmadrake"),
-    ("Slimes par groupe (max)", 3, "", "Les autres : 1 ou 2.", "z2.slime_group"),
-    ("Lave : dégâts par seconde", 25, "PV/s", "Dans les coulées et les mares de lave.", "z2.lava_dps"),
-])
-
 r = section(ws, r, "Monstres à venir (modèles 3D prêts, pas encore en jeu)")
 header(ws, r, ["Monstre", "Statut", "Idée", "", "", "", "Attaques", "", "", "Où"])
 FUTURE = [("CHAMPIGNARD", "Modèle prêt", "Champignon trapu qui lâche des nuages de spores.", "À définir", "À définir"),
@@ -1134,23 +1101,8 @@ r = params(ws, r, [
 ])
 ws.cell(row=r, column=1, value="Tués : ils laissent leur butin (onglet Monstres, butin) mais coûtent de la réputation, comme un chat mousse.").font = NOTE
 r += 2
-r = section(ws, r, "Caresse : ressources obtenues (tous les animaux, lu par le jeu)")
-table_mark(ws, r, "pet_harvest")
-header(ws, r, ["Identifiant", "Animal", "Ressource 1", "Chance 1", "Ressource 2 (rare)", "Chance 2"])
-PET_HARVEST = [("moss", "CHAT MOUSSE", "FEUILLE DE CHAT MOUSSE", 1.0, "PERLE DE MOUSSE", 0.01),
-               ("bunny", "LAPIN-LUCIOLE", "DUVET DE LUCIOLE", 0.5, "LUEUR DE LUCIOLE", 0.06),
-               ("fawn", "FAON LUNAIRE", "VELOURS LUNAIRE", 1.0, "BOIS DE LUNE", 0.10),
-               ("owl", "HIBOU-BOULE", "PLUME CRÉPUSCULE", 0.4, "PLUME D'ÉTOILE", 0.04)]
-for i_, row_v in enumerate(PET_HARVEST):
-    for c_, v in enumerate(row_v):
-        put(ws, r + 1 + i_, c_ + 1, v, GREY if c_ == 0 else BLUE, "0%" if c_ in (3, 5) else None,
-            align=Alignment(horizontal="center") if c_ in (3, 5) else None)
-r += len(PET_HARVEST) + 2
-for t in ["Une caresse par animal (chat mousse : de nouveau après moss.pet_again s). Chance > 100 % : 1 sûre + chance d'une de plus (150 % = 1 + 50 %).",
-          "Chaque chance × (1 + bonus de caresse du métier RÉCOLTE, onglet Métiers) × CHANCE (points d'eau, équipements).",
-          "Expérience de RÉCOLTE par caresse : onglet Métiers (tableau des caresses) ; ressource 2 obtenue : × jobs.harvest.rare_xp_mult en plus."]:
-    ws.cell(row=r, column=1, value=t).font = NOTE
-    r += 1
+ws.cell(row=r, column=1, value="Caresse : ressources obtenues, chances, niveau de RÉCOLTE et XP par animal : onglet Métiers (tableau des caresses).").font = NOTE
+r += 2
 
 # ================================================================== Quêtes
 ws = sheet("Quêtes", "QUÊTES", "Chapitre 1 : « Une stèle, une forêt ».", [10, 44, 14, 50, 26, 26])
@@ -1340,7 +1292,7 @@ for i in range(4):
         put(ws, r + 1 + i, c, None, fill=TODO_FILL)
 
 # ================================================================== Donjon
-ws = sheet("Donjon", "DONJON : LE DOMAINE DE LA RONCE", "Entrée près du Grand Arbre Mort ; une clé de ronce est consommée à chaque entrée.",
+ws = sheet("Donjons", "DONJONS", "Six donjons : le Domaine de la ronce (entrée près du Grand Arbre Mort), la Bauge, la Champignonnière, le Cœur de la souche, la Fournaise et l'Antre du loup. Chaque section : entrée, clé, salles, maître.",
            [46, 16, 10, 70, 26])
 r = section(ws, 4, "Réglages (lus par le jeu)")
 r = params(ws, r, [
@@ -1391,6 +1343,33 @@ def dg_params(p, name, x, z, key_cost, per_room, lv_first, lv_last, first_spawn,
         ("Renforts : en vie au maximum", adds_max, "", "0 = le maître est seul.", p + "adds_max"),
     ]
 r += 1
+r = section(ws, r, "LE DOMAINE DE LA RONCE : son maître, le RONCEUX ALPHA (PV, dégâts, vitesse : tableau des niveaux du Ronceux, onglet Monstres)")
+r = params(ws, r, [
+    ("Nom affiché", "RONCEUX ALPHA", "", "", "alpha.name"),
+    ("Niveau", 7, "niv.", "Ligne du tableau des niveaux du Ronceux utilisée (PV, dégâts, vitesse).", "alpha.level"),
+    ("Taille", 2.0, "×", "En plus de la taille de son niveau : beaucoup plus gros.", "alpha.scale"),
+    ("Vitesse", 0.7, "×", "Il se déplace plus lentement qu'un Ronceux.", "alpha.speed"),
+    ("PV", 3, "×", "Multiplie les PV de son niveau.", "alpha.hp_mult"),
+    ("Butin", 2, "×", "Taux de butin du Ronceux multipliés (doublés pour l'instant).", "alpha.loot_mult"),
+    ("Réputation gagnée", 40, "", "", "alpha.rep"),
+    ("Griffe : portée", 3.6, "m", "Plus grand, il frappe de plus loin.", "alpha.claw_range"),
+    ("ONDE DE RONCES : dégâts", 18, "PV", "Il plante les griffes au sol en rougeoyant, puis un anneau d'épines s'étend : saute par-dessus !", "alpha.wave_dmg"),
+    ("Onde : préparation", 1.1, "s", "Temps pour la voir venir.", "alpha.wave_windup"),
+    ("Onde : rayon max", 14, "m", "", "alpha.wave_radius"),
+    ("Onde : vitesse", 9, "m/s", "", "alpha.wave_speed"),
+    ("Onde : temps de recharge", 9, "s", "+ 0 à 3 s au hasard.", "alpha.wave_cd"),
+    ("ÉPINES SURGISSANTES : dégâts", 20, "PV", "Des cercles rouges apparaissent sous toi et autour : des épines en jaillissent peu après.", "alpha.spike_dmg"),
+    ("Épines : nombre de cercles", 4, "", "Le premier sous le joueur, les autres autour.", "alpha.spike_count"),
+    ("Épines : rayon d'un cercle", 1.8, "m", "", "alpha.spike_radius"),
+    ("Épines : délai avant de jaillir", 1.1, "s", "Temps pour sortir du cercle.", "alpha.spike_delay"),
+    ("Épines : temps de recharge", 7, "s", "+ 0 à 3 s au hasard.", "alpha.spike_cd"),
+    ("RENFORTS : premier Ronceux après", 5, "s", "De combat contre le maître (niveau 1).", "alpha.add_first"),
+    ("Renforts : puis un toutes les", 15, "s", "Niveau +1 à chaque renfort (2, 3, 4...).", "alpha.add_every"),
+    ("Renforts : niveau maximum", 5, "niv.", "Atteint, tous les renforts suivants ont ce niveau.", "alpha.add_lv_max"),
+    ("Renforts : en vie au maximum", 3, "", "Au-delà, le suivant attend qu'un renfort tombe (évite l'emballement).", "alpha.adds_max"),
+])
+r += 1
+
 r = section(ws, r, "LA BAUGE DU GRAND SANGLIER (lue par le jeu) : entrée au Bourbier des sangliers, clé de la bauge")
 r = params(ws, r, dg_params("dg_boar.", "LA BAUGE DU GRAND SANGLIER", 494, 883, 1, 6, 8, 13, 1.5, 8, 2, 2,
                             "GRAND SANGLIER", 15, 2.3, 5, 5, 15, 8, 12, 3, "Sangliers"))
@@ -1549,7 +1528,7 @@ r = rr + 1
 ws.cell(row=r, column=1, value="« Pour le niveau suivant » : nombre d'objectifs à remplir (objet porté) pour passer du niveau de la ligne au suivant ; 0 au niveau 5.").font = NOTE
 
 # ================================================================== Zones
-ws = sheet("Zones", "ZONES DE LA CARTE", "Zones dessinées sur la carte (polygones en mètres : x vers l'est, z vers le sud ; la stèle est en 0,0). Utilisées par les monstres et les récoltes (colonne / paramètre « Zone »).",
+ws = sheet("Carte", "CARTE : ZONES, APPARITIONS, AMBIANCES, COFFRES, LIEUX", "Zones dessinées sur la carte (polygones en mètres : x vers l'est, z vers le sud ; la stèle est en 0,0) et tout ce qui dépend de l'endroit.",
            [22, 30, 90, 12, 12, 14, 4, 4, 4, 4, 4, 22])
 r = section(ws, 4, "Zones (lues par le jeu)")
 table_mark(ws, r, "zones")
@@ -1624,6 +1603,23 @@ ws.cell(row=r, column=1, value="Le nombre de monstres est tiré quand un morceau
 r += 1
 
 r += 3
+r = section(ws, r, "ZONE 2 (volcanique) : apparitions et dangers")
+r = params(ws, r, [
+    ("Niveau des monstres près de la sphère de la zone 2", 20, "niv.", "Le niveau monte avec la distance à la sphère de la zone 2.", "z2.lv_min"),
+    ("Niveau des monstres au plus loin", 40, "niv.", "", "z2.lv_max"),
+    ("Distance du niveau maximum", 900, "m", "Au-delà : niveau max (± 1 au hasard).", "z2.lv_dist"),
+    ("Chance d'un groupe de monstres par morceau (128 m)", 0.75, "%", "", "z2.spawn_chance"),
+    ("Groupes max par morceau", 2, "", "", "z2.groups"),
+    ("Pas de monstres autour de la sphère", 60, "m", "", "z2.safe_r"),
+    ("Part des slimes de lave", 0.35, "", "Parts relatives des familles.", "z2.w.lavaslime"),
+    ("Part des limules de braise", 0.3, "", "", "z2.w.limule"),
+    ("Part des ronceux calcinés", 0.2, "", "", "z2.w.charred"),
+    ("Part des dragonnets de magma", 0.15, "", "", "z2.w.magmadrake"),
+    ("Slimes par groupe (max)", 3, "", "Les autres : 1 ou 2.", "z2.slime_group"),
+    ("Lave : dégâts par seconde", 25, "PV/s", "Dans les coulées et les mares de lave.", "z2.lava_dps"),
+])
+
+
 r = section(ws, r, "Ambiances visuelles des zones (lues par le jeu, monde ouvert) : zone_mood.gd")
 r = params(ws, r, [
     ("Fondu : commence à (avant la bordure)", 120, "m", "L'ambiance commence à s'installer à cette distance AVANT d'entrer dans la zone.", "mood.fade_out"),
@@ -1640,26 +1636,26 @@ r = params(ws, r, [
 r += 1
 r = section(ws, r, "Lumière : éblouissement face au soleil (lue par le jeu au lancement de la partie)")
 r = params(ws, r, [
-    ("Halo autour du soleil", 0.55, "×", "Lueur du ciel autour du soleil (avant : 1). Moins = moins aveuglant.", "light.sun_halo"),
-    ("Disque du soleil", 0.45, "×", "Éclat du disque lui-même (avant : 1).", "light.sun_disc"),
-    ("Bloom : intensité", 0.6, "", "Halo lumineux autour des zones très claires (avant : 0,9).", "light.glow"),
+    ("Halo autour du soleil", 0.47, "×", "Lueur du ciel autour du soleil (avant : 1, puis 0,55). Moins = moins aveuglant.", "light.sun_halo"),
+    ("Disque du soleil", 0.38, "×", "Éclat du disque lui-même (avant : 1, puis 0,45).", "light.sun_disc"),
+    ("Bloom : intensité", 0.52, "", "Halo lumineux autour des zones très claires (avant : 0,9, puis 0,6).", "light.glow"),
     ("Bloom : diffusion", 0.04, "", "Voile clair sur toute l'image (avant : 0,12).", "light.bloom"),
     ("Bloom : seuil", 1.1, "", "Luminosité à partir de laquelle ça « bave » (plus haut = moins de bloom ; avant : 0,9).", "light.glow_threshold"),
-    ("Brouillard éclairé face au soleil", 0.15, "", "Voile orangé quand on regarde le soleil (avant : 0,35).", "light.fog_scatter"),
+    ("Brouillard éclairé face au soleil", 0.12, "", "Voile orangé quand on regarde le soleil (avant : 0,35, puis 0,15).", "light.fog_scatter"),
     ("Rayons de lumière : concentration", 0.45, "", "Brouillard volumétrique (graphismes élevés) : plus haut = rayons plus éblouissants face au soleil (avant : 0,7).", "light.vol_aniso"),
-    ("Rayons de lumière : force du soleil", 1.5, "×", "Avant : 2,5.", "light.sun_vol"),
+    ("Rayons de lumière : force du soleil", 1.3, "×", "Avant : 2,5, puis 1,5.", "light.sun_vol"),
+    ("Force de la lumière du soleil / de la lune", 0.92, "×", "Multiplie l'éclairage direct (soleil, et lune la nuit / dans les zones). 1 = comme avant.", "light.sun_energy"),
 ])
 
 # ================================================================== Coffres
-ws = sheet("Coffres", "COFFRES DE LA FORÊT", "Coffres posés au hasard sur la carte (aventure). On les ouvre avec E / X ; ils reviennent après un long délai.",
-           [30, 12, 12, 40, 30, 4, 4, 4, 4, 4, 4, 22])
-r = section(ws, 4, "Apparition")
+r += 1
+r = section(ws, r, "COFFRES DE LA FORÊT : apparition (posés au hasard ; E / X pour ouvrir ; ils reviennent après un long délai)")
 r = params(ws, r, [
     ("Chance d'un coffre par zone de 128 m", 0.05, "%", "Rare : environ 1 zone sur 20 (une quarantaine sur la carte). Jamais dans la clairière de la stèle ni sur l'eau.", "chest.chance"),
     ("Délai avant qu'un coffre ouvert revienne", 3600, "s", "Temps réel (enregistré).", "chest.respawn"),
     ("Distance pour l'ouvrir", 2.6, "m", "", "chest.reach"),
 ])
-r = section(ws, r, "Raretés et contenu (lus par le jeu)")
+r = section(ws, r, "Coffres : raretés et contenu (lus par le jeu)")
 table_mark(ws, r, "chests")
 header(ws, r, ["Rareté", "Chance", "Expérience", "Objet", "Quantité min", "Quantité max", "Identifiant"])
 for i, (n, ch, xp, it, lo, hi, ident) in enumerate([
@@ -1674,18 +1670,44 @@ for i, (n, ch, xp, it, lo, hi, ident) in enumerate([
     put(ws, rr, 5, lo, BLUE, align=Alignment(horizontal="center"))
     put(ws, rr, 6, hi, BLUE, align=Alignment(horizontal="center"))
     put(ws, rr, 7, ident, GREY)
-ws.cell(row=r + 5, column=1, value="La somme des chances doit faire 100 %. La rareté est tirée une fois pour chaque emplacement (même coffre à chaque partie).").font = NOTE
+r += 5
+ws.cell(row=r, column=1, value="La somme des chances doit faire 100 %. La rareté est tirée une fois pour chaque emplacement (même coffre à chaque partie).").font = NOTE
 
-# ================================================================== Compétences
-ws = sheet("Compétences", "COMPÉTENCES DU PERSONNAGE", "Page prête à remplir : rien n'est encore en jeu.",
-           [22, 30, 50, 14, 16, 22, 14])
-header(ws, 4, ["Branche", "Compétence", "Effet", "Niveau requis", "Coût", "Prérequis", "Statut"])
-for i, b in enumerate(["Survie", "Survie", "Combat", "Combat", "Exploration", "Exploration", "Sphères", "Sphères"]):
-    put(ws, 5 + i, 1, b)
-    for c in range(2, 7):
-        put(ws, 5 + i, c, None, fill=TODO_FILL)
-    put(ws, 5 + i, 7, "À définir", NOTE)
-ws.cell(row=14, column=1, value="Les branches sont des propositions : renommer, ajouter ou supprimer librement.").font = NOTE
+
+# ================================================================== Lieux
+r += 2
+r = section(ws, r, "LIEUX À DÉCOUVRIR (info seulement : les positions sont dans le code)")
+header(ws, r, ["Lieu", "X (m)", "Z (m)", "Distance stèle (m)", "", "Description"])
+r0_lieux = r
+POIS = [("LE LAC DU MIROIR", 185, -128, "Un vieux ponton s'avance sur l'eau calme."),
+        ("LES RUINES DU GUET", -434, 275, "Des colonnes brisées, gravées des mêmes runes que la stèle."),
+        ("LA TOUR ABANDONNÉE", 661, 489, "Une tour de guet en bois, désertée depuis longtemps."),
+        ("LE CERCLE DE PIERRES", -370, -679, "Au centre, une rune turquoise brille encore faiblement."),
+        ("LE CAMP ABANDONNÉ", 150, 420, "Les braises sont encore tièdes... quelqu'un est passé ici."),
+        ("LE GRAND ARBRE MORT", -700, -200, "Un arbre immense, foudroyé, au milieu de la forêt."),
+        ("LES RUINES DU NORD", 398, -1395, "D'autres colonnes runiques... la stèle n'était pas seule."),
+        ("LA TOUR DE L'EST", 1457, 59, "D'ici, on devine la lisière de la forêt."),
+        ("LE CERCLE DU SUD", -174, 1610, "Les pierres semblent toutes tournées vers la stèle."),
+        ("LE CAMP DE L'OUEST", -1606, 484, "Un campement perché, abandonné à la hâte."),
+        ("LE VIEIL ARBRE DU NORD-EST", 1445, -1367, "Foudroyé, comme son frère au cœur de la forêt."),
+        ("LES RUINES DU SUD-OUEST", -1262, 1458, "Une arche runique, seule face aux collines."),
+        ("LA TOUR DU NORD-OUEST", -1380, -1416, "Une autre tour de guet, tout aussi déserte."),
+        ("LE CAMP DU SUD-EST", 1483, 1496, "Des tentes déchirées... par quoi ?"),
+        ("LE LAC DE L'OUEST", -1258, -300, "Un ponton oublié au bord d'un lac sombre."),
+        ("LE SANCTUAIRE DE LA SPHÈRE ROUGE", 921, -528, "Grand temple en ruine, sphère rouge fendue sur l'autel ; 4 Ronceux rôdent autour."),
+        ("LE FORT DES PIONNIERS", -1172, 263, "Enceinte de palissades, porte à deux tours, cabane, tour de guet ; 2 Ronceux."),
+        ("LE MOULIN DE L'ÉTANG", 648, 948, "Moulin à eau, sa roue tourne dans un étang."),
+        ("LA MINE EFFONDRÉE", 1386, -339, "Entrée de mine adossée à la colline, rails, wagonnet ; 1 Ronceux.")]
+for i, (n, x, z, desc) in enumerate(POIS):
+    row = r0_lieux + 1 + i
+    put(ws, row, 1, n, BOLD)
+    put(ws, row, 2, x, align=Alignment(horizontal="center"))
+    put(ws, row, 3, z, align=Alignment(horizontal="center"))
+    put(ws, row, 4, "=ROUND(SQRT((B%d-2)^2+(C%d-2)^2),0)" % (row, row), BLACK, "#,##0", align=Alignment(horizontal="center"))
+    put(ws, row, 6, desc, NOTE)
+r = r0_lieux + len(POIS) + 2
+ws.cell(row=r, column=1, value="La stèle est en (2, 2). Les grands lieux (en bas) ont des Ronceux attitrés. Donjons : onglet Donjons.").font = NOTE
+
 
 # ================================================================== Réputation
 ws = sheet("Réputation", "RÉPUTATION", "Affichée dans le menu de la sphère. Les gains et les effets restent à définir.",
@@ -1770,7 +1792,7 @@ put(ws, r + 2, 3, "Proposition", NOTE)
 
 # ================================================================== Créations & ressources
 ws = sheet("Créations & ressources", "CRÉATIONS ET RESSOURCES", "Inventaire de l'aventure, table de création (métiers) et menu CRÉATION de la sphère (munitions).",
-           [30, 62, 34, 12, 16, 4, 4, 4, 4, 4, 4, 22])
+           [30, 62, 34, 12, 16, 14, 14, 4, 4, 4, 4, 22])
 r = section(ws, 4, "Effets")
 ws.column_dimensions["A"].width = 40
 r = params(ws, r, [("Potion de soin : PV rendus", 10, "PV", "Sans dépasser le maximum. Le texte {soin} des descriptions est remplacé par cette valeur.", "items.potion_heal.heal"),
@@ -1785,40 +1807,26 @@ r = params(ws, r, [("Potion de soin : PV rendus", 10, "PV", "Sans dépasser le m
                    ("Potion de résurrection : invulnérabilité", 3, "s", "Juste après la résurrection.", "items.potion_revive.invuln"),
                    ("Potion de sphère : délai avant téléportation", 1.5, "s", "Bue dans l'inventaire (confirmation) : on réapparaît devant la sphère après ce délai, PV conservés. Depuis le donjon : il se referme, mais la progression (salles franchies) est gardée pour REPRENDRE plus tard.", "items.potion_orb.cast"),
                    ("Potion de sphère : distance minimale", 15, "m", "Refusée si on est déjà plus près que ça de la sphère (pour ne pas gâcher la potion).", "items.potion_orb.min_dist")])
-r = section(ws, r, "Récolte dans la forêt (lue par le jeu) : touche d'action près d'un élément particulier")
-table_mark(ws, r, "harvest")
-header(ws, r, ["Identifiant", "Élément", "Ressource obtenue", "Chance par zone de 128 m", "Taux d'obtention", "Repousse (s)", "Où le trouver", "Famille", "Zone"])
-HARVEST = [
-    ("bark", "BOULEAU LUNAIRE", "ÉCORCE LUNAIRE", 0.55, 1.0, 600, "En forêt, au sec, loin des chemins.", "arbre"),
-    ("ore", "ROCHER DE BRAISE", "MINERAI DE BRAISE", 0.40, 0.4, 900, "Pentes et hauteurs.", "rocher"),
-    ("flower", "BUISSON D'AURORE", "FLEUR D'AURORE", 0.60, 0.7, 480, "Plaines et bords de l'eau.", "fleur"),
-    ("resin", "PIN À RÉSINE", "RÉSINE D'AMBRE", 0.40, 1.0, 720, "Forêt, pentes douces.", "arbre"),
-    ("mushroom", "CERCLE DE CHAMPIGNONS", "CHAMPIGNON LUMINESCENT", 0.9, 0.7, 540, "Zone aux champignons.", "fleur", "mushroom_zone"),
-    ("berry", "BUISSON À BAIES", "BAIES DE CRÉPUSCULE", 0.50, 0.7, 480, "Lisières et plaines.", "fleur"),
-    ("quartz", "ROCHER DE QUARTZ", "QUARTZ LUNAIRE", 0.30, 0.4, 1200, "Hauteurs et montagnes.", "rocher"),
-    ("truffle", "TERRIER À TRUFFES", "TRUFFE NOIRE", 0.9, 0.7, 600, "Souille des sangliers.", "fleur", "boar_wallow"),
-    ("moongrass", "TOUFFE D'HERBE DE LUNE", "HERBE DE LUNE", 0.9, 0.7, 600, "Antre du loup.", "fleur", "wolf_den"),
-    ("knotwood", "SOUCHE TORDUE", "BOIS NOUEUX", 0.8, 0.7, 720, "Bois tordu.", "arbre", "twisted_wood"),
-]
-for i_, row_v in enumerate(HARVEST):
-    rr = r + 1 + i_
-    for c_, v in enumerate(row_v):
-        fmt = "0%" if c_ in (3, 4) else None
-        put(ws, rr, c_ + 1, v, GREY if c_ in (0, 7) else BLUE, fmt, align=Alignment(horizontal="center") if c_ in (3, 4, 5) else None)
-    if len(row_v) < 9:
-        put(ws, rr, 9, "", BLUE)
-r += len(HARVEST) + 2
-for t in ["Taux d'obtention : chance d'obtenir la ressource à chaque récolte, multipliée par la CHANCE (points d'eau).",
-          "Au-delà de 100 % : obtention sûre + chance d'une de plus (110 % = 1 sûre + 10 % d'une 2e ; 300 % = 3).",
-          "Récolte ratée : l'élément repousse quand même (comme une récolte réussie).",
-          "Famille (arbre / fleur / rocher) : pour l'onglet RESSOURCES de l'inventaire.",
-          "Zone : identifiant d'une zone (onglet Zones) où l'élément apparaît uniquement ; vide = partout."]:
-    ws.cell(row=r, column=1, value=t).font = NOTE
-    r += 1
-r += 1
+ws.cell(row=r, column=1, value="Éléments récoltables dans la forêt (chances, repousse, niveau de déblocage, ressource rare) : onglet Métiers, section Récolte.").font = NOTE
+r += 2
+SHOP = [("FEUILLE DE CHAT MOUSSE", 2, 1), ("RONCE", 3, 2), ("CŒUR DE RONCE", 25, 3), ("ÉCORCE LUNAIRE", 3, 4), ("RONCE ÉPINEUSE", 4, 4),
+        ("RONCE ÉCARLATE", 5, 5), ("FLEUR D'AURORE", 4, 5), ("PERLE DE MOUSSE", 40, 6), ("MINERAI DE BRAISE", 5, 6),
+        ("BAIES DE CRÉPUSCULE", 4, 7), ("DUVET DE LUCIOLE", 5, 7), ("SPORES DE CHAMPIGNARD", 5, 8), ("RÉSINE D'AMBRE", 5, 8),
+        ("PLUME CRÉPUSCULE", 6, 9), ("SPORES AZUR", 6, 9), ("SPORES ROUILLE", 7, 10), ("CHAMPIGNON LUMINESCENT", 6, 10),
+        ("LUEUR DE LUCIOLE", 40, 11), ("CŒUR DE MYCÉLIUM", 35, 11), ("VELOURS LUNAIRE", 8, 12), ("RACINE NOUEUSE", 7, 12),
+        ("QUARTZ LUNAIRE", 8, 13), ("PLUME D'ÉTOILE", 45, 13), ("RACINE MOUSSUE", 8, 13), ("RACINE CENDRÉE", 9, 14),
+        ("TRUFFE NOIRE", 9, 14), ("DÉFENSE ANCESTRALE", 45, 15), ("BOIS DE LUNE", 50, 16), ("CROC D'ÉCORCE", 10, 16),
+        ("HERBE DE LUNE", 10, 17), ("BOIS NOUEUX", 11, 18), ("ŒIL D'AMBRE", 55, 18), ("ÉPINE MAÎTRESSE", 80, 20),
+        ("PIERRE PONCE", 12, 20), ("CHARBON", 12, 21), ("ÉCLAT D'OBSIDIENNE", 14, 22), ("CENDRE TIÈDE", 13, 22),
+        ("RONCE CALCINÉE", 14, 23), ("ÉPINE ARDENTE", 15, 24), ("ÉCAILLE DE MAGMA", 16, 25), ("PLAQUE DE BASALTE", 17, 25),
+        ("CŒUR DE CRATÈRE", 70, 26), ("DIAMANT BRUT", 75, 27), ("ÉCORCE ANCIENNE", 20, 28), ("CŒUR DE BRAISE", 80, 28),
+        ("BRANCHE CENDRÉE", 22, 29), ("CROC DE LAVE", 85, 29), ("CORNE VERTE", 22, 30), ("CORNE ÉCARLATE", 24, 31),
+        ("VOILE SPECTRAL", 24, 31), ("ÉCLAT D'OS", 26, 32), ("GRAINE DU PREMIER ARBRE", 120, 33), ("CŒUR DE DIABLOTIN", 130, 34),
+        ("LARME DE BRUME", 140, 35)]
+SHOP_OF = {n: (v, lv) for (n, v, lv) in SHOP}
 r = section(ws, r, "Ressources et objets (lus par le jeu)")
 table_mark(ws, r, "items")
-header(ws, r, ["Nom affiché", "Description", "Comment l'obtenir", "Utilisable", "Identifiant"])
+header(ws, r, ["Nom affiché", "Description", "Comment l'obtenir (secours)", "Utilisable", "Identifiant", "Marchand : valeur (glandors)", "Marchand : achat dès le niveau"])
 ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. Duveteuse et tiède, elle brille un peu dans le noir.",
           "Caresser un chat mousse (1) ou le tuer (3).", "non", "moss_leaf"),
          ("ÉCORCE LUNAIRE", "Une lanière d'écorce argentée, souple, parcourue d'un fil de sève turquoise qui ne sèche jamais.",
@@ -1939,7 +1947,15 @@ for i, (n, desc, how, use, ident) in enumerate(ITEMS):
     put(ws, row, 3, how, NOTE).alignment = WRAP
     put(ws, row, 4, use, BLACK, align=Alignment(horizontal="center"))
     put(ws, row, 5, ident, GREY)
+    sv = SHOP_OF.get(n.upper(), ("", ""))
+    put(ws, row, 6, sv[0], BLUE, align=Alignment(horizontal="center"))
+    put(ws, row, 7, sv[1], BLUE, align=Alignment(horizontal="center"))
+assert all(any(x[0].upper() == n for x in ITEMS) for n in SHOP_OF), "SHOP : ressource absente du tableau des objets"
 r += len(ITEMS) + 2
+for t in ["Comment l'obtenir : texte de secours. Le jeu affiche d'abord la provenance calculée (butin, récolte, caresse, enclos, recettes, marchand...).",
+          "Marchand : une valeur vide = la ressource ne s'achète pas (vente : onglet Marchand, « Valeur des autres objets » ou valeur calculée)."]:
+    ws.cell(row=r, column=1, value=t).font = NOTE
+    r += 1
 ws.cell(row=r, column=1, value="Ajouter une ressource demande aussi une icône et du code (je m'en charge) : la ligne seule ne suffit pas.").font = NOTE
 r += 2
 r = section(ws, r, "Recettes (lues par le jeu) : à la table de création (métiers bricoleur et herboriste) ou à la sphère (sans métier : munitions du pistolet)")
@@ -2030,45 +2046,69 @@ r = params(ws, r, [
     ("Bonus de taux par niveau gagné", 0.06, "%", "Ajouté au taux d'obtention de la ressource (100 % → 106 % → ...), à partir de son niveau de déblocage, SANS PLAFOND. La chance de ressource rare est multipliée d'autant : 5 % × (1 + bonus) ; +100 % → 10 %.", "jobs.harvest.bonus"),
     ("Bonus de quantité par niveau gagné (caresses)", 0.12, "%", "Sans plafond, à partir du niveau de l'animal ci-dessous ; sur ce qu'il donne (feuilles, velours, chance de bois de lune). Au-delà d'un entier : chance d'un de plus.", "jobs.harvest.pet_bonus"),
 ])
-table_mark(ws, r, "job_harvest")
-header(ws, r, ["Ressource récoltable", "Niveau de déblocage", "XP par récolte", "Ressource rare", "Chance rare (base)"])
-JOB_HARVEST = [("ÉCORCE LUNAIRE", 1), ("MINERAI DE BRAISE", 10), ("FLEUR D'AURORE", 20), ("RÉSINE D'AMBRE", 30),
-               ("BAIES DE CRÉPUSCULE", 40), ("CHAMPIGNON LUMINESCENT", 50), ("QUARTZ LUNAIRE", 60),
-               ("TRUFFE NOIRE", 5), ("HERBE DE LUNE", 10), ("BOIS NOUEUX", 20)]
+JOB_HARVEST = [("ÉCORCE LUNAIRE", 1), ("MINERAI DE BRAISE", 5), ("FLEUR D'AURORE", 20), ("RÉSINE D'AMBRE", 30),
+               ("BAIES DE CRÉPUSCULE", 35), ("CHAMPIGNON LUMINESCENT", 15), ("QUARTZ LUNAIRE", 40),
+               ("TRUFFE NOIRE", 10), ("HERBE DE LUNE", 20), ("BOIS NOUEUX", 25)]   # niveaux du joueur (classeur du 18/12)
 ASC_OF = {"ÉCORCE LUNAIRE": "bark_asc", "MINERAI DE BRAISE": "ore_asc", "FLEUR D'AURORE": "flower_asc", "RÉSINE D'AMBRE": "resin_asc",
           "BAIES DE CRÉPUSCULE": "berry_asc", "CHAMPIGNON LUMINESCENT": "mushroom_asc", "QUARTZ LUNAIRE": "quartz_asc",
           "TRUFFE NOIRE": "truffle_asc", "HERBE DE LUNE": "moongrass_asc", "BOIS NOUEUX": "knotwood_asc"}
 ASC_NAME = {i: n for (i, n, d, w) in ASCENDANT}
-for i_, (n_, lv_) in enumerate(JOB_HARVEST):
-    put(ws, r + 1 + i_, 1, n_, BLUE)
-    put(ws, r + 1 + i_, 2, lv_, BLUE, align=Alignment(horizontal="center"))
-    put(ws, r + 1 + i_, 3, lv_, BLUE, align=Alignment(horizontal="center"))   # XP = niveau de la ressource (modifiable)
-    put(ws, r + 1 + i_, 4, ASC_NAME[ASC_OF[n_]], BLUE)
-    put(ws, r + 1 + i_, 5, 0.05, BLUE, "0.#%", align=Alignment(horizontal="center"))
-r += len(JOB_HARVEST) + 2
-for t in ["XP par récolte : à chaque élément récolté (même si rien n'est obtenu). Ressource rare obtenue : + XP × jobs.harvest.rare_xp_mult.",
+JOB_LV = dict(JOB_HARVEST)
+HARVEST = [
+    ("bark", "BOULEAU LUNAIRE", "ÉCORCE LUNAIRE", 0.55, 1.0, 600, "En forêt, au sec, loin des chemins.", "arbre"),
+    ("ore", "ROCHER DE BRAISE", "MINERAI DE BRAISE", 0.40, 0.4, 900, "Pentes et hauteurs.", "rocher"),
+    ("flower", "BUISSON D'AURORE", "FLEUR D'AURORE", 0.60, 0.7, 480, "Plaines et bords de l'eau.", "fleur"),
+    ("resin", "PIN À RÉSINE", "RÉSINE D'AMBRE", 0.40, 1.0, 720, "Forêt, pentes douces.", "arbre"),
+    ("mushroom", "CERCLE DE CHAMPIGNONS", "CHAMPIGNON LUMINESCENT", 0.9, 0.7, 540, "Zone aux champignons.", "fleur", "mushroom_zone"),
+    ("berry", "BUISSON À BAIES", "BAIES DE CRÉPUSCULE", 0.50, 0.7, 480, "Lisières et plaines.", "fleur"),
+    ("quartz", "ROCHER DE QUARTZ", "QUARTZ LUNAIRE", 0.30, 0.4, 1200, "Hauteurs et montagnes.", "rocher"),
+    ("truffle", "TERRIER À TRUFFES", "TRUFFE NOIRE", 0.9, 0.7, 600, "Souille des sangliers.", "fleur", "boar_wallow"),
+    ("moongrass", "TOUFFE D'HERBE DE LUNE", "HERBE DE LUNE", 0.9, 0.7, 600, "Antre du loup.", "fleur", "wolf_den"),
+    ("knotwood", "SOUCHE TORDUE", "BOIS NOUEUX", 0.8, 0.7, 720, "Bois tordu.", "arbre", "twisted_wood"),
+]
+ws.cell(row=r, column=40, value="table:harvest").font = GREY   # tableau large (13 colonnes) : repère en colonne 40
+header(ws, r, ["Identifiant", "Élément", "Ressource obtenue", "Chance par zone de 128 m", "Taux d'obtention", "Repousse (s)", "Où le trouver",
+               "Famille", "Zone", "Niveau de déblocage", "XP par récolte", "Ressource rare", "Chance rare (base)"])
+for i_, row_v in enumerate(HARVEST):
+    rr = r + 1 + i_
+    row_v = tuple(row_v) + ("",) * (9 - len(row_v))
+    for c_, v in enumerate(row_v):
+        put(ws, rr, c_ + 1, v, GREY if c_ in (0, 7) else BLUE, "0%" if c_ in (3, 4) else None,
+            align=Alignment(horizontal="center") if c_ in (3, 4, 5) else None)
+    put(ws, rr, 10, JOB_LV[row_v[2]], BLUE, align=Alignment(horizontal="center"))
+    put(ws, rr, 11, "=J%d" % rr, BLACK, "0", align=Alignment(horizontal="center"))   # XP = niveau de déblocage (formule ; remplaçable par un nombre)
+    put(ws, rr, 12, ASC_NAME[ASC_OF[row_v[2]]], BLUE)
+    put(ws, rr, 13, 0.05, BLUE, "0.#%", align=Alignment(horizontal="center"))
+r += len(HARVEST) + 2
+for t in ["Taux d'obtention : chance d'obtenir la ressource à chaque récolte, × CHANCE (points d'eau). Au-delà de 100 % : 1 sûre + chance d'une de plus (110 % = 1 + 10 % ; 300 % = 3).",
+          "Récolte ratée : l'élément repousse quand même. Famille (arbre / fleur / rocher) : onglet RESSOURCES de l'inventaire. Zone : identifiant d'une zone (onglet Carte) ; vide = partout.",
+          "Niveau de déblocage : niveau de RÉCOLTE requis (avant, l'élément affiche le niveau requis et ne se récolte pas).",
+          "XP par récolte : à chaque élément récolté (même si rien n'est obtenu). Ressource rare obtenue : + XP × jobs.harvest.rare_xp_mult.",
           "Chance rare : tirée à chaque récolte, en plus de la ressource ; × (1 + bonus du métier) × CHANCE (points d'eau, équipements).",
-          "Avant son niveau de déblocage, l'élément affiche le niveau requis et ne se récolte pas.",
-          "ATTENTION : le minerai de braise est demandé tôt (amélioration MANIEMENT 1, balles en argent).",
-          "Le bloquer au niveau 10 impose ~2 500 points d'XP de récolte avant d'en avoir (courbe 3 × N²) : baisser ce niveau ou ces coûts si c'est trop long."]:
+          "ATTENTION : le minerai de braise est demandé tôt (amélioration MANIEMENT 1, balles en argent) : un niveau de déblocage élevé le rend long à obtenir."]:
     ws.cell(row=r, column=1, value=t).font = NOTE
     r += 1
 r += 1
-r = section(ws, r, "Récolte : caresses des animaux (niveau de RÉCOLTE de départ)")
-table_mark(ws, r, "job_pet")
-header(ws, r, ["Animal", "Identifiant", "À partir du niveau", "XP par caresse"])
-JOB_PET_ROWS = [("CHATS MOUSSE", "moss", 1, 1), ("LAPINS-LUCIOLES", "bunny", 5, 5), ("FAONS LUNAIRES", "fawn", 11, 11), ("HIBOUX-BOULES", "owl", 15, 15)]
-for i_, row_v in enumerate(JOB_PET_ROWS):
+r = section(ws, r, "Récolte : caresses des animaux (lu par le jeu) : niveau de départ, XP, ressources obtenues")
+table_mark(ws, r, "pet_caress")
+header(ws, r, ["Identifiant", "Animal", "Nom au pluriel", "À partir du niveau", "XP par caresse", "Ressource 1", "Chance 1", "Ressource 2 (rare)", "Chance 2"])
+PET_CARESS = [("moss", "CHAT MOUSSE", "CHATS MOUSSE", 1, 1, "FEUILLE DE CHAT MOUSSE", 1.0, "PERLE DE MOUSSE", 0.01),
+              ("bunny", "LAPIN-LUCIOLE", "LAPINS-LUCIOLES", 5, 5, "DUVET DE LUCIOLE", 0.5, "LUEUR DE LUCIOLE", 0.06),
+              ("fawn", "FAON LUNAIRE", "FAONS LUNAIRES", 11, 11, "VELOURS LUNAIRE", 1.0, "BOIS DE LUNE", 0.10),
+              ("owl", "HIBOU-BOULE", "HIBOUX-BOULES", 15, 15, "PLUME CRÉPUSCULE", 0.4, "PLUME D'ÉTOILE", 0.04)]
+for i_, row_v in enumerate(PET_CARESS):
     for c_, v in enumerate(row_v):
-        put(ws, r + 1 + i_, c_ + 1, v, GREY if c_ == 1 else BLUE, align=Alignment(horizontal="center") if c_ >= 2 else None)
-r += len(JOB_PET_ROWS) + 2
-ws.cell(row=r, column=1, value="Bonus = (niveau de RÉCOLTE − niveau de départ) × bonus par niveau, sans plafond, sur les deux ressources de la caresse (chances : onglet Créatures pacifiques), × CHANCE. XP par caresse : comme une récolte ; ressource 2 (rare) obtenue : + XP × jobs.harvest.rare_xp_mult.").font = NOTE
+        put(ws, r + 1 + i_, c_ + 1, v, GREY if c_ == 0 else BLUE, "0%" if c_ in (6, 8) else None,
+            align=Alignment(horizontal="center") if c_ in (3, 4, 6, 8) else None)
+r += len(PET_CARESS) + 2
+for t in ["Une caresse par animal (chat mousse : de nouveau après moss.pet_again s). Chance > 100 % : 1 sûre + chance d'une de plus (150 % = 1 + 50 %).",
+          "Bonus = (niveau de RÉCOLTE − niveau de départ) × jobs.harvest.pet_bonus, sans plafond, sur les deux chances, × CHANCE (points d'eau, équipements).",
+          "XP par caresse : comme une récolte ; ressource 2 (rare) obtenue : + XP × jobs.harvest.rare_xp_mult."]:
+    ws.cell(row=r, column=1, value=t).font = NOTE
+    r += 1
+r += 1
+ws.cell(row=r, column=1, value="Ami des animaux (élevage) : onglet Animaux.").font = NOTE
 r += 2
-r = section(ws, r, "Ami des animaux (élevage)")
-r = params(ws, r, [
-    ("Niveau maximum", 50, "niv.", "", "jobs.pet.max"),
-    ("Expérience d'une ressource rare de l'enclos", 5, "pts", "L'XP d'une capture et d'une ressource commune dépend de l'espèce (onglet Animaux, tableau de l'enclos).", "jobs.pet.xp_rare"),
-])
 r = section(ws, r, "Bricoleur")
 r = params(ws, r, [
     ("Niveau maximum", 50, "niv.", "Filets, équipements, clé de ronce : recettes « bricoleur » (onglet Créations & ressources, colonnes Métier).", "jobs.craft.max"),
@@ -2165,6 +2205,11 @@ r = section(ws, r, "Enclos (près de la sphère)")
 r = params(ws, r, [
     ("Places dans l'enclos", 3, "places", "Un animal de l'enclos ne peut pas être compagnon en même temps.", "pen.slots"),
 ])
+r = section(ws, r, "Métier AMI DES ANIMAUX (élevage) : niveau max, XP rare (courbe d'XP : onglet Métiers)")
+r = params(ws, r, [
+    ("Niveau maximum", 50, "niv.", "", "jobs.pet.max"),
+    ("Expérience d'une ressource rare de l'enclos", 5, "pts", "L'XP d'une capture et d'une ressource commune dépend de l'espèce (onglet Animaux, tableau de l'enclos).", "jobs.pet.xp_rare"),
+])
 ws.cell(row=r, column=40, value="table:pets").font = GREY   # tableau large : repère en colonne 40
 header(ws, r, ["Identifiant", "Animal", "Ressource produite", "Temps de production (s)", "Ressource rare", "Chance rare par production",
                "Accélération par niveau", "% drop en plus par niveau à partir du niveau d'obtention", "Niveau AMI DES ANIMAUX pour l'enclos",
@@ -2217,64 +2262,12 @@ r = params(ws, r, [
 ])
 ws.cell(row=r, column=1, value="Vente : tout ce que tu possèdes (ressources, équipements en double ou non portés, potions, filets, clés...), sauf les objets de quête. Achat : seulement les ressources du tableau.").font = NOTE
 r += 2
-r = section(ws, r, "Ressources : valeur (prix de vente) et niveau du personnage pour pouvoir l'acheter")
-table_mark(ws, r, "shop")
-header(ws, r, ["Ressource", "Valeur (glandors)", "Achat dès le niveau"])
-SHOP = [("FEUILLE DE CHAT MOUSSE", 2, 1), ("RONCE", 3, 2), ("CŒUR DE RONCE", 25, 3), ("ÉCORCE LUNAIRE", 3, 4), ("RONCE ÉPINEUSE", 4, 4),
-        ("RONCE ÉCARLATE", 5, 5), ("FLEUR D'AURORE", 4, 5), ("PERLE DE MOUSSE", 40, 6), ("MINERAI DE BRAISE", 5, 6),
-        ("BAIES DE CRÉPUSCULE", 4, 7), ("DUVET DE LUCIOLE", 5, 7), ("SPORES DE CHAMPIGNARD", 5, 8), ("RÉSINE D'AMBRE", 5, 8),
-        ("PLUME CRÉPUSCULE", 6, 9), ("SPORES AZUR", 6, 9), ("SPORES ROUILLE", 7, 10), ("CHAMPIGNON LUMINESCENT", 6, 10),
-        ("LUEUR DE LUCIOLE", 40, 11), ("CŒUR DE MYCÉLIUM", 35, 11), ("VELOURS LUNAIRE", 8, 12), ("RACINE NOUEUSE", 7, 12),
-        ("QUARTZ LUNAIRE", 8, 13), ("PLUME D'ÉTOILE", 45, 13), ("RACINE MOUSSUE", 8, 13), ("RACINE CENDRÉE", 9, 14),
-        ("TRUFFE NOIRE", 9, 14), ("DÉFENSE ANCESTRALE", 45, 15), ("BOIS DE LUNE", 50, 16), ("CROC D'ÉCORCE", 10, 16),
-        ("HERBE DE LUNE", 10, 17), ("BOIS NOUEUX", 11, 18), ("ŒIL D'AMBRE", 55, 18), ("ÉPINE MAÎTRESSE", 80, 20),
-        ("PIERRE PONCE", 12, 20), ("CHARBON", 12, 21), ("ÉCLAT D'OBSIDIENNE", 14, 22), ("CENDRE TIÈDE", 13, 22),
-        ("RONCE CALCINÉE", 14, 23), ("ÉPINE ARDENTE", 15, 24), ("ÉCAILLE DE MAGMA", 16, 25), ("PLAQUE DE BASALTE", 17, 25),
-        ("CŒUR DE CRATÈRE", 70, 26), ("DIAMANT BRUT", 75, 27), ("ÉCORCE ANCIENNE", 20, 28), ("CŒUR DE BRAISE", 80, 28),
-        ("BRANCHE CENDRÉE", 22, 29), ("CROC DE LAVE", 85, 29), ("CORNE VERTE", 22, 30), ("CORNE ÉCARLATE", 24, 31),
-        ("VOILE SPECTRAL", 24, 31), ("ÉCLAT D'OS", 26, 32), ("GRAINE DU PREMIER ARBRE", 120, 33), ("CŒUR DE DIABLOTIN", 130, 34),
-        ("LARME DE BRUME", 140, 35)]
-for i_, row_v in enumerate(SHOP):
-    for c_, v in enumerate(row_v):
-        put(ws, r + 1 + i_, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ else None)
-r += len(SHOP) + 2
+ws.cell(row=r, column=1, value="Valeur (prix de vente) et niveau du personnage pour acheter chaque ressource : onglet Créations & ressources, tableau des ressources (colonnes F et G).").font = NOTE
+r += 2
 for t in ["Ordre de déblocage : du plus commun (feuille de chat mousse, niveau 1) au plus rare (larme de brume, niveau 35).",
-          "Une ressource absente du tableau ne s'achète pas ; elle se vend à « Valeur des autres objets »."]:
+          "Une ressource sans valeur dans le tableau ne s'achète pas ; elle se vend à « Valeur des autres objets »."]:
     ws.cell(row=r, column=1, value=t).font = NOTE
     r += 1
-
-# ================================================================== Lieux
-ws = sheet("Lieux", "LIEUX À DÉCOUVRIR", "Zone de la première stèle. Info seulement (les positions sont dans le code).",
-           [34, 12, 12, 16, 16, 60])
-header(ws, 4, ["Lieu", "X (m)", "Z (m)", "Distance stèle (m)", "Niveau attendu", "Description"])
-POIS = [("LE LAC DU MIROIR", 185, -128, "Un vieux ponton s'avance sur l'eau calme."),
-        ("LES RUINES DU GUET", -434, 275, "Des colonnes brisées, gravées des mêmes runes que la stèle."),
-        ("LA TOUR ABANDONNÉE", 661, 489, "Une tour de guet en bois, désertée depuis longtemps."),
-        ("LE CERCLE DE PIERRES", -370, -679, "Au centre, une rune turquoise brille encore faiblement."),
-        ("LE CAMP ABANDONNÉ", 150, 420, "Les braises sont encore tièdes... quelqu'un est passé ici."),
-        ("LE GRAND ARBRE MORT", -700, -200, "Un arbre immense, foudroyé, au milieu de la forêt."),
-        ("LES RUINES DU NORD", 398, -1395, "D'autres colonnes runiques... la stèle n'était pas seule."),
-        ("LA TOUR DE L'EST", 1457, 59, "D'ici, on devine la lisière de la forêt."),
-        ("LE CERCLE DU SUD", -174, 1610, "Les pierres semblent toutes tournées vers la stèle."),
-        ("LE CAMP DE L'OUEST", -1606, 484, "Un campement perché, abandonné à la hâte."),
-        ("LE VIEIL ARBRE DU NORD-EST", 1445, -1367, "Foudroyé, comme son frère au cœur de la forêt."),
-        ("LES RUINES DU SUD-OUEST", -1262, 1458, "Une arche runique, seule face aux collines."),
-        ("LA TOUR DU NORD-OUEST", -1380, -1416, "Une autre tour de guet, tout aussi déserte."),
-        ("LE CAMP DU SUD-EST", 1483, 1496, "Des tentes déchirées... par quoi ?"),
-        ("LE LAC DE L'OUEST", -1258, -300, "Un ponton oublié au bord d'un lac sombre."),
-        ("LE SANCTUAIRE DE LA SPHÈRE ROUGE", 921, -528, "Grand temple en ruine, sphère rouge fendue sur l'autel ; 4 Ronceux rôdent autour."),
-        ("LE FORT DES PIONNIERS", -1172, 263, "Enceinte de palissades, porte à deux tours, cabane, tour de guet ; 2 Ronceux."),
-        ("LE MOULIN DE L'ÉTANG", 648, 948, "Moulin à eau, sa roue tourne dans un étang."),
-        ("LA MINE EFFONDRÉE", 1386, -339, "Entrée de mine adossée à la colline, rails, wagonnet ; 1 Ronceux.")]
-for i, (n, x, z, desc) in enumerate(POIS):
-    row = 5 + i
-    put(ws, row, 1, n, BOLD)
-    put(ws, row, 2, x, align=Alignment(horizontal="center"))
-    put(ws, row, 3, z, align=Alignment(horizontal="center"))
-    put(ws, row, 4, "=ROUND(SQRT((B%d-2)^2+(C%d-2)^2),0)" % (row, row), BLACK, "#,##0", align=Alignment(horizontal="center"))
-    put(ws, row, 5, "=ROUND(1+4*MIN(1,MAX(0,(D%d-%s)/(%s-%s))),1)" % (row, dmin, dmax, dmin), BLACK, "0.0", align=Alignment(horizontal="center"))
-    put(ws, row, 6, desc, NOTE)
-ws.cell(row=5 + len(POIS) + 1, column=1, value="La stèle est en (2, 2). Niveau attendu : voir l'onglet Monstres. Les grands lieux (en bas) ont des Ronceux attitrés.").font = NOTE
 
 for w in wb.worksheets:
     w.freeze_panes = None
