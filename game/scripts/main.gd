@@ -874,6 +874,10 @@ func _start_world() -> void:
 	guide_node.main = self
 	guide_node.p = players[0]
 	add_child(guide_node)
+	var mv: Node = load("res://scripts/mob_voices.gd").new()   # pas, voix et apparitions des monstres
+	mv.name = "MobVoices"
+	mv.main = self
+	add_child(mv)
 	quest = QuestScript.new()
 	quest.main = self
 	dungeon_ctl = load("res://scripts/dungeon.gd").new()

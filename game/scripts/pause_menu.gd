@@ -504,6 +504,33 @@ func _build_audio(parent: Control) -> void:
 			pc.text = "%d %%" % roundi(v * 100.0)
 			if bname != "Musique":
 				Sfx.play({"Interface": "coin", "Monde": "groan", "Armes": "hit"}.get(bname, "hit"), -6.0, 1.0, bname if bname != "Master" else "Armes"))
+	# Choix du son du pistolet : chaque cran rejoue le tir pour comparer les candidats.
+	var pl := Label.new()
+	pl.text = "SON DU PISTOLET"
+	pl.add_theme_font_size_override("font_size", 20)
+	pl.add_theme_color_override("font_color", GOLD)
+	grid.add_child(pl)
+	var ps := HSlider.new()
+	ps.min_value = 0
+	ps.max_value = Sfx.PISTOL_CANDIDATES
+	ps.step = 1
+	ps.tick_count = Sfx.PISTOL_CANDIDATES + 1
+	ps.ticks_on_borders = true
+	ps.custom_minimum_size = Vector2(320, 32)
+	ps.focus_mode = Control.FOCUS_ALL
+	ps.value = Sfx.pistol
+	grid.add_child(ps)
+	var pv := Label.new()
+	pv.custom_minimum_size = Vector2(70, 0)
+	pv.add_theme_font_size_override("font_size", 20)
+	var ptxt := func(n: int) -> String: return "ANCIEN" if n == 0 else "N° %d" % n
+	pv.text = ptxt.call(int(ps.value))
+	grid.add_child(pv)
+	ps.value_changed.connect(func(v: float):
+		Sfx.set_pistol(int(v))
+		AudioPrefs.set_pistol(int(v))
+		pv.text = ptxt.call(int(v))
+		Sfx.play("shot", -3.0))
 	var sp := Control.new()
 	sp.custom_minimum_size = Vector2(0, 16)
 	parent.add_child(sp)

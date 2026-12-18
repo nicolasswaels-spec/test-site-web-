@@ -38,6 +38,8 @@ func _ready() -> void:
 	streams["rifle"] = streams["shot"]
 	streams["shock"] = streams["horn"]
 	_load_files()
+	shot_files = streams["shot"]
+	set_pistol(AudioPrefs.get_pistol())
 	for i in 18:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -55,6 +57,38 @@ func _load_files() -> void:
 			takes.append(load(path))
 		if not takes.is_empty():
 			streams[sname] = takes
+
+
+## Charge à la demande les prises assets/sfx/<nom>_N.wav d'un son qui n'est pas synthétisé
+## (sons des monstres « mob_* », mob_voices.gd). Renvoie false s'il n'existe aucune prise.
+func ensure(sname: String) -> bool:
+	if streams.has(sname):
+		return true
+	var takes: Array = []
+	for n in range(1, 9):
+		var path := "%s%s_%d.wav" % [FILE_DIR, sname, n]
+		if not ResourceLoader.exists(path):
+			break
+		takes.append(load(path))
+	if takes.is_empty():
+		return false
+	streams[sname] = takes
+	return true
+
+
+## Son du pistolet : 0 = ancien (shot_N.wav), 1..PISTOL_CANDIDATES = assets/sfx/pistol_cand_N.wav.
+const PISTOL_CANDIDATES := 8
+var shot_files = null
+var pistol := 0
+
+
+func set_pistol(n: int) -> void:
+	pistol = clampi(n, 0, PISTOL_CANDIDATES)
+	var path := "%spistol_cand_%d.wav" % [FILE_DIR, pistol]
+	if pistol > 0 and ResourceLoader.exists(path):
+		streams["shot"] = [load(path)]
+	elif shot_files != null:
+		streams["shot"] = shot_files
 
 
 func _stream(sound: String) -> AudioStream:
@@ -79,10 +113,10 @@ func play(sound: String, db := 0.0, pitch := 1.0, bus_name := "") -> void:
 	chosen.play()
 
 
-func play_3d(sound: String, pos: Vector3, db := 0.0, pitch := 1.0) -> void:
+func play_3d(sound: String, pos: Vector3, db := 0.0, pitch := 1.0) -> AudioStreamPlayer3D:
 	var scene := get_tree().current_scene
 	if scene == null or not streams.has(sound):
-		return
+		return null
 	var p := AudioStreamPlayer3D.new()
 	p.stream = _stream(sound)
 	p.bus = "Monde"
@@ -94,6 +128,7 @@ func play_3d(sound: String, pos: Vector3, db := 0.0, pitch := 1.0) -> void:
 	p.global_position = pos
 	p.finished.connect(p.queue_free)
 	p.play()
+	return p
 
 
 # ---------------------------------------------------------------- synthèse

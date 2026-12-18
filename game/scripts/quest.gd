@@ -11,6 +11,9 @@ extends Node
 ##  Étape 5 : vaincre une créature agressive (rien n'est indiqué : il faut explorer).
 ##  Étape 6 : défi « À bas les Ronceux » (5 Ronceux), puis le valider à la sphère (onglet DÉFIS).
 ##  Étape 7 : réputation au maximum puis passage au rang suivant (OFFRANDE : dons, passage de rang).
+##  Étape 8 : monter en puissance — 1. gagner un niveau (le 1er rang débloque les niveaux), 2. répartir ses points
+##            de caractéristiques (inventaire, PERSONNAGE, CARACTÉRISTIQUES) ; encart qui explique les 4 éléments.
+##  (Les numéros ci-dessous sont décalés de +1 depuis la sauvegarde v4.)
 ##  Étape 9 : accepter une quête de la sphère (onglet QUÊTES, débloqué ici) : « Infiltrer le domaine des ronces »
 ##            (clé de ronce offerte) ; vaincre le maître du Domaine de la ronce (dungeon.gd), puis VALIDER à la
 ##            sphère (+réputation, +XP : onglet Quêtes du classeur).
@@ -44,7 +47,7 @@ const BARK_GOAL: int = int(AD.V["quest.bark_goal"])
 const PREP_REWARD: int = int(AD.V["quest.prep_reward"])
 const CHALLENGE := "a_bas_ronceux"
 const SIDE := "infiltrer_ronce"
-const GOAL_RANK := 4            # étape 10 : niveau 5 de réputation (GARDIEN DES SPHÈRES, index 4)
+const GOAL_RANK := 4            # étape 15 : niveau 5 de réputation (GARDIEN DES SPHÈRES, index 4)
 const Prog = preload("res://scripts/progression.gd")
 const NQ = preload("res://scripts/npc_quests.gd")
 const Jobs = preload("res://scripts/jobs.gd")
@@ -230,7 +233,7 @@ func _build_ui() -> void:
 	hb.content_margin_bottom = 6
 	hint.add_theme_stylebox_override("normal", hb)
 	root.add_child(hint)
-	for i in 2:
+	for i in 4:   # jusqu'à 4 cadres (les 4 boutons + des caractéristiques)
 		var f := Panel.new()
 		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var fs := StyleBoxFlat.new()
@@ -459,6 +462,43 @@ func _process(delta: float) -> void:
 			if tr_step and _last_rep != Settings.reputation:
 				_refresh_text()
 		8:
+			# monter en puissance : 1. gagner un niveau (débloqué par le 1er rang), 2. répartir ses points
+			var inv = hud.inventory_panel
+			var cp = inv.get("char_page") if inv != null else null
+			if sub == 0:
+				if Prog.points_total() > 0:
+					sub = 1
+					Sfx.play("win", -6.0, 1.3)
+					hud.show_notice("NIVEAU %d !  Chaque niveau te donne des points de caractéristiques :\ninventaire, PERSONNAGE, CARACTÉRISTIQUES." % Prog.level(), 8.0)
+					_refresh_text()
+				else:
+					var li := Prog.level_info()
+					guide_hint = "Terrasse des créatures pour gagner de l'expérience (%d / %d XP)" % [int(li[1]), int(li[2])] if not hud.menu_open() else ""
+			elif Prog.points_spent() > 0 and _pending_ok(cp):
+				_next()
+				hud.flash_message("Points répartis : tu es plus fort !")
+			elif hud.confirm_panel.visible:
+				guide_hint = "Confirme la répartition"
+				hl = [hud.confirm_panel.get_meta("first")]
+			elif inv != null and inv.visible:
+				if inv.page != 1:
+					guide_hint = "Ouvre l'onglet PERSONNAGE (LB / RB)"
+					hl = [inv.tab_btns[1]]
+				elif cp and cp.visible and cp.cur_tab != 1:
+					guide_hint = "Ouvre CARACTÉRISTIQUES"
+					hl = [cp.tab_stats2] if cp.tab_stats2 and cp.tab_stats2.is_visible_in_tree() else [cp.tab_stats]
+				elif cp and cp._pending_total() <= 0:
+					guide_hint = "Choisis un élément et appuie sur +  (l'encart à droite explique chacun)"
+					for id in ["fire", "earth", "air", "water"]:
+						if not (cp.rows[id]["plus"] as Button).disabled:
+							hl.append(cp.rows[id]["plus"])
+				elif cp:
+					guide_hint = "Clique sur VALIDER (tu peux encore ajuster avec −)"
+					hl = [cp.validate_b]
+			else:
+				guide_hint = "Appuie sur %s pour ouvrir l'inventaire" % ("I" if p.kbm else "Select")
+			_show_stats_tuto(sub == 1 and inv != null and inv.visible and cp != null and cp.visible and cp.cur_tab == 1)
+		9:
 			var ct = hud.craft_table_panel
 			var om = hud.world_orb_panel
 			var nets: int = Items.count(p, "net_basic") + Items.count(p, "net_fine")
@@ -521,14 +561,14 @@ func _process(delta: float) -> void:
 							_target_moss = _nearest_capturable()
 						if is_instance_valid(_target_moss):
 							target = _target_moss.global_position + Vector3(0, 1.8, 0)
-		9:
+		10:
 			if Settings.companion >= 0:
 				_next()
 			else:
 				var gh := _guide_pet_tab("Choisis ton chat mousse", "ÉQUIPER EN COMPAGNON")
 				guide_hint = gh[0]
 				hl = gh[1]
-		10:
+		11:
 			var pm = hud.get("pen_panel")
 			if not Settings.pen.is_empty():
 				_next()
@@ -563,7 +603,7 @@ func _process(delta: float) -> void:
 				elif main.homestead:
 					target = main.homestead.pen_pos() + Vector3(0, 2.4, 0)
 					guide_hint = "Va à l'enclos, près de la sphère (E / X)"
-		11:
+		12:
 			var ct = hud.craft_table_panel
 			var om = hud.world_orb_panel
 			var piece := String(AD.V.get("quest.prep_piece", "eq_ronce_ring"))
@@ -612,7 +652,7 @@ func _process(delta: float) -> void:
 						hl = [cp.slot_btns[slot]]
 				else:
 					guide_hint = "Appuie sur %s pour ouvrir l'inventaire" % ("I" if p.kbm else "Select")
-		12:
+		13:
 			var om = hud.world_orb_panel
 			var st := Prog.side_state(SIDE)
 			var dctl = main.get("dungeon_ctl")
@@ -645,7 +685,7 @@ func _process(delta: float) -> void:
 					target = main.orb.global_position + Vector3(0, 3.4, 0)
 					if st == "done":
 						guide_hint = "Maître vaincu : retourne à la sphère pour valider la quête"
-		13:
+		14:
 			var om = hud.world_orb_panel
 			var brs := Prog.tier1_branches()
 			if Prog.tier1_done() >= brs.size():
@@ -683,7 +723,7 @@ func _process(delta: float) -> void:
 						guide_hint = "Clique sur AMÉLIORER"
 			else:
 				target = main.orb.global_position + Vector3(0, 3.4, 0)
-		14:
+		15:
 			var om = hud.world_orb_panel
 			if Prog.rank() >= GOAL_RANK:
 				_next()
@@ -712,7 +752,7 @@ func _process(delta: float) -> void:
 				target = main.orb.global_position + Vector3(0, 3.4, 0)
 				guide_hint = "Réputation au maximum : fais l'offrande de passage à la sphère"
 	match step:
-		15:
+		16:
 			var mp = hud.get("merchant_panel")
 			var sold := int(Settings.counters.get("sold", 0))
 			var bought := int(Settings.counters.get("bought", 0))
@@ -728,17 +768,17 @@ func _process(delta: float) -> void:
 			elif main.homestead and main.homestead.get("merchant"):
 				target = main.homestead.merchant.global_position + Vector3(0, 3.0, 0)
 				guide_hint = "Le marchand est à son étal, près de la sphère (E / X)"
-		16:
+		17:
 			if _npc_claimed() >= int(AD.V["quest.npc_goal"]):
 				_next()
 			else:
 				var nq := _nearest_npc_quest()
 				if not nq.is_empty() and hud.menu_open() == false:
 					target = NQ.npc_pos(nq) + Vector3(0, 3.2, 0)
-		17:
+		18:
 			if Jobs.level("harvest") >= int(AD.V["quest.harvest_goal"]):
 				_next()
-		18:
+		19:
 			var st := Prog.side_state("nq_loup")
 			if st == "claimed":
 				_next()
@@ -746,17 +786,19 @@ func _process(delta: float) -> void:
 				var d := NQ.def("nq_loup")
 				if not d.is_empty() and not hud.menu_open():
 					target = NQ.npc_pos(d) + Vector3(0, 3.2, 0)
-		19:
+		20:
 			if Prog.side_state("echos_spheres") == "claimed":
 				_next()
 			elif Prog.side_state("echos_spheres") == "" and Prog.level() >= int(Prog.side_def("echos_spheres").get("min_lv", 0)) and not hud.menu_open():
 				target = main.orb.global_position + Vector3(0, 3.4, 0)
-		20:
+		21:
 			var st := Prog.side_state("nq_zone2")
 			if st == "claimed" or st == "done" or Settings.zone2_unlocked:
 				_next()
 			elif st == "" and NQ.rank_ok(NQ.def("nq_zone2")) and not hud.menu_open():
 				target = NQ.npc_pos(NQ.def("nq_zone2")) + Vector3(0, 3.2, 0)
+	if step != 8 and tuto != null and tuto.visible:
+		tuto.visible = false
 	_last_rep = Settings.reputation
 	if step >= 4:
 		_txt_t -= delta
@@ -820,7 +862,7 @@ func _enter_step() -> void:
 	match step:
 		5:
 			kills_start = Settings.bramble_kills
-		8:
+		9:
 			cap_start = int(Settings.captures.get("moss", 0))
 		6:
 			Prog.unlock_challenge(CHALLENGE)
@@ -879,74 +921,146 @@ func _refresh_text() -> void:
 		7:
 			tr_step.text = "Étape 7 : une réputation grandissante\nRemplis ta réputation (%d / %d) puis fais l'offrande de passage à la sphère" % [Settings.reputation, Prog.rep_max()]
 		8:
-			var lines := ["Étape 8 : un compagnon de la forêt",
+			var lines := ["Étape 8 : monter en puissance",
+				"Ton nouveau rang débloque les niveaux d'expérience. Chaque niveau donne des points de caractéristiques à placer dans ton personnage.",
+				"%s 1. Gagner un niveau   %s" % ["✔" if sub > 0 else "▸", ("niveau %d" % Prog.level()) if sub > 0 else ("%d / %d XP" % [int(Prog.level_info()[1]), int(Prog.level_info()[2])])],
+				"%s 2. Répartir ses points : inventaire, PERSONNAGE, CARACTÉRISTIQUES" % ("▸" if sub == 1 else "·")]
+			if sub == 1:
+				lines.append("   Feu : PV · Terre : dégâts · Air : dégâts critiques · Eau : butin")
+			tr_step.text = "\n".join(lines)
+		9:
+			var lines := ["Étape 9 : un compagnon de la forêt",
 				"%s 1. Fabriquer un filet de chanvre à la table de création (bricoleur)" % ("✔" if sub > 0 else "▸"),
 				"%s 2. L'équiper en ARME 2 (inventaire, PERSONNAGE)" % ("✔" if sub > 1 else ("▸" if sub == 1 else "·")),
 				"%s 3. Capturer un chat mousse avec le filet (Y / 2, puis tir)" % ("▸" if sub == 2 else "·")]
 			tr_step.text = "\n".join(lines)
-		9:
-			tr_step.text = "Étape 9 : un compagnon fidèle\nTon chat mousse peut te suivre : inventaire, onglet ANIMAUX, choisis-le puis ÉQUIPER EN COMPAGNON. Il gagne de l'expérience avec toi et te donne un bonus (PV pour le chat mousse)."
 		10:
-			var lines := ["Étape 10 : l'enclos",
+			tr_step.text = "Étape 10 : un compagnon fidèle\nTon chat mousse peut te suivre : inventaire, onglet ANIMAUX, choisis-le puis ÉQUIPER EN COMPAGNON. Il gagne de l'expérience avec toi et te donne un bonus (PV pour le chat mousse)."
+		11:
+			var lines := ["Étape 11 : l'enclos",
 				"%s 1. Capturer un autre chat mousse" % ("✔" if sub > 0 else "▸"),
 				"%s 2. Le mettre dans l'enclos, près de la sphère (E / X) : il y produira des feuilles, à récupérer dans le coffre de l'enclos" % ("▸" if sub == 1 else "·")]
 			tr_step.text = "\n".join(lines)
-		11:
+		12:
 			var piece := String(AD.V.get("quest.prep_piece", "eq_ronce_ring"))
-			var lines := ["Étape 11 : se préparer au combat",
+			var lines := ["Étape 12 : se préparer au combat",
 				"Avant d'affronter le Domaine des ronces, forge-toi une première pièce d'équipement.",
 				"%s 1. Fabriquer l'%s à la table de création (BRICOLEUR) — %s" % ["✔" if sub > 0 else "▸", String(Items.LIST.get(piece, {}).get("name", piece)), _cost_text(piece)],
 				"%s 2. L'équiper : inventaire, PERSONNAGE" % ("▸" if sub == 1 else "·")]
 			tr_step.text = "\n".join(lines)
-		12:
+		13:
 			var st := Prog.side_state(SIDE)
 			var d := Prog.side_def(SIDE)
 			if st == "":
-				tr_step.text = "Étape 12 : accepter une quête de la sphère\nL'onglet QUÊTES de la sphère est débloqué"
+				tr_step.text = "Étape 13 : accepter une quête de la sphère\nL'onglet QUÊTES de la sphère est débloqué"
 			else:
-				tr_step.text = "Étape 12 : %s\n%s %s" % [_sentence(String(d.get("name", ""))), "✔" if st != "active" else "▸", d.get("goal", "")]
+				tr_step.text = "Étape 13 : %s\n%s %s" % [_sentence(String(d.get("name", ""))), "✔" if st != "active" else "▸", d.get("goal", "")]
 				var dctl = main.get("dungeon_ctl")
 				if st == "active" and dctl and dctl.active and dctl.did == "ronce":
 					tr_step.text += "\n" + dctl.status_text()
 				if st == "done":
 					tr_step.text += "\n▸ Retourne à la sphère pour valider la quête (+%d réputation, +%d XP)" % [int(d["rep"]), int(d["xp"])]
-		13:
-			tr_step.text = "Étape 13 : amélioration d'arme\nÀ la sphère (AMÉLIORATIONS), améliore toutes les pièces du pistolet au niveau 1   %d / %d" % [Prog.tier1_done(), Prog.tier1_branches().size()]
 		14:
-			tr_step.text = "Étape 14 : une réputation remarquable\nAtteins le niveau %d de réputation (%s)\nNiveau %d / %d  ·  réputation %d / %d" % [GOAL_RANK + 1, AD.REPUTATION[GOAL_RANK][0], Prog.rank() + 1, GOAL_RANK + 1, Settings.reputation, Prog.rep_max()]
+			tr_step.text = "Étape 14 : amélioration d'arme\nÀ la sphère (AMÉLIORATIONS), améliore toutes les pièces du pistolet au niveau 1   %d / %d" % [Prog.tier1_done(), Prog.tier1_branches().size()]
+		15:
+			tr_step.text = "Étape 15 : une réputation remarquable\nAtteins le niveau %d de réputation (%s)\nNiveau %d / %d  ·  réputation %d / %d" % [GOAL_RANK + 1, AD.REPUTATION[GOAL_RANK][0], Prog.rank() + 1, GOAL_RANK + 1, Settings.reputation, Prog.rep_max()]
 			if Prog.rank_full():
 				tr_step.text += "\n▸ Réputation au maximum : offrande de passage à la sphère"
-		15:
+		16:
 			var sold := int(Settings.counters.get("sold", 0)) > 0
 			var bought := int(Settings.counters.get("bought", 0)) > 0
-			tr_step.text = "Étape 15 : le marchand\nÀ son étal près de la sphère, il rachète tout contre des GLANDORS et vend des ressources.\n%s Vendre un objet\n%s Acheter une ressource" % ["✔" if sold else "▸", "✔" if bought else ("▸" if sold else "·")]
-		16:
-			tr_step.text = "Étape 16 : les habitants de la forêt\nDes habitants ont besoin d'aide : cherche les « ! » sur la carte (M) et valide leurs quêtes   %d / %d" % [mini(_npc_claimed(), int(AD.V["quest.npc_goal"])), int(AD.V["quest.npc_goal"])]
+			tr_step.text = "Étape 16 : le marchand\nÀ son étal près de la sphère, il rachète tout contre des GLANDORS et vend des ressources.\n%s Vendre un objet\n%s Acheter une ressource" % ["✔" if sold else "▸", "✔" if bought else ("▸" if sold else "·")]
 		17:
-			tr_step.text = "Étape 17 : les métiers\nRécolte arbres, fleurs et rochers pour monter ton métier de RÉCOLTE (inventaire, onglet MÉTIERS) : chaque niveau débloque de nouvelles ressources et augmente tes chances.\nRÉCOLTE niveau %d / %d" % [Jobs.level("harvest"), int(AD.V["quest.harvest_goal"])]
+			tr_step.text = "Étape 17 : les habitants de la forêt\nDes habitants ont besoin d'aide : cherche les « ! » sur la carte (M) et valide leurs quêtes   %d / %d" % [mini(_npc_claimed(), int(AD.V["quest.npc_goal"])), int(AD.V["quest.npc_goal"])]
 		18:
-			var st := Prog.side_state("nq_loup")
-			tr_step.text = "Étape 18 : le Grand méchant loup\nBertille, au hameau des collines, a besoin de toi : un loup énorme terrorise les villageois.\n%s « Sauver les villageois »%s" % ["▸", "" if st == "" else ("  (acceptée)" if st == "active" else "  (à rendre)")]
+			tr_step.text = "Étape 18 : les métiers\nRécolte arbres, fleurs et rochers pour monter ton métier de RÉCOLTE (inventaire, onglet MÉTIERS) : chaque niveau débloque de nouvelles ressources et augmente tes chances.\nRÉCOLTE niveau %d / %d" % [Jobs.level("harvest"), int(AD.V["quest.harvest_goal"])]
 		19:
+			var st := Prog.side_state("nq_loup")
+			tr_step.text = "Étape 19 : le Grand méchant loup\nBertille, au hameau des collines, a besoin de toi : un loup énorme terrorise les villageois.\n%s « Sauver les villageois »%s" % ["▸", "" if st == "" else ("  (acceptée)" if st == "active" else "  (à rendre)")]
+		20:
 			var lv := int(Prog.side_def("echos_spheres").get("min_lv", 0))
 			var st := Prog.side_state("echos_spheres")
-			tr_step.text = "Étape 19 : le chant des sphères\nLa sphère n'est pas seule : suis l'écho jusqu'à la deuxième stèle et forges-y l'ONDE DE CHOC (quête de la sphère, onglet QUÊTES)."
+			tr_step.text = "Étape 20 : le chant des sphères\nLa sphère n'est pas seule : suis l'écho jusqu'à la deuxième stèle et forges-y l'ONDE DE CHOC (quête de la sphère, onglet QUÊTES)."
 			if st == "" and Prog.level() < lv:
 				tr_step.text += "\n▸ Atteins le niveau %d (tu es niveau %d)" % [lv, Prog.level()]
-		20:
+		21:
 			var need := int(AD.V["quest.lvl.nq_zone2"])
 			var d := NQ.def("nq_zone2")
 			var miss: Array = NQ.missing_prereqs(d) if not d.is_empty() else []
-			var lines := ["Étape 20 : l'appel de la braise", "Une deuxième sphère s'éveille dans une terre de feu. La Gardienne, à la stèle, t'y enverra quand tu seras prêt :",
+			var lines := ["Étape 21 : l'appel de la braise", "Une deuxième sphère s'éveille dans une terre de feu. La Gardienne, à la stèle, t'y enverra quand tu seras prêt :",
 				"%s Niveau %d   (%d / %d)" % ["✔" if Prog.level() >= need else "▸", need, mini(Prog.level(), need), need],
 				"%s Réputation : %s" % ["✔" if Prog.rank() >= NQ.rank_index(d) else "▸", String(d.get("rank", ""))]]
 			for q in d.get("prereq", []):
 				lines.append("%s « %s »" % ["✔" if Prog.quest_ok(String(q)) else "▸", _sentence(String(Prog.side_def(String(q)).get("name", q)))])
 			tr_step.text = "\n".join(lines)
-		21:
+		22:
 			tr_step.text = "Fin du chapitre 1 : la forêt te connaît, Gardien. La suite de l'histoire arrive bientôt."
 		_:
 			tr_step.text = "Étape à venir"
+
+
+## Étape 8 : rien en attente dans la page des caractéristiques (répartition confirmée).
+func _pending_ok(cp) -> bool:
+	return cp == null or cp._pending_total() <= 0
+
+
+var tuto: PanelContainer = null
+
+## Encart d'explication des caractéristiques (étape 8), à gauche de l'écran, par-dessus l'inventaire.
+## Valeurs lues dans le classeur (AD.STATS, stats.crit_base, stats.crit_mult).
+func _show_stats_tuto(on: bool) -> void:
+	if not on:
+		if tuto != null:
+			tuto.visible = false
+		return
+	if tuto == null:
+		tuto = PanelContainer.new()
+		tuto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var st := UI.box(Color(0.05, 0.04, 0.12, 0.99), 14, 18.0, 14.0)
+		st.border_color = Color(1.0, 0.82, 0.4, 0.7)
+		st.set_border_width_all(2)
+		tuto.add_theme_stylebox_override("panel", st)
+		# Par-dessus le panneau de droite (« TOUTES MES CARACTÉRISTIQUES », informatif) : la colonne des
+		# éléments et ses boutons + / − restent visibles.
+		tuto.anchor_left = 0.5
+		tuto.anchor_right = 0.5
+		tuto.anchor_top = 0.5
+		tuto.anchor_bottom = 0.5
+		tuto.offset_left = 10
+		tuto.offset_right = 10 + 580
+		tuto.offset_top = -205
+		hud.root.add_child(tuto)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 8)
+		tuto.add_child(col)
+		var t := Label.new()
+		t.text = "LES 4 ÉLÉMENTS"
+		t.add_theme_font_size_override("font_size", 24)
+		t.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+		col.add_child(t)
+		var colors := {"fire": Color(1.0, 0.5, 0.35), "earth": Color(0.75, 0.6, 0.35), "air": Color(0.65, 0.9, 1.0), "water": Color(0.45, 0.7, 1.0)}
+		var what := {"fire": "PV maximum : tu encaisses plus de coups avant de tomber.",
+			"earth": "Dégâts de toutes tes armes.",
+			"air": "Dégâts des COUPS CRITIQUES.",
+			"water": "Chance de butin : plus de ressources (communes et rares) sur les monstres, les récoltes et les caresses."}
+		for d in AD.STATS:
+			var id := String(d["id"])
+			var l := Label.new()
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size = Vector2(370, 0)
+			l.add_theme_font_size_override("font_size", 17)
+			l.add_theme_color_override("font_color", colors.get(id, Color.WHITE))
+			l.text = "%s (%s) : %s\n   %s par palier." % [String(d["element"]).to_upper(), String(d["name"]), what.get(id, ""), String(d["desc"])]
+			col.add_child(l)
+		var c := Label.new()
+		c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		c.custom_minimum_size = Vector2(370, 0)
+		c.add_theme_font_size_override("font_size", 16)
+		c.add_theme_color_override("font_color", Color(0.85, 0.88, 0.95))
+		c.text = "COUP CRITIQUE : chaque tir a %d %% de chance (plus avec certains équipements) d'être critique : il inflige alors %d %% des dégâts. L'AIR augmente ce bonus : avec +10 %%, un critique fait %d %%.\nLes paliers coûtent de plus en plus de points ; une fois validés, les points ne se retirent plus (sauf potion de réinitialisation)." % [
+			int(round(float(AD.V["stats.crit_base"]) * 100.0)), int(round(float(AD.V["stats.crit_mult"]) * 100.0)), int(round(float(AD.V["stats.crit_mult"]) * 1.1 * 100.0))]
+		col.add_child(c)
+	tuto.visible = true
 
 
 ## Premier animal capturé qui n'est ni compagnon ni dans l'enclos (-1 : aucun).
@@ -1136,7 +1250,7 @@ func _update_hint(text: String, controls: Array) -> void:
 
 func to_dict() -> Dictionary:
 	return {"step": step, "sub": sub, "kills_start": kills_start, "leaves": leaves, "first_leaf": first_leaf, "crafted": crafted,
-		"intro": intro_done or step > 1, "cap_start": cap_start, "v": 3}
+		"intro": intro_done or step > 1, "cap_start": cap_start, "v": 4}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -1145,6 +1259,8 @@ func from_dict(d: Dictionary) -> void:
 		step += 1
 	if int(d.get("v", 1)) < 3 and step >= 9:   # v3 : compagnon, enclos, panoplie de la ronce insérés avant le donjon (9 -> 12...)
 		step += 3
+	if int(d.get("v", 1)) < 4 and step >= 8:   # v4 : étape « niveau + caractéristiques » insérée en 8 (8 -> 9...)
+		step += 1
 	Settings.main_step = step
 	cap_start = int(d.get("cap_start", 0))
 	sub = int(d.get("sub", 0))

@@ -362,6 +362,20 @@ r = params(ws, r, [
     ("Secousse quand on tue un monstre", 0.012, "m", "", "feel.kill_shake"),
     ("Flash d'impact sur un monstre touché", 0.07, "s", "0 = désactivé.", "feel.hit_flash"),
 ])
+r = section(ws, r, "Bruitages des monstres : pas, voix, apparitions (lus par le jeu ; bus « Créatures et monde »)")
+r = params(ws, r, [
+    ("Volume des pas", -20, "dB", "Volume de base avant atténuation par la distance. 0 = plein volume ; -6 dB ≈ deux fois moins fort.", "sfx.mob.step_db"),
+    ("Portée des pas", 18, "m", "Au-delà, aucun pas n'est joué.", "sfx.mob.step_range"),
+    ("Volume des voix (grognements, bavardages)", -14, "dB", "", "sfx.mob.voice_db"),
+    ("Volume des apparitions", -12, "dB", "Joué quand un monstre apparaît près du joueur.", "sfx.mob.spawn_db"),
+    ("Portée des voix et apparitions", 35, "m", "", "sfx.mob.range"),
+    ("Délai entre deux voix d'un monstre : minimum", 7, "s", "Tirage au hasard entre le minimum et le maximum.", "sfx.mob.voice_min"),
+    ("Délai entre deux voix d'un monstre : maximum", 18, "s", "", "sfx.mob.voice_max"),
+    ("Voix agressives : délai ×", 0.5, "×", "Un monstre qui poursuit le joueur grogne plus souvent.", "sfx.mob.aggro_k"),
+    ("Voix simultanées au plus", 4, "", "Toutes créatures confondues (évite la cacophonie).", "sfx.mob.max_voices"),
+    ("Pas simultanés au plus", 6, "", "", "sfx.mob.max_steps"),
+    ("Son du pistolet par défaut", 6, "n°", "Candidat 1 à 8 (0 = ancien son). Chacun peut le changer dans Pause > OPTIONS > SON.", "sfx.pistol_default"),
+])
 r = section(ws, r, "Déplacement (info : réglé dans le classeur du mini-jeu, commun aux deux modes)")
 header(ws, r, ["Paramètre", "Valeur", "Unité", "Notes"])
 for i, (a, b, c, d) in enumerate([("Vitesse de marche", 6.5, "m/s", "Onglet Personnage du classeur de défense."),
@@ -1119,9 +1133,9 @@ r = params(ws, r, [
 ])
 r = section(ws, r, "Déblocage par la quête principale (lu par le jeu) : ces quêtes n'apparaissent qu'à partir de l'étape indiquée")
 r = params(ws, r, [
-    ("« Sauver les villageois » (Grand méchant loup) : à partir de l'étape", 18, "étape", "En plus du rang requis (tableau des quêtes des habitants).", "quest.gate.nq_loup"),
-    ("« Le chant des sphères » (2e stèle, onde de choc) : à partir de l'étape", 19, "étape", "En plus du niveau minimum (tableau des quêtes de la sphère).", "quest.gate.echos_spheres"),
-    ("« L'appel de la braise » (zone volcanique) : à partir de l'étape", 20, "étape", "En plus du rang et des prérequis (loup, chant des sphères, Bauge, Champignonnière).", "quest.gate.nq_zone2"),
+    ("« Sauver les villageois » (Grand méchant loup) : à partir de l'étape", 19, "étape", "En plus du rang requis (tableau des quêtes des habitants).", "quest.gate.nq_loup"),
+    ("« Le chant des sphères » (2e stèle, onde de choc) : à partir de l'étape", 20, "étape", "En plus du niveau minimum (tableau des quêtes de la sphère).", "quest.gate.echos_spheres"),
+    ("« L'appel de la braise » (zone volcanique) : à partir de l'étape", 21, "étape", "En plus du rang et des prérequis (loup, chant des sphères, Bauge, Champignonnière).", "quest.gate.nq_zone2"),
     ("« L'appel de la braise » : niveau du personnage requis", 50, "niv.", "Gros prérequis : la zone 2 est faite pour le niveau 50 et plus.", "quest.lvl.nq_zone2"),
 ])
 r = section(ws, r, "Quêtes secondaires (onglet QUÊTES de la sphère, lues par le jeu)")
@@ -1279,20 +1293,21 @@ STEPS = [(1, "Lire le livre devant la stèle", "", "Chemin lumineux + repère ju
          (5, "Chasser : vaincre une créature agressive", 1, "Rien n'est indiqué : il faut explorer.", "XP + réputation"),
          (6, "Un défi : « À bas les Ronceux », puis le valider à la sphère", 5, "Compteur ; sphère, DÉFIS, VALIDER.", "Défi"),
          (7, "Une réputation grandissante : passer au rang suivant", "", "Sphère, OFFRANDE : dons puis passage de rang.", "Rang VOYAGEUR"),
-         (8, "Un compagnon de la forêt : filet de chanvre, l'équiper, capturer un chat mousse", 1, "Table (BRICOLEUR), inventaire PERSONNAGE (ARME 2), chat mousse indiqué.", ""),
-         (9, "Un compagnon fidèle : équiper le chat mousse en COMPAGNON", "", "Inventaire, onglet ANIMAUX, le chat mousse, ÉQUIPER EN COMPAGNON.", ""),
-         (10, "L'enclos : capturer un 2e chat mousse et le mettre dans l'enclos", "", "Chat mousse indiqué, puis l'enclos (près de la sphère), une place.", ""),
-         (11, "Se préparer au combat : fabriquer une pièce de la panoplie de la ronce et l'équiper", "", "Table (BRICOLEUR, ANNEAU DE RONCE) ; inventaire, PERSONNAGE, case ANNEAU.", ""),
-         (12, "Infiltrer le domaine des ronces (quête de la sphère)", "", "Sphère, QUÊTES, ACCEPTER ; puis le Grand Arbre Mort ; VALIDER.", "Quête de la sphère"),
-         (13, "Amélioration d'arme : toutes les pièces du pistolet au niveau 1", 3, "Sphère, AMÉLIORATIONS, AMÉLIORER.", ""),
-         (14, "Une réputation remarquable : niveau 5 de réputation (GARDIEN DES SPHÈRES)", "", "Offrandes de passage à la sphère.", ""),
-         (15, "Le marchand : vendre un objet puis acheter une ressource", "", "Étal du marchand indiqué (près de la sphère).", ""),
-         (16, "Les habitants de la forêt : valider des quêtes d'habitants", "=" + REF["quest.npc_goal"], "Les « ! » de la carte.", ""),
-         (17, "Les métiers : atteindre ce niveau de RÉCOLTE", "=" + REF["quest.harvest_goal"], "Onglet MÉTIERS de l'inventaire.", ""),
-         (18, "Le Grand méchant loup : « Sauver les villageois » (débloquée ici)", "", "Bertille (hameau des collines), puis l'antre.", "Balles en argent"),
-         (19, "Le chant des sphères : la 2e stèle et l'ONDE DE CHOC (débloquée ici, niveau 10)", "", "Sphère, QUÊTES.", "Onde de choc"),
-         (20, "L'appel de la braise : la zone volcanique (débloquée ici, niveau 50 + prérequis)", "", "La Gardienne, à la stèle.", "Zone 2"),
-         (21, "Fin du chapitre 1", "", "", "")]
+         (8, "Monter en puissance : gagner un niveau puis répartir ses points de caractéristiques", "", "Inventaire, PERSONNAGE, CARACTÉRISTIQUES, + puis VALIDER ; encart qui explique les 4 éléments et le coup critique.", ""),
+         (9, "Un compagnon de la forêt : filet de chanvre, l'équiper, capturer un chat mousse", 1, "Table (BRICOLEUR), inventaire PERSONNAGE (ARME 2), chat mousse indiqué.", ""),
+         (10, "Un compagnon fidèle : équiper le chat mousse en COMPAGNON", "", "Inventaire, onglet ANIMAUX, le chat mousse, ÉQUIPER EN COMPAGNON.", ""),
+         (11, "L'enclos : capturer un 2e chat mousse et le mettre dans l'enclos", "", "Chat mousse indiqué, puis l'enclos (près de la sphère), une place.", ""),
+         (12, "Se préparer au combat : fabriquer une pièce de la panoplie de la ronce et l'équiper", "", "Table (BRICOLEUR, ANNEAU DE RONCE) ; inventaire, PERSONNAGE, case ANNEAU.", ""),
+         (13, "Infiltrer le domaine des ronces (quête de la sphère)", "", "Sphère, QUÊTES, ACCEPTER ; puis le Grand Arbre Mort ; VALIDER.", "Quête de la sphère"),
+         (14, "Amélioration d'arme : toutes les pièces du pistolet au niveau 1", 3, "Sphère, AMÉLIORATIONS, AMÉLIORER.", ""),
+         (15, "Une réputation remarquable : niveau 5 de réputation (GARDIEN DES SPHÈRES)", "", "Offrandes de passage à la sphère.", ""),
+         (16, "Le marchand : vendre un objet puis acheter une ressource", "", "Étal du marchand indiqué (près de la sphère).", ""),
+         (17, "Les habitants de la forêt : valider des quêtes d'habitants", "=" + REF["quest.npc_goal"], "Les « ! » de la carte.", ""),
+         (18, "Les métiers : atteindre ce niveau de RÉCOLTE", "=" + REF["quest.harvest_goal"], "Onglet MÉTIERS de l'inventaire.", ""),
+         (19, "Le Grand méchant loup : « Sauver les villageois » (débloquée ici)", "", "Bertille (hameau des collines), puis l'antre.", "Balles en argent"),
+         (20, "Le chant des sphères : la 2e stèle et l'ONDE DE CHOC (débloquée ici, niveau 10)", "", "Sphère, QUÊTES.", "Onde de choc"),
+         (21, "L'appel de la braise : la zone volcanique (débloquée ici, niveau 50 + prérequis)", "", "La Gardienne, à la stèle.", "Zone 2"),
+         (22, "Fin du chapitre 1", "", "", "")]
 for i, (n, obj, q, aid, rew) in enumerate(STEPS):
     row = r + 1 + i
     put(ws, row, 1, n, align=Alignment(horizontal="center"))
@@ -2073,15 +2088,15 @@ ASC_NAME = {i: n for (i, n, d, w) in ASCENDANT}
 JOB_LV = dict(JOB_HARVEST)
 HARVEST = [
     ("bark", "BOULEAU LUNAIRE", "ÉCORCE LUNAIRE", 0.55, 1.0, 600, "En forêt, au sec, loin des chemins.", "arbre"),
-    ("ore", "ROCHER DE BRAISE", "MINERAI DE BRAISE", 0.40, 0.4, 900, "Pentes et hauteurs.", "rocher"),
-    ("flower", "BUISSON D'AURORE", "FLEUR D'AURORE", 0.60, 0.7, 480, "Plaines et bords de l'eau.", "fleur"),
+    ("ore", "ROCHER DE BRAISE", "MINERAI DE BRAISE", 0.40, 1.0, 900, "Pentes et hauteurs.", "rocher"),
+    ("flower", "BUISSON D'AURORE", "FLEUR D'AURORE", 0.60, 1.0, 480, "Plaines et bords de l'eau.", "fleur"),
     ("resin", "PIN À RÉSINE", "RÉSINE D'AMBRE", 0.40, 1.0, 720, "Forêt, pentes douces.", "arbre"),
-    ("mushroom", "CERCLE DE CHAMPIGNONS", "CHAMPIGNON LUMINESCENT", 0.9, 0.7, 540, "Zone aux champignons.", "fleur", "mushroom_zone"),
-    ("berry", "BUISSON À BAIES", "BAIES DE CRÉPUSCULE", 0.50, 0.7, 480, "Lisières et plaines.", "fleur"),
-    ("quartz", "ROCHER DE QUARTZ", "QUARTZ LUNAIRE", 0.30, 0.4, 1200, "Hauteurs et montagnes.", "rocher"),
-    ("truffle", "TERRIER À TRUFFES", "TRUFFE NOIRE", 0.9, 0.7, 600, "Souille des sangliers.", "fleur", "boar_wallow"),
-    ("moongrass", "TOUFFE D'HERBE DE LUNE", "HERBE DE LUNE", 0.9, 0.7, 600, "Antre du loup.", "fleur", "wolf_den"),
-    ("knotwood", "SOUCHE TORDUE", "BOIS NOUEUX", 0.8, 0.7, 720, "Bois tordu.", "arbre", "twisted_wood"),
+    ("mushroom", "CERCLE DE CHAMPIGNONS", "CHAMPIGNON LUMINESCENT", 0.9, 1.0, 540, "Zone aux champignons.", "fleur", "mushroom_zone"),
+    ("berry", "BUISSON À BAIES", "BAIES DE CRÉPUSCULE", 0.50, 1.0, 480, "Lisières et plaines.", "fleur"),
+    ("quartz", "ROCHER DE QUARTZ", "QUARTZ LUNAIRE", 0.30, 1.0, 1200, "Hauteurs et montagnes.", "rocher"),
+    ("truffle", "TERRIER À TRUFFES", "TRUFFE NOIRE", 0.9, 1.0, 600, "Souille des sangliers.", "fleur", "boar_wallow"),
+    ("moongrass", "TOUFFE D'HERBE DE LUNE", "HERBE DE LUNE", 0.9, 1.0, 600, "Antre du loup.", "fleur", "wolf_den"),
+    ("knotwood", "SOUCHE TORDUE", "BOIS NOUEUX", 0.8, 1.0, 720, "Bois tordu.", "arbre", "twisted_wood"),
 ]
 ws.cell(row=r, column=40, value="table:harvest").font = GREY   # tableau large (13 colonnes) : repère en colonne 40
 header(ws, r, ["Identifiant", "Élément", "Ressource obtenue", "Chance par zone de 128 m", "Taux d'obtention", "Repousse (s)", "Où le trouver",
@@ -2097,7 +2112,7 @@ for i_, row_v in enumerate(HARVEST):
     put(ws, rr, 12, ASC_NAME[ASC_OF[row_v[2]]], BLUE)
     put(ws, rr, 13, 0.05, BLUE, "0.#%", align=Alignment(horizontal="center"))
 r += len(HARVEST) + 2
-for t in ["Taux d'obtention : chance d'obtenir la ressource à chaque récolte, × CHANCE (points d'eau). Au-delà de 100 % : 1 sûre + chance d'une de plus (110 % = 1 + 10 % ; 300 % = 3).",
+for t in ["Taux d'obtention : chance d'obtenir la ressource à chaque récolte AU NIVEAU DE DÉBLOCAGE (100 % : dès qu'on peut la récolter, on en obtient au moins une), puis + jobs.harvest.bonus par niveau, × CHANCE (points d'eau). Au-delà de 100 % : 1 sûre + chance d'une de plus (110 % = 1 + 10 % ; 300 % = 3).",
           "Récolte ratée : l'élément repousse quand même. Famille (arbre / fleur / rocher) : onglet RESSOURCES de l'inventaire. Zone : identifiant d'une zone (onglet Carte) ; vide = partout.",
           "Niveau de déblocage : niveau de RÉCOLTE requis (avant, l'élément affiche le niveau requis et ne se récolte pas).",
           "XP par récolte : à chaque élément récolté (même si rien n'est obtenu). Ressource rare obtenue : + XP × jobs.harvest.rare_xp_mult.",

@@ -7,6 +7,7 @@ extends RefCounted
 ##                     └─ Interface  : pièces, menus, équipement, victoire (Sfx.play, sons d'interface)
 ## Volumes en 0..1 (curseur linéaire), convertis en dB ; 0 = muet.
 
+const AD = preload("res://scripts/adventure_data.gd")
 const PATH := "user://options.cfg"
 const BUSES := [["Master", "GÉNÉRAL"], ["Musique", "MUSIQUE"], ["Armes", "ARMES ET COMBAT"],
 				["Monde", "CRÉATURES ET MONDE"], ["Interface", "INTERFACE"]]
@@ -41,6 +42,22 @@ static func set_vol(bname: String, v: float, save := true) -> void:
 		cf.load(PATH)
 		cf.set_value("audio", bname, v)
 		cf.save(PATH)
+
+
+## Son du pistolet choisi (0 = ancien, 1..8 = candidats) ; défaut : classeur sfx.pistol_default.
+static func get_pistol() -> int:
+	var d := int(AD.V.get("sfx.pistol_default", 6))
+	var cf := ConfigFile.new()
+	if cf.load(PATH) == OK:
+		return int(cf.get_value("audio", "pistol", d))
+	return d
+
+
+static func set_pistol(n: int) -> void:
+	var cf := ConfigFile.new()
+	cf.load(PATH)
+	cf.set_value("audio", "pistol", n)
+	cf.save(PATH)
 
 
 static func apply_all() -> void:

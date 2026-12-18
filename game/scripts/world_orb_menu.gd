@@ -1565,7 +1565,7 @@ func _refresh_quests(focus := false) -> void:
 ## Onglet QUÊTES débloqué par la quête principale (étape 8) ou dès qu'une quête secondaire existe.
 func quests_unlocked() -> bool:
 	var q = p.main.quest if p and p.get("main") else null
-	return not Settings.side_quests.is_empty() or (q != null and int(q.step) >= 12) or (EQ.min_level() > 0 and EQ.available())   # étape 12 : quête du donjon ; Le chant des sphères (niveau 10 + étape de la quête principale)
+	return not Settings.side_quests.is_empty() or (q != null and int(q.step) >= 13) or (EQ.min_level() > 0 and EQ.available())   # étape 13 : quête du donjon ; Le chant des sphères (niveau 10 + étape de la quête principale)
 
 
 func _side_card(d: Dictionary) -> Control:
