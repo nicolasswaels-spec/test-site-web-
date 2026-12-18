@@ -63,7 +63,7 @@ static func rank_index(d: Dictionary) -> int:
 
 ## Rang suffisant ET quêtes prérequises validées (colonne « Prérequis » : quêtes de la sphère ou d'habitants).
 static func rank_ok(d: Dictionary) -> bool:
-	return Prog.rank() >= rank_index(d) and missing_prereqs(d).is_empty()
+	return Prog.rank() >= rank_index(d) and missing_prereqs(d).is_empty() and Prog.main_gate(String(d["id"])) == ""
 
 
 ## Noms des quêtes prérequises pas encore validées.

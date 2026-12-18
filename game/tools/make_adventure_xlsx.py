@@ -1113,6 +1113,16 @@ r = params(ws, r, [
     ("Potions à créer (étape 3)", 2, "potions", "", "quest.potions_goal"),
     ("Écorces lunaires à avoir (étape 4, préparation au combat)", 1, "écorces", "Le bouleau lunaire le plus proche est indiqué.", "quest.bark_goal"),
     ("Réputation gagnée à la fin de la préparation au combat", 10, "", "", "quest.prep_reward"),
+    ("Se préparer au combat : pièce de panoplie à fabriquer puis équiper", "eq_ronce_ring", "", "Identifiant d'équipement (onglet Équipements) : l'ANNEAU DE RONCE, la pièce de la panoplie de la ronce la moins chère (6 ronces + 4 feuilles ; BRICOLEUR niv. 2). Toute autre pièce de la ronce valide aussi l'étape.", "quest.prep_piece"),
+    ("Tour du jeu : quêtes d'habitants à valider", 2, "quêtes", "Étape « Les habitants de la forêt » (« ! » sur la carte).", "quest.npc_goal"),
+    ("Tour du jeu : niveau de RÉCOLTE à atteindre", 5, "niv.", "Étape « Les métiers » (le minerai de braise se débloque au niveau 5).", "quest.harvest_goal"),
+])
+r = section(ws, r, "Déblocage par la quête principale (lu par le jeu) : ces quêtes n'apparaissent qu'à partir de l'étape indiquée")
+r = params(ws, r, [
+    ("« Sauver les villageois » (Grand méchant loup) : à partir de l'étape", 18, "étape", "En plus du rang requis (tableau des quêtes des habitants).", "quest.gate.nq_loup"),
+    ("« Le chant des sphères » (2e stèle, onde de choc) : à partir de l'étape", 19, "étape", "En plus du niveau minimum (tableau des quêtes de la sphère).", "quest.gate.echos_spheres"),
+    ("« L'appel de la braise » (zone volcanique) : à partir de l'étape", 20, "étape", "En plus du rang et des prérequis (loup, chant des sphères, Bauge, Champignonnière).", "quest.gate.nq_zone2"),
+    ("« L'appel de la braise » : niveau du personnage requis", 50, "niv.", "Gros prérequis : la zone 2 est faite pour le niveau 50 et plus.", "quest.lvl.nq_zone2"),
 ])
 r = section(ws, r, "Quêtes secondaires (onglet QUÊTES de la sphère, lues par le jeu)")
 table_mark(ws, r, "side_quests")
@@ -1262,20 +1272,27 @@ r = params(ws, r, [
 ])
 r = section(ws, r, "Déroulé du chapitre 1")
 header(ws, r, ["Étape", "Objectif", "Quantité", "Aide à l'écran", "Récompense"])
-STEPS = [(1, "Lire le livre devant la stèle", "", "Chemin lumineux + repère jusqu'au livre.", "À définir"),
-         (2, "Récupérer des feuilles de chat mousse", "=" + REF["quest.leaves_goal"], "Compteur ; le chat mousse le plus proche est marqué jusqu'à la 1re feuille.", "À définir"),
-         (3, "Créer des potions de soin à la sphère", "=" + REF["quest.potions_goal"], "Boutons mis en évidence dans le menu de la sphère.", "À définir"),
-         ("3 bis", "Boire une potion", 1, "Touche de l'inventaire, potion et bouton UTILISER mis en évidence.", "À définir"),
-         (4, "Préparation au combat : 1. récolter de l'écorce lunaire", "=" + REF["quest.bark_goal"], "Le bouleau lunaire récoltable le plus proche est indiqué.", ""),
-         ("", "2. fabriquer des balles en bois (recette débloquée ici)", 1, "Sphère indiquée, puis CRÉATION, BALLES EN BOIS, FABRIQUER mis en évidence.", ""),
-         ("", "3. choisir les balles en bois", "", "Explication : maintenir R / X, choisir, relâcher.", "=" + REF["quest.prep_reward"] + "&\" réputation\""),
-         (5, "Chasser : vaincre une créature agressive", 1, "Rien n'est indiqué : il faut explorer.", "XP + réputation du Ronceux"),
-         (6, "Un défi pour de la réputation : « À bas les Ronceux »", 5, "Compteur ; puis la sphère est indiquée, onglet DÉFIS, bouton VALIDER.", "Défi (onglet Défis)"),
-         (7, "Une réputation grandissante : passer au rang suivant", "", "Sphère indiquée, OFFRANDE : dons puis passage de rang.", "Rang VOYAGEUR"),
-         (8, "Accepter une quête de la sphère, puis la réussir et la valider", "", "Sphère indiquée, onglet QUÊTES (débloqué ici), ACCEPTER ; puis le Grand Arbre Mort.", "Quête « Infiltrer le domaine des ronces »"),
-         (9, "Amélioration d'arme : améliorer toutes les pièces du pistolet au niveau 1", 3, "Sphère indiquée, AMÉLIORATIONS, puis chaque AMÉLIORER (chargeur, maniabilité, puissance magique).", ""),
-         (10, "Une réputation remarquable : atteindre le niveau 5 de réputation (GARDIEN DES SPHÈRES)", "", "Réputation affichée ; offrandes de passage à la sphère.", "Améliorations du pistolet niveau 2 (dont les balles en argent)"),
-         (11, "Étape à venir", "", "", "")]
+STEPS = [(1, "Lire le livre devant la stèle", "", "Chemin lumineux + repère jusqu'au livre.", ""),
+         (2, "Récupérer des feuilles de chat mousse", "=" + REF["quest.leaves_goal"], "Compteur ; le chat mousse le plus proche est marqué jusqu'à la 1re feuille.", ""),
+         (3, "Créer des potions de soin (table de création) puis en boire une", "=" + REF["quest.potions_goal"], "Table indiquée, onglet HERBORISTE, potion, FABRIQUER ; inventaire, UTILISER.", ""),
+         (4, "Préparation au combat : écorce lunaire, balles en bois, roue des munitions", "=" + REF["quest.bark_goal"], "Bouleau indiqué ; sphère, CRÉATION ; maintenir R / X.", "=" + REF["quest.prep_reward"] + "&\" réputation\""),
+         (5, "Chasser : vaincre une créature agressive", 1, "Rien n'est indiqué : il faut explorer.", "XP + réputation"),
+         (6, "Un défi : « À bas les Ronceux », puis le valider à la sphère", 5, "Compteur ; sphère, DÉFIS, VALIDER.", "Défi"),
+         (7, "Une réputation grandissante : passer au rang suivant", "", "Sphère, OFFRANDE : dons puis passage de rang.", "Rang VOYAGEUR"),
+         (8, "Un compagnon de la forêt : filet de chanvre, l'équiper, capturer un chat mousse", 1, "Table (BRICOLEUR), inventaire PERSONNAGE (ARME 2), chat mousse indiqué.", ""),
+         (9, "Un compagnon fidèle : équiper le chat mousse en COMPAGNON", "", "Inventaire, onglet ANIMAUX, le chat mousse, ÉQUIPER EN COMPAGNON.", ""),
+         (10, "L'enclos : capturer un 2e chat mousse et le mettre dans l'enclos", "", "Chat mousse indiqué, puis l'enclos (près de la sphère), une place.", ""),
+         (11, "Se préparer au combat : fabriquer une pièce de la panoplie de la ronce et l'équiper", "", "Table (BRICOLEUR, ANNEAU DE RONCE) ; inventaire, PERSONNAGE, case ANNEAU.", ""),
+         (12, "Infiltrer le domaine des ronces (quête de la sphère)", "", "Sphère, QUÊTES, ACCEPTER ; puis le Grand Arbre Mort ; VALIDER.", "Quête de la sphère"),
+         (13, "Amélioration d'arme : toutes les pièces du pistolet au niveau 1", 3, "Sphère, AMÉLIORATIONS, AMÉLIORER.", ""),
+         (14, "Une réputation remarquable : niveau 5 de réputation (GARDIEN DES SPHÈRES)", "", "Offrandes de passage à la sphère.", ""),
+         (15, "Le marchand : vendre un objet puis acheter une ressource", "", "Étal du marchand indiqué (près de la sphère).", ""),
+         (16, "Les habitants de la forêt : valider des quêtes d'habitants", "=" + REF["quest.npc_goal"], "Les « ! » de la carte.", ""),
+         (17, "Les métiers : atteindre ce niveau de RÉCOLTE", "=" + REF["quest.harvest_goal"], "Onglet MÉTIERS de l'inventaire.", ""),
+         (18, "Le Grand méchant loup : « Sauver les villageois » (débloquée ici)", "", "Bertille (hameau des collines), puis l'antre.", "Balles en argent"),
+         (19, "Le chant des sphères : la 2e stèle et l'ONDE DE CHOC (débloquée ici, niveau 10)", "", "Sphère, QUÊTES.", "Onde de choc"),
+         (20, "L'appel de la braise : la zone volcanique (débloquée ici, niveau 50 + prérequis)", "", "La Gardienne, à la stèle.", "Zone 2"),
+         (21, "Fin du chapitre 1", "", "", "")]
 for i, (n, obj, q, aid, rew) in enumerate(STEPS):
     row = r + 1 + i
     put(ws, row, 1, n, align=Alignment(horizontal="center"))

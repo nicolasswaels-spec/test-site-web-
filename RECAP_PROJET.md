@@ -1067,3 +1067,16 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - `scripts/audio_prefs.gd` : bus Musique / Armes / Monde / Interface (créés par l'autoload Sfx), volumes 0..1 enregistrés dans **user://options.cfg** (commun à toutes les sauvegardes, pas une clé de sauvegarde). Pause → OPTIONS → SON : 5 curseurs (général, musique, armes et combat, créatures et monde, interface), réglables à la manette (haut/bas, gauche/droite).
 - `sfx.gd` : un fichier `assets/sfx/<nom>_N.wav` remplace le son synthétisé (plusieurs prises = tirage au hasard). Sons 2D → bus Armes (ou Interface pour coin/win/lose/equip/build), sons 3D → Monde. Paramètre optionnel `bus_name`.
 - Nouveaux sons générés avec OpenArt (text-to-sfx, ~4 crédits la prise, projet Zone Zéro) puis découpés/normalisés : shot (pistolet, 2 prises), rifle (fusil d'assaut, 2 prises ; aussi fusil de précision plus grave), shock (**corne de brume** de l'onde de choc), hit (2), headshot, reload, empty, hurt (2).
+
+## Quête principale refondue (chapitre 1 : 21 étapes)
+1-8 inchangées (livre, feuilles, potions, préparation balles en bois, chasse, défi, rang, capture d'un chat mousse).
+- **9 Un compagnon fidèle** : inventaire → ANIMAUX → le chat mousse → ÉQUIPER EN COMPAGNON (guidé, cadres dorés).
+- **10 L'enclos** : capturer un 2e chat mousse (chat mousse indiqué ; s'il n'y a plus de filet, la table est indiquée), puis l'enclos → une place.
+- **11 Se préparer au combat** : fabriquer `quest.prep_piece` (ANNEAU DE RONCE : 6 ronces + 4 feuilles, BRICOLEUR 2, niveau perso 2) à la table, puis l'équiper (toute pièce de la ronce valide) ; +`quest.prep_reward` réputation.
+- 12-14 = anciennes 9-11 (Domaine des ronces, améliorations du pistolet, réputation niveau 5).
+- **Tour du jeu** : 15 marchand (vendre + acheter : `Settings.counters` « sold »/« bought », comptés par shop.gd), 16 habitants (`quest.npc_goal` = 2 quêtes d'habitants validées ; le PNJ « ! » le plus proche est indiqué), 17 métiers (RÉCOLTE niveau `quest.harvest_goal` = 5).
+- **18 Le Grand méchant loup**, **19 Le chant des sphères**, **20 L'appel de la braise** (niveau 50 + loup, chant des sphères, Bauge, Champignonnière + rang GARDIEN), 21 fin du chapitre.
+- **Verrous** : `Prog.main_gate(id)` lit `quest.gate.<id>` (étape) et `quest.lvl.<id>` (niveau) ; `Settings.main_step` (copie de l'étape, tenue par quest.gd, non sauvegardée à part). Appliqué : rank_ok (PNJ), dialogue (« Ce n'est pas encore le moment »), accept_side, liste de la sphère, echo_quest.available, annonce du niveau 10.
+- Onglet QUÊTES de la sphère débloqué à l'étape 12 (avant : 9).
+- Sauvegarde quête « v »: 3. Ancienne v2 : étape ≥ 9 → +3 (une partie au donjon passe de 9 à 12 ; les étapes 9-11 ne sont pas imposées après coup).
+- ATTENTION joueurs avancés : une sauvegarde au-delà de l'ancienne étape 11 arrive à l'étape 15 (marchand) ; les étapes du tour se valident d'elles-mêmes si déjà faites (habitants, récolte, loup, chant des sphères), sauf le marchand (compteurs nouveaux : il faut vendre et acheter une fois).

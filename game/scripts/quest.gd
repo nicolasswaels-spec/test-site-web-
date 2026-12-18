@@ -16,7 +16,18 @@ extends Node
 ##            sphère (+réputation, +XP : onglet Quêtes du classeur).
 ##  Étape 8 (avant le donjon) : capturer un chat mousse — 1. fabriquer un filet de chanvre à la table de création
 ##            (BRICOLEUR), 2. l'équiper en ARME 2 (inventaire, PERSONNAGE), 3. le lancer sur un chat mousse.
-##  Étapes 9 à 11 : donjon, amélioration d'arme, réputation (sauvegardes d'avant cette étape : décalées d'un cran).
+##  Étape 9 : équiper le chat mousse en COMPAGNON (inventaire, ANIMAUX).
+##  Étape 10 : capturer un 2e chat mousse et le mettre dans l'ENCLOS (près de la sphère).
+##  Étape 11 : se préparer au combat — fabriquer une pièce de la panoplie de la ronce (quest.prep_piece : anneau de
+##            ronce) à la table (BRICOLEUR), puis l'équiper ; récompense : réputation.
+##  Étapes 12 à 14 : donjon (Infiltrer le domaine des ronces), amélioration d'arme, réputation niveau 5.
+##  Étapes 15 à 17 (tour du jeu) : marchand (vendre + acheter), quêtes d'habitants (quest.npc_goal), RÉCOLTE niveau
+##            quest.harvest_goal.
+##  Étape 18 : « Sauver les villageois » (Grand méchant loup) ; étape 19 : « Le chant des sphères » (2e stèle, onde
+##            de choc) ; étape 20 : « L'appel de la braise » (zone 2 : niveau quest.lvl.nq_zone2 = 50 + prérequis).
+##            Ces quêtes n'apparaissent qu'à partir de leur étape (quest.gate.<id>, Prog.main_gate ; Settings.main_step).
+##  Étape 21 : fin du chapitre 1.
+##  Sauvegardes : v1 (avant la capture) +1 à partir de 8 ; v2 +3 à partir de 9 (compagnon, enclos, ronce insérés).
 ## Pendant les étapes 1 à 3 : un chemin lumineux au sol relie le joueur à la cible, et un losange
 ## flotte au-dessus d'elle. Progression sauvegardée (save_game.gd).
 
@@ -35,6 +46,8 @@ const CHALLENGE := "a_bas_ronceux"
 const SIDE := "infiltrer_ronce"
 const GOAL_RANK := 4            # étape 10 : niveau 5 de réputation (GARDIEN DES SPHÈRES, index 4)
 const Prog = preload("res://scripts/progression.gd")
+const NQ = preload("res://scripts/npc_quests.gd")
+const Jobs = preload("res://scripts/jobs.gd")
 const PATH_STEP := 1.4          # écart entre deux lumières du chemin (m)
 const PATH_MAX := 110           # nombre max de lumières
 
@@ -80,6 +93,7 @@ func _ready() -> void:
 	hud = p.hud
 	_last_leaves = p.moss_leaves
 	_last_potions = p.potions
+	Settings.main_step = step
 	_build_3d()
 	_build_ui()
 	if intro_done:
@@ -508,6 +522,97 @@ func _process(delta: float) -> void:
 						if is_instance_valid(_target_moss):
 							target = _target_moss.global_position + Vector3(0, 1.8, 0)
 		9:
+			if Settings.companion >= 0:
+				_next()
+			else:
+				var gh := _guide_pet_tab("Choisis ton chat mousse", "ÉQUIPER EN COMPAGNON")
+				guide_hint = gh[0]
+				hl = gh[1]
+		10:
+			var pm = hud.get("pen_panel")
+			if not Settings.pen.is_empty():
+				_next()
+			elif sub == 0:
+				if _free_pet() >= 0:
+					sub = 1
+					_refresh_text()
+				else:
+					var nets: int = Items.count(p, "net_basic") + Items.count(p, "net_fine")
+					if nets <= 0:
+						guide_hint = "Plus de filet : fabriques-en un à la table de création (BRICOLEUR)"
+						if main.homestead:
+							target = main.homestead.table_pos() + Vector3(0, 2.4, 0)
+					else:
+						guide_hint = "Capture un autre chat mousse (filet : Y / %s, puis tir)" % str(p.net_slot())
+						_retarget_t -= delta
+						if _retarget_t <= 0.0 or not is_instance_valid(_target_moss) or not _target_moss.is_in_group("capturable"):
+							_retarget_t = 1.0
+							_target_moss = _nearest_capturable()
+						if is_instance_valid(_target_moss):
+							target = _target_moss.global_position + Vector3(0, 1.8, 0)
+			else:
+				if _free_pet() < 0 and Settings.pen.is_empty():
+					sub = 0
+					_refresh_text()
+				elif pm != null and pm.visible:
+					guide_hint = "Choisis un chat mousse dans la liste : il prend une place de l'enclos"
+					for c in pm.list_box.get_children():
+						if c is Button:
+							hl = [c]
+							break
+				elif main.homestead:
+					target = main.homestead.pen_pos() + Vector3(0, 2.4, 0)
+					guide_hint = "Va à l'enclos, près de la sphère (E / X)"
+		11:
+			var ct = hud.craft_table_panel
+			var om = hud.world_orb_panel
+			var piece := String(AD.V.get("quest.prep_piece", "eq_ronce_ring"))
+			if _ronce_equipped():
+				var got := Prog.add_rep(PREP_REWARD)
+				_next()
+				hud.flash_message("Paré pour le Domaine des ronces !  +%d réputation" % got)
+			elif sub == 0:
+				if _ronce_owned():
+					sub = 1
+					_refresh_text()
+				elif ct != null and ct.visible:
+					if ct.job_id() != "craft":
+						guide_hint = "Ouvre l'onglet BRICOLEUR (LB / RB)"
+						hl = [ct.tab_button("craft")]
+					elif ct.recipe.is_empty() or ct.recipe["id"] != piece:
+						guide_hint = "Choisis l'%s (panoplie de la ronce)" % String(Items.LIST.get(piece, {}).get("name", piece))
+						hl = [ct.recipe_button(piece)]
+					elif ct.craft_make.disabled:
+						guide_hint = _missing_text(piece)
+					else:
+						guide_hint = "FABRIQUER"
+						hl = [ct.craft_make]
+				elif in_orb_or(om):
+					var g := _orb_leave(om)
+					guide_hint = g[0]
+					hl = g[1]
+				elif main.homestead:
+					target = main.homestead.table_pos() + Vector3(0, 2.4, 0)
+			else:
+				var inv = hud.inventory_panel
+				if ct != null and ct.visible:
+					guide_hint = "Ferme la table"
+					hl = [ct.craft_back_btn]
+				elif not load("res://scripts/equipment.gd").can_equip(piece):
+					guide_hint = "Il faut être niveau %d pour porter cette pièce : gagne encore un peu d'expérience" % int(AD.EQUIPMENT.get(piece, {}).get("req", 1))
+				elif inv != null and inv.visible:
+					var slot := String(AD.EQUIPMENT.get(piece, {}).get("slot", "ring"))
+					guide_hint = "Onglet PERSONNAGE (LB / RB), case %s, puis choisis la pièce de la ronce" % slot.to_upper()
+					var cp = inv.get("char_page")
+					if inv.page != 1:
+						hl = [inv.tab_btns[1]]
+					elif cp and cp.visible and cp.cur_tab != 0:
+						hl = [cp.tab_equip2]
+					elif cp and cp.visible and cp.slot_btns.has(slot):
+						hl = [cp.slot_btns[slot]]
+				else:
+					guide_hint = "Appuie sur %s pour ouvrir l'inventaire" % ("I" if p.kbm else "Select")
+		12:
 			var om = hud.world_orb_panel
 			var st := Prog.side_state(SIDE)
 			var dctl = main.get("dungeon_ctl")
@@ -540,7 +645,7 @@ func _process(delta: float) -> void:
 					target = main.orb.global_position + Vector3(0, 3.4, 0)
 					if st == "done":
 						guide_hint = "Maître vaincu : retourne à la sphère pour valider la quête"
-		10:
+		13:
 			var om = hud.world_orb_panel
 			var brs := Prog.tier1_branches()
 			if Prog.tier1_done() >= brs.size():
@@ -578,7 +683,7 @@ func _process(delta: float) -> void:
 						guide_hint = "Clique sur AMÉLIORER"
 			else:
 				target = main.orb.global_position + Vector3(0, 3.4, 0)
-		11:
+		14:
 			var om = hud.world_orb_panel
 			if Prog.rank() >= GOAL_RANK:
 				_next()
@@ -606,6 +711,52 @@ func _process(delta: float) -> void:
 			else:
 				target = main.orb.global_position + Vector3(0, 3.4, 0)
 				guide_hint = "Réputation au maximum : fais l'offrande de passage à la sphère"
+	match step:
+		15:
+			var mp = hud.get("merchant_panel")
+			var sold := int(Settings.counters.get("sold", 0))
+			var bought := int(Settings.counters.get("bought", 0))
+			if sold > 0 and bought > 0:
+				_next()
+			elif mp != null and mp.visible:
+				if sold <= 0:
+					guide_hint = "Onglet VENDRE : choisis un objet en trop (ressource, équipement en double...) et vends-le"
+					hl = [mp.tab_sell] if mp.mode != "sell" else [mp.act_btn]
+				else:
+					guide_hint = "Onglet ACHETER : achète une ressource (elles se débloquent avec ton niveau)"
+					hl = [mp.tab_buy] if mp.mode != "buy" else [mp.act_btn]
+			elif main.homestead and main.homestead.get("merchant"):
+				target = main.homestead.merchant.global_position + Vector3(0, 3.0, 0)
+				guide_hint = "Le marchand est à son étal, près de la sphère (E / X)"
+		16:
+			if _npc_claimed() >= int(AD.V["quest.npc_goal"]):
+				_next()
+			else:
+				var nq := _nearest_npc_quest()
+				if not nq.is_empty() and hud.menu_open() == false:
+					target = NQ.npc_pos(nq) + Vector3(0, 3.2, 0)
+		17:
+			if Jobs.level("harvest") >= int(AD.V["quest.harvest_goal"]):
+				_next()
+		18:
+			var st := Prog.side_state("nq_loup")
+			if st == "claimed":
+				_next()
+			elif st == "":
+				var d := NQ.def("nq_loup")
+				if not d.is_empty() and not hud.menu_open():
+					target = NQ.npc_pos(d) + Vector3(0, 3.2, 0)
+		19:
+			if Prog.side_state("echos_spheres") == "claimed":
+				_next()
+			elif Prog.side_state("echos_spheres") == "" and Prog.level() >= int(Prog.side_def("echos_spheres").get("min_lv", 0)) and not hud.menu_open():
+				target = main.orb.global_position + Vector3(0, 3.4, 0)
+		20:
+			var st := Prog.side_state("nq_zone2")
+			if st == "claimed" or st == "done" or Settings.zone2_unlocked:
+				_next()
+			elif st == "" and NQ.rank_ok(NQ.def("nq_zone2")) and not hud.menu_open():
+				target = NQ.npc_pos(NQ.def("nq_zone2")) + Vector3(0, 3.2, 0)
 	_last_rep = Settings.reputation
 	if step >= 4:
 		_txt_t -= delta
@@ -677,6 +828,7 @@ func _enter_step() -> void:
 
 func _next() -> void:
 	step += 1
+	Settings.main_step = step
 	Settings.counters["quests"] = int(Settings.counters.get("quests", 0)) + 1   # défi AVENTURIER (étapes de la quête principale)
 	sub = 0
 	_enter_step()
@@ -733,25 +885,162 @@ func _refresh_text() -> void:
 				"%s 3. Capturer un chat mousse avec le filet (Y / 2, puis tir)" % ("▸" if sub == 2 else "·")]
 			tr_step.text = "\n".join(lines)
 		9:
+			tr_step.text = "Étape 9 : un compagnon fidèle\nTon chat mousse peut te suivre : inventaire, onglet ANIMAUX, choisis-le puis ÉQUIPER EN COMPAGNON. Il gagne de l'expérience avec toi et te donne un bonus (PV pour le chat mousse)."
+		10:
+			var lines := ["Étape 10 : l'enclos",
+				"%s 1. Capturer un autre chat mousse" % ("✔" if sub > 0 else "▸"),
+				"%s 2. Le mettre dans l'enclos, près de la sphère (E / X) : il y produira des feuilles, à récupérer dans le coffre de l'enclos" % ("▸" if sub == 1 else "·")]
+			tr_step.text = "\n".join(lines)
+		11:
+			var piece := String(AD.V.get("quest.prep_piece", "eq_ronce_ring"))
+			var lines := ["Étape 11 : se préparer au combat",
+				"Avant d'affronter le Domaine des ronces, forge-toi une première pièce d'équipement.",
+				"%s 1. Fabriquer l'%s à la table de création (BRICOLEUR) — %s" % ["✔" if sub > 0 else "▸", String(Items.LIST.get(piece, {}).get("name", piece)), _cost_text(piece)],
+				"%s 2. L'équiper : inventaire, PERSONNAGE" % ("▸" if sub == 1 else "·")]
+			tr_step.text = "\n".join(lines)
+		12:
 			var st := Prog.side_state(SIDE)
 			var d := Prog.side_def(SIDE)
 			if st == "":
-				tr_step.text = "Étape 9 : accepter une quête de la sphère\nL'onglet QUÊTES de la sphère est débloqué"
+				tr_step.text = "Étape 12 : accepter une quête de la sphère\nL'onglet QUÊTES de la sphère est débloqué"
 			else:
-				tr_step.text = "Étape 9 : %s\n%s %s" % [_sentence(String(d.get("name", ""))), "✔" if st != "active" else "▸", d.get("goal", "")]
+				tr_step.text = "Étape 12 : %s\n%s %s" % [_sentence(String(d.get("name", ""))), "✔" if st != "active" else "▸", d.get("goal", "")]
 				var dctl = main.get("dungeon_ctl")
 				if st == "active" and dctl and dctl.active and dctl.did == "ronce":
 					tr_step.text += "\n" + dctl.status_text()
 				if st == "done":
 					tr_step.text += "\n▸ Retourne à la sphère pour valider la quête (+%d réputation, +%d XP)" % [int(d["rep"]), int(d["xp"])]
-		10:
-			tr_step.text = "Étape 10 : amélioration d'arme\nÀ la sphère (AMÉLIORATIONS), améliore toutes les pièces du pistolet au niveau 1   %d / %d" % [Prog.tier1_done(), Prog.tier1_branches().size()]
-		11:
-			tr_step.text = "Étape 11 : une réputation remarquable\nAtteins le niveau %d de réputation (%s)\nNiveau %d / %d  ·  réputation %d / %d" % [GOAL_RANK + 1, AD.REPUTATION[GOAL_RANK][0], Prog.rank() + 1, GOAL_RANK + 1, Settings.reputation, Prog.rep_max()]
+		13:
+			tr_step.text = "Étape 13 : amélioration d'arme\nÀ la sphère (AMÉLIORATIONS), améliore toutes les pièces du pistolet au niveau 1   %d / %d" % [Prog.tier1_done(), Prog.tier1_branches().size()]
+		14:
+			tr_step.text = "Étape 14 : une réputation remarquable\nAtteins le niveau %d de réputation (%s)\nNiveau %d / %d  ·  réputation %d / %d" % [GOAL_RANK + 1, AD.REPUTATION[GOAL_RANK][0], Prog.rank() + 1, GOAL_RANK + 1, Settings.reputation, Prog.rep_max()]
 			if Prog.rank_full():
 				tr_step.text += "\n▸ Réputation au maximum : offrande de passage à la sphère"
+		15:
+			var sold := int(Settings.counters.get("sold", 0)) > 0
+			var bought := int(Settings.counters.get("bought", 0)) > 0
+			tr_step.text = "Étape 15 : le marchand\nÀ son étal près de la sphère, il rachète tout contre des GLANDORS et vend des ressources.\n%s Vendre un objet\n%s Acheter une ressource" % ["✔" if sold else "▸", "✔" if bought else ("▸" if sold else "·")]
+		16:
+			tr_step.text = "Étape 16 : les habitants de la forêt\nDes habitants ont besoin d'aide : cherche les « ! » sur la carte (M) et valide leurs quêtes   %d / %d" % [mini(_npc_claimed(), int(AD.V["quest.npc_goal"])), int(AD.V["quest.npc_goal"])]
+		17:
+			tr_step.text = "Étape 17 : les métiers\nRécolte arbres, fleurs et rochers pour monter ton métier de RÉCOLTE (inventaire, onglet MÉTIERS) : chaque niveau débloque de nouvelles ressources et augmente tes chances.\nRÉCOLTE niveau %d / %d" % [Jobs.level("harvest"), int(AD.V["quest.harvest_goal"])]
+		18:
+			var st := Prog.side_state("nq_loup")
+			tr_step.text = "Étape 18 : le Grand méchant loup\nBertille, au hameau des collines, a besoin de toi : un loup énorme terrorise les villageois.\n%s « Sauver les villageois »%s" % ["▸", "" if st == "" else ("  (acceptée)" if st == "active" else "  (à rendre)")]
+		19:
+			var lv := int(Prog.side_def("echos_spheres").get("min_lv", 0))
+			var st := Prog.side_state("echos_spheres")
+			tr_step.text = "Étape 19 : le chant des sphères\nLa sphère n'est pas seule : suis l'écho jusqu'à la deuxième stèle et forges-y l'ONDE DE CHOC (quête de la sphère, onglet QUÊTES)."
+			if st == "" and Prog.level() < lv:
+				tr_step.text += "\n▸ Atteins le niveau %d (tu es niveau %d)" % [lv, Prog.level()]
+		20:
+			var need := int(AD.V["quest.lvl.nq_zone2"])
+			var d := NQ.def("nq_zone2")
+			var miss: Array = NQ.missing_prereqs(d) if not d.is_empty() else []
+			var lines := ["Étape 20 : l'appel de la braise", "Une deuxième sphère s'éveille dans une terre de feu. La Gardienne, à la stèle, t'y enverra quand tu seras prêt :",
+				"%s Niveau %d   (%d / %d)" % ["✔" if Prog.level() >= need else "▸", need, mini(Prog.level(), need), need],
+				"%s Réputation : %s" % ["✔" if Prog.rank() >= NQ.rank_index(d) else "▸", String(d.get("rank", ""))]]
+			for q in d.get("prereq", []):
+				lines.append("%s « %s »" % ["✔" if Prog.quest_ok(String(q)) else "▸", _sentence(String(Prog.side_def(String(q)).get("name", q)))])
+			tr_step.text = "\n".join(lines)
+		21:
+			tr_step.text = "Fin du chapitre 1 : la forêt te connaît, Gardien. La suite de l'histoire arrive bientôt."
 		_:
 			tr_step.text = "Étape à venir"
+
+
+## Premier animal capturé qui n'est ni compagnon ni dans l'enclos (-1 : aucun).
+func _free_pet() -> int:
+	for pt in Settings.pets:
+		var id := int(pt["id"])
+		if id != Settings.companion and not Settings.pen.has(id):
+			return id
+	return -1
+
+
+## Guide dans l'onglet ANIMAUX de l'inventaire : [texte, contrôles à mettre en évidence].
+func _guide_pet_tab(pick_text: String, action: String) -> Array:
+	var inv = hud.inventory_panel
+	if inv == null or not inv.visible:
+		return ["Appuie sur %s pour ouvrir l'inventaire" % ("I" if p.kbm else "Select"), []]
+	if inv.page != 3:
+		return ["Ouvre l'onglet ANIMAUX (LB / RB)", [inv.tab_btns[3]]]
+	var pp = inv.pets_page
+	if Settings.pets.is_empty():
+		return ["Aucun animal : capture un chat mousse", []]
+	var k := 0
+	for i in Settings.pets.size():
+		if String(Settings.pets[i]["sp"]) == "moss":
+			k = i
+			break
+	if pp.sel != int(Settings.pets[k]["id"]):
+		return [pick_text, [pp.cells[k]]]
+	return ["Clique sur " + action, [pp.d_comp]]
+
+
+func _ronce_owned() -> bool:
+	for id in AD.EQUIPMENT:
+		if String(AD.EQUIPMENT[id].get("set", "")) == "ronce" and Items.count(p, id) > 0:
+			return true
+	return false
+
+
+func _ronce_equipped() -> bool:
+	for slot in Settings.equipped:
+		var id := String(Settings.equipped[slot])
+		if AD.EQUIPMENT.has(id) and String(AD.EQUIPMENT[id].get("set", "")) == "ronce":
+			return true
+	return false
+
+
+## « 6 ronces, 4 feuilles de chat mousse (tu en as 3 / 6...) » pour une recette.
+func _cost_text(id: String) -> String:
+	for r in AD.RECIPES:
+		if r["id"] == id:
+			var parts := []
+			for k in r["cost"]:
+				parts.append("%s ×%d (tu en as %d)" % [String(Items.LIST.get(k, {}).get("name", k)).to_lower(), int(r["cost"][k]), Items.count(p, k)])
+			return ", ".join(parts)
+	return ""
+
+
+func _missing_text(id: String) -> String:
+	for r in AD.RECIPES:
+		if r["id"] == id:
+			var miss := []
+			for k in r["cost"]:
+				if Items.count(p, k) < int(r["cost"][k]):
+					miss.append("%s ×%d" % [String(Items.LIST.get(k, {}).get("name", k)).to_lower(), int(r["cost"][k]) - Items.count(p, k)])
+			var jl := int(r.get("job_lv", 1))
+			if Jobs.level("craft") < jl:
+				return "BRICOLEUR niveau %d requis : fabrique d'autres objets (filets...) pour monter" % jl
+			if not miss.is_empty():
+				return "Il te manque : " + ", ".join(miss) + " (ronces : sur les Ronceux)"
+	return "Il te manque des ingrédients"
+
+
+## Quêtes d'habitants validées (toutes).
+func _npc_claimed() -> int:
+	var n := 0
+	for d in AD.NPC_QUESTS:
+		if Prog.side_state(String(d["id"])) == "claimed":
+			n += 1
+	return n
+
+
+## Quête d'habitant disponible ou à rendre la plus proche (étape 16).
+func _nearest_npc_quest() -> Dictionary:
+	var best := {}
+	var bd := INF
+	for d in AD.NPC_QUESTS:
+		var mk := NQ.marker(d, p)
+		if mk != "!" and mk != "?":
+			continue
+		var dist: float = NQ.npc_pos(d).distance_to(p.global_position)
+		if dist < bd:
+			bd = dist
+			best = d
+	return best
 
 
 ## Chat mousse capturable le plus proche (étape 8).
@@ -847,13 +1136,16 @@ func _update_hint(text: String, controls: Array) -> void:
 
 func to_dict() -> Dictionary:
 	return {"step": step, "sub": sub, "kills_start": kills_start, "leaves": leaves, "first_leaf": first_leaf, "crafted": crafted,
-		"intro": intro_done or step > 1, "cap_start": cap_start, "v": 2}
+		"intro": intro_done or step > 1, "cap_start": cap_start, "v": 3}
 
 
 func from_dict(d: Dictionary) -> void:
 	step = int(d.get("step", 1))
 	if int(d.get("v", 1)) < 2 and step >= 8:   # sauvegarde d'avant l'étape de capture : donjon 8 -> 9, etc.
 		step += 1
+	if int(d.get("v", 1)) < 3 and step >= 9:   # v3 : compagnon, enclos, panoplie de la ronce insérés avant le donjon (9 -> 12...)
+		step += 3
+	Settings.main_step = step
 	cap_start = int(d.get("cap_start", 0))
 	sub = int(d.get("sub", 0))
 	kills_start = int(d.get("kills_start", Settings.bramble_kills))

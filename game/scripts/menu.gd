@@ -541,6 +541,7 @@ func _reset_adventure() -> void:
 	Settings.pets = []
 	Settings.pet_next = 1
 	Settings.pistol_flame = false
+	Settings.main_step = 1
 	Settings.companion = -1
 	Settings.pen = []
 	Settings.pen_chest = {}

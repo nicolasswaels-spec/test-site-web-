@@ -29,7 +29,7 @@ static func min_level() -> int:
 
 ## Visible à la sphère : niveau atteint (ou déjà acceptée).
 static func available() -> bool:
-	return state() != "" or Prog.level() >= min_level()
+	return state() != "" or (Prog.level() >= min_level() and Prog.main_gate(ID) == "")
 
 
 static func step() -> int:

@@ -34,6 +34,7 @@ var jobs := {}               # monde ouvert : métiers (jobs.gd) : id -> {lv, xp
 var pets := []               # monde ouvert : animaux capturés (pets.gd) : [{id, sp, lv, xp, t}]
 var pet_next := 1            # prochain identifiant d'animal
 var pistol_flame := false    # monde ouvert : pistolet ranimé (amélioration FLAMME RANIMÉE, quête « Rallumer la flamme »)
+var main_step := 1           # étape de la quête principale (copie tenue par quest.gd ; débloque des quêtes : Prog.main_gate)
 var companion := -1          # animal équipé en COMPAGNON (id), -1 : aucun
 var pen := []                # ids des animaux dans l'enclos
 var pen_chest := {}          # coffre de l'enclos : objet -> quantité

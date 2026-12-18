@@ -85,6 +85,7 @@ static func sell(p, id: String, n: int) -> int:
 	var gain := value(id) * n
 	Items.add(p, id, -n)
 	Items.add(p, MONEY, gain)
+	Settings.counters["sold"] = int(Settings.counters.get("sold", 0)) + n   # quête principale (le marchand)
 	return gain
 
 
@@ -97,4 +98,5 @@ static func buy(p, id: String, n: int) -> int:
 		return 0
 	Items.add(p, MONEY, -cost)
 	Items.add(p, id, n)
+	Settings.counters["bought"] = int(Settings.counters.get("bought", 0)) + n
 	return cost

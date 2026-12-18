@@ -1498,7 +1498,7 @@ func _chal_card(d: Dictionary) -> Control:
 ## Quêtes de la sphère ; celles d'un niveau minimum (Le chant des sphères : niveau 10) n'apparaissent pas avant.
 func _sphere_quests() -> Array:
 	return AD.SIDE_QUESTS.filter(func(d): return String(d.get("giver", "sphère")) == "sphère" \
-		and (Prog.side_state(d["id"]) != "" or Prog.level() >= int(d.get("min_lv", 0))))
+		and (Prog.side_state(d["id"]) != "" or (Prog.level() >= int(d.get("min_lv", 0)) and Prog.main_gate(d["id"]) == "")))
 
 
 func _build_quests(col: VBoxContainer) -> void:
@@ -1565,7 +1565,7 @@ func _refresh_quests(focus := false) -> void:
 ## Onglet QUÊTES débloqué par la quête principale (étape 8) ou dès qu'une quête secondaire existe.
 func quests_unlocked() -> bool:
 	var q = p.main.quest if p and p.get("main") else null
-	return not Settings.side_quests.is_empty() or (q != null and int(q.step) >= 9) or (EQ.min_level() > 0 and Prog.level() >= EQ.min_level())   # étape 9 : quête du donjon ; niveau 10 : Le chant des sphères
+	return not Settings.side_quests.is_empty() or (q != null and int(q.step) >= 12) or (EQ.min_level() > 0 and EQ.available())   # étape 12 : quête du donjon ; Le chant des sphères (niveau 10 + étape de la quête principale)
 
 
 func _side_card(d: Dictionary) -> Control:

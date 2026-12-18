@@ -143,6 +143,10 @@ func _start_nq() -> void:
 		return
 	match NQ.state(qid):
 		"":
+			var gate := Prog.main_gate(qid)
+			if gate != "":
+				_say(["Ce n'est pas encore le moment pour toi. %s" % gate], [["AU REVOIR", _close]])
+				return
 			if Prog.rank() >= NQ.rank_index(d) and not NQ.missing_prereqs(d).is_empty():
 				_say(["Pas si vite. Avant cela, tu dois avoir mené à bien :\n[b]• %s[/b]" % "\n• ".join(NQ.missing_prereqs(d))], [["AU REVOIR", _close]])
 				return

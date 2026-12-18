@@ -154,7 +154,7 @@ static func _announce_level_quests(lv_before: int, lv_now: int) -> void:
 		return
 	for d in AD.SIDE_QUESTS:
 		var m := int(d.get("min_lv", 0))
-		if m > lv_before and m <= lv_now and side_state(d["id"]) == "":
+		if m > lv_before and m <= lv_now and side_state(d["id"]) == "" and main_gate(d["id"]) == "":
 			var sc = (Engine.get_main_loop() as SceneTree).current_scene
 			if sc and sc.get("players") and not sc.players.is_empty() and sc.players[0].get("hud"):
 				sc.players[0].hud.show_center("LA SPHÈRE T'APPELLE", "Niveau %d : nouvelle quête à la sphère (onglet QUÊTES)\n« %s »" % [m, String(d["name"])], 5.0)
@@ -262,10 +262,22 @@ static func side_state(id: String) -> String:
 	return String(Settings.side_quests.get(id, {}).get("state", ""))
 
 
+## Verrou de la quête principale (classeur : quest.gate.<id> = étape, quest.lvl.<id> = niveau) :
+## "" si la quête est débloquée, sinon la raison à afficher.
+static func main_gate(id: String) -> String:
+	var st := int(AD.V.get("quest.gate." + id, 0))
+	if st > 0 and Settings.main_step < st:
+		return "La quête principale doit d'abord t'y mener (étape %d du chapitre 1)." % st
+	var lv := int(AD.V.get("quest.lvl." + id, 0))
+	if lv > 0 and level() < lv:
+		return "Il faut être au moins niveau %d (tu es niveau %d)." % [lv, level()]
+	return ""
+
+
 ## Accepter : la quête devient active et son objet est donné (ex. une clé de ronce).
 static func accept_side(id: String, p) -> bool:
 	var d := side_def(id)
-	if d.is_empty() or side_state(id) != "" or level() < int(d.get("min_lv", 0)):   # niveau minimum (Le chant des sphères)
+	if d.is_empty() or side_state(id) != "" or level() < int(d.get("min_lv", 0)) or main_gate(id) != "":   # niveau minimum, étape de la quête principale
 		return false
 	Settings.side_quests[id] = {"state": "active"}
 	if String(d.get("item", "")) != "" and int(d.get("item_n", 0)) > 0 and p != null:
