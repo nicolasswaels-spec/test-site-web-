@@ -1112,3 +1112,6 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - En combat (touché, ou tir pistolet/fusil/onde, dans les `potion.combat_window` = 5 dernières secondes), une potion de soin bloque la suivante pendant `potion.cooldown` = 3 s (classeur, section « Potions de soin en combat »). Hors combat : pas de délai (boire plusieurs potions d'affilée depuis l'inventaire reste possible).
 - player.gd : `mark_combat()`, `in_combat()`, `potion_wait()`, `potion_ready_ms` (temps réel) ; `drink()` refuse tant que le délai court. quick_use : « En combat : potion prête dans N s » + son « empty ». Inventaire : une seule potion bue si le délai s'enclenche.
 - HUD (hud.gd `quick_cd`) : gros décompte 3, 2, 1 sur l'icône assombrie de l'emplacement rapide.
+
+## Récolte : XP selon les quantités obtenues
+- `Jobs.gain_xp(x, n, n_rare)` = x × n + x × `jobs.harvest.rare_xp_mult` × n_rare. Récolte (`on_harvest(res, n, kr)`, quantités tirées, même sac plein) et caresse (`on_pet(animal, n1, n2)`). Ex. : 3 écorces lunaires (1 XP) = 3 XP ; 1 écorce + 1 ascendante = 11 ; 2 minerais de braise (5 XP) = 10 ; + 1 ascendant = 60. Une récolte qui ne donne rien ne rapporte plus d'XP (n'arrive plus : taux 100 % au déblocage).

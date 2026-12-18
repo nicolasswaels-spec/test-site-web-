@@ -257,7 +257,7 @@ func _fill() -> void:
 func _how(id: String) -> String:
 	match id:
 		"harvest":
-			return "XP selon la ressource récoltée ou l'animal caressé (niveau de la ressource) ; ressource rare : ×%d" % int(AD.V["jobs.harvest.rare_xp_mult"])
+			return "XP par ressource obtenue (3 obtenues = 3 × l'XP) ; chaque ressource rare : XP ×%d" % int(AD.V["jobs.harvest.rare_xp_mult"])
 		"pet":
 			return "XP par capture et par ressource d'enclos : selon l'espèce (plus elle est rare, plus elle rapporte)"
 		"craft":

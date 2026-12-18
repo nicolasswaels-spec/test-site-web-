@@ -196,7 +196,7 @@ func harvest(by: Node3D) -> void:
 		main.harvested[key] = Time.get_unix_time_from_system() + float(h.get("regrow", 600.0))
 	_set_ready(false)
 	if by.has_method("add_resource"):
-		Jobs.on_harvest(res, got_r, by.get("hud"))
+		Jobs.on_harvest(res, n, kr, by.get("hud"))   # XP selon les quantités tirées (même sac plein)
 	if by.get("hud") and by.hud:
 		if got_r > 0:
 			by.hud.loot_toast(rare_id, got_r, "RÉCOLTE · RARE")

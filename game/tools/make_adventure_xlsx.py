@@ -2087,7 +2087,7 @@ r += 72
 r = section(ws, r, "Récolte")
 r = params(ws, r, [
     ("Niveau maximum", 70, "niv.", "", "jobs.harvest.max"),
-    ("Ressource rare : expérience × ", 10, "×", "Une ressource rare obtenue (récolte « ascendante », ou ressource 2 d'une caresse : perle de mousse...) donne l'XP de la récolte × ce nombre (minerai de braise : 10 → 100).", "jobs.harvest.rare_xp_mult"),
+    ("Ressource rare : expérience × ", 10, "×", "XP selon les quantités : chaque ressource obtenue donne son XP (3 écorces lunaires à 1 XP = 3 XP ; 2 minerais de braise à 5 XP = 10 XP), chaque ressource rare obtenue (ascendante, ou ressource 2 d'une caresse) donne XP × ce nombre (minerai de braise ascendant : 5 × 10 = 50, + 5 ou 10 pour les minerais normaux).", "jobs.harvest.rare_xp_mult"),
     ("Bonus de taux par niveau gagné", 0.06, "%", "Ajouté au taux d'obtention de la ressource (100 % → 106 % → ...), à partir de son niveau de déblocage, SANS PLAFOND. La chance de ressource rare est multipliée d'autant : 5 % × (1 + bonus) ; +100 % → 10 %.", "jobs.harvest.bonus"),
     ("Bonus de taux par niveau gagné (caresses)", 0.06, "%", "Comme les récoltes : ressource 1 = taux + 6 % par niveau au-delà du niveau de l'animal ; ressource 2 (rare) = taux × (1 + bonus). On ne peut pas caresser avant ce niveau. Au-delà de 100 % : une sûre + la chance d'une de plus.", "jobs.harvest.pet_bonus"),
 ])
@@ -2128,7 +2128,7 @@ r += len(HARVEST) + 2
 for t in ["Taux d'obtention : chance d'obtenir la ressource à chaque récolte AU NIVEAU DE DÉBLOCAGE (100 % : dès qu'on peut la récolter, on en obtient au moins une), puis + jobs.harvest.bonus par niveau, × CHANCE (points d'eau). Au-delà de 100 % : 1 sûre + chance d'une de plus (110 % = 1 + 10 % ; 300 % = 3).",
           "Récolte ratée : l'élément repousse quand même. Famille (arbre / fleur / rocher) : onglet RESSOURCES de l'inventaire. Zone : identifiant d'une zone (onglet Carte) ; vide = partout.",
           "Niveau de déblocage : niveau de RÉCOLTE requis (avant, l'élément affiche le niveau requis et ne se récolte pas).",
-          "XP par récolte : à chaque élément récolté (même si rien n'est obtenu). Ressource rare obtenue : + XP × jobs.harvest.rare_xp_mult.",
+          "XP par ressource obtenue : multipliée par le nombre obtenu (3 écorces = 3 × l'XP). Chaque ressource rare obtenue : + XP × jobs.harvest.rare_xp_mult.",
           "Chance rare : tirée à chaque récolte, en plus de la ressource ; × (1 + bonus du métier) × CHANCE (points d'eau, équipements).",
           "ATTENTION : le minerai de braise est demandé tôt (amélioration MANIEMENT 1, balles en argent) : un niveau de déblocage élevé le rend long à obtenir."]:
     ws.cell(row=r, column=1, value=t).font = NOTE
@@ -2148,7 +2148,7 @@ for i_, row_v in enumerate(PET_CARESS):
 r += len(PET_CARESS) + 2
 for t in ["Une caresse par animal (chat mousse : de nouveau après moss.pet_again s). Chance > 100 % : 1 sûre + chance d'une de plus (150 % = 1 + 50 %).",
           "Bonus b = (niveau de RÉCOLTE − niveau de départ) × jobs.harvest.pet_bonus, sans plafond. Ressource 1 : chance + b (comme une récolte). Ressource 2 : chance × (1 + b). Puis × CHANCE. Pas de caresse avant le niveau de départ.",
-          "XP par caresse : comme une récolte ; ressource 2 (rare) obtenue : + XP × jobs.harvest.rare_xp_mult."]:
+          "XP par ressource obtenue en caressant : × le nombre obtenu ; chaque ressource 2 (rare) : + XP × jobs.harvest.rare_xp_mult."]:
     ws.cell(row=r, column=1, value=t).font = NOTE
     r += 1
 r += 1

@@ -149,10 +149,17 @@ static func roll_harvest_rare(item: String) -> int:
 	return Prog.roll_drops(Prog.drop_rate(float(e["rare_chance"]) * (1.0 + harvest_bonus(item))))
 
 
-## Une récolte faite : expérience de la ressource (tableau du classeur) ; ressource rare obtenue : × jobs.harvest.rare_xp_mult en plus.
-static func on_harvest(item: String, rare_got: int, hud = null) -> void:
-	var x := int(_harvest_entry(item).get("xp", 1))
-	add_xp("harvest", x + (x * int(AD.V["jobs.harvest.rare_xp_mult"]) if rare_got > 0 else 0), hud)
+## Expérience selon les quantités obtenues : XP de la ressource × nombre obtenu, + XP × jobs.harvest.rare_xp_mult par
+## ressource rare obtenue. Ex. écorce lunaire (1 XP) : 3 écorces = 3 XP ; 1 écorce + 1 ascendante = 1 + 10 = 11 XP.
+static func gain_xp(x: int, got: int, rare_got: int) -> int:
+	return x * maxi(0, got) + x * int(AD.V["jobs.harvest.rare_xp_mult"]) * maxi(0, rare_got)
+
+
+## Une récolte faite : expérience selon les quantités obtenues (gain_xp).
+static func on_harvest(item: String, got: int, rare_got: int, hud = null) -> void:
+	var xp := gain_xp(int(_harvest_entry(item).get("xp", 1)), got, rare_got)
+	if xp > 0:
+		add_xp("harvest", xp, hud)
 
 
 # ---------------------------------------------------------------- ami des animaux
@@ -198,11 +205,11 @@ static func pet_rate2(animal: String, k := 1.0) -> float:
 	return Prog.drop_rate(float(d["chance2"]) * (1.0 + pet_bonus(animal)) * k)
 
 
-## Une caresse terminée : expérience de RÉCOLTE de l'animal (tableau du classeur) ; ressource 2 (rare) obtenue :
-## × jobs.harvest.rare_xp_mult en plus.
-static func on_pet(animal: String, rare_got: int, hud = null) -> void:
-	var x := int(_pet_band(animal).get("xp", 1))
-	add_xp("harvest", x + (x * int(AD.V["jobs.harvest.rare_xp_mult"]) if rare_got > 0 else 0), hud)
+## Une caresse terminée : expérience de RÉCOLTE selon les quantités obtenues (gain_xp, XP de l'animal au classeur).
+static func on_pet(animal: String, got: int, rare_got: int, hud = null) -> void:
+	var xp := gain_xp(int(_pet_band(animal).get("xp", 1)), got, rare_got)
+	if xp > 0:
+		add_xp("harvest", xp, hud)
 
 
 ## Récompense d'une caresse (onglet Créatures pacifiques, tableau pet_harvest) : ressource 1 et ressource 2, chacune
@@ -222,7 +229,7 @@ static func pet_reward(animal: String, by, k := 1.0) -> Array:
 			hud.loot_toast(d["item1"], g1, "CARESSE")
 		if g2 > 0:
 			hud.loot_toast(d["item2"], g2, "CARESSE · RARE")
-	on_pet(animal, g2, hud)
+	on_pet(animal, n1, n2, hud)
 	return [g1, g2]
 
 
