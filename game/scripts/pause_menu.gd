@@ -3,7 +3,8 @@ extends ColorRect
 ##  - QUÊTES : la quête principale et les quêtes secondaires acceptées (en cours), puis les ARCHIVES (quêtes
 ##    terminées). Un clic sur une quête affiche sa fiche (objectifs, récompenses) et SUIVRE / NE PLUS SUIVRE :
 ##    les quêtes suivies s'affichent dans le panneau de suivi à droite de l'écran (quest.gd, quest_log.gd).
-##  - OPTIONS : les boutons d'avant (TEST, MENU PRINCIPAL) ; REPRENDRE est toujours en bas.
+##  - OPTIONS : SON (volumes général, musique, armes, créatures, interface : audio_prefs.gd, enregistrés dans
+##    user://options.cfg) puis les boutons d'avant (TEST, MENU PRINCIPAL) ; REPRENDRE est toujours en bas.
 ## LB / RB (ou clic) : onglet. Échap / B / Start : reprendre (hud.gd). Interface attendue par hud.gd :
 ## visible, meta « first » (bouton à focaliser), next_page().
 
@@ -11,6 +12,7 @@ const UI = preload("res://scripts/ui.gd")
 const AD = preload("res://scripts/adventure_data.gd")
 const Prog = preload("res://scripts/progression.gd")
 const QL = preload("res://scripts/quest_log.gd")
+const AudioPrefs = preload("res://scripts/audio_prefs.gd")
 const Items = preload("res://scripts/items.gd")
 
 const TABS := ["QUÊTES", "COMMANDES", "OPTIONS"]
@@ -152,6 +154,7 @@ func _ready() -> void:
 	opt_page.alignment = BoxContainer.ALIGNMENT_CENTER
 	opt_page.add_theme_constant_override("separation", 16)
 	holder.add_child(opt_page)
+	_build_audio(opt_page)
 	for i in buttons.size():
 		var b := Button.new()
 		b.text = String(buttons[i][0])
@@ -204,7 +207,7 @@ func _show_page(k: int) -> void:
 	elif k == 1:
 		resume_btn.call_deferred("grab_focus")
 	else:
-		var first: Button = opt_page.get_child(0)
+		var first: Control = opt_page.get_meta("first_focus", resume_btn)   # premier curseur de volume
 		first.call_deferred("grab_focus")
 
 
@@ -458,3 +461,49 @@ func _label(parent: Control, size: int, c: Color) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(l)
 	return l
+
+
+## Curseurs de volume (manette : haut / bas pour choisir, gauche / droite pour régler).
+func _build_audio(parent: Control) -> void:
+	var t := Label.new()
+	t.text = "SON"
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_font_size_override("font_size", 26)
+	t.add_theme_color_override("font_color", GOLD)
+	parent.add_child(t)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 10)
+	parent.add_child(grid)
+	for b in AudioPrefs.BUSES:
+		var bname: String = b[0]
+		var l := Label.new()
+		l.text = String(b[1])
+		l.custom_minimum_size = Vector2(260, 0)
+		l.add_theme_font_size_override("font_size", 20)
+		grid.add_child(l)
+		var sl := HSlider.new()
+		sl.min_value = 0.0
+		sl.max_value = 1.0
+		sl.step = 0.05
+		sl.custom_minimum_size = Vector2(320, 32)
+		sl.focus_mode = Control.FOCUS_ALL
+		sl.value = AudioPrefs.get_vol(bname)
+		grid.add_child(sl)
+		if not parent.has_meta("first_focus"):
+			parent.set_meta("first_focus", sl)
+		var pc := Label.new()
+		pc.custom_minimum_size = Vector2(70, 0)
+		pc.add_theme_font_size_override("font_size", 20)
+		pc.text = "%d %%" % roundi(sl.value * 100.0)
+		grid.add_child(pc)
+		sl.value_changed.connect(func(v: float):
+			AudioPrefs.set_vol(bname, v)
+			pc.text = "%d %%" % roundi(v * 100.0)
+			if bname != "Musique":
+				Sfx.play({"Interface": "coin", "Monde": "groan", "Armes": "hit"}.get(bname, "hit"), -6.0, 1.0, bname if bname != "Master" else "Armes"))
+	var sp := Control.new()
+	sp.custom_minimum_size = Vector2(0, 16)
+	parent.add_child(sp)

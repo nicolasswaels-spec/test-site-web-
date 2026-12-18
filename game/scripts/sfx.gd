@@ -1,5 +1,12 @@
 extends Node
-## Sons générés procéduralement (aucun fichier audio externe nécessaire).
+## Bruitages. Un fichier assets/sfx/<nom>_1.wav, <nom>_2.wav... remplace le son synthétisé du même nom
+## (plusieurs fichiers = une prise tirée au hasard à chaque fois, pour éviter la répétition).
+## Sinon : son généré procéduralement. Bus : Armes / Interface (play) et Monde (play_3d), voir audio_prefs.gd.
+
+const AudioPrefs = preload("res://scripts/audio_prefs.gd")
+const FILE_DIR := "res://assets/sfx/"
+## sons d'interface (bus « Interface ») ; les autres sons 2D vont sur « Armes »
+const UI_SOUNDS := ["coin", "win", "lose", "equip", "build"]
 
 const RATE := 22050
 var streams := {}
@@ -8,6 +15,7 @@ var pool: Array[AudioStreamPlayer] = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	AudioPrefs.apply_all()
 	streams["shot"] = _shot()
 	streams["chop"] = _thud(150.0, 0.22, 0.55)
 	streams["thud"] = _thud(90.0, 0.15, 0.7)
@@ -27,13 +35,36 @@ func _ready() -> void:
 	streams["coin"] = _arpeggio([1320.0, 1760.0])
 	streams["win"] = _arpeggio([523.0, 659.0, 784.0, 1046.0])
 	streams["lose"] = _arpeggio([392.0, 330.0, 262.0, 196.0])
+	streams["rifle"] = streams["shot"]
+	streams["shock"] = streams["horn"]
+	_load_files()
 	for i in 18:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		pool.append(p)
 
 
-func play(sound: String, db := 0.0, pitch := 1.0) -> void:
+## Remplace les sons synthétisés par les fichiers assets/sfx/<nom>_N.wav s'ils existent.
+func _load_files() -> void:
+	for sname in streams.keys():
+		var takes: Array = []
+		for n in range(1, 9):
+			var path := "%s%s_%d.wav" % [FILE_DIR, sname, n]
+			if not ResourceLoader.exists(path):
+				break
+			takes.append(load(path))
+		if not takes.is_empty():
+			streams[sname] = takes
+
+
+func _stream(sound: String) -> AudioStream:
+	var s = streams[sound]
+	if s is Array:
+		return s[randi() % s.size()]
+	return s
+
+
+func play(sound: String, db := 0.0, pitch := 1.0, bus_name := "") -> void:
 	if not streams.has(sound):
 		return
 	var chosen: AudioStreamPlayer = pool[0]
@@ -41,7 +72,8 @@ func play(sound: String, db := 0.0, pitch := 1.0) -> void:
 		if not p.playing:
 			chosen = p
 			break
-	chosen.stream = streams[sound]
+	chosen.stream = _stream(sound)
+	chosen.bus = bus_name if bus_name != "" else ("Interface" if sound in UI_SOUNDS else "Armes")
 	chosen.volume_db = db
 	chosen.pitch_scale = pitch * randf_range(0.94, 1.06)
 	chosen.play()
@@ -52,7 +84,8 @@ func play_3d(sound: String, pos: Vector3, db := 0.0, pitch := 1.0) -> void:
 	if scene == null or not streams.has(sound):
 		return
 	var p := AudioStreamPlayer3D.new()
-	p.stream = streams[sound]
+	p.stream = _stream(sound)
+	p.bus = "Monde"
 	p.volume_db = db
 	p.pitch_scale = pitch * randf_range(0.9, 1.1)
 	p.unit_size = 10.0

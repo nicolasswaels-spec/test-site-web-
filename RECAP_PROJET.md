@@ -1062,3 +1062,8 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - Lisez-moi réécrit (liste des onglets + « où trouver quoi »).
 - Classeur du 18/12 (d844e60a) : seuls les 7 niveaux de déblocage de récolte étaient nouveaux ; tout le reste était déjà intégré.
 - Lumière : encore un cran plus bas (halo 0,47, disque 0,38, bloom 0,52, brouillard 0,12, rayons 1,3) + nouveau `light.sun_energy` 0,92 (éclairage direct soleil/lune).
+
+## Son : bus séparés, réglages, nouveaux bruitages
+- `scripts/audio_prefs.gd` : bus Musique / Armes / Monde / Interface (créés par l'autoload Sfx), volumes 0..1 enregistrés dans **user://options.cfg** (commun à toutes les sauvegardes, pas une clé de sauvegarde). Pause → OPTIONS → SON : 5 curseurs (général, musique, armes et combat, créatures et monde, interface), réglables à la manette (haut/bas, gauche/droite).
+- `sfx.gd` : un fichier `assets/sfx/<nom>_N.wav` remplace le son synthétisé (plusieurs prises = tirage au hasard). Sons 2D → bus Armes (ou Interface pour coin/win/lose/equip/build), sons 3D → Monde. Paramètre optionnel `bus_name`.
+- Nouveaux sons générés avec OpenArt (text-to-sfx, ~4 crédits la prise, projet Zone Zéro) puis découpés/normalisés : shot (pistolet, 2 prises), rifle (fusil d'assaut, 2 prises ; aussi fusil de précision plus grave), shock (**corne de brume** de l'onde de choc), hit (2), headshot, reload, empty, hurt (2).

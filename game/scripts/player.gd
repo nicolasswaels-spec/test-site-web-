@@ -1888,7 +1888,10 @@ func _shoot() -> void:
 	flash_t = 0.04
 	recoil = 1.0
 	_cam_kick(fv("feel.kick_pistol", 1.1) if weapon == W.PISTOL else fv("feel.kick_rifle", 0.55))
-	Sfx.play("shot", -5.0, 1.25 if weapon == W.PISTOL else 1.0)
+	if weapon == W.PISTOL:
+		Sfx.play("shot", -3.0)
+	else:
+		Sfx.play("rifle", -4.0)
 
 	var spread: float = 0.004 if aiming else gs["spread"]
 	if Vector2(velocity.x, velocity.z).length() > 1.0:
@@ -2056,8 +2059,8 @@ func _shoot_shock() -> void:
 	recoil = 1.0
 	_cam_kick(fv("feel.kick_shock", 2.2))
 	_shake(0.03)
-	Sfx.play("break", -2.0, 1.6)
-	Sfx.play("orb_hit", -4.0, 0.6)
+	Sfx.play("shock", 0.0)   # corne de brume (assets/sfx/shock_1.wav)
+	Sfx.play("break", -12.0, 1.6)
 	_spawn_shock_fx(origin + Vector3.UP * 0.9, fwd, rng)
 
 
@@ -2118,8 +2121,8 @@ func _shoot_shock_world() -> void:
 	recoil = 1.0
 	_cam_kick(fv("feel.kick_shock", 2.2))
 	_shake(0.04)
-	Sfx.play("break", -2.0, 1.6)
-	Sfx.play("orb_hit", -4.0, 0.6)
+	Sfx.play("shock", 0.0)   # corne de brume (assets/sfx/shock_1.wav)
+	Sfx.play("break", -12.0, 1.6)
 	_spawn_shock_fx(origin + Vector3.UP * 0.9, fwd, rng, float(AD.V["weapon.shock.angle"]))
 
 
@@ -2345,7 +2348,7 @@ func _shoot_sniper() -> void:
 	recoil = 1.6
 	_cam_kick(fv("feel.kick_sniper", 2.6))
 	flash_t = 0.06
-	Sfx.play("shot", 0.0, 0.62)
+	Sfx.play("rifle", 0.0, 0.8)
 	var spread: float = 0.0005 if aiming else GUNS[W.SNIPER]["spread"]
 	if Vector2(velocity.x, velocity.z).length() > 1.0:
 		spread += 0.01

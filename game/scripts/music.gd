@@ -29,6 +29,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS   # la musique continue en pause
 	for i in 2:
 		var p := AudioStreamPlayer.new()
+		p.bus = "Musique"   # créé par Sfx (audio_prefs.gd) ; réglable dans OPTIONS
 		p.volume_db = -80.0
 		add_child(p)
 		_players.append(p)
