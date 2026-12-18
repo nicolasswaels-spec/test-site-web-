@@ -30,13 +30,15 @@ var t := 0.0
 var age := 0.0
 var info := {}           # instance_id → {"pos", "acc", "next", "fam"}
 var voices := 0
+var last_howl := -999.0   # un seul hurlement à la fois dans tout le monde (howl_gap)
 var steps := 0
 var p := {}
 
 
 func _ready() -> void:
 	for k in ["step_db", "step_range", "voice_db", "spawn_db", "range", "voice_min", "voice_max", "aggro_k",
-			"max_voices", "max_steps"]:
+			"max_voices", "max_steps", "unit", "howl_db", "howl_range", "howl_unit", "howl_min", "howl_max", "howl_gap",
+			"howl_chase"]:
 		p[k] = float(AD.V.get("sfx.mob." + k, 0.0))
 	var names := {}
 	for f in FAMILIES.values():
@@ -44,6 +46,7 @@ func _ready() -> void:
 			names["mob_step_" + f[0]] = true
 		for i in [2, 3, 4]:
 			names["mob_" + f[i]] = true
+	names["mob_wolf_howl"] = true
 	for n in names:
 		Sfx.ensure(n)
 
@@ -82,7 +85,8 @@ func _process(delta: float) -> void:
 		var e = info.get(id)
 		if e == null:
 			var fam0 := _family(c)
-			e = {"pos": pos, "acc": 0.0, "fam": fam0, "next": age + randf_range(p.voice_min * 0.3, p.voice_max)}
+			e = {"pos": pos, "acc": 0.0, "fam": fam0, "next": age + randf_range(p.voice_min * 0.3, p.voice_max),
+				"howl": age + randf_range(5.0, p.howl_max), "aggro": false}
 			info[id] = e
 			# Apparition : seulement une fois le monde chargé (pas pour les monstres présents au démarrage).
 			if fam0 != "" and age > 4.0 and d < p.range:
@@ -108,6 +112,18 @@ func _process(delta: float) -> void:
 						sp.finished.connect(func(): steps -= 1)
 		elif d >= p.step_range:
 			e.acc = 0.0
+		# Hurlements des loups : portent très loin (on les entend avant de les voir), faibles et étouffés au loin.
+		if fam == "wolf":
+			var chasing: bool = c.get("foe") != null
+			var start_chase: bool = chasing and not e.aggro and p.howl_chase > 0.0
+			e.aggro = chasing
+			if (age >= e.howl or start_chase) and d < p.howl_range and age - last_howl >= p.howl_gap:
+				e.howl = age + randf_range(p.howl_min, p.howl_max)
+				e.next = maxf(e.next, age + 4.0)   # pas de grognement par-dessus son propre hurlement
+				last_howl = age
+				Sfx.play_3d("mob_wolf_howl", pos + Vector3(0, 1.0, 0), p.howl_db, pitch, p.howl_unit, p.howl_range)
+			elif age >= e.howl:
+				e.howl = age + randf_range(p.howl_min * 0.3, p.howl_max * 0.5)
 		# Voix
 		if age >= e.next:
 			var aggro: bool = c.get("foe") != null or str(c.get("state")) in AGGRO_STATES
@@ -124,7 +140,8 @@ func _process(delta: float) -> void:
 func _play(c: Node3D, sound: String, db: float, pitch: float, is_voice: bool) -> AudioStreamPlayer3D:
 	if is_voice and voices >= int(p.max_voices):
 		return null
-	var sp: AudioStreamPlayer3D = Sfx.play_3d(sound, c.global_position + Vector3(0, 0.6, 0), db, pitch)
+	var sp: AudioStreamPlayer3D = Sfx.play_3d(sound, c.global_position + Vector3(0, 0.6, 0), db, pitch, p.unit,
+			maxf(p.range, p.step_range) + 5.0)
 	if sp and is_voice:
 		voices += 1
 		sp.finished.connect(func(): voices -= 1)

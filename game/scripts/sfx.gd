@@ -113,7 +113,9 @@ func play(sound: String, db := 0.0, pitch := 1.0, bus_name := "") -> void:
 	chosen.play()
 
 
-func play_3d(sound: String, pos: Vector3, db := 0.0, pitch := 1.0) -> AudioStreamPlayer3D:
+## Son placé dans le monde : volume selon la distance à la caméra (plein volume jusqu'à ~unit_size m,
+## puis -6 dB à chaque doublement de distance, muet au-delà de max_dist) et son étouffé de loin.
+func play_3d(sound: String, pos: Vector3, db := 0.0, pitch := 1.0, unit_size := 10.0, max_dist := 70.0) -> AudioStreamPlayer3D:
 	var scene := get_tree().current_scene
 	if scene == null or not streams.has(sound):
 		return null
@@ -122,8 +124,8 @@ func play_3d(sound: String, pos: Vector3, db := 0.0, pitch := 1.0) -> AudioStrea
 	p.bus = "Monde"
 	p.volume_db = db
 	p.pitch_scale = pitch * randf_range(0.9, 1.1)
-	p.unit_size = 10.0
-	p.max_distance = 70.0
+	p.unit_size = unit_size
+	p.max_distance = max_dist
 	scene.add_child(p)
 	p.global_position = pos
 	p.finished.connect(p.queue_free)
