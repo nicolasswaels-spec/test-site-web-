@@ -1,8 +1,9 @@
 extends RefCounted
 ## Métiers de l'aventure (onglet MÉTIERS de l'inventaire). Réglages : classeur, onglet « Métiers ».
 ## Chaque métier a un niveau (1 à jobs.<id>.max) et de l'expérience (Settings.jobs : id -> {lv, xp}) :
-## passer du niveau L à L+1 demande jobs.xp_first + jobs.xp_step × (L − 1) points.
-##  - RÉCOLTE (harvest) : +jobs.harvest.xp par récolte, +jobs.harvest.pet_xp par caresse d'animal. Chaque
+## passer du niveau L à L+1 demande AD.JOB_XP_LEVELS[L − 1] points (classeur : N−1 + jobs.xp_mult × N²).
+##  - RÉCOLTE (harvest) : XP par récolte / caresse selon la ressource (AD.JOB_HARVEST xp, AD.JOB_PET xp ; rare : ×
+##    jobs.harvest.rare_xp_mult) ; ressource rare « ascendante » à chaque récolte (rare_chance × (1 + bonus)). Chaque
 ##    ressource récoltable se débloque à un niveau (AD.JOB_HARVEST) ; à partir de ce niveau, chaque niveau
 ##    gagné ajoute jobs.harvest.bonus à son taux d'obtention (110 % = 1 sûre + 10 % d'une 2e), sans plafond.
 ##    Caresses : niveau de départ par animal (AD.JOB_PET), chaque niveau au-delà ajoute jobs.harvest.pet_bonus
@@ -10,7 +11,7 @@ extends RefCounted
 ##  - AMI DES ANIMAUX (pet) : élevage. XP par capture au filet et par ressource produite à l'enclos selon le palier
 ##    de l'espèce (AD.PETS xp_cap / xp_res ; rare : jobs.pet.xp_rare). Toute espèce se capture ; l'enclos ne
 ##    l'accepte qu'à partir de son niveau (AD.PETS pen_lv). Comme la récolte : chaque niveau au-delà ajoute
-##    jobs.pet.pen_bonus à son taux de production, sans plafond.
+##    le « % drop en plus par niveau » de l'espèce (AD.PETS pen_bonus) à son taux de production, sans plafond.
 ##  - BRICOLEUR (craft) : +XP par objet fabriqué à la table de création (filets, équipements, clé) ; les
 ##    recettes demandent un niveau (équipements : leur niveau requis ; clé de ronce : 5).
 ##  - HERBORISTE (herb) : +XP par potion fabriquée (recettes « herboriste », colonne XP). Tous les
@@ -18,6 +19,7 @@ extends RefCounted
 ##    à l'inférieur, jamais sous 1. Certaines recettes demandent un niveau (grande potion : 20).
 
 const AD = preload("res://scripts/adventure_data.gd")
+const Prog = preload("res://scripts/progression.gd")
 const JOBS := [
 	{"id": "harvest", "name": "RÉCOLTE", "icon": "res://assets/ui/job_harvest.png",
 		"desc": "Prélever, cueillir, extraire : chaque récolte fait progresser le métier."},
@@ -49,9 +51,10 @@ static func max_level(id: String) -> int:
 	return int(AD.V.get("jobs.%s.max" % id, 20))
 
 
-## Points pour passer du niveau lv au suivant.
+## Points pour passer du niveau lv au suivant : tableau du classeur (niveau N : N−1 + jobs.xp_mult × N²).
 static func need(lv: int) -> int:
-	return maxi(1, int(round(float(AD.V["jobs.xp_first"]) + float(AD.V["jobs.xp_step"]) * (lv - 1))))
+	var t: Array = AD.JOB_XP_LEVELS
+	return maxi(1, int(t[clampi(lv - 1, 0, t.size() - 1)]))
 
 
 ## Ajoute de l'expérience ; annonce les niveaux gagnés (et ce qu'ils débloquent). Renvoie les niveaux gagnés.
@@ -89,7 +92,7 @@ static func unlock_text(id: String, lv: int) -> String:
 		for sp in AD.PETS:
 			if int(AD.PETS[sp].get("pen_lv", 1)) == lv and lv > 1:
 				out.append("Enclos : %s accepté" % String(AD.PETS[sp]["name"]).to_lower())
-		out.append("Production de l'enclos : +%d %%" % int(round(float(AD.V["jobs.pet.pen_bonus"]) * 100)))
+		out.append("Production de l'enclos en hausse")
 	else:
 		for r in AD.RECIPES:
 			if r.get("job", "") != id:
@@ -126,9 +129,30 @@ static func harvest_bonus(item: String) -> float:
 	return float(AD.V["jobs.harvest.bonus"]) * maxi(0, gained)
 
 
-## Une récolte faite : expérience.
-static func on_harvest(hud = null) -> void:
-	add_xp("harvest", int(AD.V["jobs.harvest.xp"]), hud)
+static func _harvest_entry(item: String) -> Dictionary:
+	for e in AD.JOB_HARVEST:
+		if e["item"] == item:
+			return e
+	return {}
+
+
+## Ressource rare (« ascendante ») d'une récolte, "" s'il n'y en a pas.
+static func harvest_rare(item: String) -> String:
+	return String(_harvest_entry(item).get("rare", ""))
+
+
+## Tirage de la ressource rare : chance de base × (1 + bonus du métier) × CHANCE (5 % → 10 % avec +100 %).
+static func roll_harvest_rare(item: String) -> int:
+	var e := _harvest_entry(item)
+	if not e.has("rare"):
+		return 0
+	return Prog.roll_drops(Prog.drop_rate(float(e["rare_chance"]) * (1.0 + harvest_bonus(item))))
+
+
+## Une récolte faite : expérience de la ressource (tableau du classeur) ; ressource rare obtenue : × jobs.harvest.rare_xp_mult en plus.
+static func on_harvest(item: String, rare_got: int, hud = null) -> void:
+	var x := int(_harvest_entry(item).get("xp", 1))
+	add_xp("harvest", x + (x * int(AD.V["jobs.harvest.rare_xp_mult"]) if rare_got > 0 else 0), hud)
 
 
 # ---------------------------------------------------------------- ami des animaux
@@ -149,9 +173,33 @@ static func pet_bonus(animal: String) -> float:
 	return float(AD.V["jobs.harvest.pet_bonus"]) * maxi(0, gained)
 
 
-## Une caresse terminée : expérience de RÉCOLTE.
-static func on_pet(hud = null) -> void:
-	add_xp("harvest", int(AD.V["jobs.harvest.pet_xp"]), hud)
+## Une caresse terminée : expérience de RÉCOLTE de l'animal (tableau du classeur) ; ressource 2 (rare) obtenue :
+## × jobs.harvest.rare_xp_mult en plus.
+static func on_pet(animal: String, rare_got: int, hud = null) -> void:
+	var x := int(_pet_band(animal).get("xp", 1))
+	add_xp("harvest", x + (x * int(AD.V["jobs.harvest.rare_xp_mult"]) if rare_got > 0 else 0), hud)
+
+
+## Récompense d'une caresse (onglet Créatures pacifiques, tableau pet_harvest) : ressource 1 et ressource 2, chacune
+## chance × (1 + bonus de caresse du métier) × CHANCE (110 % = 1 sûre + 10 % d'une 2e). Ajoute au joueur, annonce,
+## donne l'expérience. Renvoie [obtenues 1, obtenues 2].
+static func pet_reward(animal: String, by, k := 1.0) -> Array:
+	var d: Dictionary = AD.PET_HARVEST.get(animal, {})
+	if d.is_empty() or by == null or not by.has_method("add_resource"):
+		return [0, 0]
+	var pb := pet_bonus(animal)
+	var n1: int = Prog.roll_drops(Prog.drop_rate(float(d["chance1"]) * k * (1.0 + pb)))
+	var n2: int = Prog.roll_drops(Prog.drop_rate(float(d["chance2"]) * k * (1.0 + pb))) if String(d.get("item2", "")) != "" else 0
+	var g1: int = by.add_resource(d["item1"], n1) if n1 > 0 else 0
+	var g2: int = by.add_resource(d["item2"], n2) if n2 > 0 else 0
+	var hud = by.get("hud")
+	if hud:
+		if g1 > 0:
+			hud.loot_toast(d["item1"], g1, "CARESSE")
+		if g2 > 0:
+			hud.loot_toast(d["item2"], g2, "CARESSE · RARE")
+	on_pet(animal, g2, hud)
+	return [g1, g2]
 
 
 ## Niveau AMI DES ANIMAUX requis pour mettre une espèce dans l'enclos (la capture, elle, est toujours possible).
@@ -164,9 +212,10 @@ static func can_pen(sp: String) -> bool:
 
 
 ## Élevage : bonus de taux de production d'une espèce (0.2 = +20 points de %), comme la récolte : chaque niveau
-## au-delà du niveau requis pour l'enclos ajoute jobs.pet.pen_bonus, sans plafond. Sans espèce : chat mousse.
+## au-delà du niveau requis pour l'enclos ajoute le « % drop en plus par niveau » de l'espèce (classeur, onglet Animaux,
+## colonne H), sans plafond : 100 % au niveau d'obtention, puis +bonus par niveau. Sans espèce : chat mousse.
 static func pen_bonus(sp := "moss") -> float:
-	return float(AD.V["jobs.pet.pen_bonus"]) * maxi(0, level("pet") - pen_unlock(sp))
+	return float(AD.PETS.get(sp, {}).get("pen_bonus", 0.0)) * maxi(0, level("pet") - pen_unlock(sp))
 
 
 ## Une capture : expérience selon le palier de l'espèce (AD.PETS xp_cap).

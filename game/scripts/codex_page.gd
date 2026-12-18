@@ -577,23 +577,16 @@ func select(id: String) -> void:
 			"moss":
 				d_stats.text = "Niveau : —\nPV : %d" % int(AD.V["moss.hp"])
 				_drop_row("moss_leaf", 1.0, "×%d" % int(AD.V["moss.leaves_death"]), "s'il est tué (−réputation)")
-				var it: Dictionary = Items.LIST["moss_leaf"]
-				var r := _lbl(d_drops, 14, Color(0.7, 0.85, 0.75))
-				r.text = "Caresse : ×%d %s à chaque chat (taux fixe)." % [int(AD.V["moss.leaves_pet"]), String(it["name"]).to_lower()]
+				_pet_line("moss")
 			"fawn":
 				d_stats.text = "Niveau : —\nPV : %d" % int(AD.V["fawn.hp"])
-				var rc := _lbl(d_drops, 14, Color(0.7, 0.85, 0.75))
-				rc.text = "Caresse : ×%d velours lunaire, et %s de chance d'un bois de lune." % [int(AD.V["fawn.pet_velvet"]), pct(Prog.drop_rate(float(AD.V["fawn.pet_antler"])))]
+				_pet_line("fawn")
 				for e in AD.LOOT.get("fawn", []):
 					_drop_row(e["item"], float(e["chance"]), "×%d par obtention" % int(e["min"]), "s'il est tué")
 				_equip_row("fawn")
 			"bunny", "owl":
 				d_stats.text = "Niveau : —\nPV : %d" % int(AD.V["%s.hp" % id])
-				var pd: Dictionary = AD.PETS[id]
-				var rb := _lbl(d_drops, 14, Color(0.7, 0.85, 0.75))
-				var pq := float(AD.V["%s.pet_qty" % id])
-				rb.text = "Caresse : %s %s, et %s de chance d'un(e) %s." % [("×%d" % int(pq)) if pq >= 1.0 else ("%d %% de chance d'un(e)" % int(round(pq * 100))), String(Items.LIST[pd["item"]]["name"]).to_lower(),
-					pct(Prog.drop_rate(float(AD.V["%s.pet_rare" % id]))), String(Items.LIST[pd["rare"]]["name"]).to_lower()]
+				_pet_line(id)
 				for e in AD.LOOT.get(id, []):
 					_drop_row(e["item"], float(e["chance"]), "×%d par obtention" % int(e["min"]), "s'il est tué (−réputation)")
 	else:
@@ -610,3 +603,17 @@ func select(id: String) -> void:
 			l.text = String(it.get("how", "")) if String(it.get("how", "")) != "" else "Provenance inconnue pour l'instant."
 	d_note.text = ("CHANCE (eau) : +%s au butin.  " % pct(luck) if luck > 0.0 else "Sans point en CHANCE (eau).  ") + \
 		"Au-delà de 100 % : une obtention sûre + la chance d'une de plus (150 % = 1 sûre + 50 % d'une 2e)."
+
+
+## Ligne « Caresse » d'un animal pacifique : ses deux ressources et leurs chances réelles (CHANCE et métier compris).
+func _pet_line(sp: String) -> void:
+	var d: Dictionary = AD.PET_HARVEST.get(sp, {})
+	if d.is_empty():
+		return
+	var Jobs = load("res://scripts/jobs.gd")
+	var k: float = 1.0 + Jobs.pet_bonus(sp)
+	var lb := _lbl(d_drops, 14, Color(0.7, 0.85, 0.75))
+	var t := "Caresse : %s %s" % [pct(Prog.drop_rate(float(d["chance1"]) * k)), String(Items.LIST[d["item1"]]["name"]).to_lower()]
+	if String(d["item2"]) != "":
+		t += ", %s %s (rare)" % [pct(Prog.drop_rate(float(d["chance2"]) * k)), String(Items.LIST[d["item2"]]["name"]).to_lower()]
+	lb.text = t + "."

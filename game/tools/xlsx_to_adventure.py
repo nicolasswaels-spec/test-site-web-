@@ -11,7 +11,32 @@ import sys
 from openpyxl import load_workbook
 
 src, out = sys.argv[1], sys.argv[2]
-wb = load_workbook(src, data_only=False)
+
+
+def _values_workbook(path):
+    """Classeur en valeurs : les formules (courbes d'expérience...) sont lues par leur résultat.
+    Fichier enregistré par Excel/LibreOffice : résultats déjà présents. Fichier tout juste généré
+    (openpyxl, sans résultats) : recalcul par LibreOffice en mode sans interface."""
+    wf = load_workbook(path, data_only=False)
+    wv = load_workbook(path, data_only=True)
+    missing = any(isinstance(c.value, str) and c.value.startswith("=") and wv[ws.title][c.coordinate].value is None
+                  for ws in wf.worksheets for row in ws.iter_rows() for c in row)
+    if not missing:
+        return wv
+    import os, shutil, subprocess, tempfile
+    exe = shutil.which("soffice") or shutil.which("libreoffice")
+    if not exe:
+        raise SystemExit("Le classeur contient des formules sans résultat enregistré : ouvre-le et enregistre-le "
+                         "dans Excel/LibreOffice (ou installe LibreOffice pour le recalcul automatique).")
+    tmp = tempfile.mkdtemp()
+    subprocess.run([exe, "--headless", "--calc", "--convert-to", "xlsx", "--outdir", tmp, path],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300)
+    res = load_workbook(os.path.join(tmp, os.path.basename(path)), data_only=True)
+    shutil.rmtree(tmp, ignore_errors=True)
+    return res
+
+
+wb = _values_workbook(src)
 KEY_RE = re.compile(r"^[a-z_][a-z0-9_]*(\.[a-z0-9_]+)+$")
 
 V = {}
@@ -21,8 +46,6 @@ for ws in wb.worksheets:
         k = ws.cell(r, 5).value
         if isinstance(k, str) and KEY_RE.match(k.strip()):
             v = ws.cell(r, 2).value
-            if isinstance(v, str) and v.startswith("="):
-                raise SystemExit(f"{ws.title}!B{r} ({k}) : une valeur est attendue, pas une formule")
             if v is None:
                 raise SystemExit(f"{ws.title}!B{r} ({k}) : valeur manquante")
             V[k.strip()] = v
@@ -61,6 +84,8 @@ if [l["level"] for l in levels] != list(range(1, len(levels) + 1)):
 
 rep = [[str(r[0]).strip(), int(num(r[1], f"Réputation {r[0]}"))] for r in need("reputation")]
 xp_levels = [int(num(r[1], f"Expérience niveau {r[0]}")) for r in need("xp_levels")]
+job_xp_levels = [int(round(num(r[1], f"Métiers, expérience niveau {r[0]}"))) for r in need("job_xp_levels")]
+pet_xp_levels = [int(round(num(r[1], f"Animaux, expérience niveau {r[0]}"))) for r in need("pet_xp_levels")]
 
 items = {}
 name_to_id = {}
@@ -111,7 +136,7 @@ for r in need("pets"):
     pid = str(r[0]).strip()
     w = f"Animaux, {r[1]}"
     pets[pid] = {"name": str(r[1]).strip(), "item": item_id(r[2], w), "time": num(r[3], w), "rare": item_id(r[4], w),
-                 "rare_chance": num(r[5], w), "speed": num(r[6], w), "rare_lv": num(r[7], w),
+                 "rare_chance": num(r[5], w), "speed": num(r[6], w), "pen_bonus": num(r[7], w),
                  "pen_lv": int(num(r[8], w)), "xp_res": int(num(r[9], w)), "xp_cap": int(num(r[10], w)),
                  "ref_lv": int(num(r[11], w)), "stat": str(r[12] or "").strip(), "per_lv": num(r[13] or 0, w)}
 
@@ -119,8 +144,24 @@ shop = {}
 for r in need("shop"):
     shop[item_id(r[0], "Marchand")] = {"value": int(num(r[1], f"Marchand, {r[0]}")), "lv": int(num(r[2], f"Marchand, {r[0]}"))}
 
-job_harvest = [{"item": item_id(r[0], "Métiers, récolte"), "lv": int(num(r[1], f"Métiers, récolte {r[0]}"))} for r in need("job_harvest")]
-job_pet = [{"name": str(r[0]).strip(), "id": str(r[1]).strip(), "from": int(num(r[2], f"Métiers, {r[0]}"))} for r in need("job_pet")]
+job_harvest = []
+for r in need("job_harvest"):
+    _jr = {"item": item_id(r[0], "Métiers, récolte"), "lv": int(num(r[1], f"Métiers, récolte {r[0]}")),
+           "xp": int(round(num(r[2], f"Métiers, XP de {r[0]}")))}
+    if r[3] not in (None, ""):
+        _jr["rare"] = item_id(r[3], f"Métiers, rare de {r[0]}")
+        _jr["rare_chance"] = num(r[4], f"Métiers, chance rare de {r[0]}")
+        items[_jr["rare"]]["harvest"] = True
+        items[_jr["rare"]]["rare"] = True
+    job_harvest.append(_jr)
+pet_harvest = {}
+for r in need("pet_harvest"):
+    _pid = str(r[0]).strip()
+    pet_harvest[_pid] = {"item1": item_id(r[2], f"Caresse {r[1]}"), "chance1": num(r[3], f"Caresse {r[1]} chance 1"),
+                         "item2": item_id(r[4], f"Caresse {r[1]}") if r[4] not in (None, "") else "",
+                         "chance2": num(r[5], f"Caresse {r[1]} chance 2") if r[4] not in (None, "") else 0.0}
+job_pet = [{"name": str(r[0]).strip(), "id": str(r[1]).strip(), "from": int(num(r[2], f"Métiers, {r[0]}")),
+            "xp": int(round(num(r[3], f"Métiers, XP caresse {r[0]}")))} for r in need("job_pet")]
 
 def _rewards(txt, q):
     out = []
@@ -352,6 +393,8 @@ txt = ["extends RefCounted",
        "",
        "## Expérience pour passer au niveau suivant (index 0 = du niveau 1 au 2).",
        "const XP_LEVELS := " + gd(xp_levels),
+       "const JOB_XP_LEVELS := " + gd(job_xp_levels),
+       "const PET_XP_LEVELS := " + gd(pet_xp_levels),
        "",
        "## Rangs de réputation : [nom, réputation requise].",
        "const REPUTATION := " + gd(rep),
@@ -419,6 +462,7 @@ txt = ["extends RefCounted",
        "## Métiers (jobs.gd) : déblocage des récoltes, tranches de niveaux des animaux.",
        "const JOB_HARVEST := " + gd(job_harvest),
        "const JOB_PET := " + gd(job_pet),
+       "const PET_HARVEST := " + gd(pet_harvest),
        "const PETS := " + gd(pets),
        "const SHOP := " + gd(shop),
        "",

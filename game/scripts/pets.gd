@@ -2,13 +2,13 @@ extends RefCounted
 ## Animaux capturés (onglet ANIMAUX de l'inventaire), compagnon et enclos. Réglages : classeur, onglet « Animaux ».
 ##  - Settings.pets : [{id, sp (espèce : clé de AD.PETS, animaux et monstres), lv, xp, t}] (au plus pets.slots) ; capturé au niveau 1 au filet (nets.gd).
 ##  - Settings.companion : id de l'animal équipé en COMPAGNON (-1 : aucun). Il gagne autant d'expérience que le
-##    joueur (Prog.add_xp), courbe propre (pets.xp_first + pets.xp_step × (niv − 1)), jusqu'au niveau pets.max_level.
+##    joueur (Prog.add_xp), courbe propre (AD.PET_XP_LEVELS : N−1 + pets.xp_mult × N²), jusqu'au niveau pets.max_level.
 ##    Chat mousse : +pets.moss.hp × (niveau − 1) PV max. Faon lunaire : +pets.fawn.loot × (niveau − 1) % de butin
 ##    et +pets.fawn.set_points point(s) de panoplie du faon (equipment.gd). Lapin-luciole : +pets.bunny.res × (niv − 1) %
 ##    de résistance. Hibou-boule : +pets.owl.crit_dmg × (niv − 1) % de dégâts critiques. Ronceux : voir bramble_pts.
 ##  - Settings.pen : ids des animaux dans l'enclos (pen.slots places). Chacun produit sa ressource (AD.PETS) toutes
 ##    les « time ÷ (1 + speed × (niv − 1)) » secondes de jeu (« t » = temps accumulé), avec une chance de ressource
-##    rare (rare_chance + rare_lv × (niv − 1)) ; quantité × (1 + bonus du métier AMI DES ANIMAUX). Tout va dans
+##    rare (rare_chance × (1 + bonus)) ; quantité × (1 + bonus d'enclos de l'espèce, colonne H). Tout va dans
 ##    Settings.pen_chest (coffre de l'enclos), à récupérer dans son interface.
 
 const AD = preload("res://scripts/adventure_data.gd")
@@ -190,9 +190,10 @@ static func pen_take(id: int) -> void:
 # ---------------------------------------------------------------- niveaux
 
 ## Expérience pour passer du niveau lv au suivant (courbe du personnage).
-## XP pour passer du niveau lv à lv+1 : courbe propre aux animaux (pets.xp_first + pets.xp_step × (lv − 1)).
+## XP pour passer du niveau lv à lv+1 : tableau des animaux du classeur (N−1 + pets.xp_mult × N²).
 static func need(lv: int) -> int:
-	return maxi(1, int(AD.V["pets.xp_first"]) + int(AD.V["pets.xp_step"]) * maxi(0, lv - 1))
+	var t: Array = AD.PET_XP_LEVELS
+	return maxi(1, int(t[clampi(lv - 1, 0, t.size() - 1)]))
 
 
 ## Le joueur gagne n points d'expérience : le compagnon aussi. Renvoie les niveaux gagnés.
@@ -290,9 +291,10 @@ static func prod_time(pt: Dictionary) -> float:
 	return float(d["time"]) / (1.0 + float(d["speed"]) * (int(pt["lv"]) - 1))
 
 
+## Chance de ressource rare à chaque production : chance de l'espèce × (1 + bonus d'enclos de l'espèce).
 static func rare_chance(pt: Dictionary) -> float:
 	var d: Dictionary = AD.PETS[pt["sp"]]
-	return float(d["rare_chance"]) + float(d["rare_lv"]) * (int(pt["lv"]) - 1)
+	return float(d["rare_chance"]) * (1.0 + Jobs.pen_bonus(pt["sp"]))
 
 
 ## Temps de jeu écoulé : les animaux de l'enclos produisent. Renvoie le nombre de ressources produites.

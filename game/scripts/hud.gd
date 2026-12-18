@@ -1021,7 +1021,7 @@ func update_player(p) -> void:
 			if p.explore:   # aventure : pas d'os, seulement le rechargement
 				var sstock: int = p.ammo_stock(p.mag_type)
 				ammo_label.text = ("PRÊT" if ready else "%.1f s" % p.shock_cd) + ("" if sstock < 0 else "  ·  %d (−%d)" % [sstock, int(p.AD.V["weapon.shock.ammo_cost"])])
-				info_label.text = "Onde de choc : éventail devant toi (%.1f m) · %d dégâts par monstre · critique %d %% · R / X maintenu : munitions" % [p.shock_range(), int(p.shock_damage() + p.Equip.stat("flat_dmg") + p.shock_ammo_bonus()), int(round(p.shock_crit_chance() * 100.0))]
+				info_label.text = "Onde de choc : éventail devant toi (%.1f m) · %d dégâts par monstre · critique %d %% · R / X maintenu : munitions" % [p.shock_range(), int(p.shock_damage() + p.Equip.stat("flat_dmg")), int(round(p.shock_crit_chance() * 100.0))]
 				ammo_icon.visible = true
 				var sic: String = AmmoWheel.ICONS.get(p.mag_type, "")
 				if ammo_icon.get_meta("path", "") != sic:

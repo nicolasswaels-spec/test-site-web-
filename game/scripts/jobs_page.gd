@@ -257,7 +257,7 @@ func _fill() -> void:
 func _how(id: String) -> String:
 	match id:
 		"harvest":
-			return "+%d XP par récolte, +%d par caresse" % [int(AD.V["jobs.harvest.xp"]), int(AD.V["jobs.harvest.pet_xp"])]
+			return "XP selon la ressource récoltée ou l'animal caressé (niveau de la ressource) ; ressource rare : ×%d" % int(AD.V["jobs.harvest.rare_xp_mult"])
 		"pet":
 			return "XP par capture et par ressource d'enclos : selon l'espèce (plus elle est rare, plus elle rapporte)"
 		"craft":
@@ -270,7 +270,7 @@ func _foot(id: String) -> String:
 		"harvest":
 			return "Chaque niveau gagné : +%s de taux sur la ressource de la tranche en cours, jusqu'au déblocage de la suivante. Au-delà de 100 %% : une obtention sûre + la chance d'une de plus. Taux affichés avec ta CHANCE." % _pct(float(AD.V["jobs.harvest.bonus"]))
 		"pet":
-			return "Capture n'importe quel animal ou monstre au filet (BRICOLEUR) ; l'enclos près de la sphère ne l'accepte qu'à partir du niveau indiqué. Ensuite, chaque niveau : +%s de taux de production pour cette espèce, sans limite." % _pct(float(AD.V["jobs.pet.pen_bonus"]))
+			return "Capture n'importe quel animal ou monstre au filet (BRICOLEUR) ; l'enclos près de la sphère ne l'accepte qu'à partir du niveau indiqué. Ensuite, chaque niveau : + le bonus propre à l'espèce sur son taux de production (ex. chat mousse +%s), sans limite." % _pct(float(AD.PETS["moss"].get("pen_bonus", 0.0)))
 		"herb":
 			return "Tous les %d niveaux : −%s sur le coût des potions (jamais sous 1). Coûts affichés : coût actuel." % [int(AD.V["jobs.herb.every"]), _pct(float(AD.V["jobs.herb.cut"]))]
 	return "Table de création près de la sphère. Un équipement demande un niveau de BRICOLEUR égal à son niveau requis."
@@ -325,12 +325,13 @@ func _rows(id: String) -> Array:
 				var fam: String = {"arbre": "ARBRES", "rocher": "ROCHERS", "fleur": "PLANTES"}.get(h["family"], "AUTRES")
 				var step := float(AD.V["jobs.harvest.bonus"])
 				out.append({"lv": start, "cat": fam, "icon": "res://assets/ui/res/node_%s.png" % h["id"], "name": String(h["name"]),
-					"sub": "Donne : %s · %s\nDès le niveau %d : %s, puis +%s par niveau, sans limite (niveau 30 : %s de base)" % [_nice(Items.LIST[item]["name"]), String(h["where"]), start, _pct(base), _pct(step), _pct(base + step * maxi(0, 30 - start))],
+					"sub": "Donne : %s · %s · %d XP%s\nDès le niveau %d : %s, puis +%s par niveau, sans limite (niveau 30 : %s de base)" % [_nice(Items.LIST[item]["name"]), String(h["where"]), int(e.get("xp", 1)),
+						(" · rare : %s (%s)" % [_nice(Items.LIST[e["rare"]]["name"]), _pct(Prog.drop_rate(float(e["rare_chance"]) * (1.0 + bonus)))]) if e.has("rare") else "", start, _pct(base), _pct(step), _pct(base + step * maxi(0, 30 - start))],
 					"value": _pct(Prog.drop_rate(base + bonus)) if lv >= start else "", "open": lv >= start})
 		for e in AD.JOB_PET:
 			var b := Jobs.pet_bonus(e["id"])
 			out.append({"lv": int(e["from"]), "cat": "ANIMAUX", "icon": "res://assets/ui/bestiary/%s.png" % e["id"], "name": "CARESSE · " + String(e["name"]),
-				"sub": "Dès le niveau %d : +%s par niveau sur ce que donne l'animal, sans limite" % [int(e["from"]), _pct(float(AD.V["jobs.harvest.pet_bonus"]))],
+				"sub": "%d XP par caresse · dès le niveau %d : +%s par niveau sur ce que donne l'animal, sans limite" % [int(e.get("xp", 1)), int(e["from"]), _pct(float(AD.V["jobs.harvest.pet_bonus"]))],
 				"value": "+" + _pct(b) if lv >= int(e["from"]) else "", "open": lv >= int(e["from"])})
 	elif id == "pet":
 		var Pets = load("res://scripts/pets.gd")

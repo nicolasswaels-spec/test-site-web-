@@ -1235,12 +1235,14 @@ func gun_interval(w: int) -> float:
 	return GUNS[w]["interval"] * Upg.fire_interval_mult(gun_lvl(w, "rate"), GUN_KEYS[w]) / god_mult(w)
 
 
+## Aventure : (dégâts de l'arme + améliorations + munition chargée) × FORCE ; les dommages fixes des
+## équipements s'ajoutent ensuite (au tir). La munition compte donc dans les % (balle en bois +10 : 20 → 30, × FORCE).
 func gun_damage(w: int) -> float:
 	if explore and w == W.RIFLE:
-		return (float(AD.V["weapon.rifle.damage"]) + Prog.upgrade_value("r_power")) * Prog.damage_mult()
+		return (float(AD.V["weapon.rifle.damage"]) + Prog.upgrade_value("r_power") + ammo_bonus_for(w)) * Prog.damage_mult()
 	if explore and w == W.PISTOL:
-		# pistolet usé + PUISSANCE MAGIQUE, × FORCE (points de caractéristiques)
-		return (float(AD.V["weapon.pistol.damage"]) + Prog.upgrade_value("power") + Prog.upgrade_value("flame")) * Prog.damage_mult()
+		# pistolet usé + PUISSANCE MAGIQUE + munition, × FORCE (points de caractéristiques)
+		return (float(AD.V["weapon.pistol.damage"]) + Prog.upgrade_value("power") + Prog.upgrade_value("flame") + ammo_bonus_for(w)) * Prog.damage_mult()
 	return GUNS[w]["damage"] * Upg.damage_mult(gun_lvl(w, "damage"), GUN_KEYS[w]) * god_mult(w)
 
 
@@ -1778,6 +1780,15 @@ func ammo_bonus() -> float:
 	return float(ammo_def(mag_type)["bonus"]) if explore else 0.0
 
 
+## Bonus de la munition chargée dans l'arme w (arme en main : son chargeur ; autre arme : celle qu'elle garde).
+func ammo_bonus_for(w: int) -> float:
+	if not explore:
+		return 0.0
+	if w == weapon:
+		return ammo_bonus()
+	return float(ammo_def(String(mag_types.get(w, "base")))["bonus"])
+
+
 ## Fin de rechargement : chargeur plein de la munition choisie ; s'il en reste moins d'un chargeur,
 ## on charge ce qu'il reste ; à court, retour aux balles ordinaires (infinies).
 func _fill_mag() -> void:
@@ -1899,7 +1910,7 @@ func _shoot() -> void:
 			# créature du monde ouvert (chat mousse) : touchée
 			# coup critique (PRÉCISION) : dégâts × stats.crit_mult
 			# tir dans la tête (haut du corps) : dégâts × stats.head_mult, cumulable avec le critique
-			var dmg := gun_damage(weapon) + ammo_bonus() + (Equip.stat("flat_dmg") if explore else 0.0)   # dommages fixes
+			var dmg := gun_damage(weapon) + (Equip.stat("flat_dmg") if explore else 0.0)   # munition comprise ; + dommages fixes
 			var crit := explore and randf() < Prog.crit_chance()
 			var head := explore and _creature_head(c, r.position)
 			dmg *= ammo_vs(c.get_meta("creature"))
@@ -1928,7 +1939,7 @@ func _shoot() -> void:
 			var is_head: bool = r.position.y > c.global_position.y + c.head_height
 			if is_head:
 				add_stat("headshots")
-			deal_damage(c, (gun_damage(weapon) + ammo_bonus()) * ((Upg.base(GUN_KEYS[weapon])["head"] + (0.5 if has_skill("A5") else 0.0)) if is_head else 1.0), is_head, "gun")
+			deal_damage(c, gun_damage(weapon) * ((Upg.base(GUN_KEYS[weapon])["head"] + (0.5 if has_skill("A5") else 0.0)) if is_head else 1.0), is_head, "gun")
 			if hud:
 				hud.hitmarker(is_head)
 			Sfx.play("headshot" if is_head else "hit", -6.0)
@@ -1982,7 +1993,7 @@ func _shoot_cryo() -> void:
 ## s_range). Mini-jeu : arbre d'améliorations de la défense.
 func shock_damage() -> float:
 	if explore:
-		return (float(AD.V["weapon.shock.damage"]) + Prog.upgrade_value("s_power")) * Prog.damage_mult()
+		return (float(AD.V["weapon.shock.damage"]) + Prog.upgrade_value("s_power") + shock_ammo_bonus()) * Prog.damage_mult()
 	return Upg.shock_damage(upgrades["shock"]["damage"]) * god_mult(W.SHOCK)
 
 
@@ -2084,7 +2095,7 @@ func _shoot_shock_world() -> void:
 			continue
 		if d.length() > 1.0 and d.normalized().dot(fwd) < cos_lim:
 			continue
-		var dmg := shock_damage() + Equip.stat("flat_dmg") + shock_ammo_bonus()
+		var dmg := shock_damage() + Equip.stat("flat_dmg")   # munition comprise dans shock_damage
 		dmg *= ammo_vs(c)
 		var crit := randf() < shock_crit_chance()
 		if crit:

@@ -16,7 +16,6 @@ const Prog = preload("res://scripts/progression.gd")
 const WANDER_R: float = AD.V["moss.wander_r"]
 const HOP_SPEED: float = AD.V["moss.speed"]
 const FOLLOW_TIME: float = AD.V["moss.follow_time"]
-const LEAVES_ON_PET: int = int(AD.V["moss.leaves_pet"])
 const LEAVES_ON_DEATH: int = int(AD.V["moss.leaves_death"])
 
 ## Fiche affichée quand on le vise (hud.gd) : nom, pas de niveau, barre bleue.
@@ -138,12 +137,8 @@ func pet(by: Node3D) -> void:
 	Sfx.play("equip", -4.0, 1.6)
 	if by.has_method("add_resource"):
 		# métier AMI DES ANIMAUX : plus de feuilles (tranche des chats mousse), puis expérience
-		var Jobs = load("res://scripts/jobs.gd")
-		# comme une récolte : taux = feuilles × (1 + bonus du métier) × CHANCE (110 % = 1 sûre + 10 % d'une 2e)
-		var n: int = by.add_resource("moss_leaf", Prog.roll_drops(Prog.drop_rate(LEAVES_ON_PET * (1.0 + Jobs.pet_bonus("moss")))))
-		if n > 0 and by.hud:
-			by.hud.loot_toast("moss_leaf", n, "CARESSE")
-		Jobs.on_pet(by.hud)
+		# ressources 1 et 2 (onglet Créatures pacifiques), bonus du métier, CHANCE, expérience : Jobs.pet_reward
+		load("res://scripts/jobs.gd").pet_reward("moss", by)
 
 
 ## Filet raté : il s'enfuit en bondissant.

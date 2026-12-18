@@ -58,18 +58,20 @@ static func sources(id: String) -> Array:
 			var lv := Jobs.harvest_unlock(id)
 			out.append({"kind": "harvest", "name": String(h["name"]), "icon": "res://assets/ui/res/node_%s.png" % h["id"], "text": "×1 par récolte · %s%s" % [String(h["where"]), ("  · RÉCOLTE niveau %d" % lv) if lv > 1 else ""], "rate": float(h["drop"])})
 	# animaux : caresses, mort du chat mousse, enclos
+	# ressources rares de récolte (« ascendantes »)
+	for e in AD.JOB_HARVEST:
+		if String(e.get("rare", "")) == id:
+			for h in AD.HARVEST:
+				if h["item"] == e["item"]:
+					out.append({"kind": "harvest", "name": String(h["name"]), "icon": "res://assets/ui/res/node_%s.png" % h["id"], "text": "Rare, en plus de la récolte · %s" % String(h["where"]), "rate": float(e["rare_chance"])})
+	# caresses (onglet Créatures pacifiques)
+	for sp in AD.PET_HARVEST:
+		var ph: Dictionary = AD.PET_HARVEST[sp]
+		for slot in [1, 2]:
+			if String(ph["item%d" % slot]) == id:
+				out.append({"kind": "animal", "name": String(AD.V.get("%s.name" % sp, sp)), "icon": _bi(sp), "text": "Caresse" + (" (rare)" if slot == 2 else "") + (" : de nouveau après %d s" % int(AD.V["moss.pet_again"]) if sp == "moss" else " (une fois par animal)"), "rate": float(ph["chance%d" % slot])})
 	if id == "moss_leaf":
-		out.append({"kind": "animal", "name": String(AD.V["moss.name"]), "icon": _bi("moss"), "text": "Caresse : ×%d (et ×%d s'il est tué : −réputation)" % [int(AD.V["moss.leaves_pet"]), int(AD.V["moss.leaves_death"])], "rate": -1.0})
-	if id == "moon_velvet":
-		out.append({"kind": "animal", "name": String(AD.V["fawn.name"]), "icon": _bi("fawn"), "text": "Caresse : ×%d (une fois par faon)" % int(AD.V["fawn.pet_velvet"]), "rate": -1.0})
-	if id == "moon_antler":
-		out.append({"kind": "animal", "name": String(AD.V["fawn.name"]), "icon": _bi("fawn"), "text": "Caresse (une fois par faon)", "rate": float(AD.V["fawn.pet_antler"])})
-	for sp in ["bunny", "owl"]:   # caresses des petits animaux (creature_critter.gd)
-		var cd: Dictionary = AD.PETS[sp]
-		if cd["item"] == id:
-			out.append({"kind": "animal", "name": String(AD.V["%s.name" % sp]), "icon": _bi(sp), "text": ("Caresse : ×%d (une fois par animal)" % int(AD.V["%s.pet_qty" % sp])) if float(AD.V["%s.pet_qty" % sp]) >= 1.0 else ("Caresse : %d %% de chance (une fois par animal)" % int(round(float(AD.V["%s.pet_qty" % sp]) * 100))), "rate": -1.0})
-		if cd["rare"] == id:
-			out.append({"kind": "animal", "name": String(AD.V["%s.name" % sp]), "icon": _bi(sp), "text": "Caresse (une fois par animal)", "rate": float(AD.V["%s.pet_rare" % sp])})
+		out.append({"kind": "animal", "name": String(AD.V["moss.name"]), "icon": _bi("moss"), "text": "S'il est tué : ×%d (−réputation)" % int(AD.V["moss.leaves_death"]), "rate": -1.0})
 	for sp in AD.PETS:
 		var pd: Dictionary = AD.PETS[sp]
 		if pd["item"] == id:

@@ -323,27 +323,15 @@ func cancel_petting() -> void:
 		t = 1.0
 
 
-## Caresse terminée : velours lunaire (fawn.pet_velvet), parfois un bois de lune (fawn.pet_antler) ; une seule fois.
+## Caresse terminée : velours lunaire, parfois un bois de lune (onglet Créatures pacifiques) ; une seule fois.
 func pet(by: Node3D) -> void:
 	if dead or petted:
 		return
 	petted = true
 	petter = null
 	remove_from_group("creature_pet")
-	var Prog = load("res://scripts/progression.gd")
 	if by and by.has_method("add_resource"):
-		var Jobs = load("res://scripts/jobs.gd")   # métier AMI DES ANIMAUX (tranche du faon)
-		var pb: float = Jobs.pet_bonus("fawn")
-		var k: int = Prog.roll_drops(Prog.drop_rate(1.0))
-		var nv: int = by.add_resource("moon_velvet", Jobs.scale_qty(int(AD.V["fawn.pet_velvet"]) * k, pb))
-		if nv > 0 and by.get("hud"):
-			by.hud.loot_toast("moon_velvet", nv, "CARESSE")
-		var ka: int = Prog.roll_drops(Prog.drop_rate(float(AD.V["fawn.pet_antler"]) * (1.0 + pb)))
-		if ka > 0:
-			var na: int = by.add_resource("moon_antler", ka)
-			if na > 0 and by.get("hud"):
-				by.hud.loot_toast("moon_antler", na, "CARESSE")
-		Jobs.on_pet(by.get("hud"))
+		load("res://scripts/jobs.gd").pet_reward("fawn", by)   # velours + bois de lune (onglet Créatures pacifiques)
 	Sfx.play("equip", -4.0, 1.3)
 	# il repart tranquillement
 	state = "walk"

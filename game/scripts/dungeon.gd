@@ -1089,7 +1089,9 @@ func _process(delta: float) -> void:
 				next_add += float(V("add_every"))
 		return
 	if to_spawn > 0:
-		spawn_t -= delta
+		# salle vidée mais monstres encore à venir : le temps restant avant la vague suivante est
+		# divisé par dungeon.empty_speed (3) — on attend moins dans les petits donjons (pas en salle du maître)
+		spawn_t -= delta * (maxf(1.0, float(AD.V.get("dungeon.empty_speed", 3.0))) if _alive_mobs() == 0 else 1.0)
 		if spawn_t <= 0.0:
 			to_spawn -= _spawn_wave(fight, fight_lv, p)
 			spawn_t = float(V("spawn_delay"))

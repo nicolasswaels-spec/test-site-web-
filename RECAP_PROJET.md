@@ -1030,3 +1030,13 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 ## Tremblement de l'arme et des bras en marchant (corrigé)
 - Cause : caméra et arme balançaient sur deux rythmes indépendants (bob_freq 1,1 vs 1,6 fixe) + rebond vertical de l'arme en |cos| (pointe à chaque pas) → vibration ; balancement/pose de course coupés à chaque clignotement de is_on_floor() sur terrain bosselé.
 - Correctif (player.gd `_process`) : un seul cycle de marche (fx_bob_t / fx_bob_k) partagé caméra + arme, courbes sinus lisses, arme à contretemps léger ; « au sol » filtré (`since_floor < 0.15`). Réglages inchangés : feel.cam_bob, feel.bob_freq, feel.weapon_bob.
+
+## Équilibrage reçu du joueur (classeur modifié à la main) — intégré
+- Ses retouches sont reportées dans `tools/make_adventure_xlsx.py` (source de vérité) : recettes CHARGEUR/MANIABILITÉ/PUISSANCE 2-4, fusil 22, onde 120 dégâts / 5 s, CHANCE +3 %/palier, coûts de paliers (terre/air 50/100, eau 20/50), chances de butin (`LOOT_CHANCE`), donjons sanglier/champignon, PV au réveil 10, places animaux 30, tableau de l'enclos.
+- **Formules dans le classeur** : courbes d'XP (personnage : N−1 + 5 × N², 101 niveaux ; métiers : `jobs.xp_mult` 3 × N² ; animaux : `pets.xp_mult` 2 × N²). `xlsx_to_adventure.py` lit les résultats ; fichier sans résultats (généré par openpyxl) → recalcul automatique par LibreOffice (`soffice --headless`, ~8 s).
+- Dégâts : munition ajoutée AVANT les % (FORCE) sur toutes les armes (`gun_damage`, `shock_damage`) ; dommages fixes après. Onde : bonus de munition × `weapon.shock.ammo_mult` (5).
+- Critique : `crit_mult = stats.crit_mult × (1 + PRÉCISION + DÉGÂTS CRITIQUES équipement)`.
+- Donjon : salle vidée avec monstres à venir → délai ÷ `dungeon.empty_speed` (3), pas en salle du maître.
+- Récolte : XP par ressource (colonne du tableau `job_harvest`, = niveau par défaut) ; ressource rare « ascendante » par ressource (`*_asc`, 5 % × (1 + bonus métier) × CHANCE), XP × `jobs.harvest.rare_xp_mult` (10). Icônes : `tools/make_ascendant_icons.py`.
+- Caresses : tableau `pet_harvest` (onglet Créatures pacifiques : ressource 1 / 2 + chances), `Jobs.pet_reward()` commun (chat mousse, faon, lapin, hibou) ; XP par caresse dans `job_pet`.
+- Enclos : bonus de production propre à l'espèce (colonne H, `AD.PETS[sp].pen_bonus`) × (niveau − niveau d'obtention) ; la rare est × (1 + ce bonus). `jobs.pet.pen_bonus` supprimé.

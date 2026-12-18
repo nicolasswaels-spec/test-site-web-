@@ -702,7 +702,7 @@ func refresh() -> void:
 	var hp := float(AD.V["player.max_hp"]) + Prog.level_hp() + Equip.stat("hp") + Pets.hp_bonus() + _tiers("fire") * float(Prog.stat_def("fire")["value"])
 	var dmg := 1.0 + _tiers("earth") * float(Prog.stat_def("earth")["value"])
 	var crit := Prog.crit_chance()
-	var cmult := float(AD.V["stats.crit_mult"]) + _tiers("air") * float(Prog.stat_def("air")["value"]) + Equip.stat("crit_dmg") / 100.0
+	var cmult := float(AD.V["stats.crit_mult"]) * (1.0 + _tiers("air") * float(Prog.stat_def("air")["value"]) + Equip.stat("crit_dmg") / 100.0)
 	var loot := 1.0 + Equip.stat("loot") / 100.0 + _tiers("water") * float(Prog.stat_def("water")["value"])
 	summary.text = "PV maximum : %d    ·    Dégâts : ×%.2f\nCoup critique : %s %% (dégâts %d %%)    ·    Butin : ×%.2f" % [
 		int(hp), dmg, _n(crit * 100.0, 1), int(round(cmult * 100.0)), loot]
@@ -990,7 +990,7 @@ func _fill_totals() -> void:
 		var force := _tiers("earth") * float(Prog.stat_def("earth")["value"])
 		var fd := _eq_split("flat_dmg")
 		var ammo: float = p.ammo_bonus() if p.has_method("ammo_bonus") else 0.0
-		var per_shot: float = (dbase + dpow) * (1.0 + force) + ammo + fd[0] + fd[1]
+		var per_shot: float = (dbase + dpow + ammo) * (1.0 + force) + fd[0] + fd[1]   # munition × FORCE
 		_tot_line("DÉGÂTS PAR BALLE", stat_color("flat_dmg"), _n(per_shot, 1),
 			[["fusil" if rf else "pistolet", _n(dbase)], ["PUISSANCE", "+" + _n(dpow)], ["FORCE", "+%s %%" % _n(force * 100.0)], ["munition", "+" + _n(ammo)],
 				["dommages fixes (objets)", "+" + _n(fd[0])], ["dommages fixes (panoplies)", "+" + _n(fd[1])]])
@@ -1000,8 +1000,8 @@ func _fill_totals() -> void:
 			[["base", "%s %%" % _n(float(AD.V["stats.crit_base"]) * 100.0, 1)], ["objets", "+%s %%" % _n(cr[0], 1)], ["panoplies", "+%s %%" % _n(cr[1], 1)]])
 		var cd := _eq_split("crit_dmg")
 		var air_cd := _tiers("air") * float(Prog.stat_def("air")["value"]) * 100.0
-		_tot_line("DÉGÂTS CRITIQUES", Color(1.0, 0.6, 0.35), "%s %%" % _n(float(AD.V["stats.crit_mult"]) * 100.0 + air_cd + cd[0] + cd[1], 1),
-			[["base", "%s %%" % _n(float(AD.V["stats.crit_mult"]) * 100.0)], ["PRÉCISION", "+%s %%" % _n(air_cd, 1)], ["objets", "+%s %%" % _n(cd[0], 1)], ["panoplies", "+%s %%" % _n(cd[1], 1)]])
+		_tot_line("DÉGÂTS CRITIQUES", Color(1.0, 0.6, 0.35), "%s %%" % _n(float(AD.V["stats.crit_mult"]) * (100.0 + air_cd + cd[0] + cd[1]), 1),
+			[["base (× la somme)", "%s %%" % _n(float(AD.V["stats.crit_mult"]) * 100.0)], ["somme", "100 %"], ["PRÉCISION", "+%s %%" % _n(air_cd, 1)], ["objets", "+%s %%" % _n(cd[0], 1)], ["panoplies", "+%s %%" % _n(cd[1], 1)]])
 		var ps := _eq_split("poison")
 		_tot_line("EMPOISONNEMENT", stat_color("poison"), "%s %%" % _n(ps[0] + ps[1], 1), [["objets", "+%s %%" % _n(ps[0], 1)], ["panoplies", "+%s %%" % _n(ps[1], 1)]])
 	# --- défense
@@ -1042,8 +1042,9 @@ func _shock_totals() -> void:
 	var dpow := Prog.upgrade_value("s_power")
 	var force := _tiers("earth") * float(Prog.stat_def("earth")["value"])
 	var fd := _eq_split("flat_dmg")
-	_tot_line("DÉGÂTS PAR MONSTRE", stat_color("flat_dmg"), _n((dbase + dpow) * (1.0 + force) + fd[0] + fd[1], 1),
-		[["onde", _n(dbase)], ["PUISSANCE", "+" + _n(dpow)], ["FORCE", "+%s %%" % _n(force * 100.0)],
+	var ammo: float = p.shock_ammo_bonus() if p.has_method("shock_ammo_bonus") else 0.0
+	_tot_line("DÉGÂTS PAR MONSTRE", stat_color("flat_dmg"), _n((dbase + dpow + ammo) * (1.0 + force) + fd[0] + fd[1], 1),
+		[["onde", _n(dbase)], ["PUISSANCE", "+" + _n(dpow)], ["munition", "+" + _n(ammo)], ["FORCE", "+%s %%" % _n(force * 100.0)],
 			["dommages fixes (objets)", "+" + _n(fd[0])], ["dommages fixes (panoplies)", "+" + _n(fd[1])]])
 	var cr := _eq_split("crit")
 	var cb := float(AD.V["weapon.shock.crit"])
@@ -1051,8 +1052,8 @@ func _shock_totals() -> void:
 		[["onde de choc", "%s %%" % _n(cb * 100.0, 1)], ["objets", "+%s %%" % _n(cr[0], 1)], ["panoplies", "+%s %%" % _n(cr[1], 1)]])
 	var cd := _eq_split("crit_dmg")
 	var air_cd := _tiers("air") * float(Prog.stat_def("air")["value"]) * 100.0
-	_tot_line("DÉGÂTS CRITIQUES", Color(1.0, 0.6, 0.35), "%s %%" % _n(float(AD.V["stats.crit_mult"]) * 100.0 + air_cd + cd[0] + cd[1], 1),
-		[["base", "%s %%" % _n(float(AD.V["stats.crit_mult"]) * 100.0)], ["PRÉCISION", "+%s %%" % _n(air_cd, 1)], ["objets", "+%s %%" % _n(cd[0], 1)], ["panoplies", "+%s %%" % _n(cd[1], 1)]])
+	_tot_line("DÉGÂTS CRITIQUES", Color(1.0, 0.6, 0.35), "%s %%" % _n(float(AD.V["stats.crit_mult"]) * (100.0 + air_cd + cd[0] + cd[1]), 1),
+		[["base (× la somme)", "%s %%" % _n(float(AD.V["stats.crit_mult"]) * 100.0)], ["somme", "100 %"], ["PRÉCISION", "+%s %%" % _n(air_cd, 1)], ["objets", "+%s %%" % _n(cd[0], 1)], ["panoplies", "+%s %%" % _n(cd[1], 1)]])
 	var ps := _eq_split("poison")
 	_tot_line("EMPOISONNEMENT", stat_color("poison"), "%s %%" % _n(ps[0] + ps[1], 1), [["objets", "+%s %%" % _n(ps[0], 1)], ["panoplies", "+%s %%" % _n(ps[1], 1)]])
 

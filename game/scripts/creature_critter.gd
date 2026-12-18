@@ -1,8 +1,8 @@
 extends Node3D
 ## Petits animaux gentils du monde ouvert, sur le modèle du chat mousse (creature_moss.gd) :
 ## lapin-luciole (« bunny », bondit) et hibou-boule (« owl », se dandine). Réglages : classeur, onglet
-## « Créatures pacifiques » (clés <espèce>.*). Caresse (main.gd, groupe creature_pet) : <espèce>.pet_qty de la
-## ressource commune de l'enclos (AD.PETS[espèce].item) + chance <espèce>.pet_rare de la rare ; une fois par animal.
+## « Créatures pacifiques » (clés <espèce>.*). Caresse (main.gd, groupe creature_pet) : ressources 1 et 2 du
+## tableau « Caresse : ressources obtenues » (Jobs.pet_reward) ; une fois par animal.
 ## Tué par le joueur : son butin (AD.LOOT[espèce]) et une perte de réputation comme un chat mousse.
 ## Capturable au filet (nets.gd). Créé par world_stream.gd (props {"species": ...}).
 
@@ -146,20 +146,7 @@ func pet(by: Node3D) -> void:
 	Sfx.play("equip", -4.0, 1.6)
 	if by.has_method("add_resource"):
 		# métier AMI DES ANIMAUX (tranche de l'espèce), puis expérience
-		var Jobs = load("res://scripts/jobs.gd")
-		var pb: float = Jobs.pet_bonus(species)
-		var item: String = AD.PETS[species]["item"]
-		var k: int = Prog.roll_drops(Prog.drop_rate(1.0))
-		var n: int = by.add_resource(item, Jobs.scale_qty(float(_v("pet_qty")) * k, pb))
-		if n > 0 and by.get("hud"):
-			by.hud.loot_toast(item, n, "CARESSE")
-		var kr: int = Prog.roll_drops(Prog.drop_rate(float(_v("pet_rare")) * (1.0 + pb)))
-		if kr > 0:
-			var rare: String = AD.PETS[species]["rare"]
-			var nr: int = by.add_resource(rare, kr)
-			if nr > 0 and by.get("hud"):
-				by.hud.loot_toast(rare, nr, "CARESSE")
-		Jobs.on_pet(by.get("hud"))
+		load("res://scripts/jobs.gd").pet_reward(species, by)   # onglet Créatures pacifiques (ressources 1 et 2)
 
 
 ## Filet raté : il s'enfuit en bondissant.

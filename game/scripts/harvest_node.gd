@@ -187,13 +187,19 @@ func harvest(by: Node3D) -> void:
 	# taux du classeur + bonus du métier de RÉCOLTE, × CHANCE
 	var n := Prog.roll_drops(Prog.drop_rate(float(h.get("drop", 1.0)) + Jobs.harvest_bonus(res)))
 	var got: int = by.add_resource(res, n) if n > 0 and by.has_method("add_resource") else 0
+	# ressource rare (« ascendante ») : chance de base × (1 + bonus du métier) × CHANCE
+	var rare_id := Jobs.harvest_rare(res)
+	var kr := Jobs.roll_harvest_rare(res) if by.has_method("add_resource") else 0
+	var got_r: int = by.add_resource(rare_id, kr) if kr > 0 else 0
 	var main = _main()
 	if main:
 		main.harvested[key] = Time.get_unix_time_from_system() + float(h.get("regrow", 600.0))
 	_set_ready(false)
 	if by.has_method("add_resource"):
-		Jobs.on_harvest(by.get("hud"))
+		Jobs.on_harvest(res, got_r, by.get("hud"))
 	if by.get("hud") and by.hud:
+		if got_r > 0:
+			by.hud.loot_toast(rare_id, got_r, "RÉCOLTE · RARE")
 		if got > 0:
 			by.hud.loot_toast(res, got, "RÉCOLTE")
 			load("res://scripts/equipment.gd").on_event("harvest", by.hud)   # panoplie du Faon lunaire

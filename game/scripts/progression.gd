@@ -356,10 +356,10 @@ static func crit_chance() -> float:
 	return float(AD.V["stats.crit_base"]) + load("res://scripts/equipment.gd").stat("crit") / 100.0
 
 
-## Multiplicateur d'un coup critique : base (stats.crit_mult) + PRÉCISION (air, +2 % par palier)
-## + équipements (DÉGÂTS CRITIQUES, en %).
+## Multiplicateur d'un coup critique : base (stats.crit_mult, 150 %) × (100 % + PRÉCISION (air) + équipements
+## (DÉGÂTS CRITIQUES, en %)). Ex. 100 % de PRÉCISION et 100 % d'objets : 150 % × 300 % = × 4,5.
 static func crit_mult() -> float:
-	return float(AD.V["stats.crit_mult"]) + stat_bonus("air") + load("res://scripts/equipment.gd").stat("crit_dmg") / 100.0
+	return float(AD.V["stats.crit_mult"]) * (1.0 + stat_bonus("air") + load("res://scripts/equipment.gd").stat("crit_dmg") / 100.0)
 
 
 static func damage_mult() -> float:

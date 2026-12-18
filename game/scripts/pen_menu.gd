@@ -116,7 +116,7 @@ func handle(_ev: InputEvent) -> bool:
 
 
 func refresh() -> void:
-	info.text = "Les animaux placés ici produisent leurs ressources pendant que tu joues (AMI DES ANIMAUX niveau %d : chaque niveau au-delà de celui requis par l'espèce ajoute +%d %% de production)." % [Jobs.level("pet"), int(round(float(AD.V["jobs.pet.pen_bonus"]) * 100))]
+	info.text = "Les animaux placés ici produisent leurs ressources pendant que tu joues (AMI DES ANIMAUX niveau %d : chaque niveau au-delà de celui requis par l'espèce ajoute son bonus de production, propre à chaque espèce)." % Jobs.level("pet")
 	for i in place_btns.size():
 		var b := place_btns[i]
 		if i < Settings.pen.size():
