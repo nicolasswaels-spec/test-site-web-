@@ -534,6 +534,8 @@ func _reset_adventure() -> void:
 	Settings.map_filters = {}
 	Settings.dungeon_run = {}
 	Settings.dungeon_runs = {}
+	Settings.overpop = {}
+	Settings.lair_respawn = 0.0
 	Settings.quick_slot = ""
 	Settings.jobs = {}
 	Settings.pets = []

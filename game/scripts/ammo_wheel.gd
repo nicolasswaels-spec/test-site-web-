@@ -124,7 +124,7 @@ func _draw() -> void:
 		var b := float(d["bonus"])
 		_text(font, c + Vector2(0, 20), ("+%d dégâts" % int(b)) if b > 0 else "dégâts normaux", 16, Color(0.75, 0.95, 0.85, k))
 		if float(d.get("vs_mult", 1.0)) > 1.0:
-			_text(font, c + Vector2(0, 42), "×%s contre les %s" % [String.num(float(d["vs_mult"]), 1).replace(".", ","), _vs_name(String(d["vs"]))], 15, Color(0.75, 0.85, 1.0, k))
+			_text(font, c + Vector2(0, 42), "+%s contre les %s" % [String.num(b * float(d["vs_mult"]), 1).replace(".", ",").trim_suffix(",0"), _vs_name(String(d["vs"]))], 15, Color(0.75, 0.85, 1.0, k))
 	_text(font, c + Vector2(0, RADIUS * 1.12 + 10), "Relâche pour choisir", 16, Color(1, 1, 1, 0.6 * k))
 
 

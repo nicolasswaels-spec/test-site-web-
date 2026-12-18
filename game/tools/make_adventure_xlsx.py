@@ -403,11 +403,11 @@ for i, (a, f, u, n) in enumerate([
 r += 5
 r = section(ws, r, "Munitions (roue de sélection : maintenir R / X)")
 table_mark(ws, r, "ammo")
-header(ws, r, ["Munition", "Dégâts en plus", "Objet consommé", "Description", "Identifiant", "Débloquée par (amélioration)", "Cible favorite", "× dégâts contre elle"])
+header(ws, r, ["Munition", "Dégâts en plus", "Objet consommé", "Description", "Identifiant", "Débloquée par (amélioration)", "Cible favorite", "× bonus de la balle contre elle"])
 for i, (nm, bonus, item, desc, ident, unl, vs, vsm) in enumerate([
         ("BALLES ORDINAIRES", 0, "", "Infinies.", "base", "", "", None),
         ("BALLES EN BOIS", 10, "BALLES EN BOIS", "Plus de dégâts. Le chargeur se remplit avec ce qu'il reste ; à court, retour aux balles ordinaires.", "wood", "", "", None),
-        ("BALLES EN ARGENT", 15, "BALLES EN ARGENT", "Argent poli gravé de runes lunaires : un peu plus de dégâts que le bois, et ×2,5 contre les loups (loups-garous, Grand méchant loup). Recette : quête « Sauver les villageois ».", "silver", "", "wolf", 2.5)]):
+        ("BALLES EN ARGENT", 15, "BALLES EN ARGENT", "Argent poli gravé de runes lunaires : un peu plus de dégâts que le bois, et bonus ×2,5 contre les loups (+37,5 au lieu de +15 ; loups-garous, Grand méchant loup). Recette : quête « Sauver les villageois ».", "silver", "", "wolf", 2.5)]):
     put(ws, r + 1 + i, 1, nm, BLUE)
     put(ws, r + 1 + i, 2, bonus, BLUE, align=Alignment(horizontal="center"))
     put(ws, r + 1 + i, 3, item, BLUE)
@@ -916,13 +916,19 @@ r += 2
 for (mid, mname, solo, prm, lvf) in [
         ("wolf", "LOUP-GAROU", "toujours seul",
          [("Rayon d'alerte", 22, "m", "", "aggro_r"), ("Abandon de la poursuite", 70, "m", "", "leash_r"),
-          ("Vitesse au pas", 2.0, "m/s", "", "walk"), ("Vitesse de course", 8.5, "m/s", "Un peu moins que notre sprint (10 m/s).", "run"),
-          ("Griffes : dégâts", 6, "PV", "Corps à corps seulement.", "claw_dmg"), ("Griffes : portée", 2.3, "m", "× taille / 2 m.", "claw_range"),
+          ("Vitesse au pas", 1.6, "m/s", "", "walk"), ("Vitesse de course", 4.8, "m/s", "Lent : moins que notre marche (6,5 m/s). Il se rattrape avec de courts sprints.", "run"),
+          ("Sprint : vitesse", 10.5, "m/s", "De temps en temps il fonce vers toi... mais il a peu d'endurance.", "sprint_speed"),
+          ("Sprint : durée", 1.4, "s", "Endurance : durée d'un sprint.", "sprint_time"),
+          ("Sprint : recharge", 7, "s", "Temps pour reprendre son souffle (+ 0 à 3 s au hasard).", "sprint_cd"),
+          ("Sprint : distance min", 6, "m", "Il ne sprinte que s'il est au moins à cette distance.", "sprint_min"),
+          ("Griffes : dégâts", 12, "PV", "Corps à corps seulement. Gros dégâts, mais le coup de patte se voit venir.", "claw_dmg"),
+          ("Griffes : préparation du coup de patte", 0.8, "s", "Il se dresse et arme sa patte (grognement) avant de frapper : recule ou écarte-toi pour l'esquiver.", "claw_windup"),
+          ("Griffes : portée", 2.3, "m", "× taille / 2 m.", "claw_range"),
           ("Ruée : dégâts", 10, "PV", "Il s'accroupit (on le voit venir) puis bondit vers l'avant.", "rush_dmg"),
           ("Ruée : préparation (accroupi)", 0.7, "s", "", "rush_windup"), ("Ruée : vitesse", 22, "m/s", "", "rush_speed"),
           ("Ruée : longueur", 11, "m", "", "rush_dist"), ("Ruée : distance min", 4, "m", "Il ne lance la ruée qu'entre ces deux distances.", "rush_min"),
           ("Ruée : distance max", 13, "m", "", "rush_max"), ("Ruée : recharge", 6, "s", "+ 0 à 3 s au hasard.", "rush_cd")],
-         lambda l: [l, int(80 + 30 * (l - 1) + (l - 1) ** 2), round(1 + 0.12 * (l - 1), 2), 1.0, round(2.0 + 0.02 * (l - 1), 2), 3 + l]),
+         lambda l: [l, int(160 + 60 * (l - 1) + 2 * (l - 1) ** 2), round(1 + 0.12 * (l - 1), 2), 1.0, round(2.0 + 0.02 * (l - 1), 2), 3 + l]),
         ("boar", "SANGLIER-RACINE", "seul ou à deux",
          [("Rayon d'alerte", 18, "m", "", "aggro_r"), ("Abandon de la poursuite", 60, "m", "", "leash_r"),
           ("Vitesse au pas", 1.2, "m/s", "", "walk"), ("Vitesse de course", 6.8, "m/s", "En combat. À peine plus que notre marche (6,5 m/s) : on le distance en sprintant.", "run"),
@@ -1403,9 +1409,10 @@ r = params(ws, r, dg_params("dg_imp.", "LA FOURNAISE DES DIABLOTINS", 1640, -420
 r += 1
 r = section(ws, r, "L'ANTRE DU GRAND MÉCHANT LOUP (lue par le jeu) : quête « Sauver les villageois », pas de clé")
 r = params(ws, r, [p_ for p_ in dg_params("dg_wolf.", "L'ANTRE DU GRAND MÉCHANT LOUP", -1093, 1118, 0, 0, 1, 1, 0, 0, 1, 1,
-                                          "GRAND MÉCHANT LOUP", 25, 1.6, 6, 8, 15, 15, 22, 3, "Loups")
+                                          "GRAND MÉCHANT LOUP", 25, 1.6, 3, 8, 15, 15, 22, 3, "Loups")
                    if p_[4].split(".")[1] not in ("per_room", "lv_first", "lv_last", "first_spawn", "spawn_delay", "group_min", "group_max", "key_cost")] + [
     ("Clés consommées à l'entrée", 0, "", "Antre : une seule salle fermée, accès par la quête.", "dg_wolf.key_cost"),
+    ("Retour du Grand méchant loup", 600, "s", "Temps de jeu après sa mort (quête finie) avant qu'il revienne dans l'antre. Minuteur affiché au-dessus de la porte.", "dg_wolf.respawn"),
     ("1re rencontre : tirs avant la rage", 6, "tirs", "Les balles ne lui font rien ; après ce nombre de tirs (ou le délai ci-dessous), il enrage.", "wq.immune_hits"),
     ("1re rencontre : rage au plus tard après", 25, "s", "", "wq.enrage_time"),
     ("1re rencontre : élan de la rage", 1.6, "s", "Il grandit, hurle, puis bondit : cette mort ne coûte pas de réputation.", "wq.enrage_windup"),
@@ -1592,16 +1599,29 @@ r += 9
 r = section(ws, r, "Qui apparaît où (lu par le jeu) : niveau = min + (max − min) × avancement vers le sommet, ± 1")
 table_mark(ws, r, "zone_spawns")
 header(ws, r, ["Zone", "Monstre", "Groupes par zone de 128 m (180 % = 1 sûr + 80 % d'un 2e)", "Groupe : min", "Groupe : max", "Niveau min", "Niveau max"])
-ZSP = [("mushroom_zone", "champignard", 1.8, 3, 5, 1, 20), ("twisted_wood", "champignard", 0.5, 3, 5, 15, 40),
-       ("twisted_wood", "wolf", 0.45, 1, 1, 15, 40), ("twisted_wood", "boar", 0.45, 1, 2, 15, 40),
-       ("wolf_den", "wolf", 0.7, 1, 1, 12, 30), ("boar_wallow", "boar", 0.75, 1, 2, 8, 20),
-       ("edge_north", "sylvan", 0.8, 1, 1, 30, 45), ("edge_east", "imp", 0.8, 1, 2, 32, 47), ("edge_south", "wraith", 0.8, 1, 2, 35, 50),
-       ("edge_se", "sylvan", 0.45, 1, 1, 45, 60), ("edge_se", "imp", 0.45, 1, 2, 45, 60), ("edge_se", "wraith", 0.45, 1, 2, 45, 60)]
+ZSP = [("mushroom_zone", "champignard", 1.8, 3, 5, 1, 20), ("twisted_wood", "champignard", 0.7, 3, 5, 15, 40),
+       ("twisted_wood", "wolf", 0.7, 1, 1, 15, 40), ("twisted_wood", "boar", 0.7, 1, 2, 15, 40),
+       ("wolf_den", "wolf", 2.0, 1, 1, 12, 30), ("boar_wallow", "boar", 1.5, 1, 2, 8, 20),
+       ("edge_north", "sylvan", 1.2, 1, 1, 30, 45), ("edge_east", "imp", 1.2, 1, 2, 32, 47), ("edge_south", "wraith", 1.2, 1, 2, 35, 50),
+       ("edge_se", "sylvan", 0.6, 1, 1, 45, 60), ("edge_se", "imp", 0.6, 1, 2, 45, 60), ("edge_se", "wraith", 0.6, 1, 2, 45, 60)]
 for j_, row_v in enumerate(ZSP):
     for c_, v in enumerate(row_v):
         put(ws, r + 1 + j_, c_ + 1, v, GREY if c_ < 2 else BLUE, "0%" if c_ == 2 else None, align=Alignment(horizontal="center") if c_ >= 2 else None)
 r += len(ZSP) + 2
 ws.cell(row=r, column=1, value="Monstres : champignard, wolf (loup-garou), boar (sanglier-racine), sylvan (arbre ancien), imp (diablotin), wraith (spectre des brumes). Les Ronceux restent partout (moins nombreux dans les zones : onglet Monstres).").font = NOTE
+ws.cell(row=r + 1, column=1, value="Ces chances sont ensuite multipliées par la SURPOPULATION de la zone (section suivante) : × 0,5 à 0 %, × 3 à 100 %.").font = NOTE
+
+r += 3
+r = section(ws, r, "Surpopulation des zones nommées (lue par le jeu) : overpop.gd — pourcentage affiché sur la grande carte")
+r = params(ws, r, [
+    ("Surpopulation au début", 30, "sur 100", "Pourcentage de chaque zone (celles du tableau « Qui apparaît où ») au début d'une aventure.", "overpop.start"),
+    ("Hausse avec le temps de jeu", 1.5, "points / min", "Chaque minute de jeu (hors donjon), toutes les zones montent d'autant : 0 → 100 % en ~67 min.", "overpop.rise_min"),
+    ("Baisse par monstre vaincu", 2, "points", "Un monstre de la zone vaincu dans sa zone fait baisser SA zone d'autant (50 monstres : 100 → 0 %). Pas les boss ni les monstres de donjon.", "overpop.kill_drop"),
+    ("Monstres à 0 %", 0.5, "×", "Multiplie le nombre de groupes du tableau ci-dessus quand la zone est à 0 % (zone nettoyée).", "overpop.min_mult"),
+    ("Monstres à 100 %", 3.0, "×", "Multiplie le nombre de groupes à 100 % (zone envahie : il faut se frayer un chemin). Entre les deux : proportionnel.", "overpop.max_mult"),
+])
+ws.cell(row=r, column=1, value="Le nombre de monstres est tiré quand un morceau de forêt (128 m) se charge : l'effet se voit en arrivant dans la zone (ou après s'en être éloigné), pas instantanément autour de toi.").font = NOTE
+r += 1
 
 r += 3
 r = section(ws, r, "Ambiances visuelles des zones (lues par le jeu, monde ouvert) : zone_mood.gd")
@@ -1609,11 +1629,25 @@ r = params(ws, r, [
     ("Fondu : commence à (avant la bordure)", 120, "m", "L'ambiance commence à s'installer à cette distance AVANT d'entrer dans la zone.", "mood.fade_out"),
     ("Fondu : complet à (dans la zone)", 160, "m", "Ambiance complète à cette profondeur dans la zone (plus on s'enfonce, plus elle est marquée).", "mood.depth_in"),
     ("Combe des loups : force de la nuit", 1.0, "×", "0 = pas de nuit, 1 = nuit noire (ciel étoilé, lune, lumière bleutée).", "mood.wolf_den.night"),
+    ("Combe des loups : lumière dans l'ombre", 0.6, "×", "Lumière ambiante (faces tournées dos à la lune). Avant : 0,32 (trop sombre).", "mood.wolf_den.ambient"),
+    ("Combe des loups : exposition", 1.0, "×", "Luminosité générale de l'image dans la combe (avant : 0,88).", "mood.wolf_den.exposure"),
     ("Combe des loups : arbres en plus", 2.0, "×", "Forêt très dense de sapins sombres (pas d'érables) : + cette part d'essais d'arbres et de chance de pousser (0 = comme ailleurs ; 2 = ~3 fois plus d'arbres).", "mood.wolf_den.trees"),
     ("Bois tortueux : épaisseur de la brume", 3.5, "×", "× la densité du brouillard normal (brume verdâtre).", "mood.twisted_wood.fog"),
     ("Bois tortueux : arbres morts par morceau de 128 m", 6, "arbres", "Arbres morts tordus et sombres (ailleurs : un de temps en temps).", "mood.twisted_wood.dead"),
     ("Zone aux champignons : arbres retirés", 0.92, "%", "Part des arbres qui disparaissent au cœur de la zone (moins sur les bords).", "mood.mushroom_zone.replace"),
     ("Zone aux champignons : champignons géants", 0.35, "%", "Part des arbres retirés remplacés par un champignon géant lumineux (3 à 11 m). Le reste : clairière.", "mood.mushroom_zone.giant_share"),
+])
+r += 1
+r = section(ws, r, "Lumière : éblouissement face au soleil (lue par le jeu au lancement de la partie)")
+r = params(ws, r, [
+    ("Halo autour du soleil", 0.55, "×", "Lueur du ciel autour du soleil (avant : 1). Moins = moins aveuglant.", "light.sun_halo"),
+    ("Disque du soleil", 0.45, "×", "Éclat du disque lui-même (avant : 1).", "light.sun_disc"),
+    ("Bloom : intensité", 0.6, "", "Halo lumineux autour des zones très claires (avant : 0,9).", "light.glow"),
+    ("Bloom : diffusion", 0.04, "", "Voile clair sur toute l'image (avant : 0,12).", "light.bloom"),
+    ("Bloom : seuil", 1.1, "", "Luminosité à partir de laquelle ça « bave » (plus haut = moins de bloom ; avant : 0,9).", "light.glow_threshold"),
+    ("Brouillard éclairé face au soleil", 0.15, "", "Voile orangé quand on regarde le soleil (avant : 0,35).", "light.fog_scatter"),
+    ("Rayons de lumière : concentration", 0.45, "", "Brouillard volumétrique (graphismes élevés) : plus haut = rayons plus éblouissants face au soleil (avant : 0,7).", "light.vol_aniso"),
+    ("Rayons de lumière : force du soleil", 1.5, "×", "Avant : 2,5.", "light.sun_vol"),
 ])
 
 # ================================================================== Coffres

@@ -15,8 +15,8 @@ const IDS := ["wolf_den", "twisted_wood", "mushroom_zone"]
 
 ## Réglages visés à ambiance complète (null : inchangé).
 const MOODS := {
-	"wolf_den": {"fog": Color(0.05, 0.07, 0.17), "amb": Color(0.18, 0.23, 0.48), "amb_e": 0.32, "dens": 1.3,
-		"sun": 0.4, "sun_col": Color(0.6, 0.72, 1.0), "exposure": 0.88, "sky_aff": 0.5,
+	"wolf_den": {"fog": Color(0.05, 0.07, 0.17), "amb": Color(0.22, 0.28, 0.55), "amb_e": 0.6, "dens": 1.3,
+		"sun": 0.4, "sun_col": Color(0.6, 0.72, 1.0), "exposure": 1.0, "sky_aff": 0.5,
 		"sky_top": Color(0.005, 0.008, 0.03), "sky_mid": Color(0.02, 0.03, 0.08), "sky_hor": Color(0.07, 0.1, 0.22), "sky_glow": Color(0.45, 0.55, 0.85),
 		"sat": 0.8},
 	"twisted_wood": {"fog": Color(0.2, 0.27, 0.13), "amb": Color(0.2, 0.26, 0.16), "amb_e": 0.28, "dens": -1.0,

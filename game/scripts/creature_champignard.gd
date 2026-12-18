@@ -278,6 +278,7 @@ func _die(by: Node3D = null) -> void:
 	slain.emit()
 	var lv: Dictionary = AD.CHAMPI_LEVELS[level - 1]
 	load("res://scripts/challenges.gd").on_kill("champignard", variant)   # défis
+	load("res://scripts/overpop.gd").on_kill(self, "champignard")   # surpopulation de sa zone
 	_give_loot(by)
 	if by and by.has_method("add_resource"):   # objectif des équipements portés (panoplie du Mycélium)
 		load("res://scripts/equipment.gd").on_event("kill_champi", by.get("hud"))

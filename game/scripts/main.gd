@@ -238,6 +238,8 @@ uniform vec3 mid_col : source_color = vec3(0.38, 0.26, 0.55);
 uniform vec3 hor_col : source_color = vec3(1.0, 0.60, 0.42);
 uniform vec3 glow_col : source_color = vec3(1.0, 0.72, 0.42);
 uniform float night = 0.0;   // Combe des loups (zone_mood.gd) : plus d'étoiles, lune
+uniform float sun_halo = 1.0;   // halo autour du soleil (classeur light.sun_halo : moins = moins aveuglant)
+uniform float sun_disc = 1.0;   // disque du soleil (classeur light.sun_disc)
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 void sky() {
 	vec3 d = EYEDIR;
@@ -248,7 +250,7 @@ void sky() {
 		c = mix(hor_col * 0.7, vec3(0.06, 0.06, 0.16), smoothstep(0.0, -0.25, y));
 	}
 	float sd = max(dot(d, LIGHT0_DIRECTION), 0.0);
-	c += glow_col * (pow(sd, 6.0) * 0.5 + pow(sd, 60.0) * 0.8 + pow(sd, 900.0) * 6.0);
+	c += glow_col * ((pow(sd, 6.0) * 0.5 + pow(sd, 60.0) * 0.8) * sun_halo + pow(sd, 900.0) * 6.0 * sun_disc);
 	if (!AT_CUBEMAP_PASS) {
 		vec3 cell = floor(d * 260.0);
 		float h = hash(cell);
@@ -668,8 +670,8 @@ func _world_biome(z2: bool, delta: float) -> void:
 		amb = amb.lerp(md["amb"], w)
 		var dm: float = md["dens"] if float(md["dens"]) > 0.0 else ZoneMood.v("mood.twisted_wood.fog", 3.5)
 		dens = lerpf(dens, float(_biome_base["dens"]) * dm, w)
-		amb_e = lerpf(amb_e, md["amb_e"], w)
-		expo = lerpf(expo, md["exposure"], w)
+		amb_e = lerpf(amb_e, ZoneMood.v("mood.%s.ambient" % zid, md["amb_e"]), w)   # classeur : lumière dans l'ombre
+		expo = lerpf(expo, ZoneMood.v("mood.%s.exposure" % zid, md["exposure"]), w)
 		sat = lerpf(sat, md["sat"], w)
 		sun_e = lerpf(sun_e, md["sun"], w)
 		sun_c = sun_c.lerp(md["sun_col"], w)
@@ -884,6 +886,11 @@ func _start_world() -> void:
 
 # ------------------------------------------------------------------ décor
 
+## Réglage de lumière du classeur (light.*), avec sa valeur par défaut.
+func _lv(key: String, def: float) -> float:
+	return float(AD.V.get(key, def))
+
+
 func _build_environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -892,6 +899,9 @@ func _build_environment() -> void:
 	var sh := Shader.new()
 	sh.code = SKY_SHADER
 	sm.shader = sh
+	# éblouissement face au soleil réglable (classeur, onglet Zones, « Lumière ») : halo, disque, bloom
+	sm.set_shader_parameter("sun_halo", _lv("light.sun_halo", 0.55))
+	sm.set_shader_parameter("sun_disc", _lv("light.sun_disc", 0.45))
 	sky.sky_material = sm
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -901,16 +911,16 @@ func _build_environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.9
-	env.glow_bloom = 0.12
-	env.glow_hdr_threshold = 0.9
+	env.glow_intensity = _lv("light.glow", 0.6)
+	env.glow_bloom = _lv("light.bloom", 0.04)
+	env.glow_hdr_threshold = _lv("light.glow_threshold", 1.1)
 	env.ssao_enabled = false
 	env.ssao_intensity = 1.2
 	# Brouillard coloré : bleu-violet dans l'ombre, orangé face au soleil
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.17, 0.17, 0.38)
 	env.fog_light_energy = 1.0
-	env.fog_sun_scatter = 0.35
+	env.fog_sun_scatter = _lv("light.fog_scatter", 0.15)   # voile lumineux face au soleil
 	env.fog_density = 0.011
 	env.fog_aerial_perspective = 0.35
 	env.fog_sky_affect = 0.25
@@ -923,7 +933,7 @@ func _build_environment() -> void:
 		env.volumetric_fog_albedo = Color(0.85, 0.85, 1.0)
 		env.volumetric_fog_emission = Color(0.05, 0.04, 0.12)
 		env.volumetric_fog_emission_energy = 0.3
-		env.volumetric_fog_anisotropy = 0.7
+		env.volumetric_fog_anisotropy = _lv("light.vol_aniso", 0.45)   # rayons : moins concentrés face au soleil
 		env.volumetric_fog_length = 70.0
 		env.volumetric_fog_ambient_inject = 0.1
 		env.volumetric_fog_sky_affect = 0.0
@@ -940,7 +950,7 @@ func _build_environment() -> void:
 	sun.rotation_degrees = Vector3(-14, 150, 0)
 	sun.light_energy = 1.6
 	sun.light_color = Color(1.0, 0.68, 0.42)
-	sun.light_volumetric_fog_energy = 2.5
+	sun.light_volumetric_fog_energy = _lv("light.sun_vol", 1.5)
 	sun_light = sun
 	sun.shadow_enabled = true
 	sun.shadow_blur = 1.5
@@ -1645,6 +1655,12 @@ func _process(delta: float) -> void:
 	else:
 		hud.set_orb(orb.hp, orb.max_hp)
 	_update_biome(delta)
+	if world:
+		# temps de jeu : surpopulation des zones (hors donjon) et retour du Grand méchant loup
+		if not (dungeon_ctl and dungeon_ctl.get("active") == true):
+			load("res://scripts/overpop.gd").tick(delta)
+		if Settings.lair_respawn > 0.0:
+			Settings.lair_respawn = maxf(0.0, Settings.lair_respawn - delta)
 
 	# un joueur près de la sphère peut lancer la suite (E / X)
 	# E / X près de la sphère : ouvre le menu de la sphère (lancer la vague, création d'arme)

@@ -10,7 +10,9 @@ extends Node3D
 ## peu sa trajectoire (rush_turn) pendant sa 1re moitié ; SILLON DE RACINES : il se cabre (root_windup, bande
 ## orange au sol = la ligne visée), puis frappe le sol : une ligne de racines file vers la cible (root_speed,
 ## root_range) ; touché à moins de root_width de la ligne. On l'esquive en s'écartant sur le côté.
-## Il court un peu moins vite que notre sprint. Il chasse aussi les chats mousse (comme les autres monstres).
+## Loup : lent (moins que notre marche) mais SPRINT court de temps en temps (wolf.sprint_*, peu d'endurance) ;
+## coup de patte lent et visible (wolf.claw_windup : il se dresse et grogne), esquivable en reculant ou sur le côté.
+## Sanglier : il court un peu moins vite que notre sprint. Il chasse aussi les chats mousse (comme les autres monstres).
 ## Modèle Meshy sans squelette : animation faite en code (foulée, accroupi, élan).
 
 const Mats = preload("res://scripts/mats.gd")
@@ -69,10 +71,23 @@ var hunt_check := 0.0
 var variant := 0
 var second_rush := false
 var quake_cd := 5.0
+var sprint_left := 0.0     # loup : sprint en cours (peu d'endurance)
+var sprint_cd := 2.0
 
 
 func P(key: String) -> float:
 	return float(AD.V["%s.%s" % [kind, key]])
+
+
+## Réglage facultatif (absent pour certains monstres : sprint, préparation des griffes).
+func Pd(key: String, def: float) -> float:
+	return float(AD.V.get("%s.%s" % [kind, key], def))
+
+
+## Coup de griffes : préparation (patte armée, visible) puis frappe (CLAW_STRIKE s).
+const CLAW_STRIKE := 0.3
+func _claw_total() -> float:
+	return Pd("claw_windup", 0.3) + CLAW_STRIKE
 
 
 func _ready() -> void:
@@ -226,6 +241,7 @@ func _die(by: Node3D = null) -> void:
 	slain.emit()
 	var lv: Dictionary = AD.BEAST_LEVELS[kind][level - 1]
 	load("res://scripts/challenges.gd").on_kill(kind, variant)   # défis
+	load("res://scripts/overpop.gd").on_kill(self, kind)   # surpopulation de sa zone
 	_give_loot(by)
 	var rep := Prog.add_rep(int(lv["rep"]))
 	var xp := Prog.add_xp(Prog.kill_xp(kind, level))
@@ -325,6 +341,7 @@ func _process(delta: float) -> void:
 	rush_cd -= delta
 	root_cd -= delta
 	quake_cd -= delta
+	sprint_cd -= delta
 	var want := 0.0
 	var anim := "idle"
 	match state:
@@ -387,25 +404,43 @@ func _process(delta: float) -> void:
 				Sfx.play_3d("equip", global_position, 0.0, 0.35 if kind == "wolf" else 0.5)
 			elif fd < _reach():
 				state = "claw"
-				t = 0.6
+				t = _claw_total()
 				hit_done = false
+				sprint_left = 0.0
+				if Pd("claw_windup", 0.3) > 0.45:   # coup de patte lent : grognement d'avertissement
+					Sfx.play_3d("equip", global_position, 0.0, 0.3)
 			else:
 				want = P("run") * spd_k
 				anim = "run"
+				# sprint (loup) : courte pointe de vitesse quand il est loin, puis il reprend son souffle
+				var sp := Pd("sprint_speed", 0.0)
+				if sp > 0.0 and not hunting:
+					if sprint_left <= 0.0 and sprint_cd <= 0.0 and fd > Pd("sprint_min", 6.0):
+						sprint_left = Pd("sprint_time", 1.4)
+						sprint_cd = Pd("sprint_cd", 7.0) + Pd("sprint_time", 1.4) + rng.randf_range(0.0, 3.0)
+					if sprint_left > 0.0:
+						sprint_left -= delta
+						want = sp * spd_k
+						anim = "sprint"
 		"claw":
 			anim = "claw"
 			if _foe_ok():
-				_face(foe.global_position, delta, 8.0)
-				if kind == "boar" and t > 0.3 and foe.global_position.distance_to(global_position) > _reach() * 0.6:
+				var slow_claw := Pd("claw_windup", 0.3) > 0.45
+				# coup de patte lent : il pivote lentement pendant qu'il arme (s'écarter sur le côté marche aussi)
+				_face(foe.global_position, delta, 2.5 if slow_claw and t > CLAW_STRIKE else 8.0)
+				if kind == "boar" and t > CLAW_STRIKE and foe.global_position.distance_to(global_position) > _reach() * 0.6:
 					# coup de boutoir : il bondit en avant en frappant (reculer ne suffit plus)
 					var fw := Vector3(-sin(yaw), 0, -cos(yaw))
 					var lp := global_position + fw * (P("gore_lunge") / 0.3) * delta
 					if _ground(lp) > stream.WATER_Y + 0.2:
 						global_position.x = lp.x
 						global_position.z = lp.z
-				if not hit_done and t < 0.3:
+				if not hit_done and t < CLAW_STRIKE:
 					hit_done = true
-					if foe.global_position.distance_to(global_position) < _reach() + 0.4:
+					var to_f := foe.global_position - global_position
+					to_f.y = 0.0
+					var in_front := not slow_claw or to_f.length() < 0.8 or to_f.normalized().dot(Vector3(-sin(yaw), 0, -cos(yaw))) > 0.35
+					if in_front and to_f.length() < _reach() + 0.4:
 						_hurt(P("claw_dmg") * dmg_k)
 						Sfx.play_3d("hit", global_position, -4.0, 0.8)
 			if t <= 0.0:
@@ -511,15 +546,26 @@ func _animate(anim: String, delta: float) -> void:
 	var lift := 0.0
 	var f := 7.0 / sqrt(maxf(size, 0.5))
 	match anim:
-		"walk", "run":
-			var k := 1.0 if anim == "run" else 0.5
-			tilt.z = sin(anim_t * f * (1.6 if anim == "run" else 1.0)) * 0.07 * k
-			tilt.x = -0.15 * k
-			lift = absf(sin(anim_t * f * (1.6 if anim == "run" else 1.0))) * 0.06 * k
+		"walk", "run", "sprint":
+			var k := 1.0 if anim == "run" else (1.35 if anim == "sprint" else 0.5)
+			var fm := 1.6 if anim == "run" else (2.4 if anim == "sprint" else 1.0)
+			tilt.z = sin(anim_t * f * fm) * 0.07 * k
+			tilt.x = -0.15 * k - (0.15 if anim == "sprint" else 0.0)
+			lift = absf(sin(anim_t * f * fm)) * 0.06 * k
 		"claw":
-			var k2 := 1.0 - clampf(t / 0.6, 0.0, 1.0)
-			tilt.x = -0.45 * sin(k2 * PI)
-			tilt.y = 0.3 * sin(k2 * PI * 2.0)
+			var wu := Pd("claw_windup", 0.3)
+			if t > CLAW_STRIKE and wu > 0.45:
+				# patte armée : il se dresse, se tord et recule le buste (on le voit venir)
+				var kw := clampf(1.0 - (t - CLAW_STRIKE) / wu, 0.0, 1.0)
+				var e := sin(kw * PI * 0.5)
+				tilt.x = 0.4 * e
+				tilt.y = -0.45 * e
+				lift = 0.1 * e
+				tilt.z = sin(anim_t * 28.0) * 0.025 * e
+			else:
+				var k2 := 1.0 - clampf(t / (CLAW_STRIKE if wu > 0.45 else _claw_total()), 0.0, 1.0)
+				tilt.x = -0.45 * sin(k2 * PI) - (0.15 if wu > 0.45 else 0.0)
+				tilt.y = 0.3 * sin(k2 * PI * 2.0) + (0.35 * (1.0 - k2) if wu > 0.45 else 0.0)
 		"crouch":   # accroupi (loup) / tête baissée qui gratte le sol (sanglier) : on le voit venir
 			sq = Vector3(1.1, 0.72, 1.1) if kind == "wolf" else Vector3(1.05, 0.88, 1.05)
 			tilt.x = -0.35 if kind == "wolf" else -0.2

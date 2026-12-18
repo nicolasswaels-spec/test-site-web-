@@ -24,6 +24,7 @@ const HarvestScript = preload("res://scripts/harvest_node.gd")
 const ChestScript = preload("res://scripts/world_chest.gd")
 const Z2Script = preload("res://scripts/creature_z2.gd")
 const Volcanic = preload("res://scripts/volcanic.gd")
+const Overpop = preload("res://scripts/overpop.gd")   # surpopulation des zones nommées
 const ZoneMood = preload("res://scripts/zone_mood.gd")   # ambiances : forêt dense (loups), arbres morts, champignons géants
 
 ## ZONE 2 (volcanique) : région à part, loin à l'est de la forêt (on y va par la sphère, pas à pied).
@@ -661,7 +662,8 @@ func _spawn_zone_monsters(root: Node3D, k: Vector2i, r: RandomNumberGenerator) -
 	var center := Vector3((k.x + 0.5) * CHUNK, 0, (k.y + 0.5) * CHUNK)
 	for sp in AD.ZONE_SPAWNS:
 		# chance au-delà de 100 % : partie entière = groupes sûrs, reste = chance d'un groupe de plus (1,8 → 1 ou 2)
-		var ch := float(sp["chance"])
+		# surpopulation de la zone (overpop.gd) : × 0,5 à 0 %, × 3 à 100 % (classeur)
+		var ch := float(sp["chance"]) * Overpop.mult(String(sp["zone"]))
 		var groups := int(floor(ch)) + (1 if r.randf() < ch - floor(ch) else 0)
 		for g in groups:
 			_spawn_zone_group(root, center, sp, r)

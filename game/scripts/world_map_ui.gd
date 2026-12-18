@@ -319,6 +319,18 @@ class MapView extends Control:
 			var alpha := 0.8 if lit else (0.6 if mine else 0.42)
 			draw_set_transform(g, -PI * 0.5 if tall else 0.0, Vector2.ONE)
 			draw_texture_rect(t, Rect2(-Vector2(tw, th) * 0.5, Vector2(tw, th)), false, Color(1, 1, 1, alpha))
+			# surpopulation (overpop.gd) : jauge + pourcentage sous le titre
+			var OP = load("res://scripts/overpop.gd")
+			if OP.has_zone(zid):
+				var bw: float = clampf(tw * 0.7, 70.0, 150.0)
+				var by: float = th * 0.5 + 4.0
+				var k: float = float(OP.pct(zid)) / 100.0
+				var oc: Color = OP.color(zid)
+				draw_rect(Rect2(-bw * 0.5 - 1.0, by - 1.0, bw + 2.0, 7.0), Color(0.05, 0.03, 0.06, 0.75))
+				draw_rect(Rect2(-bw * 0.5, by, bw * k, 5.0), Color(oc.r, oc.g, oc.b, 0.95))
+				var fnt := ThemeDB.fallback_font
+				draw_string_outline(fnt, Vector2(-100.0, by + 21.0), "SURPOPULATION " + OP.label(zid).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 200.0, 13, 4, Color(0.05, 0.03, 0.06, 0.85))
+				draw_string(fnt, Vector2(-100.0, by + 21.0), "SURPOPULATION " + OP.label(zid).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 200.0, 13, Color(oc.r, oc.g, oc.b, 0.95))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	## Entrées des donjons : icône d'arche (l'antre du loup : crâne), halo aux couleurs du portail, nom.
 	func _draw_dungeons(center: Vector2, span: float, k: float) -> void:
@@ -533,6 +545,9 @@ func _refresh_zone_card() -> void:
 	t += "\n[color=#a0a0c0]Ton niveau : %d[/color]" % lv
 	if z == here:
 		t += "  [color=#7ff0ff]✦ tu es ici[/color]"
+	var OP = load("res://scripts/overpop.gd")
+	if OP.has_zone(z):
+		t += "\n[color=#ffd98a]Surpopulation :[/color] [color=#%s][b]%s[/b][/color]" % [OP.color(z).to_html(false), OP.label(z)]
 	t += "[/center]\n[color=#ffd98a]Monstres :[/color] " + ", ".join(inf["monsters"])
 	if not inf["dungeons"].is_empty():
 		t += "\n[color=#ffd98a]Donjon :[/color] " + ", ".join(inf["dungeons"])

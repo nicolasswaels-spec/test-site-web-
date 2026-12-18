@@ -51,6 +51,8 @@ var map_filters := {}       # grande carte : type d'icône -> faux si masqué (m
 var quest_guide := ""       # monde ouvert : quête en SUIVI + (chemin doré vers son objectif, guide.gd ; "" : aucune)
 var quest_track := {}       # suivi de quête (menu pause, onglet QUÊTES) : id -> vrai si affichée à l'écran ("main" : quête principale)
 var revive_on := true         # monde ouvert : potion de résurrection activée (inventaire)
+var overpop := {}              # monde ouvert : surpopulation des zones nommées (overpop.gd) : zone -> 0..100 %
+var lair_respawn := 0.0         # monde ouvert : secondes de jeu avant le retour du Grand méchant loup (0 : il est là)
 var quests_done := {}          # monde ouvert : quêtes terminées (nom -> true), ex. « PREMIER VOYAGE »
 
 

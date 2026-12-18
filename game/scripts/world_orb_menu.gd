@@ -905,7 +905,7 @@ func _upg_effect(u: Dictionary, b: String) -> String:
 				if String(a.get("upgrade", "")) == b:
 					var t := "Débloque la fabrication des %s (+%d dégâts" % [String(a["name"]), int(a["bonus"])]
 					if float(a.get("vs_mult", 1.0)) > 1.0:
-						t += ", ×%s contre les %s" % [String.num(float(a["vs_mult"]), 1).replace(".", ","), "loups-garous" if a["vs"] == "wolf" else String(a["vs"])]
+						t += ", +%s contre les %s" % [String.num(float(a["bonus"]) * float(a["vs_mult"]), 1).replace(".", ",").trim_suffix(",0"), "loups-garous" if a["vs"] == "wolf" else String(a["vs"])]
 					return t + ")"
 	return ""
 

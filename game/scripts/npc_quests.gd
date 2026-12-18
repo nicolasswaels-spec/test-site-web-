@@ -254,6 +254,8 @@ static func _set_step(id: String, s: int) -> void:
 ## Antre du loup (dungeon.gd) : 0 fermé, 1 = 1re rencontre, 2 = combat réel (balles en argent en poche).
 static func wolf_lair_phase(p) -> int:
 	var d := wolf_def()
+	if not d.is_empty() and state(d["id"]) in ["done", "claimed"]:
+		return 2 if Settings.lair_respawn <= 0.0 else 0   # quête finie : il revient (dg_wolf.respawn)
 	if d.is_empty() or state(d["id"]) != "active":
 		return 0
 	match wolf_step(d["id"]):
@@ -272,7 +274,7 @@ static func wolf_lair_block(p) -> String:
 	if st == "":
 		return "Une odeur de fauve s'échappe de la grotte... Quelqu'un, au hameau des collines, en sait sûrement plus."
 	if st != "active":
-		return "L'antre est vide : le Grand méchant loup n'est plus."
+		return "L'antre est vide... Le Grand méchant loup revient dans %s." % lair_time()
 	match wolf_step(d["id"]):
 		2:
 			return "Tes balles ne lui font rien. Retourne voir %s." % _cap(String(d["npc"]))
@@ -281,6 +283,12 @@ static func wolf_lair_block(p) -> String:
 		4:
 			return "Il te faut %d balles en argent (tu en as %d) : fabrique-les à la sphère (CRÉATION)." % [int(d["qty"]), Items.count(p, "silver_bullet") if p else 0]
 	return "Le loup t'attend..."
+
+
+## Temps avant le retour du loup (m:ss).
+static func lair_time() -> String:
+	var s := int(ceil(Settings.lair_respawn))
+	return "%d:%02d" % [s / 60, s % 60]
 
 
 ## 1re rencontre perdue (main._on_player_died, mort scénarisée) : revenir voir le PNJ.

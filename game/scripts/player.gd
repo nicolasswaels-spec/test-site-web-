@@ -1764,15 +1764,17 @@ func _add_ammo_stock(id: String, n: int) -> void:
 		load("res://scripts/items.gd").add(self, item, n)
 
 
-## Multiplicateur de la munition du chargeur contre une créature (balles en argent : ×1,5 contre les loups-garous).
-func ammo_vs(cr) -> float:
+## Munition du chargeur efficace contre une créature (balles en argent contre les loups) : son BONUS de dégâts
+## est multiplié par vs_mult (15 × 2,5 = 37,5 au lieu de 15), pas les dégâts finaux. Rend le supplément à ajouter
+## AVANT les pourcentages (FORCE comprise) ; mult = multiplicateur du bonus déjà compté (onde de choc : ammo_mult).
+func ammo_vs_extra(cr, mult := 1.0) -> float:
 	if not explore or cr == null:
-		return 1.0
+		return 0.0
 	var d := ammo_def(mag_type)
 	var vs := String(d.get("vs", ""))
 	if vs == "" or cr.get("kind") != vs:
-		return 1.0
-	return float(d.get("vs_mult", 1.0))
+		return 0.0
+	return float(d["bonus"]) * mult * (float(d.get("vs_mult", 1.0)) - 1.0) * Prog.damage_mult()
 
 
 ## Dégâts en plus de la munition du chargeur (balles en bois...).
@@ -1913,7 +1915,7 @@ func _shoot() -> void:
 			var dmg := gun_damage(weapon) + (Equip.stat("flat_dmg") if explore else 0.0)   # munition comprise ; + dommages fixes
 			var crit := explore and randf() < Prog.crit_chance()
 			var head := explore and _creature_head(c, r.position)
-			dmg *= ammo_vs(c.get_meta("creature"))
+			dmg += ammo_vs_extra(c.get_meta("creature"))   # balles en argent : bonus de balle × vs_mult
 			if crit:
 				dmg *= Prog.crit_mult()
 			if head:
@@ -2096,7 +2098,7 @@ func _shoot_shock_world() -> void:
 		if d.length() > 1.0 and d.normalized().dot(fwd) < cos_lim:
 			continue
 		var dmg := shock_damage() + Equip.stat("flat_dmg")   # munition comprise dans shock_damage
-		dmg *= ammo_vs(c)
+		dmg += ammo_vs_extra(c, float(AD.V["weapon.shock.ammo_mult"]))
 		var crit := randf() < shock_crit_chance()
 		if crit:
 			dmg *= Prog.crit_mult()

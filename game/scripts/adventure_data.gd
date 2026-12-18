@@ -246,9 +246,14 @@ const V := {
 	"wolf.name": "LOUP-GAROU",
 	"wolf.aggro_r": 22.0,
 	"wolf.leash_r": 70.0,
-	"wolf.walk": 2.0,
-	"wolf.run": 8.5,
-	"wolf.claw_dmg": 6.0,
+	"wolf.walk": 1.6,
+	"wolf.run": 4.8,
+	"wolf.sprint_speed": 10.5,
+	"wolf.sprint_time": 1.4,
+	"wolf.sprint_cd": 7.0,
+	"wolf.sprint_min": 6.0,
+	"wolf.claw_dmg": 12.0,
+	"wolf.claw_windup": 0.8,
 	"wolf.claw_range": 2.3,
 	"wolf.rush_dmg": 10.0,
 	"wolf.rush_windup": 0.7,
@@ -614,13 +619,14 @@ const V := {
 	"dg_wolf.boss_name": "GRAND MÉCHANT LOUP",
 	"dg_wolf.boss_level": 25.0,
 	"dg_wolf.boss_scale": 1.6,
-	"dg_wolf.boss_hp": 6.0,
+	"dg_wolf.boss_hp": 3.0,
 	"dg_wolf.add_first": 8.0,
 	"dg_wolf.add_every": 15.0,
 	"dg_wolf.add_lv": 15.0,
 	"dg_wolf.add_lv_max": 22.0,
 	"dg_wolf.adds_max": 3.0,
 	"dg_wolf.key_cost": 0.0,
+	"dg_wolf.respawn": 600.0,
 	"wq.immune_hits": 6.0,
 	"wq.enrage_time": 25.0,
 	"wq.enrage_windup": 1.6,
@@ -642,14 +648,29 @@ const V := {
 	"chal.xp_warn": 0.5,
 	"equip.pct_res_cap": 60.0,
 	"equip.poison_time": 3.0,
+	"overpop.start": 30.0,
+	"overpop.rise_min": 1.5,
+	"overpop.kill_drop": 2.0,
+	"overpop.min_mult": 0.5,
+	"overpop.max_mult": 3.0,
 	"mood.fade_out": 120.0,
 	"mood.depth_in": 160.0,
 	"mood.wolf_den.night": 1.0,
+	"mood.wolf_den.ambient": 0.6,
+	"mood.wolf_den.exposure": 1.0,
 	"mood.wolf_den.trees": 2.0,
 	"mood.twisted_wood.fog": 3.5,
 	"mood.twisted_wood.dead": 6.0,
 	"mood.mushroom_zone.replace": 0.92,
 	"mood.mushroom_zone.giant_share": 0.35,
+	"light.sun_halo": 0.55,
+	"light.sun_disc": 0.45,
+	"light.glow": 0.6,
+	"light.bloom": 0.04,
+	"light.glow_threshold": 1.1,
+	"light.fog_scatter": 0.15,
+	"light.vol_aniso": 0.45,
+	"light.sun_vol": 1.5,
 	"chest.chance": 0.05,
 	"chest.respawn": 3600.0,
 	"chest.reach": 2.6,
@@ -8462,7 +8483,7 @@ const ZONE_SPAWNS := [
 	{
 		"zone": "twisted_wood",
 		"monster": "champignard",
-		"chance": 0.5,
+		"chance": 0.7,
 		"min": 3,
 		"max": 5,
 		"lv_min": 15,
@@ -8471,7 +8492,7 @@ const ZONE_SPAWNS := [
 	{
 		"zone": "twisted_wood",
 		"monster": "wolf",
-		"chance": 0.45,
+		"chance": 0.7,
 		"min": 1,
 		"max": 1,
 		"lv_min": 15,
@@ -8480,7 +8501,7 @@ const ZONE_SPAWNS := [
 	{
 		"zone": "twisted_wood",
 		"monster": "boar",
-		"chance": 0.45,
+		"chance": 0.7,
 		"min": 1,
 		"max": 2,
 		"lv_min": 15,
@@ -8489,7 +8510,7 @@ const ZONE_SPAWNS := [
 	{
 		"zone": "wolf_den",
 		"monster": "wolf",
-		"chance": 0.7,
+		"chance": 2.0,
 		"min": 1,
 		"max": 1,
 		"lv_min": 12,
@@ -8498,7 +8519,7 @@ const ZONE_SPAWNS := [
 	{
 		"zone": "boar_wallow",
 		"monster": "boar",
-		"chance": 0.75,
+		"chance": 1.5,
 		"min": 1,
 		"max": 2,
 		"lv_min": 8,
@@ -8507,7 +8528,7 @@ const ZONE_SPAWNS := [
 	{
 		"zone": "edge_north",
 		"monster": "sylvan",
-		"chance": 0.8,
+		"chance": 1.2,
 		"min": 1,
 		"max": 1,
 		"lv_min": 30,
@@ -8516,7 +8537,7 @@ const ZONE_SPAWNS := [
 	{
 		"zone": "edge_east",
 		"monster": "imp",
-		"chance": 0.8,
+		"chance": 1.2,
 		"min": 1,
 		"max": 2,
 		"lv_min": 32,
@@ -8525,7 +8546,7 @@ const ZONE_SPAWNS := [
 	{
 		"zone": "edge_south",
 		"monster": "wraith",
-		"chance": 0.8,
+		"chance": 1.2,
 		"min": 1,
 		"max": 2,
 		"lv_min": 35,
@@ -8534,7 +8555,7 @@ const ZONE_SPAWNS := [
 	{
 		"zone": "edge_se",
 		"monster": "sylvan",
-		"chance": 0.45,
+		"chance": 0.6,
 		"min": 1,
 		"max": 1,
 		"lv_min": 45,
@@ -8543,7 +8564,7 @@ const ZONE_SPAWNS := [
 	{
 		"zone": "edge_se",
 		"monster": "imp",
-		"chance": 0.45,
+		"chance": 0.6,
 		"min": 1,
 		"max": 2,
 		"lv_min": 45,
@@ -8552,7 +8573,7 @@ const ZONE_SPAWNS := [
 	{
 		"zone": "edge_se",
 		"monster": "wraith",
-		"chance": 0.45,
+		"chance": 0.6,
 		"min": 1,
 		"max": 2,
 		"lv_min": 45,
@@ -8564,7 +8585,7 @@ const BEAST_LEVELS := {
 	"wolf": [
 		{
 			"level": 1,
-			"hp": 80.0,
+			"hp": 160.0,
 			"dmg": 1.0,
 			"speed": 1.0,
 			"size": 2.0,
@@ -8572,7 +8593,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 2,
-			"hp": 111.0,
+			"hp": 222.0,
 			"dmg": 1.12,
 			"speed": 1.0,
 			"size": 2.02,
@@ -8580,7 +8601,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 3,
-			"hp": 144.0,
+			"hp": 288.0,
 			"dmg": 1.24,
 			"speed": 1.0,
 			"size": 2.04,
@@ -8588,7 +8609,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 4,
-			"hp": 179.0,
+			"hp": 358.0,
 			"dmg": 1.36,
 			"speed": 1.0,
 			"size": 2.06,
@@ -8596,7 +8617,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 5,
-			"hp": 216.0,
+			"hp": 432.0,
 			"dmg": 1.48,
 			"speed": 1.0,
 			"size": 2.08,
@@ -8604,7 +8625,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 6,
-			"hp": 255.0,
+			"hp": 510.0,
 			"dmg": 1.6,
 			"speed": 1.0,
 			"size": 2.1,
@@ -8612,7 +8633,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 7,
-			"hp": 296.0,
+			"hp": 592.0,
 			"dmg": 1.72,
 			"speed": 1.0,
 			"size": 2.12,
@@ -8620,7 +8641,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 8,
-			"hp": 339.0,
+			"hp": 678.0,
 			"dmg": 1.84,
 			"speed": 1.0,
 			"size": 2.14,
@@ -8628,7 +8649,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 9,
-			"hp": 384.0,
+			"hp": 768.0,
 			"dmg": 1.96,
 			"speed": 1.0,
 			"size": 2.16,
@@ -8636,7 +8657,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 10,
-			"hp": 431.0,
+			"hp": 862.0,
 			"dmg": 2.08,
 			"speed": 1.0,
 			"size": 2.18,
@@ -8644,7 +8665,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 11,
-			"hp": 480.0,
+			"hp": 960.0,
 			"dmg": 2.2,
 			"speed": 1.0,
 			"size": 2.2,
@@ -8652,7 +8673,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 12,
-			"hp": 531.0,
+			"hp": 1062.0,
 			"dmg": 2.32,
 			"speed": 1.0,
 			"size": 2.22,
@@ -8660,7 +8681,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 13,
-			"hp": 584.0,
+			"hp": 1168.0,
 			"dmg": 2.44,
 			"speed": 1.0,
 			"size": 2.24,
@@ -8668,7 +8689,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 14,
-			"hp": 639.0,
+			"hp": 1278.0,
 			"dmg": 2.56,
 			"speed": 1.0,
 			"size": 2.26,
@@ -8676,7 +8697,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 15,
-			"hp": 696.0,
+			"hp": 1392.0,
 			"dmg": 2.68,
 			"speed": 1.0,
 			"size": 2.28,
@@ -8684,7 +8705,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 16,
-			"hp": 755.0,
+			"hp": 1510.0,
 			"dmg": 2.8,
 			"speed": 1.0,
 			"size": 2.3,
@@ -8692,7 +8713,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 17,
-			"hp": 816.0,
+			"hp": 1632.0,
 			"dmg": 2.92,
 			"speed": 1.0,
 			"size": 2.32,
@@ -8700,7 +8721,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 18,
-			"hp": 879.0,
+			"hp": 1758.0,
 			"dmg": 3.04,
 			"speed": 1.0,
 			"size": 2.34,
@@ -8708,7 +8729,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 19,
-			"hp": 944.0,
+			"hp": 1888.0,
 			"dmg": 3.16,
 			"speed": 1.0,
 			"size": 2.36,
@@ -8716,7 +8737,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 20,
-			"hp": 1011.0,
+			"hp": 2022.0,
 			"dmg": 3.28,
 			"speed": 1.0,
 			"size": 2.38,
@@ -8724,7 +8745,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 21,
-			"hp": 1080.0,
+			"hp": 2160.0,
 			"dmg": 3.4,
 			"speed": 1.0,
 			"size": 2.4,
@@ -8732,7 +8753,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 22,
-			"hp": 1151.0,
+			"hp": 2302.0,
 			"dmg": 3.52,
 			"speed": 1.0,
 			"size": 2.42,
@@ -8740,7 +8761,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 23,
-			"hp": 1224.0,
+			"hp": 2448.0,
 			"dmg": 3.64,
 			"speed": 1.0,
 			"size": 2.44,
@@ -8748,7 +8769,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 24,
-			"hp": 1299.0,
+			"hp": 2598.0,
 			"dmg": 3.76,
 			"speed": 1.0,
 			"size": 2.46,
@@ -8756,7 +8777,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 25,
-			"hp": 1376.0,
+			"hp": 2752.0,
 			"dmg": 3.88,
 			"speed": 1.0,
 			"size": 2.48,
@@ -8764,7 +8785,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 26,
-			"hp": 1455.0,
+			"hp": 2910.0,
 			"dmg": 4.0,
 			"speed": 1.0,
 			"size": 2.5,
@@ -8772,7 +8793,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 27,
-			"hp": 1536.0,
+			"hp": 3072.0,
 			"dmg": 4.12,
 			"speed": 1.0,
 			"size": 2.52,
@@ -8780,7 +8801,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 28,
-			"hp": 1619.0,
+			"hp": 3238.0,
 			"dmg": 4.24,
 			"speed": 1.0,
 			"size": 2.54,
@@ -8788,7 +8809,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 29,
-			"hp": 1704.0,
+			"hp": 3408.0,
 			"dmg": 4.36,
 			"speed": 1.0,
 			"size": 2.56,
@@ -8796,7 +8817,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 30,
-			"hp": 1791.0,
+			"hp": 3582.0,
 			"dmg": 4.48,
 			"speed": 1.0,
 			"size": 2.58,
@@ -8804,7 +8825,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 31,
-			"hp": 1880.0,
+			"hp": 3760.0,
 			"dmg": 4.6,
 			"speed": 1.0,
 			"size": 2.6,
@@ -8812,7 +8833,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 32,
-			"hp": 1971.0,
+			"hp": 3942.0,
 			"dmg": 4.72,
 			"speed": 1.0,
 			"size": 2.62,
@@ -8820,7 +8841,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 33,
-			"hp": 2064.0,
+			"hp": 4128.0,
 			"dmg": 4.84,
 			"speed": 1.0,
 			"size": 2.64,
@@ -8828,7 +8849,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 34,
-			"hp": 2159.0,
+			"hp": 4318.0,
 			"dmg": 4.96,
 			"speed": 1.0,
 			"size": 2.66,
@@ -8836,7 +8857,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 35,
-			"hp": 2256.0,
+			"hp": 4512.0,
 			"dmg": 5.08,
 			"speed": 1.0,
 			"size": 2.68,
@@ -8844,7 +8865,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 36,
-			"hp": 2355.0,
+			"hp": 4710.0,
 			"dmg": 5.2,
 			"speed": 1.0,
 			"size": 2.7,
@@ -8852,7 +8873,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 37,
-			"hp": 2456.0,
+			"hp": 4912.0,
 			"dmg": 5.32,
 			"speed": 1.0,
 			"size": 2.72,
@@ -8860,7 +8881,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 38,
-			"hp": 2559.0,
+			"hp": 5118.0,
 			"dmg": 5.44,
 			"speed": 1.0,
 			"size": 2.74,
@@ -8868,7 +8889,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 39,
-			"hp": 2664.0,
+			"hp": 5328.0,
 			"dmg": 5.56,
 			"speed": 1.0,
 			"size": 2.76,
@@ -8876,7 +8897,7 @@ const BEAST_LEVELS := {
 		},
 		{
 			"level": 40,
-			"hp": 2771.0,
+			"hp": 5542.0,
 			"dmg": 5.68,
 			"speed": 1.0,
 			"size": 2.78,
@@ -12691,7 +12712,7 @@ const AMMO := [
 		"name": "BALLES EN ARGENT",
 		"bonus": 15.0,
 		"item": "silver_bullet",
-		"desc": "Argent poli gravé de runes lunaires : un peu plus de dégâts que le bois, et ×2,5 contre les loups (loups-garous, Grand méchant loup). Recette : quête « Sauver les villageois ».",
+		"desc": "Argent poli gravé de runes lunaires : un peu plus de dégâts que le bois, et bonus ×2,5 contre les loups (+37,5 au lieu de +15 ; loups-garous, Grand méchant loup). Recette : quête « Sauver les villageois ».",
 		"upgrade": "",
 		"vs": "wolf",
 		"vs_mult": 2.5,

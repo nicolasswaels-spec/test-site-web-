@@ -355,6 +355,8 @@ func enter(p, resume := false, id := "") -> void:
 	var msg := "Reprise : salle %d" % (cleared + 1) if cleared > 0 else "Les portes se referment derrière toi..."
 	if lair:
 		msg = "Une odeur de fauve... quelque chose respire, au fond." if phase == 1 else "Cette fois, tes balles sont en argent."
+		if NQ.state(NQ.wolf_def().get("id", "")) in ["done", "claimed"]:
+			msg = "Le Grand méchant loup est revenu dans son antre..."
 	p.hud.flash_message(msg)
 	if main.has_method("save_now"):
 		main.save_now()
@@ -1045,6 +1047,9 @@ func _on_boss_slain() -> void:
 		extra = "\nRetourne à la sphère pour valider la quête."
 	if did == "wolf" and NQ.wolf_boss_slain():
 		extra = "\nRetourne voir la villageoise au hameau des collines."
+	if did == "wolf":   # il reviendra (dg_wolf.respawn s de jeu) : minuteur au-dessus de la porte
+		Settings.lair_respawn = float(V("respawn"))
+		extra += "\nIl reviendra dans %s." % NQ.lair_time()
 	var pos := room_center("B")
 	if root:
 		root.add_child(_portal(pos, theme["portal"]))
@@ -1057,7 +1062,42 @@ func _on_boss_slain() -> void:
 		main.save_now()
 
 
+## Panneau au-dessus de la porte de l'antre (quête finie) : temps avant le retour du loup, ou « il est revenu ».
+var _lair_sign: Label3D = null
+func _update_lair_sign() -> void:
+	if main == null or main.players.is_empty() or not main.world:
+		return
+	var d := NQ.wolf_def()
+	var show: bool = not active and not d.is_empty() and NQ.state(d["id"]) in ["done", "claimed"]
+	var e := entrance("wolf")
+	if show:
+		show = main.players[0].global_position.distance_to(e) < 90.0
+	if not show:
+		if _lair_sign:
+			_lair_sign.visible = false
+		return
+	if _lair_sign == null:
+		_lair_sign = Label3D.new()
+		_lair_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_lair_sign.font_size = 72
+		_lair_sign.outline_size = 18
+		_lair_sign.pixel_size = 0.012
+		_lair_sign.outline_modulate = Color(0.02, 0.02, 0.06, 0.9)
+		_lair_sign.no_depth_test = true   # lisible même derrière l'arche ou un arbre
+		_lair_sign.line_spacing = 6.0
+		main.add_child(_lair_sign)
+	_lair_sign.visible = true
+	_lair_sign.global_position = e + Vector3(0, 9.0, 0)
+	if Settings.lair_respawn > 0.0:
+		_lair_sign.text = "LE GRAND MÉCHANT LOUP REVIENT DANS\n%s" % NQ.lair_time()
+		_lair_sign.modulate = Color(0.7, 0.8, 1.0)
+	else:
+		_lair_sign.text = "LE GRAND MÉCHANT LOUP EST REVENU"
+		_lair_sign.modulate = Color(1.0, 0.45, 0.35)
+
+
 func _process(delta: float) -> void:
+	_update_lair_sign()
 	if not active or main == null or main.players.is_empty() or root == null:
 		return
 	var p = main.players[0]
