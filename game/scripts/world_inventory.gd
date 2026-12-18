@@ -594,7 +594,10 @@ func _use() -> void:
 				break
 			used += 1
 		if used > 0 and p.hud:
-			p.hud.flash_message("%d potion%s bue%s · +%d PV" % [used, "s" if used > 1 else "", "s" if used > 1 else "", int(round(p.hp - before))])
+			p.hud.flash_message("%d potion%s bue%s · +%d PV" % [used, "s" if used > 1 else "", "s" if used > 1 else "", int(round(p.hp - before))]
+				+ ("  (en combat : une seule, la suivante dans %d s)" % int(ceil(p.potion_wait())) if used < int(qty.value) and p.potion_wait() > 0.0 else ""))
+		elif used == 0 and p.hud and p.potion_wait() > 0.0:
+			p.hud.flash_message("En combat : potion prête dans %d s" % int(ceil(p.potion_wait())))
 	qty.value = 1
 	_refresh()
 	if selected != "" and not use_b.disabled:

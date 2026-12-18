@@ -479,6 +479,13 @@ func _ready() -> void:
 	quick_num.position = Vector2(36, 44)
 	quick_num.size = Vector2(34, 22)
 	quick_num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# décompte avant la prochaine potion (en combat) : gros chiffre par-dessus l'icône assombrie
+	quick_cd = _label(quick_box, "", 34, Color(1.0, 0.95, 0.8))
+	quick_cd.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	quick_cd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	quick_cd.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	quick_cd.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	quick_cd.add_theme_constant_override("outline_size", 8)
 	var qk := _label(quick_box, "▶ / H", 13, Color(0.8, 0.85, 0.95))
 	qk.position = Vector2(-10, 68)
 	qk.size = Vector2(88, 18)
@@ -901,8 +908,10 @@ func update_player(p) -> void:
 		if quick_box.visible:
 			var nq: int = ItemsQ.count(p, q)
 			quick_icon.texture = load(ItemsQ.LIST[q]["icon"])
-			quick_icon.modulate = Color.WHITE if nq > 0 and p.hp < p.max_hp() else Color(1, 1, 1, 0.4)
+			var wait: float = p.potion_wait() if p.has_method("potion_wait") else 0.0
+			quick_icon.modulate = Color(0.45, 0.45, 0.5, 0.8) if wait > 0.0 else (Color.WHITE if nq > 0 and p.hp < p.max_hp() else Color(1, 1, 1, 0.4))
 			quick_num.text = "×%d" % nq
+			quick_cd.text = str(int(ceil(wait))) if wait > 0.0 else ""
 	if Settings.world_mode:
 		# aventure : pas de vies ; l'encadré montre la potion de résurrection si on en a
 		var nrv: int = int(p.loot.get("potion_revive", 0))
@@ -1231,6 +1240,7 @@ var action_box: Control
 var quick_box: Control
 var quick_icon: TextureRect
 var quick_num: Label
+var quick_cd: Label   # décompte avant la prochaine potion (en combat)
 var action_key: Label
 var action_text: Label
 

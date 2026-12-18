@@ -195,3 +195,4 @@ Pièges connus (déjà rencontrés) :
 - Caresses : verrou par niveau de RÉCOLTE (Jobs.can_pet), bonus 6 %/niveau, taux Jobs.pet_rate1/2 (même calcul et même affichage que les récoltes).
 - Ronceux figés : corrigé (durée du vacillement fixe 0,35 s dans creature_bramble.shot).
 - Tremblement de l'arme : non reproduit ; floor_constant_speed + effets réduits (feel.weapon_bob 0, cam_bob 0,015, sway 0,5). Si ça persiste : feel.cam_bob/sway à 0 pour isoler.
+- **Potions de soin** : en combat (touché/tir < potion.combat_window s), délai potion.cooldown (3 s) entre deux potions ; décompte sur l'emplacement rapide (hud.quick_cd). player.gd : in_combat(), potion_wait().

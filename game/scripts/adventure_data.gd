@@ -65,6 +65,8 @@ const V := {
 	"sfx.mob.howl_chase": 1.0,
 	"sfx.mob.max_steps": 6.0,
 	"sfx.pistol_default": 6.0,
+	"potion.cooldown": 3.0,
+	"potion.combat_window": 5.0,
 	"player.level_cap": 1.0,
 	"weapon.pistol.name": "PISTOLET USÉ",
 	"weapon.pistol.damage": 20.0,

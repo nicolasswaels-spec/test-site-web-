@@ -809,6 +809,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		sprint_toggle = true
 
 
+## Potions de soin en combat : après une potion, il faut attendre potion.cooldown s avant la suivante,
+## mais seulement en combat (touché ou tir dans les potion.combat_window dernières secondes).
+var potion_ready_ms := 0   # heure (ms) où la prochaine potion sera prête
+var last_combat_ms := -1000000
+
+
+func mark_combat() -> void:
+	last_combat_ms = Time.get_ticks_msec()
+
+
+func in_combat() -> bool:
+	return Time.get_ticks_msec() - last_combat_ms < int(fv("potion.combat_window", 5.0) * 1000.0)
+
+
+## Secondes à attendre avant la prochaine potion de soin (0 = prête).
+func potion_wait() -> float:
+	if not in_combat():
+		return 0.0
+	return maxf(0.0, float(potion_ready_ms - Time.get_ticks_msec()) / 1000.0)
+
+
 ## Boit une potion de soin : +POTION_HEAL PV, sans dépasser le maximum. Vrai si bue.
 func use_potion() -> bool:
 	return drink("potion_heal")
@@ -818,6 +839,9 @@ func use_potion() -> bool:
 func drink(id: String) -> bool:
 	if dead or hp >= max_hp() or Items.count(self, id) <= 0 or not AD.V.has("items.%s.heal" % id):
 		return false
+	if potion_wait() > 0.0:
+		return false
+	potion_ready_ms = Time.get_ticks_msec() + int(fv("potion.cooldown", 3.0) * 1000.0)
 	Items.add(self, id, -1)
 	hp = minf(hp + float(AD.V["items.%s.heal" % id]), max_hp())
 	Sfx.play("coin", -4.0, 0.7)
@@ -839,6 +863,9 @@ func quick_use() -> void:
 		hud.flash_message("Plus de %s" % nm.to_lower())
 	elif hp >= max_hp():
 		hud.flash_message("PV déjà au maximum : potion gardée")
+	elif potion_wait() > 0.0:
+		hud.flash_message("En combat : potion prête dans %d s" % int(ceil(potion_wait())))
+		Sfx.play("empty", -6.0)
 	else:
 		var before := hp
 		if drink(id):
@@ -1885,6 +1912,7 @@ func _ammo_input(delta: float) -> void:
 
 func _shoot() -> void:
 	last_shot_ms = Time.get_ticks_msec()
+	mark_combat()
 	ammo -= 1
 	var gs: Dictionary = GUNS[weapon]
 	fire_cd = gun_interval(weapon)
@@ -2070,6 +2098,7 @@ func _shoot_shock() -> void:
 ## Aventure : l'onde frappe tous les monstres (créatures hostiles) dans l'éventail devant soi ; chacun peut
 ## prendre un coup critique (shock_crit_chance) ; dommages fixes et poison des équipements comme le pistolet.
 func _shoot_shock_world() -> void:
+	mark_combat()
 	# munitions spéciales : weapon.shock.ammo_cost balles par onde ; à court, retour aux balles ordinaires (gratuites)
 	if mag_type != "base":
 		var cost := int(AD.V["weapon.shock.ammo_cost"])
@@ -3318,6 +3347,7 @@ func _do_upgrade(target, m: int, cost: int) -> void:
 func take_damage(amount: float, src: Node = null) -> void:
 	if dead or invuln_t > 0.0:
 		return
+	mark_combat()
 	if explore:
 		# équipement : résistance en %, puis résistance fixe ; renvoi de dommages à l'attaquant
 		amount *= 1.0 - Equip.stat("pct_res") / 100.0

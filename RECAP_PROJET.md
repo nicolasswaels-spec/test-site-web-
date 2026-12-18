@@ -1107,3 +1107,8 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 - 6 hurlements typiques (`assets/sfx/mob_wolf_howl_1..6.wav`, OpenArt, fondamentale 300-680 Hz). Chaque loup hurle toutes les `sfx.mob.howl_min`-`howl_max` s (40-100), et aussi quand il te prend en chasse (`howl_chase`). Un seul hurlement à la fois dans le monde (`howl_gap` 18 s).
 - Portée 240 m (`howl_range`) : on l'entend avant de voir le loup. Volume -3 dB de près, plein volume jusqu'à 20 m (`howl_unit`), puis -6 dB à chaque doublement de distance (150 m ≈ -20 dB) ; Godot étouffe aussi les aigus au loin (filtre d'atténuation de AudioStreamPlayer3D).
 - Toutes les voix/pas de monstres suivent la même règle avec `sfx.mob.unit` (8 m). `Sfx.play_3d(son, pos, db, pitch, unit_size, max_dist)`.
+
+## Potions de soin : délai en combat
+- En combat (touché, ou tir pistolet/fusil/onde, dans les `potion.combat_window` = 5 dernières secondes), une potion de soin bloque la suivante pendant `potion.cooldown` = 3 s (classeur, section « Potions de soin en combat »). Hors combat : pas de délai (boire plusieurs potions d'affilée depuis l'inventaire reste possible).
+- player.gd : `mark_combat()`, `in_combat()`, `potion_wait()`, `potion_ready_ms` (temps réel) ; `drink()` refuse tant que le délai court. quick_use : « En combat : potion prête dans N s » + son « empty ». Inventaire : une seule potion bue si le délai s'enclenche.
+- HUD (hud.gd `quick_cd`) : gros décompte 3, 2, 1 sur l'icône assombrie de l'emplacement rapide.

@@ -384,6 +384,11 @@ r = params(ws, r, [
     ("Pas simultanés au plus", 6, "", "", "sfx.mob.max_steps"),
     ("Son du pistolet par défaut", 6, "n°", "Candidat 1 à 8 (0 = ancien son). Chacun peut le changer dans Pause > OPTIONS > SON.", "sfx.pistol_default"),
 ])
+r = section(ws, r, "Potions de soin en combat (lus par le jeu)")
+r = params(ws, r, [
+    ("Délai entre deux potions en combat", 3, "s", "Après une potion de soin, il faut attendre ce délai avant la suivante (décompte sur l'emplacement rapide). Donne de l'intérêt aux grosses potions.", "potion.cooldown"),
+    ("Durée « en combat »", 5, "s", "On est en combat pendant ce temps après avoir été touché ou avoir tiré. Hors combat : pas de délai (on peut boire plusieurs potions d'affilée depuis l'inventaire).", "potion.combat_window"),
+])
 r = section(ws, r, "Déplacement (info : réglé dans le classeur du mini-jeu, commun aux deux modes)")
 header(ws, r, ["Paramètre", "Valeur", "Unité", "Notes"])
 for i, (a, b, c, d) in enumerate([("Vitesse de marche", 6.5, "m/s", "Onglet Personnage du classeur de défense."),
