@@ -724,6 +724,12 @@ const V := {
 	"jobs.harvest.bonus": 0.06,
 	"jobs.harvest.pet_bonus": 0.06,
 	"jobs.craft.max": 50.0,
+	"jobs.craft.eq_lo": 1.0,
+	"jobs.craft.eq_plateau": 10.0,
+	"jobs.craft.eq_hi": 0.3,
+	"jobs.craft.net": 0.12,
+	"jobs.craft.key": 0.3,
+	"jobs.craft.min": 2.0,
 	"jobs.herb.max": 30.0,
 	"jobs.herb.every": 5.0,
 	"jobs.herb.cut": 0.15,
@@ -13364,7 +13370,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 2,
-		"job_xp": 4,
+		"job_xp": 15,
 	},
 	{
 		"id": "eq_ronce_belt",
@@ -13374,7 +13380,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 3,
-		"job_xp": 4,
+		"job_xp": 42,
 	},
 	{
 		"id": "eq_ronce_boots",
@@ -13385,7 +13391,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 4,
-		"job_xp": 5,
+		"job_xp": 90,
 	},
 	{
 		"id": "eq_ronce_cape",
@@ -13396,7 +13402,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 5,
-		"job_xp": 6,
+		"job_xp": 165,
 	},
 	{
 		"id": "eq_myc_amulet",
@@ -13407,7 +13413,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 6,
-		"job_xp": 7,
+		"job_xp": 273,
 	},
 	{
 		"id": "eq_myc_ring",
@@ -13418,7 +13424,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 7,
-		"job_xp": 8,
+		"job_xp": 420,
 	},
 	{
 		"id": "eq_myc_belt",
@@ -13428,7 +13434,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 8,
-		"job_xp": 8,
+		"job_xp": 612,
 	},
 	{
 		"id": "eq_myc_boots",
@@ -13439,7 +13445,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 9,
-		"job_xp": 9,
+		"job_xp": 855,
 	},
 	{
 		"id": "eq_myc_cape",
@@ -13450,7 +13456,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 10,
-		"job_xp": 10,
+		"job_xp": 1155,
 	},
 	{
 		"id": "eq_faon_amulet",
@@ -13461,7 +13467,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 3,
-		"job_xp": 4,
+		"job_xp": 42,
 	},
 	{
 		"id": "eq_faon_ring",
@@ -13471,7 +13477,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 4,
-		"job_xp": 5,
+		"job_xp": 90,
 	},
 	{
 		"id": "eq_faon_belt",
@@ -13481,7 +13487,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 5,
-		"job_xp": 6,
+		"job_xp": 165,
 	},
 	{
 		"id": "eq_faon_boots",
@@ -13491,7 +13497,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 6,
-		"job_xp": 7,
+		"job_xp": 273,
 	},
 	{
 		"id": "eq_faon_cape",
@@ -13501,7 +13507,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 7,
-		"job_xp": 8,
+		"job_xp": 420,
 	},
 	{
 		"id": "eq_voy_amulet",
@@ -13512,7 +13518,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 8,
-		"job_xp": 8,
+		"job_xp": 612,
 	},
 	{
 		"id": "eq_voy_ring",
@@ -13523,7 +13529,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 9,
-		"job_xp": 9,
+		"job_xp": 855,
 	},
 	{
 		"id": "eq_voy_belt",
@@ -13534,7 +13540,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 10,
-		"job_xp": 10,
+		"job_xp": 1155,
 	},
 	{
 		"id": "eq_voy_boots",
@@ -13545,7 +13551,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 11,
-		"job_xp": 11,
+		"job_xp": 1491,
 	},
 	{
 		"id": "eq_voy_cape",
@@ -13556,7 +13562,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 12,
-		"job_xp": 12,
+		"job_xp": 1882,
 	},
 	{
 		"id": "eq_erm_amulet",
@@ -13568,7 +13574,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 10,
-		"job_xp": 10,
+		"job_xp": 1155,
 	},
 	{
 		"id": "eq_erm_ring",
@@ -13580,7 +13586,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 11,
-		"job_xp": 11,
+		"job_xp": 1491,
 	},
 	{
 		"id": "eq_erm_belt",
@@ -13592,7 +13598,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 12,
-		"job_xp": 12,
+		"job_xp": 1882,
 	},
 	{
 		"id": "eq_erm_boots",
@@ -13604,7 +13610,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 13,
-		"job_xp": 12,
+		"job_xp": 2328,
 	},
 	{
 		"id": "eq_erm_cape",
@@ -13616,7 +13622,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 14,
-		"job_xp": 13,
+		"job_xp": 2832,
 	},
 	{
 		"id": "eq_cha_amulet",
@@ -13628,7 +13634,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 12,
-		"job_xp": 12,
+		"job_xp": 1882,
 	},
 	{
 		"id": "eq_cha_ring",
@@ -13640,7 +13646,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 13,
-		"job_xp": 12,
+		"job_xp": 2328,
 	},
 	{
 		"id": "eq_cha_belt",
@@ -13652,7 +13658,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 14,
-		"job_xp": 13,
+		"job_xp": 2832,
 	},
 	{
 		"id": "eq_cha_boots",
@@ -13664,7 +13670,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 15,
-		"job_xp": 14,
+		"job_xp": 3395,
 	},
 	{
 		"id": "eq_cha_cape",
@@ -13676,7 +13682,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 16,
-		"job_xp": 15,
+		"job_xp": 4017,
 	},
 	{
 		"id": "eq_crepu_amulet",
@@ -13687,7 +13693,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 5,
-		"job_xp": 6,
+		"job_xp": 165,
 	},
 	{
 		"id": "eq_crepu_ring",
@@ -13698,7 +13704,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 6,
-		"job_xp": 7,
+		"job_xp": 273,
 	},
 	{
 		"id": "eq_crepu_belt",
@@ -13709,7 +13715,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 7,
-		"job_xp": 8,
+		"job_xp": 420,
 	},
 	{
 		"id": "eq_crepu_boots",
@@ -13720,7 +13726,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 8,
-		"job_xp": 8,
+		"job_xp": 612,
 	},
 	{
 		"id": "eq_crepu_cape",
@@ -13731,7 +13737,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 9,
-		"job_xp": 9,
+		"job_xp": 855,
 	},
 	{
 		"id": "eq_sylve_amulet",
@@ -13743,7 +13749,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 30,
-		"job_xp": 26,
+		"job_xp": 18437,
 	},
 	{
 		"id": "eq_sylve_ring",
@@ -13755,7 +13761,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 31,
-		"job_xp": 27,
+		"job_xp": 19764,
 	},
 	{
 		"id": "eq_sylve_belt",
@@ -13766,7 +13772,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 32,
-		"job_xp": 28,
+		"job_xp": 21107,
 	},
 	{
 		"id": "eq_sylve_boots",
@@ -13778,7 +13784,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 33,
-		"job_xp": 28,
+		"job_xp": 22458,
 	},
 	{
 		"id": "eq_sylve_cape",
@@ -13790,7 +13796,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 34,
-		"job_xp": 29,
+		"job_xp": 23812,
 	},
 	{
 		"id": "eq_diable_amulet",
@@ -13802,7 +13808,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 35,
-		"job_xp": 30,
+		"job_xp": 25161,
 	},
 	{
 		"id": "eq_diable_ring",
@@ -13814,7 +13820,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 36,
-		"job_xp": 31,
+		"job_xp": 26497,
 	},
 	{
 		"id": "eq_diable_belt",
@@ -13825,7 +13831,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 37,
-		"job_xp": 32,
+		"job_xp": 27812,
 	},
 	{
 		"id": "eq_diable_boots",
@@ -13837,7 +13843,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 38,
-		"job_xp": 32,
+		"job_xp": 29099,
 	},
 	{
 		"id": "eq_diable_cape",
@@ -13849,7 +13855,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 39,
-		"job_xp": 33,
+		"job_xp": 30348,
 	},
 	{
 		"id": "eq_brume_amulet",
@@ -13861,7 +13867,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 40,
-		"job_xp": 34,
+		"job_xp": 31550,
 	},
 	{
 		"id": "eq_brume_ring",
@@ -13873,7 +13879,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 41,
-		"job_xp": 35,
+		"job_xp": 32694,
 	},
 	{
 		"id": "eq_brume_belt",
@@ -13884,7 +13890,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 42,
-		"job_xp": 36,
+		"job_xp": 33772,
 	},
 	{
 		"id": "eq_brume_boots",
@@ -13896,7 +13902,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 43,
-		"job_xp": 36,
+		"job_xp": 34773,
 	},
 	{
 		"id": "eq_brume_cape",
@@ -13908,7 +13914,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 44,
-		"job_xp": 37,
+		"job_xp": 35685,
 	},
 	{
 		"id": "key_ronce",
@@ -13919,7 +13925,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 5,
-		"job_xp": 6,
+		"job_xp": 50,
 	},
 	{
 		"id": "silver_bullet",
@@ -13950,7 +13956,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 1,
-		"job_xp": 3,
+		"job_xp": 2,
 	},
 	{
 		"id": "net_fine",
@@ -13961,7 +13967,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 5,
-		"job_xp": 6,
+		"job_xp": 20,
 	},
 	{
 		"id": "key_boar",
@@ -13972,7 +13978,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 12,
-		"job_xp": 12,
+		"job_xp": 585,
 	},
 	{
 		"id": "key_champi",
@@ -13983,7 +13989,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 20,
-		"job_xp": 18,
+		"job_xp": 2583,
 	},
 	{
 		"id": "potion_orb",
@@ -14016,7 +14022,7 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 38,
-		"job_xp": 32,
+		"job_xp": 17117,
 	},
 	{
 		"id": "key_imp",
@@ -14027,6 +14033,6 @@ const RECIPES := [
 		"qty": 1,
 		"job": "craft",
 		"job_lv": 42,
-		"job_xp": 36,
+		"job_xp": 23027,
 	},
 ]

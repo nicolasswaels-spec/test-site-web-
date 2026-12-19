@@ -1115,3 +1115,9 @@ ressource = une ligne dans loot_defs.py + l'icône, puis régénérer le classeu
 
 ## Récolte : XP selon les quantités obtenues
 - `Jobs.gain_xp(x, n, n_rare)` = x × n + x × `jobs.harvest.rare_xp_mult` × n_rare. Récolte (`on_harvest(res, n, kr)`, quantités tirées, même sac plein) et caresse (`on_pet(animal, n1, n2)`). Ex. : 3 écorces lunaires (1 XP) = 3 XP ; 1 écorce + 1 ascendante = 11 ; 2 minerais de braise (5 XP) = 10 ; + 1 ascendant = 60. Une récolte qui ne donne rien ne rapporte plus d'XP (n'arrive plus : taux 100 % au déblocage).
+
+## Bricoleur : XP des recettes revue à la hausse
+- Colonne « XP du métier » des recettes bricoleur = formule du classeur : MAX(jobs.craft.min, ARRONDI(expérience pour passer le niveau de l'objet (courbe des métiers) × part)).
+  - Équipements : part `jobs.craft.eq_lo` (100 %) jusqu'au niveau `jobs.craft.eq_plateau` (10), puis baisse linéaire jusqu'à `jobs.craft.eq_hi` (30 %) au niveau max (50) → 1 équipement = 1 niveau jusqu'au niveau 10, ~1,6 au niveau 31, ~2,4 au niveau 43.
+  - Filets : `jobs.craft.net` (12 %) → chanvre 2 XP, lunaire 20 XP. Clés de donjon : `jobs.craft.key` (30 %).
+- Trou connu : aucun équipement entre les niveaux 16 et 30 → ~46 capes du chasseur (niv. 16) pour aller de 16 à 30.

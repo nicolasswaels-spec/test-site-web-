@@ -2078,6 +2078,7 @@ r = params(ws, r, [
 ])
 table_mark(ws, r, "job_xp_levels")
 header(ws, r, ["Niveau", "Expérience pour passer au suivant", "", "Total depuis le niveau 1"])
+JOB_CURVE = "'%s'!$B$%d:$B$%d" % (ws.title, r + 1, r + 70)   # pour l'XP des recettes du bricoleur
 for i_ in range(70):
     row = r + 1 + i_
     put(ws, row, 1, i_ + 1, BLUE, align=Alignment(horizontal="center"))
@@ -2157,7 +2158,30 @@ r += 2
 r = section(ws, r, "Bricoleur")
 r = params(ws, r, [
     ("Niveau maximum", 50, "niv.", "Filets, équipements, clé de ronce : recettes « bricoleur » (onglet Créations & ressources, colonnes Métier).", "jobs.craft.max"),
+    ("XP d'un équipement : part du niveau (bas niveau)", 1.0, "%", "XP d'un équipement = expérience pour passer le niveau de l'objet (tableau ci-dessus) × cette part. 100 % : au niveau 1, un équipement = un niveau.", "jobs.craft.eq_lo"),
+    ("XP d'un équipement : part pleine jusqu'au niveau", 10, "niv.", "Jusqu'à ce niveau d'objet : un équipement = un niveau de bricoleur (fabriqué à son niveau).", "jobs.craft.eq_plateau"),
+    ("XP d'un équipement : part du niveau (niveau maximum)", 0.3, "%", "Après le palier, la part baisse en ligne droite jusqu'au niveau maximum du métier : niveau 20 ≈ 82 %, 30 ≈ 65 %, 40 ≈ 47 %, 50 → 30 % (environ 3 équipements par niveau).", "jobs.craft.eq_hi"),
+    ("XP d'un filet : part du niveau", 0.12, "%", "Petite : filet de chanvre (niveau 1) → 2 XP minimum, filet lunaire (niveau 5) → 20 XP. Plus le filet est haut niveau, plus il rapporte.", "jobs.craft.net"),
+    ("XP d'une clé de donjon : part du niveau", 0.3, "%", "", "jobs.craft.key"),
+    ("XP minimum d'une recette", 2, "XP", "", "jobs.craft.min"),
 ])
+# XP des recettes du bricoleur (onglet Créations & ressources, colonne « XP du métier ») : formules liées à la courbe
+# des métiers et aux parts ci-dessus (modifiables ici, ou écrasables ligne par ligne).
+_wr = wb["Créations & ressources"] if "Créations & ressources" in wb.sheetnames else None
+if _wr is not None:
+    for _row in range(1, _wr.max_row + 1):
+        if _wr.cell(row=_row, column=8).value != "bricoleur":
+            continue
+        _name = str(_wr.cell(row=_row, column=1).value or "")
+        _lv = "I%d" % _row
+        if _name.startswith("FILET"):
+            _part = REF["jobs.craft.net"]
+        elif _name.startswith("CLÉ"):
+            _part = REF["jobs.craft.key"]
+        else:
+            _pl = REF["jobs.craft.eq_plateau"]
+            _part = "(%s+(%s-%s)*MIN(1,MAX(0,(%s-%s)/MAX(1,%s-%s))))" % (REF["jobs.craft.eq_lo"], REF["jobs.craft.eq_hi"], REF["jobs.craft.eq_lo"], _lv, _pl, REF["jobs.craft.max"], _pl)
+        _wr.cell(row=_row, column=10).value = "=MAX(%s,ROUND(INDEX(%s,MIN(70,%s))*%s,0))" % (REF["jobs.craft.min"], JOB_CURVE, _lv, _part)
 r = section(ws, r, "Herboriste")
 r = params(ws, r, [
     ("Niveau maximum", 30, "niv.", "", "jobs.herb.max"),
