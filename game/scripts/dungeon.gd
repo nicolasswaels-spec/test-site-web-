@@ -143,6 +143,8 @@ var boss_t := 0.0                # durée du combat contre le maître
 var next_add := 0.0
 var add_lv := 1
 var doors: Array = []            # {tag, leaf, block, cell, pos, open}
+var anc := false                 # course en MODE ANCESTRAL (clé ancestrale ; réglages <préfixe>anc_*)
+var bosses: Array = []           # maîtres de la salle B (mode ancestral : dungeon.anc_boss_count)
 var closed_cells := {}           # case de couloir derrière une porte fermée -> true (infranchissable)
 
 
@@ -217,6 +219,27 @@ func dname(id := "") -> String:
 	return String(V("name", id))
 
 
+## Mode ancestral : réglage <préfixe>anc_<k> du classeur (0 si absent).
+func AV(k: String, id := "") -> Variant:
+	if id == "":
+		id = did
+	return AD.V.get(String(DEFS[id]["p"]) + "anc_" + k, 0)
+
+
+## Clé du mode ancestral (« key_ronce_anc ») ou "" si ce donjon n'en a pas (classeur : <préfixe>anc_key_name).
+func anc_key(id := "") -> String:
+	if id == "":
+		id = did
+	var k := String(DEFS[id]["key"])
+	if k == "" or str(AV("key_name", id)) in ["", "0"] or not Items.LIST.has(k + "_anc"):
+		return ""
+	return k + "_anc"
+
+
+func _anc_tag() -> String:
+	return " (ANCESTRAL)" if anc else ""
+
+
 # ------------------------------------------------------------------ entrée / sortie
 
 func entrance(id := "") -> Vector3:
@@ -255,31 +278,19 @@ func _gate_prompt(p, id: String, act: bool) -> String:
 	var nm := dname(id)
 	if DEFS[id].get("lair", false):
 		return _lair_prompt(p, id, act)
-	var key: String = DEFS[id]["key"]
 	var kname: String = DEFS[id]["key_name"]
-	var keys: int = Items.count(p, key)
-	var cost := int(V("key_cost", id))
+	var keys: int = Items.count(p, DEFS[id]["key"])
+	if act and not p.hud.menu_open():
+		if p.hud.has_method("open_dungeon") and p.hud.dungeon_panel != null:
+			p.hud.open_dungeon(p, self, id)
+		elif has_run(id):
+			enter(p, true, id)
+	var extra := ""
+	if anc_key(id) != "":
+		extra = " · ancestrale : %d" % Items.count(p, anc_key(id))
 	if has_run(id):
-		var n := int(run_of(id).get("cleared", 0))
-		if act and not p.hud.confirm_panel.visible:
-			p.hud.choice(nm,
-				"Ta progression est gardée : %d salle%s libérée%s sur %d.\nREPRENDRE : sans clé, là où tu t'étais arrêté.\nRECOMMENCER : tout depuis le début, contre une %s (tu en as %d)." % [n, "s" if n > 1 else "", "s" if n > 1 else "", ROOMS.size(), kname.to_lower(), keys],
-				"REPRENDRE (SALLE %d)" % mini(n + 1, 6), "RECOMMENCER (1 CLÉ)",
-				func(): enter(p, true, id),
-				func():
-					if keys < maxi(1, cost):
-						p.hud.show_center("IL TE FAUT UNE CLÉ", "Recommencer demande une %s (table de création, ou quête de la sphère)." % kname, 3.0)
-					else:
-						enter(p, false, id))
 		return "[E / X] %s : REPRENDRE ou RECOMMENCER" % nm
-	if keys < maxi(1, cost):
-		if act:
-			p.hud.show_center("LE PASSAGE EST SCELLÉ", "Il faut une %s (table de création, ou quête de la sphère)." % kname, 3.0)
-			Sfx.play("hit", -6.0, 0.6)
-		return "[E / X] %s   ·   %s requise" % [nm, kname.to_lower()]
-	if act:
-		enter(p, false, id)
-	return "[E / X] ENTRER : %s   (%s : %d)" % [nm, kname.to_lower(), keys]
+	return "[E / X] %s   (%s : %d%s)" % [nm, kname.to_lower(), keys, extra]
 
 
 ## Antre du loup : entrée selon l'étape de la quête « Sauver les villageois ».
@@ -315,17 +326,22 @@ func _set_run(d: Dictionary) -> void:
 		Settings.dungeon_runs[did] = d
 
 
+func _save_run() -> void:
+	_set_run({"cleared": cleared, "anc": true} if anc else {"cleared": cleared})
+
+
 ## Course en cours (progression sauvegardée) ?
 func has_run(id := "") -> bool:
 	return run_of(id).has("cleared")
 
 
 ## resume : reprendre la course sauvegardée (sans clé) ; sinon nouvelle course (clé consommée).
-func enter(p, resume := false, id := "") -> void:
+func enter(p, resume := false, id := "", ancestral := false) -> void:
 	if active:
 		return
 	if id != "":
 		did = id
+	anc = ancestral and anc_key() != ""
 	var lair: bool = DEFS[did].get("lair", false)
 	plan = PLAN_LAIR if lair else PLAN
 	ROOMS = ["B"] if lair else ["1", "2", "3", "4", "5", "B"]
@@ -335,12 +351,13 @@ func enter(p, resume := false, id := "") -> void:
 	_enrage_t = 0.0
 	if resume and has_run():
 		cleared = clampi(int(run_of()["cleared"]), 0, ROOMS.size() - 1)
+		anc = bool(run_of().get("anc", false)) and anc_key() != ""
 	else:
 		var cost := int(V("key_cost"))
 		if cost > 0 and DEFS[did]["key"] != "":
-			Items.add(p, DEFS[did]["key"], -cost)
+			Items.add(p, anc_key() if anc else DEFS[did]["key"], -cost)
 		cleared = 0
-	_set_run({"cleared": cleared})
+	_save_run()
 	main.stream.dungeon = self   # avant la construction : les monstres se posent sur le sol du donjon
 	_build()
 	active = true
@@ -353,6 +370,8 @@ func enter(p, resume := false, id := "") -> void:
 	_set_mood(true)
 	Sfx.play("coin", -4.0, 0.5)
 	var msg := "Reprise : salle %d" % (cleared + 1) if cleared > 0 else "Les portes se referment derrière toi..."
+	if anc:
+		msg = "MODE ANCESTRAL · " + msg
 	if lair:
 		msg = "Une odeur de fauve... quelque chose respire, au fond." if phase == 1 else "Cette fois, tes balles sont en argent."
 		if NQ.state(NQ.wolf_def().get("id", "")) in ["done", "claimed"]:
@@ -391,6 +410,7 @@ func close() -> void:
 		root.queue_free()
 	root = null
 	boss = null
+	bosses.clear()
 	exits.clear()
 	doors.clear()
 	closed_cells.clear()
@@ -880,27 +900,43 @@ func _update_doors(instant := false) -> void:
 
 func _spawn_boss() -> void:
 	boss = null
+	bosses.clear()
 	if cleared >= ROOMS.size():
 		return
-	var bc := room_center("B") + Vector3(cell * 2.5, 0, 0)
+	var n := maxi(1, int(AV("boss_count"))) if anc else 1
+	for i in n:
+		var off := Vector3(0, 0, (i - (n - 1) * 0.5) * cell * 1.6)
+		_spawn_one_boss(room_center("B") + Vector3(cell * 2.5, 0, 0) + off)
+	boss = bosses[0] if not bosses.is_empty() else null
+
+
+func _spawn_one_boss(bc: Vector3) -> void:
+	var blv := int(AV("boss_level")) if anc else int(V("boss_level"))
+	var b: Node3D
 	match String(DEFS[did]["mob"]):
 		"bramble":
-			boss = main.stream._add_creature(root, BrambleScript, bc, {"alpha": true})
+			b = main.stream._add_creature(root, BrambleScript, bc, {"alpha": true, "alpha_level": int(AV("boss_level")) if anc else 0})
 		"champi":
-			boss = main.stream._add_creature(root, ChampiScript, bc, {"level": int(V("boss_level")), "boss_scale": float(V("boss_scale")),
+			b = main.stream._add_creature(root, ChampiScript, bc, {"level": blv, "boss_scale": float(V("boss_scale")),
 				"boss_hp": float(V("boss_hp")), "boss_name": String(V("boss_name")), "group": {}})
 		"sylvan", "imp":
-			boss = main.stream._add_creature(root, EdgeScript, bc, {"kind": String(DEFS[did]["mob"]), "level": int(V("boss_level")),
+			b = main.stream._add_creature(root, EdgeScript, bc, {"kind": String(DEFS[did]["mob"]), "level": blv,
 				"boss_scale": float(V("boss_scale")), "boss_hp": float(V("boss_hp")), "boss_name": String(V("boss_name")),
 				"variant": 2 if did == "sylvan" else 1})
 		_:
-			boss = main.stream._add_creature(root, BeastScript, bc, {"kind": String(DEFS[did]["mob"]), "level": int(V("boss_level")),
+			b = main.stream._add_creature(root, BeastScript, bc, {"kind": String(DEFS[did]["mob"]), "level": blv,
 				"boss_scale": float(V("boss_scale")), "boss_hp": float(V("boss_hp")), "boss_name": String(V("boss_name")),
 				"invulnerable": phase == 1})
-	boss.set("no_passive", true)
-	boss.remove_from_group("capturable")
-	boss.slain.connect(_on_boss_slain)
-	boss.yaw = PI * 0.5   # face à l'entrée de la salle (-X)
+	if b == null:
+		return
+	b.set("no_passive", true)
+	b.remove_from_group("capturable")
+	if anc:
+		b.set("loot_k", float(AV("loot_mult")))
+		b.set("display_name", String(b.get("display_name")) + " ANCESTRAL")
+	b.slain.connect(_on_one_boss_slain)
+	b.yaw = PI * 0.5   # face à l'entrée de la salle (-X)
+	bosses.append(b)
 
 
 ## Une créature du donjon apparaît dans la salle, à l'écart du joueur (gerbe d'épines / de terre / de spores).
@@ -932,6 +968,8 @@ func _spawn_in(tag: String, lv: int, p, group := {}, near := Vector3.INF) -> voi
 			m = main.stream._add_creature(root, BeastScript, pos, {"kind": String(DEFS[did]["mob"]), "level": lv})
 			col = Color(0.45, 0.32, 0.2) if did == "boar" else Color(0.6, 0.7, 0.9)
 	mobs.append(m)
+	if anc:
+		m.set("loot_k", float(AV("loot_mult")))
 	m.set("no_passive", true)   # donjon : toujours agressif (aggro.gd)
 	if m.get("species") != "bramble":
 		m.remove_from_group("capturable")   # ni capture en donjon (sauf Ronceux, comme avant)
@@ -964,6 +1002,30 @@ func _spawn_wave(tag: String, lv: int, p) -> int:
 	return n
 
 
+## Un maître est-il encore debout ?
+func _boss_alive() -> bool:
+	for b in bosses:
+		if is_instance_valid(b) and not b.dead:
+			return true
+	return false
+
+
+## Mode ancestral : le combat ne s'achève qu'une fois TOUS les maîtres vaincus.
+func _on_one_boss_slain() -> void:
+	if boss_dead:
+		return
+	if _boss_alive():
+		var p = main.players[0] if main and not main.players.is_empty() else null
+		if p and p.hud:
+			p.hud.flash_message("Un maître est tombé... il en reste encore un !")
+		for b in bosses:
+			if is_instance_valid(b) and not b.dead:
+				boss = b
+				break
+		return
+	_on_boss_slain()
+
+
 func _alive_mobs() -> int:
 	var n := 0
 	for m in mobs:
@@ -986,9 +1048,15 @@ func status_text() -> String:
 	if boss_dead:
 		return "Maître vaincu : prends le portail de sortie"
 	if fight == "B":
+		if anc and bosses.size() > 1:
+			var left := 0
+			for b in bosses:
+				if is_instance_valid(b) and not b.dead:
+					left += 1
+			return "Salle des maîtres (ancestral) : %d %s restant%s" % [left, String(V("boss_name")).to_lower(), "s" if left > 1 else ""]
 		return "Salle du maître : terrasse %s" % String(V("boss_name")).to_lower()
 	if fight != "":
-		return "Salle %d / %d · %s restants : %d" % [_room_index(fight) + 1, ROOMS.size(), DEFS[did]["mobs"], monsters_left()]
+		return "Salle %d / %d%s · %s restants : %d" % [_room_index(fight) + 1, ROOMS.size(), _anc_tag().to_lower(), DEFS[did]["mobs"], monsters_left()]
 	return "Salles libérées : %d / %d · avance vers la salle suivante" % [cleared, ROOMS.size()]
 
 
@@ -999,28 +1067,42 @@ func _start_fight(tag: String, p) -> void:
 	if tag == "B":
 		boss_t = 0.0
 		next_add = float(V("add_first"))
-		add_lv = maxi(1, int(V("add_lv")))
+		add_lv = maxi(1, int(AV("add_lv")) if anc else int(V("add_lv")))
 		_boss_announced = true
 		var sub := "Le maître : %s · les portes se referment" % dname().to_lower()
 		if did == "wolf" and phase == 1:
 			main.scripted_death = true   # 1re rencontre : toute mort ici est scénarisée (sans pénalité)
 		if did == "wolf":
 			sub = "La porte claque derrière toi..." + ("" if phase == 1 else "  Vise-le avec tes balles en argent !")
-		p.hud.show_center(String(V("boss_name")), sub, 2.5)
-		if is_instance_valid(boss) and boss.has_method("_alert"):
-			boss._alert(p)
+		if anc and bosses.size() > 1:
+			sub = "%d maîtres de niveau %d · les portes se referment" % [bosses.size(), int(AV("boss_level"))]
+		p.hud.show_center(String(V("boss_name")) + _anc_tag(), sub, 2.5)
+		for b in bosses:
+			if is_instance_valid(b) and b.has_method("_alert"):
+				b._alert(p)
 		return
 	var i := _room_index(tag)
-	fight_lv = int(round(lerpf(float(V("lv_first")), float(V("lv_last")), i / maxf(1.0, ROOMS.size() - 2.0))))
-	to_spawn = int(V("per_room"))
-	spawn_t = float(V("first_spawn"))
-	p.hud.show_center("SALLE %d" % (i + 1), "Les portes se referment : vaincs les %s (niveau %d) pour passer." % [String(DEFS[did]["mobs"]), fight_lv], 2.5)
+	var t := i / maxf(1.0, ROOMS.size() - 2.0)
+	if anc:
+		fight_lv = int(round(lerpf(float(AV("lv_first")), float(AV("lv_last")), t)))
+		to_spawn = int(round(float(V("per_room")) * maxf(1.0, float(AV("mobs_mult")))))
+		spawn_t = float(V("first_spawn")) * _spawn_k()
+	else:
+		fight_lv = int(round(lerpf(float(V("lv_first")), float(V("lv_last")), t)))
+		to_spawn = int(V("per_room"))
+		spawn_t = float(V("first_spawn"))
+	p.hud.show_center("SALLE %d%s" % [i + 1, _anc_tag()], "Les portes se referment : vaincs les %s (niveau %d) pour passer." % [String(DEFS[did]["mobs"]), fight_lv], 2.5)
+
+
+## Mode ancestral : délai d'apparition × dungeon.anc_spawn_mult (2/3 : plus rapide).
+func _spawn_k() -> float:
+	return clampf(float(AV("spawn_mult")), 0.05, 10.0) if anc else 1.0
 
 
 func _room_cleared(p) -> void:
 	cleared += 1
 	fight = ""
-	_set_run({"cleared": cleared})
+	_save_run()
 	_update_doors()
 	p.hud.show_center("SALLE LIBÉRÉE", "La porte vers la salle suivante s'ouvre.", 2.5)
 	Sfx.play("coin", -3.0, 0.9)
@@ -1116,7 +1198,7 @@ func _process(delta: float) -> void:
 		_start_fight(tag, p)
 		return
 	if fight == "B":
-		if not is_instance_valid(boss) or boss.dead:
+		if not _boss_alive():
 			return
 		boss_t += delta
 		if did == "wolf" and phase == 1:
@@ -1125,8 +1207,8 @@ func _process(delta: float) -> void:
 		if boss_t >= next_add and int(V("adds_max")) > 0:
 			if _alive_mobs() < int(V("adds_max")):
 				_spawn_in("B", add_lv, p)
-				add_lv = mini(add_lv + 1, maxi(1, int(V("add_lv_max"))))
-				next_add += float(V("add_every"))
+				add_lv = mini(add_lv + 1, maxi(1, int(AV("boss_level")) if anc else int(V("add_lv_max"))))
+				next_add += float(V("add_every")) * _spawn_k()
 		return
 	if to_spawn > 0:
 		# salle vidée mais monstres encore à venir : le temps restant avant la vague suivante est
@@ -1134,7 +1216,7 @@ func _process(delta: float) -> void:
 		spawn_t -= delta * (maxf(1.0, float(AD.V.get("dungeon.empty_speed", 3.0))) if _alive_mobs() == 0 else 1.0)
 		if spawn_t <= 0.0:
 			to_spawn -= _spawn_wave(fight, fight_lv, p)
-			spawn_t = float(V("spawn_delay"))
+			spawn_t = float(V("spawn_delay")) * _spawn_k()
 	elif _alive_mobs() == 0:
 		_room_cleared(p)
 

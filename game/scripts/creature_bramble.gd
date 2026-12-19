@@ -46,6 +46,8 @@ var spike_cd := 7.0
 var display_name: String = AD.V["bramble.name"]
 var hostile := true
 var species := "bramble"   # capture au filet (nets.gd, pets.gd) : un seul « Ronceux », quelle que soit la variante
+var loot_k := 1.0               # donjon ancestral : chance de base du butin × (dungeon.anc_loot_mult)
+var alpha_level := 0            # donjon ancestral : niveau imposé au maître (0 : alpha.level)
 var level := 1                  # choisi par world_stream.gd (distance à la stèle) avant l'ajout
 var max_hp := 100.0
 var dmg_k := 1.0
@@ -84,7 +86,7 @@ func _ready() -> void:
 	if not alpha:
 		add_to_group("capturable")   # filet de capture (nets.gd) : tout Ronceux sauf le boss
 	if alpha:
-		level = int(AD.V["alpha.level"])
+		level = alpha_level if alpha_level > 0 else int(AD.V["alpha.level"])
 		display_name = AD.V["alpha.name"]
 		add_to_group("boss")
 	if alpha:
@@ -191,7 +193,7 @@ func _give_loot(by: Node3D) -> void:
 		if _is_owned_equip(by, e["item"]):
 			continue   # équipement déjà possédé : un seul exemplaire
 		# taux × CHANCE ; au-delà de 100 % : obtention sûre + chance d'une de plus (Prog.roll_drops)
-		var k := Prog.roll_drops(Prog.drop_rate(float(e["chance"]) * (float(AD.V["alpha.loot_mult"]) if alpha else 1.0)))
+		var k := Prog.roll_drops(Prog.drop_rate(loot_k * float(e["chance"]) * (float(AD.V["alpha.loot_mult"]) if alpha else 1.0)))
 		var q := 0
 		for j in k:
 			q += randi_range(int(e["min"]), int(e["max"]))
@@ -206,7 +208,7 @@ func _give_alpha_loot(by: Node3D) -> void:
 	if by == null or not by.has_method("add_resource"):
 		return
 	for e in AD.LOOT.get("bramble_alpha", []):
-		var k := Prog.roll_drops(Prog.drop_rate(float(e["chance"])))
+		var k := Prog.roll_drops(Prog.drop_rate(loot_k * float(e["chance"])))
 		var q := 0
 		for j in k:
 			q += randi_range(int(e["min"]), int(e["max"]))
@@ -229,7 +231,7 @@ func _die(by: Node3D = null) -> void:
 	if alpha:
 		_give_alpha_loot(by)
 	var rep := Prog.add_rep(int(AD.V["alpha.rep"]) if alpha else int(lv["rep"]))
-	var xp := Prog.add_xp(Prog.kill_xp("alpha", int(AD.V["alpha.level"])) if alpha else Prog.kill_xp("bramble", level))
+	var xp := Prog.add_xp(Prog.kill_xp("alpha", level) if alpha else Prog.kill_xp("bramble", level))
 	slain.emit()
 	if by and by.get("hud") and by.hud:
 		var parts: Array[String] = []

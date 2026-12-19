@@ -583,7 +583,7 @@ r = section(ws, r, "Les quatre éléments (lus par le jeu)")
 table_mark(ws, r, "stats")
 header(ws, r, ["Identifiant", "Nom", "Élément", "Effet de chaque palier", "Valeur par palier"])
 for i, (sid, nm, el, eff, val) in enumerate([("fire", "VITALITÉ", "Feu", "+2 PV maximum", 2), ("earth", "FORCE", "Terre", "+1 % de dégâts", 0.01),
-                                              ("air", "PRÉCISION", "Air", "+2 % de dégâts critiques", 0.02), ("water", "CHANCE", "Eau", "+3 % de butin (ressources communes et rares)", 0.03)]):
+                                              ("air", "PRÉCISION", "Air", "+2 % de dégâts critiques", 0.02), ("water", "CHANCE", "Eau", "+2 % de butin (ressources communes et rares)", 0.02)]):
     put(ws, r + 1 + i, 1, sid, GREY)
     put(ws, r + 1 + i, 2, nm, BLUE)
     put(ws, r + 1 + i, 3, el, BLUE)
@@ -724,7 +724,7 @@ r = params(ws, r, [
     ("Jamais à plus de (de la stèle)", 99999, "m", "Pour limiter le Ronceux à un anneau autour de la stèle (99999 = partout).", "bramble.max_dist"),
     ("Densité de forêt minimale", 0.55, "", "0 = n'importe où, 1 = cœur des forêts les plus denses seulement.", "bramble.min_density"),
     ("Hauteur minimale au-dessus de l'eau", 3, "m", "Le tient loin des berges.", "bramble.water_margin"),
-    ("Niveau max dans le monde ouvert", 5, "niv.", "Les niveaux au-delà (6, 7) sont réservés au Domaine de la ronce (Ronceux alpha).", "bramble.world_max_level"),
+    ("Niveau max dans le monde ouvert", 5, "niv.", "Les niveaux au-delà (6, 7) sont réservés au Domaine de la ronce (Ronceux alpha), 8 à 15 au mode ancestral.", "bramble.world_max_level"),
     ("Zones où il est plus rare", "mushroom_zone, twisted_wood, wolf_den, boar_wallow, edge_north, edge_east, edge_south, edge_se", "", "Domaines des autres monstres : moins de Ronceux (voir ci-dessous). Identifiants séparés par des virgules.", "bramble.reduced_zone"),
     ("… chance d'apparition multipliée par", 0.5, "×", "0,5 = deux fois moins de Ronceux dans cette zone.", "bramble.reduced_mult"),
     ("Chasse aux chats mousse : rayon", 14, "m", "Ronceux et champignards attaquent un chat mousse qui passe à cette distance (le joueur reste prioritaire).", "monsters.hunt_r"),
@@ -734,7 +734,10 @@ table_mark(ws, r, "bramble_levels")
 header(ws, r, ["Niveau", "PV", "× dégâts", "× vitesse", "× taille", "Réputation gagnée", "XP (même niveau)", "Griffe", "Caillou", "Bond", "Tirs de pistolet"])
 lv_first = r + 1
 LEVELS = [(1, 100, 1.0, 1.0, 1.0), (2, 160, 1.2, 1.04, 1.05), (3, 230, 1.4, 1.08, 1.1), (4, 310, 1.6, 1.12, 1.15), (5, 400, 1.8, 1.16, 1.2),
-          (6, 500, 2.0, 1.2, 1.25), (7, 620, 2.2, 1.24, 1.3)]
+          (6, 500, 2.0, 1.2, 1.25), (7, 620, 2.2, 1.24, 1.3),
+          # 8 à 15 : réservés au Domaine de la ronce ANCESTRAL (salles niv. 5 → 15, maîtres niv. 15)
+          (8, 760, 2.4, 1.26, 1.33), (9, 920, 2.6, 1.28, 1.36), (10, 1100, 2.8, 1.3, 1.39), (11, 1300, 3.0, 1.32, 1.42),
+          (12, 1520, 3.2, 1.34, 1.45), (13, 1760, 3.4, 1.36, 1.48), (14, 2020, 3.6, 1.38, 1.51), (15, 2300, 3.8, 1.4, 1.54)]
 for i, (lv, hp, dm, sp, sc) in enumerate(LEVELS):
     row = lv_first + i
     put(ws, row, 1, lv, BLUE, align=Alignment(horizontal="center"))
@@ -1353,6 +1356,18 @@ r = params(ws, r, [
     ("Salle vidée : délai restant divisé par", 3, "÷", "Tous les donjons, sauf la salle du maître : si tous les monstres déjà apparus sont morts mais qu'il en reste à venir, le temps avant la vague suivante passe 3 fois plus vite.", "dungeon.empty_speed"),
     ("Taille d'une case du plan", 6, "m", "Le plan du donjon (salles et couloirs) est une grille ; murs de ronces de 7 m.", "dungeon.cell"),
 ])
+r = section(ws, r, "MODE ANCESTRAL (lu par le jeu) : choisi au menu de l'entrée, contre une clé ancestrale (Domaine de la ronce pour l'instant)")
+r = params(ws, r, [
+    ("Ronce : clé ancestrale", "CLÉ DE RONCE ANCESTRALE", "", "Fabriquée à la table : clé de ronce + écorce lunaire ascendante. Vide = pas de mode ancestral.", "dungeon.anc_key_name"),
+    ("Monstres par salle ×", 3, "×", "Ronceux par salle multipliés (6 → 18).", "dungeon.anc_mobs_mult"),
+    ("Niveau de la première salle", 5, "niv.", "", "dungeon.anc_lv_first"),
+    ("Niveau de la dernière salle", 15, "niv.", "Salles intermédiaires réparties entre les deux (5, 8, 10, 13, 15).", "dungeon.anc_lv_last"),
+    ("Délai entre deux apparitions ×", 0.667, "×", "2/3 du délai normal (8 s → 5,3 s). Le délai avant la 1re apparition aussi.", "dungeon.anc_spawn_mult"),
+    ("Maîtres", 2, "", "Nombre de maîtres dans la dernière salle (tous à vaincre).", "dungeon.anc_boss_count"),
+    ("Niveau des maîtres", 15, "niv.", "Ligne du tableau des niveaux (les multiplicateurs du maître — PV, taille — s'appliquent en plus).", "dungeon.anc_boss_level"),
+    ("Renforts du maître : niveaux", 10, "niv.", "Niveau du premier renfort ; +1 à chaque renfort, jusqu'au niveau des maîtres.", "dungeon.anc_add_lv"),
+    ("Taux de butin de base ×", 2, "×", "Chance de base de chaque ressource doublée (25 % → 50 %) AVANT la CHANCE et les équipements.", "dungeon.anc_loot_mult"),
+])
 r += 1
 for t in ["Déroulé : entrée → 5 salles de Ronceux reliées par des couloirs → salle du maître (Ronceux alpha, onglet Monstres).",
           "Chaque salle se ferme quand on y entre ; ses Ronceux apparaissent un par un ; tous vaincus : les portes s'ouvrent.",
@@ -1923,6 +1938,8 @@ ITEMS = [("FEUILLE DE CHAT MOUSSE", "Offerte par un chat mousse qu'on caresse. D
           "Création à la sphère (1 écorce lunaire = 10 balles).", "non", "wood_bullet"),
          ("CLÉ DE RONCE", "Une clé de bois noir et de ronces tressées, au cœur rougeoyant. Elle ouvre le passage vers le Domaine de la ronce, près du Grand Arbre Mort.",
           "Table de création (bricoleur niveau 5), ou quête « Infiltrer le domaine des ronces ».", "non", "key_ronce"),
+         ("CLÉ DE RONCE ANCESTRALE", "Une clé de ronce cerclée d'écorce lunaire ascendante, qui luit d'un or pâle. Elle ouvre le Domaine de la ronce en MODE ANCESTRAL : trois fois plus de Ronceux, du niveau 5 au niveau 15, deux maîtres, butin doublé.",
+          "Table de création (bricoleur niveau 8) : clé de ronce + écorce lunaire ascendante.", "non", "key_ronce_anc"),
          ("BALLES EN ARGENT", "Argent poli gravé de runes lunaires. Un peu plus de dégâts que le bois, et les loups les craignent (×2,5 contre les loups-garous et le Grand méchant loup). Maintiens R / X pour les choisir.",
           "Création à la sphère (recette : quête « Sauver les villageois »).", "non", "silver_bullet")]
 # butin des créatures (commun / rare) : 4 premiers monstres + tools/loot_defs.py
@@ -2061,7 +2078,9 @@ for c_, v in enumerate(["CLÉ DE LA SOUCHE", "ÉCORCE ANCIENNE", 10, "GRAINE DU 
     put(ws, rr + 9, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
 for c_, v in enumerate(["CLÉ DU SOUFRE", "CORNE ÉCARLATE", 10, "CŒUR DE DIABLOTIN", 1, 1, "", "bricoleur", 42, craft_xp(42)]):
     put(ws, rr + 10, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
-r += 15 + len(EQUIP)
+for c_, v in enumerate(["CLÉ DE RONCE ANCESTRALE", "CLÉ DE RONCE", 1, "ÉCORCE LUNAIRE ASCENDANTE", 1, 1, "", "bricoleur", 8, craft_xp(8)]):
+    put(ws, rr + 11, c_ + 1, v, BLUE, align=Alignment(horizontal="center") if c_ in (2, 4, 5, 8, 9) else None)
+r += 16 + len(EQUIP)
 ws.cell(row=r, column=1, value="Métier « herboriste » (potions) ou « bricoleur » (filets, équipements, clé) : recette fabriquée à la TABLE DE CRÉATION, rangée par métier ; « Niveau du métier » : niveau requis ; « XP du métier » : expérience par exemplaire fabriqué. Sans métier : à la sphère (munitions du pistolet).").font = NOTE
 r += 1
 ws.cell(row=r, column=1, value="Équipements : niveau de bricoleur = niveau requis de l'objet (onglet Équipements). Herboriste : la recette coûte moins cher avec le niveau (onglet Métiers).").font = NOTE

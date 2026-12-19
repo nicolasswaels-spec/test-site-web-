@@ -26,6 +26,7 @@ const MODEL_YAW := PI      # modèle Meshy tourné vers +Z
 var kind := "wolf"
 var display_name := ""
 var hostile := true
+var loot_k := 1.0               # donjon ancestral : chance de base du butin × (dungeon.anc_loot_mult)
 var level := 1
 var max_hp := 100.0
 var hp := 100.0
@@ -267,7 +268,7 @@ func _give_loot(by: Node3D) -> void:
 	if by == null or not by.has_method("add_resource"):
 		return
 	for e in AD.LOOT.get(kind, []) + (Variants.loot(kind, variant) if Variants.has(kind) else []):
-		var k := Prog.roll_drops(Prog.drop_rate(float(e["chance"])))
+		var k := Prog.roll_drops(Prog.drop_rate(loot_k * float(e["chance"])))
 		var q := 0
 		for j in k:
 			q += randi_range(int(e["min"]), int(e["max"]))

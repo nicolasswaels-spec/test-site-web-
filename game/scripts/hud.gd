@@ -17,11 +17,13 @@ const WorldOrbMenu = preload("res://scripts/world_orb_menu.gd")
 const CraftTable = preload("res://scripts/craft_table.gd")
 const PenMenu = preload("res://scripts/pen_menu.gd")
 const MerchantMenu = preload("res://scripts/merchant_menu.gd")
+const DungeonMenu = preload("res://scripts/dungeon_menu.gd")
 const DialogueUI = preload("res://scripts/dialogue_ui.gd")
 const PauseMenu = preload("res://scripts/pause_menu.gd")
 var craft_table_panel
 var pen_panel
 var merchant_panel
+var dungeon_panel
 var dialogue_panel   # dialogue avec un PNJ (Ronceux au cœur)
 
 signal menu_pressed
@@ -1724,6 +1726,9 @@ func _build_inventory() -> void:
 		merchant_panel = MerchantMenu.new()
 		root.add_child(merchant_panel)
 		merchant_panel.close_requested.connect(close_extra)
+		dungeon_panel = DungeonMenu.new()
+		root.add_child(dungeon_panel)
+		dungeon_panel.close_requested.connect(close_extra)
 		dialogue_panel = DialogueUI.new()
 		root.add_child(dialogue_panel)
 		dialogue_panel.close_requested.connect(close_extra)
@@ -1742,7 +1747,7 @@ func _close_test() -> void:
 
 ## Panneau du monde ouvert (livre ou sphère) actuellement ouvert, ou null.
 func _extra_open():
-	for x in [book_panel, world_orb_panel, map_panel, craft_table_panel, pen_panel, merchant_panel, dialogue_panel]:
+	for x in [book_panel, world_orb_panel, map_panel, craft_table_panel, pen_panel, merchant_panel, dungeon_panel, dialogue_panel]:
 		if x != null and x.visible:
 			return x
 	return null
@@ -1775,6 +1780,14 @@ func open_pen(p) -> void:
 ## Marchand (près de la sphère) : vendre / acheter contre des glandors (merchant_menu.gd, shop.gd).
 func open_merchant(p) -> void:
 	_open_extra(merchant_panel, p)
+
+
+## Menu d'entrée d'un donjon (dungeon.gd) : infos, clés, mode normal / ancestral.
+func open_dungeon(p, ctl, id: String) -> void:
+	if dungeon_panel == null:
+		return
+	dungeon_panel.setup(ctl, id)
+	_open_extra(dungeon_panel, p)
 
 
 ## Dialogue avec un PNJ (npc_ronceux.gd : DISCUTER).
@@ -1866,7 +1879,7 @@ func update_zone(pos: Vector3, delta: float) -> void:
 
 
 func close_extra() -> void:
-	for x in [book_panel, world_orb_panel, map_panel, craft_table_panel, pen_panel, merchant_panel, dialogue_panel]:
+	for x in [book_panel, world_orb_panel, map_panel, craft_table_panel, pen_panel, merchant_panel, dungeon_panel, dialogue_panel]:
 		if x != null:
 			x.visible = false
 	if _solo():

@@ -57,6 +57,7 @@ const SPORE_COL := Color(0.75, 0.3, 1.0)
 ## Fiche affichée quand on le vise (hud.gd).
 var display_name: String = AD.V["champi.name"]
 var hostile := true
+var loot_k := 1.0               # donjon ancestral : chance de base du butin × (dungeon.anc_loot_mult)
 var level := 1
 var max_hp := 30.0
 var hp := 30.0
@@ -240,7 +241,7 @@ func _give_loot(by: Node3D) -> void:
 	for e in AD.LOOT.get("champignard", []) + Variants.loot("champi", variant):
 		if _is_owned_equip(by, e["item"]):
 			continue   # équipement déjà possédé : un seul exemplaire
-		var k := Prog.roll_drops(Prog.drop_rate(float(e["chance"])))
+		var k := Prog.roll_drops(Prog.drop_rate(loot_k * float(e["chance"])))
 		var q := 0
 		for j in k:
 			q += randi_range(int(e["min"]), int(e["max"]))

@@ -527,6 +527,15 @@ const V := {
 	"dungeon.spawn_delay": 8.0,
 	"dungeon.empty_speed": 3.0,
 	"dungeon.cell": 6.0,
+	"dungeon.anc_key_name": "CLÉ DE RONCE ANCESTRALE",
+	"dungeon.anc_mobs_mult": 3.0,
+	"dungeon.anc_lv_first": 5.0,
+	"dungeon.anc_lv_last": 15.0,
+	"dungeon.anc_spawn_mult": 0.667,
+	"dungeon.anc_boss_count": 2.0,
+	"dungeon.anc_boss_level": 15.0,
+	"dungeon.anc_add_lv": 10.0,
+	"dungeon.anc_loot_mult": 2.0,
 	"alpha.name": "RONCEUX ALPHA",
 	"alpha.level": 7.0,
 	"alpha.scale": 2.0,
@@ -860,8 +869,72 @@ const BRAMBLE_LEVELS := [
 		"scale": 1.3,
 		"rep": 5,
 	},
+	{
+		"level": 8,
+		"hp": 760.0,
+		"dmg": 2.4,
+		"speed": 1.26,
+		"scale": 1.33,
+		"rep": 5,
+	},
+	{
+		"level": 9,
+		"hp": 920.0,
+		"dmg": 2.6,
+		"speed": 1.28,
+		"scale": 1.36,
+		"rep": 5,
+	},
+	{
+		"level": 10,
+		"hp": 1100.0,
+		"dmg": 2.8,
+		"speed": 1.3,
+		"scale": 1.39,
+		"rep": 5,
+	},
+	{
+		"level": 11,
+		"hp": 1300.0,
+		"dmg": 3.0,
+		"speed": 1.32,
+		"scale": 1.42,
+		"rep": 5,
+	},
+	{
+		"level": 12,
+		"hp": 1520.0,
+		"dmg": 3.2,
+		"speed": 1.34,
+		"scale": 1.45,
+		"rep": 5,
+	},
+	{
+		"level": 13,
+		"hp": 1760.0,
+		"dmg": 3.4,
+		"speed": 1.36,
+		"scale": 1.48,
+		"rep": 5,
+	},
+	{
+		"level": 14,
+		"hp": 2020.0,
+		"dmg": 3.6,
+		"speed": 1.38,
+		"scale": 1.51,
+		"rep": 5,
+	},
+	{
+		"level": 15,
+		"hp": 2300.0,
+		"dmg": 3.8,
+		"speed": 1.4,
+		"scale": 1.54,
+		"rep": 5,
+	},
 ]
-const BRAMBLE_MAX_LEVEL := 7
+const BRAMBLE_MAX_LEVEL := 15
 
 ## Expérience pour passer au niveau suivant (index 0 = du niveau 1 au 2).
 const XP_LEVELS := [
@@ -1317,6 +1390,11 @@ const ITEMS := {
 		"name": "CLÉ DE RONCE",
 		"desc": "Une clé de bois noir et de ronces tressées, au cœur rougeoyant. Elle ouvre le passage vers le Domaine de la ronce, près du Grand Arbre Mort.",
 		"how": "Table de création (bricoleur niveau 5), ou quête « Infiltrer le domaine des ronces ».",
+	},
+	"key_ronce_anc": {
+		"name": "CLÉ DE RONCE ANCESTRALE",
+		"desc": "Une clé de ronce cerclée d'écorce lunaire ascendante, qui luit d'un or pâle. Elle ouvre le Domaine de la ronce en MODE ANCESTRAL : trois fois plus de Ronceux, du niveau 5 au niveau 15, deux maîtres, butin doublé.",
+		"how": "Table de création (bricoleur niveau 8) : clé de ronce + écorce lunaire ascendante.",
 	},
 	"silver_bullet": {
 		"name": "BALLES EN ARGENT",
@@ -4644,8 +4722,8 @@ const STATS := [
 		"id": "water",
 		"name": "CHANCE",
 		"element": "Eau",
-		"desc": "+3 % de butin (ressources communes et rares)",
-		"value": 0.03,
+		"desc": "+2 % de butin (ressources communes et rares)",
+		"value": 0.02,
 	},
 ]
 const STAT_COSTS := {
@@ -14034,5 +14112,16 @@ const RECIPES := [
 		"job": "craft",
 		"job_lv": 42,
 		"job_xp": 23027,
+	},
+	{
+		"id": "key_ronce_anc",
+		"cost": {
+			"key_ronce": 1,
+			"bark_asc": 1,
+		},
+		"qty": 1,
+		"job": "craft",
+		"job_lv": 8,
+		"job_xp": 184,
 	},
 ]

@@ -198,3 +198,4 @@ Pièges connus (déjà rencontrés) :
 - **Potions de soin** : en combat (touché/tir < potion.combat_window s), délai potion.cooldown (3 s) entre deux potions ; décompte sur l'emplacement rapide (hud.quick_cd). player.gd : in_combat(), potion_wait().
 - **XP de récolte** : par ressource obtenue (Jobs.gain_xp : XP × nombre + XP × rare_xp_mult × nombre de rares), récoltes et caresses.
 - **XP du bricoleur** : formule du classeur (besoin du niveau de l'objet × part ; jobs.craft.eq_lo/eq_plateau/eq_hi/net/key/min). Trou d'équipements entre les niveaux 16 et 30.
+- **Donjons** : menu d'entrée (dungeon_menu.gd) sur tous les donjons à clé ; MODE ANCESTRAL du Domaine de la ronce (clé key_ronce_anc = clé de ronce + écorce lunaire ascendante ; réglages dungeon.anc_* ; 2 maîtres niv. 15 ; loot_k = chance de base × 2). Ronceux niveaux 1-15 (8-15 réservés à l'ancestral). EAU = +2 % de butin / point.
